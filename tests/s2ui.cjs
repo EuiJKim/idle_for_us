@@ -2529,6 +2529,54 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p648')) {
+    console.log('— v648 누르는 동안 다시 그리기 미루기 · 응원');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      // 장착 칸 — 가방에 더 좋은 모자 · 모자 칸을 누른 채 창 다시 그리기가 와도 같은 단추 · 떼면 비교가 뜬다
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; const G = g.S.gear; G.bag.push({ uid: 9.7e8, slot: 'hat', g: 6, up: 1, subs: [{ k: 'crit', v: 60 }], rr: 0, lock: false }); window.__s2.openKey('gear:0'); });
+      await page.waitForSelector('#wb .eqcell:has(img[alt="모자"])');
+      const bb = await (await page.$('#wb .eqcell:has(img[alt="모자"])')).boundingBox();
+      await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down();
+      const k1 = await page.evaluate(() => { const el = document.querySelector('#wb .eqcell:has(img[alt="모자"])'); window.__hc = el; window.__s2.paintWinNow(); const st = window.__s2.winPressState(); return { same: document.querySelector('#wb .eqcell:has(img[alt="모자"])') === window.__hc, pend: st.pend, press: st.press > 0 }; });
+      await page.mouse.up(); await page.waitForTimeout(300);
+      const k2 = await page.evaluate(() => ({ cmp: !!document.querySelector('#wb .gr-cmp'), pend: window.__s2.winPressState().pend, press: window.__s2.winPressState().press }));
+      ok(k1.same && k1.pend && k1.press && k2.cmp && !k2.pend && !k2.press, `v648 ${VW} 누르는 동안 창 다시 그리기는 미룸 — 같은 단추 · 떼면 비교가 뜨고 미룬 것도 그림`, JSON.stringify({ k1, k2 }));
+      // 아무 것도 안 누를 때는 바로 그린다
+      const k3 = await page.evaluate(() => { const el = document.querySelector('#wb .eqcell'); window.__s2.paintWinNow(); return document.querySelector('#wb .eqcell') !== el; });
+      ok(k3, `v648 ${VW} 누르지 않을 때는 바로 다시 그린다`);
+      await page.click('#panel-close'); await page.waitForTimeout(200);
+      // 응원 — 문파원 둘 · 받은 응원 하나(서버 흉내)
+      await page.evaluate(() => { const S = window.__s2, net = S.net, g = S.g; g.S.guildId = 'K7Q2MX'; g.S.nick = '나'; net.uid = 'me'; Object.defineProperty(net, 'online', { get: () => true, configurable: true });
+        S.guildState.g = { id: 'K7Q2MX', name: '청운검문', members: { me: '나', u2: '매화검', u3: '청운' }, memberIds: ['me', 'u2', 'u3'] };
+        const day = Math.floor((Date.now() + 9 * 3600e3) / 86400e3);
+        net.lastHelp = { cheer: { day: null, by: { u2: { to: 'me', n: '매화검' } } } }; window.__cheerCalls = [];
+        net.gcheer = async (gid, to, nick, d) => { window.__cheerCalls.push(to); net.lastHelp.cheer.by.me = { to, n: nick }; return true; }; });
+      await page.evaluate(() => { const S = window.__s2, d = (() => { const C = S.g.cheerSt(); return C.day; })(); S.net.lastHelp.cheer.day = d; S.cheerRead(); S.paintTg(true); S.togPop(); });
+      await page.waitForSelector('#modal:not(.hidden) .tgp-ch');
+      const c1 = await page.evaluate(() => ({ inc: document.querySelector('#modal .tgp-in span')?.textContent, mem: [...document.querySelectorAll('#modal .tgp-c')].map((b) => b.textContent), dot: document.getElementById('tg').classList.contains('dot') }));
+      ok(c1.inc === '매화검' && c1.mem.join() === '매화검,청운' && c1.dot, `v648 ${VW} 함께 창 — 받은 응원 · 응원할 문파원(나는 빼고) · 칩 점`, JSON.stringify(c1));
+      const t0 = await page.evaluate(() => window.__s2.g.S.wallet['ticket:gear'] || 0);
+      await page.click('#modal .tgp-in .btn'); await page.waitForTimeout(300);
+      await page.click('#modal .tgp-c:text-is("청운")'); await page.waitForTimeout(400);
+      const c2 = await page.evaluate(() => ({ t: window.__s2.g.S.wallet['ticket:gear'] || 0, calls: window.__cheerCalls, sent: window.__s2.g.cheerSt().sent, got: window.__s2.g.cheerSt().got, note: document.querySelector('#modal .tgp-ch')?.textContent || '', inc: !!document.querySelector('#modal .tgp-in') }));
+      ok(c2.t >= t0 + 2 && c2.calls.join() === 'u3' && c2.sent === 'u3' && c2.got.join() === 'u2' && /청운.*응원했어요/.test(c2.note) && !c2.inc, `v648 ${VW} 받기 · 응원 보내기 — 뽑기권 · 하루 한 번(보낸 뒤엔 누구에게 보냈는지)`, JSON.stringify(c2));
+      await page.screenshot({ path: path.join(OUT, `s2-cheer-${VW}.png`) });
+      await page.click('#modal .btn:has-text("확인")').catch(() => {}); await page.waitForTimeout(200);
+      const trv = await page.evaluate(async () => { const g = window.__s2.g; g.S.hero.lv = 150; g.S.hero.tr = 12; g.S.hero.exp = 0; g.dirtyStats = true; await new Promise((r) => setTimeout(r, 700)); const el = document.getElementById('me-lv'), box = document.getElementById('me').getBoundingClientRect(), r = el.getBoundingClientRect(); return { t: el.textContent, over: r.right > box.right + 1 || el.scrollWidth > el.clientWidth + 1, xp: document.getElementById('hb-xp-txt').textContent }; });
+      ok(/^Lv\.150 초월 12$/.test(trv.t) && !trv.over && /^0\.00%$/.test(trv.xp), `v648 ${VW} 초월 — 「Lv.150 초월 12」 · 상자 안 · 경험치 줄은 다음 초월까지`, JSON.stringify(trv));
+      await page.screenshot({ path: path.join(OUT, `s2-tr-${VW}.png`) });
+      ok(errs.length === 0, `v648 ${VW} 콘솔 오류 없음`, errs.slice(0, 3).join(' | '));
+      await page.evaluate(() => window.__s2.freeze?.());
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

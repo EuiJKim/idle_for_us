@@ -36,6 +36,19 @@ export function verifySave(text, posted, fighterOf) {
   }
   return why;
 }
+// v648 서버 세이브로 다시 센다(같은 엔진 — load(text) → Game). 서열 프로필은 세이브를 올린 바로 뒤에 올라가므로 올린 값이 세이브보다 크게 높을 때만(×1.2) ·
+//   표 판이 다르면(옛 판 세이브 — 수치가 바뀌었을 수 있다) 견주지 않는다. 서명이 틀리면(손댄 세이브) 걸린다
+export function verifySaveFull(text, posted, load) {
+  const u = unpack(text);
+  if (!u.body) return ['세이브 못 읽음'];
+  const why = u.ok ? [] : ['서명'];
+  if (!u.tableOk) return why;
+  const g = load(text); if (!g) return [...why, '세이브 못 읽음'];
+  const pw = Math.round(g.power()), lv = g.S.hero.lv;
+  if (posted && posted.power > pw * 1.2 + 2) why.push(`전투력 ${posted.power} > 세이브 ${pw} × 1.2`);
+  if (posted && posted.lv > lv + 1) why.push(`레벨 ${posted.lv} > 세이브 ${lv}`);
+  return why;
+}
 // 세이브 몸통 → 전투 모양(점검 작업이 서버에서 다시 센다). 지금은 무인 + 장비 — S9에서 세이브 모양을 정할 때 나머지 출처도 여기에 넣는다
 export function fighterOfBody(b) {
   const h = new Hero(b.hero);

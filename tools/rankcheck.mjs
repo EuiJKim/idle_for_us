@@ -81,6 +81,7 @@ for (const [uid, r] of wbDocs) { if (skip(uid)) continue; seen++; note(uid, K.ju
 
 // 3) v486 새 시즌 — 서열(전투력 위쪽) · 서버 세이브로 다시 계산 · 월드보스 한 번 점수
 const RK = await import(R('js/s2/online/rank.js'));
+const { Game: S2Game } = await import(R('js/s2/game.js'));   // v648 세이브를 같은 엔진으로 다시 센다
 const WB2 = await import(R('js/s2/online/wboss.js'));
 const ON = await import(R('js/s2/tables/online.js'));
 try {
@@ -92,8 +93,9 @@ try {
     seen++;
     const why = RK.checkProfile(p).map((x) => `새 시즌: ${x}`);
     try {
-      const sv = await db.doc(`saves/${d.id}`).get();
-      if (sv.exists && typeof sv.data().s2 === 'string') why.push(...RK.verifySave(sv.data().s2, p, RK.fighterOfBody).map((x) => `새 시즌 세이브: ${x}`));
+      // v648 새 시즌 세이브는 saves/{uid}/s2/main { data }(전엔 saves/{uid}.s2를 읽어 한 번도 돌지 않았다) · 무인 + 장비만이 아니라 엔진 전체로 다시 센다
+      const sv = await db.doc(`saves/${d.id}/s2/main`).get();
+      if (sv.exists && typeof sv.data().data === 'string') why.push(...RK.verifySaveFull(sv.data().data, p, (t) => S2Game.load(t, Date.now())).map((x) => `새 시즌 세이브: ${x}`));
     } catch { /* 세이브 없음 */ }
     note(d.id, why, { lv: p.lv ?? null, power: p.power ?? null });
   }

@@ -2279,6 +2279,37 @@ console.log('\n=== v635 문파 연공실 · 품앗이 · 겨루기 ===');
   g.tick(T0 + 8 * 86400e3); ok(g.gwarSt().help === 0 && g.gwarSt().don === 0 && g.gwarSt().got === 'y', 'gd 겨루기: 다음 주 내 몫 새로(받은 표시는 남음)');
 }
 
+console.log('\n=== v648 초월 — Lv 150 뒤에도 ===');
+{
+  const HH2 = await import('../js/s2/hero/hero.js');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 61), T0); g.tick(T0); g.S.hero.lv = 150; g.S.hero.exp = 0; g.dirtyStats = true;
+  const pw0 = g.power(); g.feed.length = 0;
+  g.hero.addExp(HH2.trNeed(0) + HH2.trNeed(1) + 5);
+  ok(g.S.hero.lv === 150 && g.S.hero.tr === 2 && g.S.hero.exp === 5, 'Lv 150에서 경험치가 쌓여 초월 2 · 남은 경험치는 그대로', JSON.stringify({ tr: g.S.hero.tr, exp: g.S.hero.exp }));
+  ok(HH2.trNeed(1) > HH2.trNeed(0) && g.hero.sources().some((x) => x.src === '초월 2' && x.stats.atkP === 2 * HH2.TR_EACH.atkP), '단계마다 필요 경험치가 조금씩 · 출처 「초월 n」');
+  g.dirtyStats = true; ok(g.power() > pw0, '전투력이 오른다', `${pw0} → ${g.power()}`);
+  g.addExp(HH2.trNeed(2) * 2); ok(g.feed.some((f) => f.k === 'tr' && f.tr >= 3), '오르면 알림(feed tr)');
+  const g2 = new Game(newGame('sword', T0, 62), T0); g2.tick(T0); g2.S.hero.lv = 149; g2.S.hero.exp = 0; g2.hero.addExp(1);
+  ok(!g2.S.hero.tr && g2.S.hero.lv === 149, 'Lv 150 전에는 초월 없음');
+}
+console.log('\n=== v648 응원 · 서열 점검 세이브 다시 계산 ===');
+{
+  const ON5 = await import('../js/s2/tables/online.js'), RK2 = await import('../js/s2/online/rank.js');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 51), T0); g.tick(T0);
+  const t0 = g.S.wallet['ticket:gear'] || 0, s1 = g.cheerSend('u2');
+  ok(s1 && s1.tix === ON5.TOGETHER.cheer.sendTix && g.cheerSend('u3') === null && g.cheerSend('') === null, '응원 — 하루 한 번 · 보내면 뽑기권');
+  const n = g.cheerTake(['a', 'b', 'a', 'c', 'd']);
+  ok(n === ON5.TOGETHER.cheer.gotMax && g.cheerTake(['b']) === 0 && (g.S.wallet['ticket:gear'] || 0) === t0 + s1.tix + n * ON5.TOGETHER.cheer.gotTix, '받은 응원 — 같은 사람은 한 번 · 하루 셋까지');
+  g.tick(T0 + 86400e3); ok(g.cheerSt().sent === '' && g.cheerSt().got.length === 0 && g.cheerSend('u2'), '날이 바뀌면 다시');
+  // 서열 점검 — 세이브를 같은 엔진으로 다시 센다
+  const g2 = new Game(newGame('bow', T0, 52), T0); g2.tick(T0); g2.S.hero.lv = 40; g2.dirtyStats = true;
+  const text = g2.save(), P = g2.rankProfile(), load = (t) => Game.load(t, T0);
+  ok(RK2.verifySaveFull(text, P, load).length === 0, '세이브 = 올린 값 — 걸리지 않음', JSON.stringify(RK2.verifySaveFull(text, P, load)));
+  ok(RK2.verifySaveFull(text, { ...P, power: P.power * 1.15 }, load).length === 0 && RK2.verifySaveFull(text, { ...P, power: Math.round(P.power * 0.8) }, load).length === 0, '조금 높거나(세이브 뒤 성장) 낮으면 그대로');
+  ok(/전투력/.test(RK2.verifySaveFull(text, { ...P, power: P.power * 2 }, load).join()) && /레벨/.test(RK2.verifySaveFull(text, { ...P, lv: P.lv + 5 }, load).join()), '부풀린 전투력 · 레벨은 걸린다');
+  const bad = text.replace('"lv":40', '"lv":90'); ok(RK2.verifySaveFull(bad, P, load).includes('서명') && RK2.verifySaveFull('x', P, load).join() === '세이브 못 읽음', '손댄 세이브 · 깨진 세이브');
+  const o = JSON.parse(text); o.tv = 'old'; ok(!RK2.verifySaveFull(JSON.stringify(o), { ...P, power: P.power * 9 }, load).some((x) => /전투력/.test(x)), '옛 판 세이브는 견주지 않는다(수치가 바뀌었을 수 있다)');
+}
 console.log('\n=== v647 함께한 시간 · 오늘의 요약 · 무상처 ===');
 {
   const ON4 = await import('../js/s2/tables/online.js'), GM = await import('../js/s2/game.js');

@@ -488,6 +488,7 @@ export class Game {
     const before = this.S.hero.lv;
     const st = this.fighter().st;
     this.hero.addExp(Math.round(n * (1000 + (st.expP || 0)) / 1000));
+    if (this.hero.trUps) { this.hero.trUps = 0; this.dirtyStats = true; this.feed.push({ k: 'tr', tr: this.S.hero.tr }); }   // v648 초월
     if (this.S.hero.autoPts) this.hero.autoSpend();
     if (this.S.hero.lv > before) {
       this.feed.push({ k: 'level', lv: this.S.hero.lv });
@@ -1704,6 +1705,10 @@ export class Game {
     this.S.daySnap = cur;
   }
   daySumTake() { const D = this.S.daySum; if (!D) return null; delete this.S.daySum; return D; }
+  // v648 응원 — 하루 한 번 문파원 하나에게(보낸 쪽 뽑기권) · 받은 응원은 하루 셋까지(받은 쪽 뽑기권)
+  cheerSt() { const dk = dayKey(this.now), C = (this.S.cheer ??= { day: dk, sent: '', got: [] }); if (C.day !== dk) Object.assign(C, { day: dk, sent: '', got: [] }); return C; }
+  cheerSend(to) { const C = this.cheerSt(); if (C.sent || !to) return null; C.sent = String(to).slice(0, 40); const n = TOGETHER.cheer.sendTix; this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + n; return { tix: n }; }
+  cheerTake(froms) { const C = this.cheerSt(); let n = 0; for (const f of froms || []) { const u = String(f).slice(0, 40); if (C.got.includes(u) || C.got.length >= TOGETHER.cheer.gotMax) continue; C.got.push(u); n++; } if (n) this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + n * TOGETHER.cheer.gotTix; return n; }
   togInfo() { return this.togOn() ? { names: this.S.tog.n, leftMs: this.S.tog.until - this.now, p: TOGETHER.p } : null; }
   // 켜지고 꺼짐이 바뀌면 싸움 스탯을 다시(tick에서)
   bfTick() { const k = (this.S.bf ? DANYAK.list.map((d) => ((this.S.bf.end?.[d.id] || 0) > this.now ? 1 : 0)).join('') : '') + (this.togOn() ? 't' : ''); if (k !== this.bfKey) { if (this.bfKey != null) this.dirtyStats = true; this.bfKey = k; } }
