@@ -28,6 +28,11 @@ export const RANGED = {
   slow: { x: 0.6, ms: 800, v: 20 },
   retreat: { winMs: 40000, kills: 16 },
 };
+// v650 근접 무공이 닿는 거리 밑 — 무공 거리는 「직업 평타 거리 × 무공 배율」이라 원거리(5.2m · 4.8m)의 넓은 무공이 근접(1.1~1.8m)보다 3~4배 넓게 덮었다
+//   (기준 무인 · 같은 방 분당 처치 원거리 ÷ 근접: Lv 60 ×1.17 · 90 ×1.26 · 120 ×1.43 · 150 ×1.42 — 차수가 오를수록 벌어짐).
+//   2차 무공부터 근접은 이 거리(mm)를 밑으로 → Lv 60~150 ×1.06~1.17(Lv 30은 ×1.13 그대로 · 1차까지는 안 바뀜)
+export const MELEE_SK_REACH = { 2: 2600, 3: 4000 };
+export const skReach = (job, tier) => { const r = JOBS[job]?.range || 0; return r >= RANGED.minRange ? r : Math.max(r, tier >= 3 ? MELEE_SK_REACH[3] : tier === 2 ? MELEE_SK_REACH[2] : 0); };
 // 주 스탯 1점 = 공격 몇 · 체력 몇 (주 스탯이 아닌 셋은 체력만 조금)
 export const MAIN_TO_ATK = 2, MAIN_TO_HP = 6, SUB_TO_HP = 3;
 

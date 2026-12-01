@@ -509,7 +509,7 @@ console.log('\n=== S6 스태미나 · 원정 · 돌발 미션 · 탑 · 성혼 �
   let t = 0; while (!M.cur && t < 1e9) { t += 60000; ID.suddenTick(M, r, t); }
   ok(!!M.cur && ID.suddenExtend(M) && !ID.suddenExtend(M), '돌발 미션이 뜸 · 연장은 한 번');
   ok(ID.suddenProgress(M, 999, t + 60000)?.huntMin === CT.SUDDEN.rewardMin && M.done === 1, '돌발 미션 완료 → 보상');
-  ok(Math.abs(ID.towerX(11) - Math.pow(1.06, 10)) < 1e-9 && ID.towerSources(50)[0].stats.atkL1 === 50, '무한 탑: 층마다 ×1.06 · 깬 층만큼 영구 보너스');
+  ok(ID.towerLv(11) === 11 && ID.towerX(11) === CT.TOWER_LV.hp && ID.towerSources(50)[0].stats.atkL1 === 50, '무한 탑: n층 = Lv n 몹(v650) · 깬 층만큼 영구 보너스');
   const G = GR.newGearState(); for (const s of GE.SLOTS) G.slots[s].star = 13;
   ok(ID.starSum(G) === 130 && ID.bestStarField(130, 110).need === 120 && ID.bestStarField(130, 95).need === 50 && ID.bestStarField(10, 150) === null, '성혼 필드: 별 합 · 레벨 둘 다 맞아야');
 }
@@ -2594,8 +2594,8 @@ console.log('\n=== v628 원거리(궁사 · 술사) — 뒤로 뛰기 · 화살 
   const rb = rate('bow'), rm = rate('mage');
   ok(Math.abs(rb.x - 1) <= 0.05 && Math.abs(rm.x - 1) <= 0.05 && rb.h < 0.8 && rm.h < 0.9, '같은 조건 분당 처치 그대로(±5%) · 받는 피해 ↓ — Lv45 · 90 씨앗 셋', `궁사 처치 ×${rb.x.toFixed(3)} 피해 ×${rb.h.toFixed(2)} · 술사 처치 ×${rm.x.toFixed(3)} 피해 ×${rm.h.toFixed(2)}`);
   // 근접 셋은 그대로 — 켜든 끄든 같은 사건 흐름(난수 · 위치 하나도 안 바뀜)
-  //   지문은 v627 엔진(원거리 손대기 전)으로 잰 값 — 근접 싸움을 일부러 바꾸면 여기도 새로 잰다(v632 자동 움직임으로 새로 잼)
-  const GOLD = { 'sword:30:2': '4ff6c032:59:420108', 'sword:90:5': '77566043:56:15877089', 'spear:30:2': '1684c9a:57:391263', 'spear:90:5': '9ebf9ab:56:16138927', 'fist:30:2': '2c48a84c:56:430104', 'fist:90:5': '4baf9544:56:16390233' };
+  //   지문은 v627 엔진(원거리 손대기 전)으로 잰 값 — 근접 싸움을 일부러 바꾸면 여기도 새로 잰다(v632 자동 움직임으로 새로 잼 · v650 근접 2차 무공부터 닿는 거리 밑 — Lv 90 셋만 새로)
+  const GOLD = { 'sword:30:2': '4ff6c032:59:420108', 'sword:90:5': '91b1af0f:62:17430791', 'spear:30:2': '1684c9a:57:391263', 'spear:90:5': '838530c7:60:17316177', 'fist:30:2': '2c48a84c:56:430104', 'fist:90:5': 'bdfd596e:54:15767084' };
   const dg = (job, L, sd) => new SideFight(sideRoom(L, sd, { n: 18, coolMs: 1000 }), refPlayer(L, job), sd).run(120000).digest();
   const mel = ['sword', 'spear', 'fist'].flatMap((j) => [[30, 2], [90, 5]].map(([L, sd]) => [`${j}:${L}:${sd}`, dg(j, L, sd), off(() => dg(j, L, sd))]));
   ok(mel.every(([k, a, b]) => a === b && a === GOLD[k]), '근접(검객 · 창수 · 권사)은 그대로 — v627 엔진과 같은 사건 흐름 · 켜든 끄든 같음', mel.filter(([k, a, b]) => a !== b || a !== GOLD[k]).map((x) => `${x[0]} ${x[1]}`).join(' '));
@@ -2663,7 +2663,9 @@ console.log('\n=== v628 원거리(궁사 · 술사) — 뒤로 뛰기 · 화살 
     const bw = mk('bow', 20, 40, () => ({})), rb2 = go(bw, 400);
     ok(rb2 && rb2.from === 40 && bw.stage().idx === 39 && bw.fight.deaths === 0, '궁사: 앞선 칸(Lv20 · 40칸)에서 처치가 느리면 쓰러지지 않아도 물러난다(40초 창 셋)', rb2 ? `${rb2.from} → ${rb2.idx}` : '안 물러남');
     const sw = mk('sword', 20, 40, () => ({}));
-    ok(!go(sw, 400) && sw.stage().rgMs === undefined, '근접은 예전대로 — 쓰러지지 않으면 안 물러난다(새 칸 없음)');
+    ok(!go(sw, 400) && sw.stage().rgMs === undefined, '근접 1차까지는 예전대로 — 쓰러지지 않으면 안 물러난다(새 칸 없음)');
+    const sw2 = mk('sword', 60, 80, (st) => ({ atk: Math.max(1, Math.round(st.atk * 0.3)) })); sw2.S.hero.adv = 2; sw2.dirtyStats = true; const rs2 = go(sw2, 400);
+    ok(rs2 && rs2.from === 80 && sw2.fight.deaths === 0, 'v650 근접도 2차부터 — 앞선 칸(Lv60 · 80칸)에서 처치가 느리면 쓰러지지 않아도 물러난다', rs2 ? `${rs2.from} → ${rs2.idx}` : '안 물러남');
     const low = mk('bow', 60, 30, (st) => ({ atk: Math.max(1, Math.round(st.atk * 0.02)) }));
     ok(!go(low, 300), '레벨보다 낮은 칸이면 처치가 느려도 물러나지 않는다'); }
 }
@@ -2812,7 +2814,7 @@ console.log('\n=== v632 무공 변형(4단) ===');
   console.log('    ' + out.join('\n    '));
 }
 
-console.log('\n=== v649 초월 강화 · 무한 탑 곡선 ===');
+console.log('\n=== v649 초월 강화 ===');
 {
   const ID9 = await import('../js/s2/content/idle.js');
   ok(GE.enhMax(149) === 20 && GE.enhMax(150) === 25, '초월 강화 — Lv 150부터 +25까지');
@@ -2822,11 +2824,27 @@ console.log('\n=== v649 초월 강화 · 무한 탑 곡선 ===');
   ok(G.slots.weapon.enh === 25 && GR.enhance(G, 'weapon', new Rng(1), w, 150) === null, 'Lv 150은 +25까지 · 그 위는 없음');
   ok(GS.enhStones(20) === 300 && GS.enhStones(24) === 700 && GS.enhOk(22) === 400 && GS.enhCost(24, 150)[0].n === GS.enhCost(20, 150)[0].n, '초월 강화 강화석 300 + 단계마다 100 · 성공 40% · 은자는 +20 값 그대로');
   ok(GS.enhStones(19) < 300 && GS.enhOk(19) === Math.max(300, 1000 - 19 * 35), '+20까지는 예전 그대로');
-  ok(Math.abs(ID9.towerX(60) - Math.pow(1.06, 59)) < 1e-6 && Math.abs(ID9.towerX(80) / ID9.towerX(60) - Math.pow(1.025, 20)) < 1e-9, '무한 탑 60층까지 ×1.06 · 그 뒤 ×1.025');
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 71), T0); g.tick(T0); g.S.hero.lv = 150; g.S.wallet.gold = 1e12; g.S.wallet['item:stone'] = 1e6;
   for (const sl of Object.keys(g.S.gear.slots)) g.S.gear.slots[sl].enh = 20;
   const R = g.enhanceAll(200);
   ok(R && R.ok > 0 && R.stones > 0 && Object.values(g.S.gear.slots).every((x) => x.enh > 20), '모두 강화가 초월 강화까지 · 강화석을 쓴다', JSON.stringify({ ok: R?.ok, st: R?.stones }));
+}
+console.log('\n=== v650 층마다 레벨이 정해진 탑 · 근접 무공 닿는 거리 · 200층 뒤 상자 ===');
+{
+  const ID0 = await import('../js/s2/content/idle.js'), CH0 = await import('../js/s2/tables/char.js'), { SideFight: SF0, sideRoom: SR0 } = await import('../js/s2/battle/side.js');
+  ok(ID0.towerLv(1) === 1 && ID0.towerLv(95) === 95 && ID0.towerLv(150) === 150 && ID0.towerLv(260) === 150, '탑 몹 레벨 = 층(150층에서 멈춤)');
+  ok(ID0.towerX(20) === ID0.towerX(150) && Math.abs(ID0.towerX(160) / ID0.towerX(150) - Math.pow(CT.TOWER_LV.nearX, 10)) < 1e-9 && Math.abs(ID0.towerX(200) / ID0.towerX(180) - Math.pow(CT.TOWER_LV.farX, 20)) < 1e-9, '몹 체력 배율은 150층까지 같고 · 그 뒤 30층은 ×nearX · 다음부터 ×farX');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 81), T0); g.tick(T0); g.S.hero.lv = 60; g.S.tower = { best: 94 }; g.dirtyStats = true;
+  ok(g.enterDungeon('tower') && g.dg.F.mobs.length === 4 && g.dg.F.mobs.every((m) => m.lv === 95), 'Lv 60이 95층에 들어가면 몹은 Lv 95(예전엔 내 레벨 60)', g.dg?.F.mobs.map((m) => m.lv).join(','));
+  const pl0 = JSON.stringify(g.dg.F.def.map.plats); g.endDungeon(false); g.S.tower.best = 212; g.enterDungeon('tower'); const pl1 = JSON.stringify(g.dg.F.def.map.plats); g.endDungeon(false);
+  ok(typeof pl0 === 'string' && pl0.length > 20 && pl0 === pl1, '탑 지도는 모든 층 같다(층마다 달라 어떤 층은 두 배 걸리던 것)', `${(pl0 || '').length}자`);
+  ok(CH0.skReach('sword', 1) === 1400 && CH0.skReach('sword', 2) === 2600 && CH0.skReach('fist', 5) === 4000 && CH0.skReach('spear', 2) === 2600 && CH0.skReach('bow', 5) === 5200 && CH0.skReach('mage', 2) === 4800, '무공 닿는 거리 — 근접은 2차 2.6m · 3차부터 4m를 밑으로 · 1차까지와 원거리는 그대로');
+  // 기준 무인 · 같은 방 · Lv 120 — 원거리 ÷ 근접 분당 처치(v649 ×1.43)
+  const kpm = (job) => { let k = 0; for (let sd = 1; sd <= 2; sd++) { const F = new SF0(SR0(120, sd, { n: 18, coolMs: 1000 }), refPlayer(120, job), sd * 13 + 5); F.run(180000); k += F.kills; } return k / 6; };
+  const mel = (kpm('sword') + kpm('spear') + kpm('fist')) / 3, rng = (kpm('bow') + kpm('mage')) / 2;
+  ok(rng / mel <= 1.25, '원거리 ÷ 근접 분당 처치 — Lv 120 ×1.25 아래(v649 ×1.43)', `근접 ${mel.toFixed(1)} · 원거리 ${rng.toFixed(1)} · ×${(rng / mel).toFixed(2)}`);
+  const R200 = CT.towerMsReward(200), R210 = CT.towerMsReward(210), R250 = CT.towerMsReward(250);
+  ok(R200['ticket:gear'] === 3 && R200['item:stone'] === 210 && R200['ticket:pal'] === 1 && R210['ticket:gear'] === 5 && R210['item:stone'] === 630 && !R210['ticket:pal'] && R250['ticket:relic'] === 2 && !R210['item:restore'], '200층 뒤 상자 — 뽑기권 5 · 강화석 층 × 3 · 50층마다 수집 뽑기권 2(200층까지는 그대로)');
 }
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {

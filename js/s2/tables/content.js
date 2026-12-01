@@ -36,17 +36,26 @@ export const JOB_DUNGEON = [null, { hpX: 0.6 }, { hpX: 0.8 }, { hpX: 1 }, { hpX:
 export const STAR_FIELDS = [
   { need: 50, lv: 90, expX: 1.15 }, { need: 120, lv: 105, expX: 1.25 }, { need: 160, lv: 120, expX: 1.35 }, { need: 190, lv: 135, expX: 1.5 },
 ];
-// 무한 탑 — 층마다 몹 강함 ×1.06 · 층 보상(영구 보너스 작게: 공격%① +1 · 체력% +1 · 10층마다 뽑기권)
-export const TOWER_MAX = 300, TOWER_STEP_X = 1.06, TOWER_BONUS = { atkL1: 1, hpP: 1 };
-// v649 60층 뒤는 한 층에 ×1.025 — 1.06씩 끝까지 오르면 만렙 뒤 성장(초월 · 경지)보다 빨라 70~80층에서 멈췄다
-export const TOWER_SOFT = { from: 60, x: 1.025 };
+// 무한 탑 — 층 보상(영구 보너스 작게: 층마다 공격%① +0.1% · 체력% +0.1% · 10층마다 상자)
+export const TOWER_MAX = 300, TOWER_BONUS = { atkL1: 1, hpP: 1 };
+// v650 층마다 몹 레벨이 정해진 탑 — n층 = Lv n 몹(150층까지) · 몹 체력 ×hp(같은 레벨 사냥 몹보다 단단하게).
+//   예전(v531~v649)엔 몹이 내 레벨이라 탑이 「같은 레벨 표준보다 얼마나 센가」만 쟀다 — 그 차이가 가장 큰 3~5일째에 84~94층까지 오르고
+//   그 뒤 120일까지 한 층도 못 올랐다(90일 · 120일 봇). 이제는 레벨 · 장비가 오르는 만큼 계속 오른다.
+//   150층 뒤: 몹은 Lv 150 그대로 · 처음 30층은 한 층에 ×1.04(레벨 하나만큼 — 만렙 가까이 레벨이 오르는 힘이 한꺼번에 몰리지 않게) · 그 뒤 ×1.015(초월 · 초월 강화로 천천히)
+//   봇(하루 6시간 · 광고) 검객: 1일 44층 · 10일 97 · 30일 127 · 45일 162 · 60일 212 · 95일 232 / 궁사: 30일 137 · 60일 245 · 95일 264
+export const TOWER_LV = { hp: 8, near: 30, nearX: 1.04, farX: 1.015 };
+// v650 모든 층 같은 지도 — 층마다 지도(7400 + 층)가 달라 다 잡는 시간이 지도만으로 두 배까지 벌어졌다(같은 몹 · 기준 무인 12.7~24.3초).
+//   그런 층(213 · 220 …)에서 봇이 25일씩 막혔다. 7508은 다섯 직업 모두 지도 30개 평균의 0.90~1.00
+export const TOWER_MAP = 7508;
 // v616 탑 이정표 — 10층마다 처음 깨면 한 번 상자(장비 뽑기권 3 · 강화석 층 + 10) · 50층마다 병기 · 동료 · 영물 뽑기권 1씩 더
-export const TOWER_MS = { every: 10, tix: 3, stoneAdd: 10, big: 50, bigColl: 1 };
+export const TOWER_MS = { every: 10, tix: 3, stoneAdd: 10, big: 50, bigColl: 1, late: 200, lateTix: 5, lateStoneX: 3, lateColl: 2 };
+//   v650 200층 뒤(봇은 거의 만렙 뒤에 닿음) 상자는 크게 — 뽑기권 5 · 강화석 층 × 3(초월 강화 몫) · 50층마다 수집 뽑기권 2씩. 복구 주문서는 120일 봇에 100장 넘게 남아 넣지 않음
 export const towerMsFloors = () => Array.from({ length: Math.floor(TOWER_MAX / TOWER_MS.every) }, (_, i) => (i + 1) * TOWER_MS.every);
 export function towerMsReward(floor) {
   if (!Number.isInteger(floor) || floor < TOWER_MS.every || floor > TOWER_MAX || floor % TOWER_MS.every) return null;
-  const r = { 'ticket:gear': TOWER_MS.tix, 'item:stone': floor + TOWER_MS.stoneAdd };
-  if (floor % TOWER_MS.big === 0) for (const k of ['ticket:weapon', 'ticket:pal', 'ticket:relic']) r[k] = TOWER_MS.bigColl;
+  const late = floor > TOWER_MS.late;
+  const r = { 'ticket:gear': late ? TOWER_MS.lateTix : TOWER_MS.tix, 'item:stone': late ? floor * TOWER_MS.lateStoneX : floor + TOWER_MS.stoneAdd };
+  if (floor % TOWER_MS.big === 0) for (const k of ['ticket:weapon', 'ticket:pal', 'ticket:relic']) r[k] = late ? TOWER_MS.lateColl : TOWER_MS.bigColl;
   return r;
 }
 // 원정 — 티켓(4·8·12시간) · 시간 × 효율 · 하루 티켓 1장

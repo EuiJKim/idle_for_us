@@ -1,6 +1,7 @@
 // 새 시즌(S6) 스태미나 · 원정 · 돌발 미션 · 무한 탑 · 성혼 필드 입장(계획서 §H · §I). 시간은 엔진 ms 정수.
-import { STAMINA, STAMINA_RECHARGE_PER_DAY, EXPEDITION, SUDDEN, TOWER_MAX, TOWER_STEP_X, TOWER_SOFT, TOWER_BONUS, STAR_FIELDS } from '../tables/content.js';
+import { STAMINA, STAMINA_RECHARGE_PER_DAY, EXPEDITION, SUDDEN, TOWER_MAX, TOWER_LV, TOWER_BONUS, STAR_FIELDS } from '../tables/content.js';
 import { pay } from '../core/cost.js';
+import { LEVEL_MAX } from '../tables/progress.js';
 
 // ── 스태미나: 저장은 「그때 수 + 그때 시각」 → 지금 수 = 그때 + 흐른 시간/재생 (최대에서 멈춤) ──
 export const newStamina = (kind, nowMs) => ({ kind, n: STAMINA[kind].start, at: nowMs, recharged: 0, day: 0 });
@@ -56,7 +57,8 @@ export function suddenProgress(M, kills, nowMs) {
 export function suddenExtend(M) { if (!M.cur || M.cur.extended) return false; M.cur.endMs += SUDDEN.extendMin * 60000; M.cur.extended = true; return true; }
 
 // ── 무한 탑 ── 층 n의 몹 강함 배율 · 깬 층까지의 영구 보너스
-export const towerX = (floor) => Math.pow(TOWER_STEP_X, Math.max(0, Math.min(floor, TOWER_SOFT.from) - 1)) * Math.pow(TOWER_SOFT.x, Math.max(0, floor - TOWER_SOFT.from));
+export const towerLv = (floor) => Math.max(1, Math.min(LEVEL_MAX, floor | 0));   // v650 그 층 몹 레벨
+export const towerX = (floor) => { const o = Math.max(0, (floor | 0) - LEVEL_MAX); return TOWER_LV.hp * Math.pow(TOWER_LV.nearX, Math.min(o, TOWER_LV.near)) * Math.pow(TOWER_LV.farX, Math.max(0, o - TOWER_LV.near)); };   // 그 층 몹 체력 배율
 export const towerSources = (best) => (best > 0 ? [{ src: '무한 탑', stats: { atkL1: Math.min(TOWER_MAX, best) * TOWER_BONUS.atkL1, hpP: Math.min(TOWER_MAX, best) * TOWER_BONUS.hpP } }] : []);
 // ── 성혼 필드 ── 칸 별 합으로 들어갈 수 있는 가장 높은 필드
 export const starSum = (G) => Object.values(G.slots).reduce((a, s) => a + (s.broken ? 0 : s.star), 0);

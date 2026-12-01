@@ -30,7 +30,7 @@ import { DAILY_DUNGEONS, DAILY_RUNS, EXPEDITION, TOWER_MAX, TOWER_BONUS, STAMINA
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, guideCurrent, achievements, ACHIEVE } from '../tables/missions.js';
 const ACH = achievements(), achById = new Map(ACH.map((a) => [a.id, a]));
 import { expToNext, mobExp, KILLS_PER_MIN } from '../tables/exp.js';
-import { staminaNow, nextRegenMs } from '../content/idle.js';
+import { staminaNow, nextRegenMs, towerLv } from '../content/idle.js';
 import { buildQueue } from '../content/offline.js';
 import { kindGrade, totalAwake, traitVal, isManual, resoActive } from '../grow/collect.js';
 import { TRAIT, TRAIT_GX, TRAIT_SYS_P, traitOf, RESO, RESO_NEED } from '../tables/traits.js';
@@ -1712,15 +1712,15 @@ function paintWin() {
     const fls = [];
     for (let f = top; f >= Math.max(0, best - 2); f--) {
       const st = f === best ? 'tw-cur' : f < best ? 'tw-done' : f === best + 1 ? 'tw-next' : 'tw-up', m = msOf(f);
-      fls.push(`<div class="tw-fl ${st}${m ? ` tw-msf tw-${m.state}` : ''}" data-f="${f}" style="--w:${Math.max(62, 100 - (f - Math.max(0, best - 2)) * 5)}%"><i class="tw-roof"></i><div class="tw-body"><b>${f ? `${f}층` : '입구'}</b>${f > best ? '<small>적 4 · 60초</small>' : f === best && f ? '<small>지금</small>' : ''}${m ? `<img src="art/s2/ui/chest.webp" alt="${f}층 상자" loading="lazy">` : ''}</div></div>`);
+      fls.push(`<div class="tw-fl ${st}${m ? ` tw-msf tw-${m.state}` : ''}" data-f="${f}" style="--w:${Math.max(62, 100 - (f - Math.max(0, best - 2)) * 5)}%"><i class="tw-roof"></i><div class="tw-body"><b>${f ? `${f}층` : '입구'}</b>${f > best ? `<small>Lv ${towerLv(f)} · 적 4</small>` : f === best && f ? '<small>지금</small>' : ''}${m ? `<img src="art/s2/ui/chest.webp" alt="${f}층 상자" loading="lazy">` : ''}</div></div>`);
     }
     const tw = document.createElement('div'); tw.className = 'tw'; add(tw);
     tw.innerHTML = `<div class="tw-tower" aria-label="무한의 탑 ${best}층">${top < TOWER_MAX ? '<div class="tw-mist"></div>' : ''}${fls.join('')}<div class="tw-base"></div></div>
       <div class="tw-side"><div class="tw-now"><small>무한의 탑</small><b>${best}<em>층</em></b><span>깬 층만큼 영구 보너스</span></div>
-      <div class="tw-bon"><div><span>지금</span><b>공격%① ${bon(best)} · 체력% ${bon(best)}</b></div>${nextMs ? `<div><span>${nextMs.floor}층</span><b>${bon(nextMs.floor)} · 상자</b></div>` : ''}</div></div>`;
+      <div class="tw-bon"><div><span>지금</span><b>공격%① ${bon(best)} · 체력% ${bon(best)}</b></div>${nextMs ? `<div><span>${nextMs.floor}층</span><b>${bon(nextMs.floor)} · 상자(${nextMs.floor - best}층 남음)</b></div>` : ''}</div></div>`;
     const side = tw.querySelector('.tw-side');
     side.append(R('연속 오르기', '질 때까지(최대 30층) 다음 층을 바로 끝내요', [['오르기', act(() => { const r = g.towerClimb(30); if (r) { play(r.up ? 'clear' : 'fail'); const ms = MSs.filter((m) => m.state === 'lock' && m.floor <= r.to).map((m) => m.floor); pop('무한의 탑', `<div class="ea-sum"><span>도전 <b>${r.tries}</b>번</span><span>${r.from}층 → <b>${r.to}층</b></span></div>${r.up ? `<div class="tw-pop"><b>${r.to}층 돌파!</b>${ms.map((f) => `<b>${f}층 상자!</b>`).join('')}</div>` : ''}<p class="note">${r.up ? `${r.up}층 올랐어요 — 영구 보너스${ms.length ? ' · 상자는 아래 이정표에서' : ''}` : '한 층도 못 올랐어요 — 전투력을 올리고 다시'}${r.stopped ? '' : ' · 30층 오름(다시 누르면 계속)'}</p>`); } return r; }), !!g.canDungeon('tower')]], '塔'));
-    if (best < TOWER_MAX) side.append(R(`${best + 1}층`, '적 넷을 60초 안에 모두 · 이기면 한 층 위로', [['도전', () => { play('click'); if (!g.enterDungeon('tower')) toast(g.canDungeon('tower') || '들어갈 수 없어요'); }, !!g.canDungeon('tower')]], '塔'));
+    if (best < TOWER_MAX) side.append(R(`${best + 1}층`, `Lv ${towerLv(best + 1)} 적 넷을 60초 안에 모두 · 이기면 한 층 위로${towerLv(best + 1) > g.S.hero.lv ? ' · 내 레벨보다 높아요' : ''}`, [['도전', () => { play('click'); if (!g.enterDungeon('tower')) toast(g.canDungeon('tower') || '들어갈 수 없어요'); }, !!g.canDungeon('tower')]], '塔'));
     // 이정표 상자 — 받을 것 · 다음 둘 · 받은 것은 한 줄로
     const can = MSs.filter((m) => m.state === 'can'), got = MSs.filter((m) => m.state === 'got').length, next = MSs.filter((m) => m.state === 'lock').slice(0, 2);
     const NM = { 'ticket:gear': '뽑기권', 'item:stone': '강화석', 'ticket:weapon': '병기 뽑기권', 'ticket:pal': '동료 뽑기권', 'ticket:relic': '영물 뽑기권' };

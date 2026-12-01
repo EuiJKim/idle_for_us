@@ -14,7 +14,7 @@ import { START_PULL_TICKETS, SLOTS } from './tables/gear.js';
 import { START_PULLS } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
-import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar } from './tables/content.js';
+import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP } from './tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, achievements, guideCurrent } from './tables/missions.js';
 import { JOB_ADV, MASTERY, PATH_ADV, PATH_SWAP_MIN, JOB_PATH, pathOf } from './tables/skills.js';
 import { SHOP, SHOP_FREE, shopById } from './tables/shop.js';
@@ -680,7 +680,7 @@ export class Game {
     if (!F.def.boss) {
       if (T.dnIdx !== T.idx) { T.dnIdx = T.idx; T.dn = 0; }
       let d = F.deaths - (F.dSeen ?? 0); F.dSeen = F.deaths;
-      if (JOBS[S.hero.job].range >= RANGED.minRange && S.auto !== false && T.auto) d += this.rgSlow(T, ms, n);   // v628 원거리는 「처치가 느림」도 센다
+      if ((JOBS[S.hero.job].range >= RANGED.minRange || S.hero.adv >= 2) && S.auto !== false && T.auto) d += this.rgSlow(T, ms, n);   // v628 원거리는 「처치가 느림」도 센다 · v650 근접도 2차부터(튼튼한 근접이 레벨보다 20칸 앞에서 분당 20마리로 눌러앉던 것 · 1차까지는 곡선 그대로)
       if (d > 0 && S.auto !== false && T.auto) {
         T.dn = (T.dn || 0) + d;
         if (T.dn >= RETREAT_DEATHS && T.idx > 1) {
@@ -1268,7 +1268,7 @@ export class Game {
     } else if (type === 'tower') {
       const f = S.tower.best + 1;
       title = `무한의 탑 ${f}층`; clear = 'wipe'; limitMs = 60000; wipeN = need = 4; hpX = ID.towerX(f); extra.floor = f;
-      map = makeSideMap(7400 + f, { w: 10000, tiers: 1 }); fams = { a: { mobs: [mob(L)], keep: 4, coolMs: 1e12 } };
+      map = makeSideMap(TOWER_MAP, { w: 10000, tiers: 1 }); fams = { a: { mobs: [mob(ID.towerLv(f))], keep: 4, coolMs: 1e12 } };   // v650 몹은 그 층 레벨 · 지도는 모든 층 같게
     } else {
       const n = S.hero.adv + 1;
       title = `${n}차 전직 던전`; clear = 'boss'; need = 1; boss = true; limitMs = 90000; hpX = JOB_DUNGEON[n].hpX; extra.n = n;

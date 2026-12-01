@@ -5,7 +5,7 @@ import { Rng } from '../core/rng.js';
 import { TICK_MS } from '../core/clock.js';
 import { hit } from './damage.js';
 import { makeMob, SKILL_BASE, SKILL_MAIN } from './ref.js';
-import { JOBS, RANGED } from '../tables/char.js';
+import { JOBS, RANGED, skReach } from '../tables/char.js';
 import { BASE_REGEN_P } from '../tables/economy.js';
 import { PAL_ATK, BOSS_PATS, BOSS_PAT_EVERY, skillById } from '../tables/kit.js';
 import { CB_PATS, CB, WBF } from '../tables/chboss.js';
@@ -387,7 +387,7 @@ export class SideFight {
       this.events.push(k.vr ? ['buff', this.t, k.id, k.fx] : ['buff', this.t, k.id]);
       return true;
     }
-    const R = J.range * k.range, face = H.face, fx = k.vr ? k.fx : null;
+    const R = skReach(H.job, skillById(k.id)?.tier | 0) * k.range, face = H.face, fx = k.vr ? k.fx : null;   // v650 근접은 2차 무공부터 닿는 거리 밑(MELEE_SK_REACH)
     const ts = this.kitTargets(k, R, face, tgt);
     this.events.push(fx ? ['cast', this.t, k.id, face, H.x, H.y, k.shape, R, fx, tgt ? tgt.x : H.x] : ['cast', this.t, k.id, face, H.x, H.y, k.shape, R]);   // v632 변형이면 [8] 그 움직임 · [9] 표적 자리
     if (J.range >= RANGED.minRange) this.rgShape = k.shape;   // v628 화살로 날아가는 무공인지(밀림이 닿는 때)

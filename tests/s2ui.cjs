@@ -2613,6 +2613,25 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p650')) {
+    console.log('— v650 층마다 레벨이 정해진 탑');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.hero.lv = 60; g.S.tower = { best: 94, ms: [10, 20, 30, 40, 50, 60, 70, 80, 90] }; g.dirtyStats = true; window.__s2.openKey('content:1'); });
+      await page.waitForSelector('#wb .tw-tower .tw-fl');
+      const t = await page.evaluate(() => ({ up: [...document.querySelectorAll('#wb .tw-fl.tw-next small, #wb .tw-fl.tw-up small')].map((x) => x.textContent).join('|'),
+        side: [...document.querySelectorAll('#wb .tw-side .row')].map((r) => r.textContent).join('|'), bon: document.querySelector('#wb .tw-bon')?.textContent || '' }));
+      ok(/^Lv 95 · 적 4\|Lv 96 · 적 4/.test(t.up.split('|').reverse().join('|')) && /95층Lv 95 적 넷을 60초 안에 모두 · 이기면 한 층 위로 · 내 레벨보다 높아요/.test(t.side) && /100층.*상자\(6층 남음\)/.test(t.bon), `v650 ${VW} 탑 — 위층마다 몹 레벨 · 다음 층 「Lv 95 적」 · 다음 상자까지 남은 층`, JSON.stringify(t).slice(0, 260));
+      ok(!errs.length, `v650 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
