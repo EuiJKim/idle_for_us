@@ -15,7 +15,7 @@ const LVBOX_BIG = LVBOX.big;
 import { itemStats, unequip, equip, dismantleMany, dismantleItem, newSlot, restoreSlot } from '../gear/gear.js';
 import { MATS } from '../tables/matinfo.js';   // v631 재료 안내
 import { dismantle as dismantleYield, enhCost, enhOk, starCost, SHARD_PER_TICKET, gachaCost } from '../tables/gearstat.js';
-import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_BREAK_COST_X, RESTORE_TRADE } from '../tables/star.js';
+import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_BREAK_COST_X, RESTORE_TRADE, STAR_SCROLL } from '../tables/star.js';
 import { ENH_MAX, ENH_TR_LV, enhMax } from '../tables/gear.js';
 import { drawCreature, CREATURES } from '../../creatures.js';
 import { drawFighter, femaleHeadKey } from '../../battle.js';
@@ -25,7 +25,7 @@ import { JOBS } from '../tables/char.js';
 import { SP_KEYS, SP_EACH, SP_CAP, SP2_KEYS, SP2_EACH, SP2_CAP, SP2_EVERY, trNeed, TR_EACH } from '../hero/hero.js';
 import { SKILLS, MASTERY, JOB_ADV, masteryCost } from '../tables/skills.js';
 import { JOB_LV, LEVEL_MAX } from '../tables/progress.js';
-import { COLLECT, AWAKE_NEED, AWAKE_MAX, AWAKE_STEP_P, TOTAL_AWAKE_P, TOTAL_AWAKE_CAP, COLLECT_LV_MAX, COLLECT_LV_P, collectLvCost, REALM_MAX, REALM_ATK_P, REALM_HP_P, realmCost, heartLines, JOURNEY_MAX, JOURNEY_STEP_P, journeyCost } from '../tables/s5.js';
+import { COLLECT_LAST, COLLECT, AWAKE_NEED, AWAKE_MAX, AWAKE_STEP_P, TOTAL_AWAKE_P, TOTAL_AWAKE_CAP, COLLECT_LV_MAX, COLLECT_LV_P, collectLvCost, REALM_MAX, REALM_ATK_P, REALM_HP_P, realmCost, heartLines, JOURNEY_MAX, JOURNEY_STEP_P, journeyCost } from '../tables/s5.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, EXPEDITION, TOWER_MAX, TOWER_BONUS, STAMINA, SURGE } from '../tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, guideCurrent, achievements, ACHIEVE } from '../tables/missions.js';
 const ACH = achievements(), achById = new Map(ACH.map((a) => [a.id, a]));
@@ -1444,7 +1444,7 @@ function paintWin() {
     ra.classList.add('en-all'); c0(ra);
     // v651 복구 주문서 — 파괴된 칸 모두 복구 · 남는 것은 강화석으로(RESTORE_TRADE.keep장은 남김)
     { const nR = W['item:restore'] || 0, nB = SLOTS.filter((s) => G.slots[s].broken).length, tn = g.restoreTradeN();
-      const rr = R('복구 주문서', `가진 ${nR}장${nB ? ` · 파괴된 칸 ${nB}개` : ''} · ${RESTORE_TRADE.keep}장 넘는 것은 1장에 강화석 ${RESTORE_TRADE.stones}${tn ? `(지금 ${tn}장 → ${tn * RESTORE_TRADE.stones})` : ''}`, [
+      const rr = R('복구 주문서', `가진 ${nR}장${nB ? ` · 파괴된 칸 ${nB}개` : ''} · ★${STAR_SCROLL.from}부터 성혼 보호에 써요 · ${RESTORE_TRADE.keep}장 넘는 것은 1장에 강화석 ${RESTORE_TRADE.stones}${tn ? `(지금 ${tn}장 → ${tn * RESTORE_TRADE.stones})` : ''}`, [
         ...(nB ? [['모두 복구', act(() => { const r = g.restoreAll(); if (r.length) { play('clear'); toast(`복구 ${r.length}칸 — ${r.map((x) => `${SLOT_NAME[x.slot]} ★${x.to}`).join(' · ')}`); } return r.length || null; }), !nR]] : []),
         ['강화석으로', act(() => { const r = g.restoreTrade(); if (r) { play('coin'); toast(`복구 주문서 ${r.n}장 → 강화석 ${r.stones}`); } return r; }), !tn]], 'i:reset:復');
       rr.classList.add('en-rst'); c0(rr); }
@@ -1516,7 +1516,8 @@ function paintWin() {
       + `<div class="cg-head"><h3>${D.name} 뽑기</h3><span class="cg-tix">뽑기권 <b>${tix}장</b></span></div></div>`
       + `<p class="cg-sum">모음 효과 합 <b>${CL_STAT[D.ownStat]} +${clPm(ownSum)}</b></p>`
       + `<div class="cg-pity"><div class="cg-pl"><span>천장</span><b>${C.pity} / ${PULL_PITY}</b><small class="g${TOP}t">${GRADES[TOP]}품 확정</small></div><div class="achbar"><i style="width:${Math.min(100, (C.pity / PULL_PITY) * 100)}%"></i></div></div>`
-      + `<div class="cg-odds"><em>확률</em>${PULL_P.map((x, i) => `<span class="g${i}t" style="--gc:${GCOL[i]}"><b>${GRADES[i]}</b>${+(x / 10).toFixed(1)}%</span>`).join('')}</div>`;
+      + `<div class="cg-odds"><em>확률</em>${PULL_P.map((x, i) => `<span class="g${i}t" style="--gc:${GCOL[i]}"><b>${GRADES[i]}</b>${+(x / 10).toFixed(1)}%</span>`).join('')}</div>`
+      + `<p class="note cg-new">${D.kinds - Object.keys(C.own).length <= COLLECT_LAST && Object.keys(C.own).length < D.kinds ? '마지막 몇 개 — 같은 등급에서는 아직 없는 것이 먼저 나와요' : `남은 것이 ${COLLECT_LAST}개 이하가 되면 같은 등급에서 없는 것이 먼저 나와요`}</p>`;   // v652
     const tiles = document.createElement('div'); tiles.className = 'cg-tiles';
     for (const n of [1, 10]) {   // 누르면 하는 일 · 단추 글은 그대로(1번 · 10번) — 뽑기권이 모자라면 장 수만 붉게
       const r = rowEl(`뽑기권 ${n}장`, n >= 10 ? `${GRADES[PULL_TEN_FLOOR]}품 이상 하나` : '', [[`${n}번`, act(() => pullFx(n))]]);
@@ -2423,7 +2424,7 @@ const pctTxt = (pm) => `${(pm / 10).toFixed(pm % 10 ? 1 : 0)}%`;
 // v626 ★ — 열까지는 작은 별(한 줄 다섯) · 넘으면 숫자
 const starPips = (n) => (n > 10 ? `<span class="en-sn">★${n}</span>` : n > 0 ? `<span class="en-pips" aria-label="★${n}">${[Math.min(5, n), Math.max(0, n - 5)].filter(Boolean).map((k) => `<i>${'★'.repeat(k)}</i>`).join('')}</span>` : '<span class="en-s0">★0</span>');
 const enRing = (pm, cls = '') => `<div class="en-ring ${cls}" style="--p:${(pm / 10).toFixed(1)}"><b>${pctTxt(pm)}</b><small>성공</small></div>`;
-let enhProt = false;
+let enhProt = false, enhScroll = true;   // v652 ★20부터 복구 주문서 보호(기본 켬)
 // v531 대장간 연출 — 결과는 먼저 정해 두고(엔진), 화면은 망치질 · 숨 고르기 · 터짐으로 보여 준다. 누르면 건너뜀.
 //   kind 'enh' | 'star' · rs: 결과 목록(여러 번이면 차례로) · after: 끝나고
 function forgeFx(kind, sl, rs, before, after, done) {
@@ -2559,8 +2560,8 @@ function enhPop(sl, fx) {
   const eMax = S2.enh >= enhMax(L), eTr = S2.enh >= ENH_MAX, eCost = eMax ? [] : enhCost(S2.enh, L), eOk = eMax ? 0 : enhOk(S2.enh);
   const eAfter = eMax ? now0 : itemStats(it, { ...S2, enh: S2.enh + 1 }, L);
   // 성혼
-  const sMax = S2.star >= STAR_MAX || S2.broken, prot = enhProt && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO;
-  const sBase = sMax ? [] : starCost(S2.star, L), sCost = prot ? sBase.map((c2) => ({ k: c2.k, n: c2.n * (1 + PROTECT_BREAK_COST_X) })) : sBase;
+  const sMax = S2.star >= STAR_MAX || S2.broken, prot = enhProt && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO, scrollP = enhScroll && S2.star >= STAR_SCROLL.from;
+  const sBase = sMax ? [] : starCost(S2.star, L), sCost = prot ? sBase.map((c2) => ({ k: c2.k, n: c2.n * (1 + PROTECT_BREAK_COST_X) })) : scrollP ? [...sBase, { k: 'item:restore', n: STAR_SCROLL.n }] : sBase;
   const od = sMax ? null : starOdds(S2.star), sAfter = sMax ? now0 : itemStats(it, { ...S2, star: S2.star + 1 }, L);
   const pct = pctTxt;
   // v627 파괴된 칸 복구(복구 주문서 1장 · 엔진 restoreSlot 그대로) — 되살아나는 ★는 사본으로 미리 계산
@@ -2578,7 +2579,7 @@ function enhPop(sl, fx) {
       </section>
       <section><div class="en-sh"><h3>성혼 <span>${sMax ? (S2.broken ? '파괴됨' : '끝') : `★${S2.star} → ★${S2.star + 1} · 성공 ${pct(od.ok)}${od.down ? ` · 하락 ${pct(od.down)}` : ''}${od.brk ? ` · 파괴 ${pct(od.brk)}` : ''}`}</span></h3>${sMax ? '' : enRing(od.ok, 'st')}</div>
         <div class="cmp">${statRows(now0, sAfter)}</div>
-        ${sMax ? '' : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(sCost)}<p class="note">실패가 쌓이면 다음 한 번은 성공(${S2.pity || 0}/${PITY_POINTS}).${S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO ? ` <label class="prot"><input type="checkbox" id="ep-prot" ${enhProt ? 'checked' : ''}> 파괴 방지(은자 ×${1 + PROTECT_BREAK_COST_X})</label>` : S2.star < BREAK_FROM ? ' 15성부터 파괴될 수 있어요.' : ''}</p>`}
+        ${sMax ? '' : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(sCost)}<p class="note">실패가 쌓이면 다음 한 번은 성공(${S2.pity || 0}/${PITY_POINTS}).${S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO ? ` <label class="prot"><input type="checkbox" id="ep-prot" ${enhProt ? 'checked' : ''}> 파괴 방지(은자 ×${1 + PROTECT_BREAK_COST_X})</label>` : S2.star >= STAR_SCROLL.from ? ` <label class="prot"><input type="checkbox" id="ep-scroll" ${enhScroll ? 'checked' : ''}> 복구 주문서로 보호 — 파괴 · 하락 없음(${STAR_SCROLL.n}장)</label>` : S2.star < BREAK_FROM ? ' 15성부터 파괴될 수 있어요.' : ''}</p>`}
         ${S2.broken ? `<div class="need-h">복구 — 필요한 것 / 가진 것</div>${needRows(RS_COST)}<p class="note">되살리면 ★${rsTo}부터 다시 성혼할 수 있어요.</p>` : ''}
         <div class="btn-row">${S2.broken ? `<button class="btn primary" id="ep-rs" ${have(RS_COST) ? '' : 'disabled'}>복구</button>` : ''}<button class="btn${S2.broken ? '' : ' primary'}" id="ep-s1" ${sMax || !have(sCost) ? 'disabled' : ''}>성혼</button></div>
       </section>
@@ -2595,13 +2596,14 @@ function enhPop(sl, fx) {
   $('ep-e1').onclick = () => doEnh(1);
   $('ep-e5').onclick = () => doEnh(5);
   $('ep-s1').onclick = () => {
-    const before = { ...G.slots[sl] }, p0 = itemStats(it, G.slots[sl], L), r = g.star(sl, { noBreak: prot });
+    const before = { ...G.slots[sl] }, p0 = itemStats(it, G.slots[sl], L), r = g.star(sl, { noBreak: prot, scroll: scrollP });
     if (!r) { toast('재료가 모자라요'); return; }
     save(); paintHud();
     forgeFx('star', sl, [r], before, () => diffTxt(p0, itemStats(it, G.slots[sl], L)) || '', () => again(r === 'ok' ? 'ok' : 'no'));
     if (r === 'break') setTimeout(() => toast('파괴! 복구 주문서로 되살릴 수 있어요'), 1300);
   };
   const pr = $('ep-prot'); if (pr) pr.onchange = (e) => { enhProt = e.target.checked; enhPop(sl); };
+  const psc = $('ep-scroll'); if (psc) psc.onchange = (e) => { enhScroll = e.target.checked; enhPop(sl); };   // v652
   const rb = sh.querySelector('#ep-rs'); if (rb) rb.onclick = () => { if (!restoreSlot(G, sl, g.S.wallet)) { toast('복구 주문서가 없어요'); return; } g.dirtyStats = true; play('clear'); toast(`복구 · ★${G.slots[sl].star}`); again('ok'); };
   // 끝난 뒤 큰 그림: 성공이면 금빛 번쩍 · 실패면 짧게 흔들림(그래픽 낮음이면 없음 · 흔들림은 설정 따름)
   if (fx && opt.gfx !== 'low' && (fx === 'ok' || opt.shake)) { const bg = sh.querySelector('.en-big'); if (bg) { bg.classList.add(fx === 'ok' ? 'en-fl' : 'en-sk'); setTimeout(() => bg.classList.remove('en-fl', 'en-sk'), 700); } }

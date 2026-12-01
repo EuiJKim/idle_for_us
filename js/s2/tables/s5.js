@@ -12,6 +12,8 @@ export const COLLECT = {
 // 겹친 수로 각성(최대 5) — 각성 하나마다 그 물건 값 +20%
 export const AWAKE_NEED = [1, 2, 3, 4, 5];
 export const AWAKE_MAX = 5, AWAKE_STEP_P = 200;
+// v652 수집 마무리 — 남은 종류가 이 수 이하면 같은 등급 안에서는 아직 없는 것이 먼저 나온다(90일 봇에도 병기 4 · 동료 4 · 영물 8개가 빠져 있었다)
+export const COLLECT_LAST = 6;
 // 전체 각성 합 → 그 수집형 전부에 배율(합 하나마다 +0.4%, 최대 +40%)
 export const TOTAL_AWAKE_P = 4, TOTAL_AWAKE_CAP = 400;
 // 레벨(재료 「정수」) — 장착 값 × (1 + 레벨×3%) · 최대 30

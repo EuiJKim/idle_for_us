@@ -13,8 +13,8 @@ export function kindGrade(sys, i) {
 export const kindsOfGrade = (sys, g) => Array.from({ length: COLLECT[sys].kinds }, (_, i) => i).filter((i) => kindGrade(sys, i) === g);
 export const newCollect = (sys) => ({ sys, own: {}, eq: Array.from({ length: COLLECT[sys].slots }, () => null), pity: 0 });
 
-// n번 뽑기(뽑기권 'ticket:<sys>') — 10연이면 정품 이상 하나 보장 · 천장: PULL_PITY번 안에 보 하나
-export function pullCollect(C, n, rng, wallet) {
+// n번 뽑기(뽑기권 'ticket:<sys>') — 10연이면 정품 이상 하나 보장 · 천장: PULL_PITY번 안에 보 하나 · v652 마지막 몇 개는 등급 안에서 없는 것 먼저
+export function pullCollect(C, n, rng, wallet, opt = {}) {   // opt.last: 남은 종류가 이 수 이하면 같은 등급 안에서 없는 것 먼저(게임만 넘긴다 · 표준 무인 시뮬은 예전대로)
   if (!pay(wallet, [{ k: `ticket:${C.sys}`, n }])) return null;
   const got = [];
   for (let i = 0; i < n; i++) {
@@ -23,8 +23,10 @@ export function pullCollect(C, n, rng, wallet) {
     if (C.pity >= PULL_PITY) g = 4;
     if (n >= 10 && i === n - 1 && !got.some((x) => x.g >= PULL_TEN_FLOOR) && g < PULL_TEN_FLOOR) g = PULL_TEN_FLOOR;
     if (g === 4) C.pity = 0;
-    const ks = kindsOfGrade(C.sys, g);
-    const k = ks[rng.int(ks.length)];
+    const ks = kindsOfGrade(C.sys, g), last = opt.last > 0 && COLLECT[C.sys].kinds - Object.keys(C.own).length <= opt.last;
+    const miss = last ? ks.filter((x) => !C.own[x]) : [];   // v652 마지막 몇 개는 같은 등급 안에서 없는 것이 먼저(400번 뽑기 다 모음 병기 47→98% · 영물 5→44% · 각성 합은 그대로)
+    const pool = miss.length ? miss : ks;
+    const k = pool[rng.int(pool.length)];
     const o = (C.own[k] ??= { n: 0, awk: 0, lv: 1 });
     o.n++;
     got.push({ k, g });

@@ -1,7 +1,7 @@
 // 새 시즌(S4) 장비 — 한 벌 만들기 · 칸(강화·성혼·칸 옵션) · 장착 · 프리셋 · 분해 · 스탯 출처.
 import { SLOTS, GRADES, UPPER_P, SUBOPT_COUNT_P } from '../tables/gear.js';
 import { tierOf, itemLv, mainStats, SUB_POOL, SUB_TIER_X, ENH_MAIN_P, STAR_MAIN_P, STAR_SUB_P, SET, enhOk, enhCost, starCost, dismantle, subRerollCost } from '../tables/gearstat.js';
-import { starOdds, STAR_MAX, PITY_POINTS, pityGain, DOWN_FROM, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_DOWN_COST_X, PROTECT_BREAK_COST_X } from '../tables/star.js';
+import { starOdds, STAR_MAX, PITY_POINTS, pityGain, DOWN_FROM, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_DOWN_COST_X, PROTECT_BREAK_COST_X, STAR_SCROLL } from '../tables/star.js';
 import { enhMax } from '../tables/gear.js';
 import { pay, scale, merge } from '../core/cost.js';
 
@@ -153,7 +153,7 @@ export function enhance(G, slot, rng, wallet, heroLv) {
   if (ok) S.enh++;
   return ok;
 }
-// ── 칸 성혼 ── opts: { noDown, noBreak } 방지 · 결과 'ok' | 'fail' | 'down' | 'break'
+// ── 칸 성혼 ── opts: { noDown, noBreak } 방지(은자) · scroll(v652 ★20부터 복구 주문서 — 파괴 · 하락 둘 다) · 결과 'ok' | 'fail' | 'down' | 'break'
 export function starForce(G, slot, rng, wallet, heroLv, opts = {}) {
   const S = G.slots[slot];
   if (S.broken || S.star >= STAR_MAX) return null;
@@ -162,14 +162,16 @@ export function starForce(G, slot, rng, wallet, heroLv, opts = {}) {
   const noDown = opts.noDown && s >= DOWN_FROM, noBreak = opts.noBreak && s >= PROTECT_FROM && s <= PROTECT_TO;
   if (noDown) cost = merge(cost, scale(starCost(s, heroLv), PROTECT_DOWN_COST_X));
   if (noBreak) cost = merge(cost, scale(starCost(s, heroLv), PROTECT_BREAK_COST_X));
+  const scrollP = !!opts.scroll && s >= STAR_SCROLL.from;
+  if (scrollP) cost = merge(cost, [{ k: 'item:restore', n: STAR_SCROLL.n }]);
   if (!pay(wallet, cost)) return null;
   if (S.pity >= PITY_POINTS) { S.pity = 0; S.star++; return 'ok'; }   // 실패 누적이 차면 확정
   const o = starOdds(s);
   const r = rng.int(1000);
   if (r < o.ok) { S.star++; S.pity = 0; return 'ok'; }
   S.pity += pityGain(s);
-  if (r < o.ok + o.brk && s >= BREAK_FROM) { if (noBreak) return 'fail'; S.broken = S.star; S.star = 0; return 'break'; }
-  if (r < o.ok + o.brk + o.down && s >= DOWN_FROM) { if (noDown) return 'fail'; S.star--; return 'down'; }
+  if (r < o.ok + o.brk && s >= BREAK_FROM) { if (noBreak || scrollP) return 'fail'; S.broken = S.star; S.star = 0; return 'break'; }
+  if (r < o.ok + o.brk + o.down && s >= DOWN_FROM) { if (noDown || scrollP) return 'fail'; S.star--; return 'down'; }
   return 'fail';
 }
 // 파괴된 칸 복구(복구 주문서 1장) — 파괴 직전 별의 절반 아래로 돌아감(최소 12)

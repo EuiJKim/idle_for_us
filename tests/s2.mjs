@@ -2859,6 +2859,41 @@ console.log('\n=== v651 복구 주문서 — 자동 복구 · 남는 것은 강�
   ok(t && t.n === 7 && W['item:restore'] === ST9.RESTORE_TRADE.keep && W['item:stone'] - s0 === 7 * ST9.RESTORE_TRADE.stones && g.restoreTrade() === null && g.restoreTradeN() === 0, `남는 복구 주문서 → 강화석(${ST9.RESTORE_TRADE.keep}장은 남김 · 1장 ${ST9.RESTORE_TRADE.stones})`, JSON.stringify(t));
   W['item:restore'] = 9; ok(g.restoreTrade(2)?.n === 2 && W['item:restore'] === 7, '장 수를 정해 바꾸기');
 }
+console.log('\n=== v652 성혼 ★20부터 복구 주문서 보호 ===');
+{
+  const ST2 = await import('../js/s2/tables/star.js');
+  let n = 0, down = 0, brk = 0, ok2 = 0, used = 0, star0 = 0;
+  for (let sd = 1; sd <= 60; sd++) { const G = GR.newGearState(), w = { gold: 1e15, 'item:restore': 1 }; G.slots.weapon.star = 22; const r = GR.starForce(G, 'weapon', new Rng(sd), w, 150, { scroll: true }); n++; if (r === 'ok') ok2++; if (r === 'down') down++; if (r === 'break') brk++; used += 1 - w['item:restore']; if (r === 'fail' && G.slots.weapon.star === 22) star0++; }
+  ok(ok2 > 0 && down === 0 && brk === 0 && used === 60 && ok2 + star0 === 60, '★22 + 주문서 보호 — 성공이 아니면 그대로(파괴 · 하락 없음) · 한 번에 주문서 1장', JSON.stringify({ ok: ok2, fail: star0, down, brk, used }));
+  { let d2 = 0, b2 = 0; for (let sd = 1; sd <= 60; sd++) { const G = GR.newGearState(), w = { gold: 1e15 }; G.slots.weapon.star = 22; const r = GR.starForce(G, 'weapon', new Rng(sd), w, 150, {}); if (r === 'down') d2++; if (r === 'break') b2++; }
+    ok(d2 > 0 && b2 > 0, '보호 없이 ★22 — 하락 · 파괴가 난다(같은 씨앗)', `하락 ${d2} · 파괴 ${b2}`); }
+  const G3 = GR.newGearState(), w3 = { gold: 1e15 }; G3.slots.weapon.star = 21;
+  ok(GR.starForce(G3, 'weapon', new Rng(5), w3, 150, { scroll: true }) === null && G3.slots.weapon.star === 21 && w3.gold === 1e15, '주문서가 없으면 보호 성혼은 안 됨(은자도 안 듦)');
+  const G4 = GR.newGearState(), w4 = { gold: 1e15, 'item:restore': 3 }; G4.slots.weapon.star = 19; GR.starForce(G4, 'weapon', new Rng(5), w4, 150, { scroll: true });
+  ok(w4['item:restore'] === 3 && ST2.STAR_SCROLL.from === 20, '★19까지는 주문서 보호가 없다(주문서 안 듦)');
+}
+console.log('\n=== v652 수집 — 마지막 몇 개는 같은 등급 안에서 없는 것 먼저 ===');
+{
+  const CL2 = await import('../js/s2/grow/collect.js'), S5T = await import('../js/s2/tables/s5.js');
+  let okAll = true, n = 0;
+  for (let sd = 1; sd <= 20; sd++) {
+    const C = CL2.newCollect('relic'), ks = CL2.kindsOfGrade('relic', 0), miss = ks[sd % ks.length];
+    for (let k = 0; k < 30; k++) if (k !== miss) C.own[k] = { n: 1, awk: 0, lv: 1 };
+    const got = CL2.pullCollect(C, 20, new Rng(sd), { 'ticket:relic': 20 }, { last: S5T.COLLECT_LAST }), f0 = got.find((x) => x.g === 0);
+    if (f0) { n++; if (f0.k !== miss) okAll = false; }
+  }
+  ok(okAll && n >= 15, '범 하나만 없으면 첫 범은 늘 그것(씨앗 20개)', `${n}번 확인`);
+  const C2 = CL2.newCollect('weapon'); for (let k = 0; k < 20; k++) C2.own[k] = { n: 1, awk: 0, lv: 1 };
+  const got2 = CL2.pullCollect(C2, 50, new Rng(9), { 'ticket:weapon': 50 }, { last: S5T.COLLECT_LAST });
+  ok(got2.length === 50 && new Set(got2.map((x) => x.k)).size > 5, '다 모았으면 예전처럼 고르게 겹친다(각성 몫)');
+  // 남은 것이 많으면(앞쪽) 예전 그대로 — 같은 씨앗이면 같은 결과(표준 무인 시뮬 · 첫 이틀 곡선 그대로)
+  { const a = CL2.newCollect('relic'), b = CL2.newCollect('relic'); const ra = CL2.pullCollect(a, 10, new Rng(3), { 'ticket:relic': 10 }), rb = CL2.pullCollect(b, 10, new Rng(3), { 'ticket:relic': 10 }, { last: S5T.COLLECT_LAST });
+    ok(JSON.stringify(ra) === JSON.stringify(rb), `남은 것이 ${S5T.COLLECT_LAST}개보다 많으면 예전과 같은 결과`); }
+  // 300번 · 씨앗 30개 — 모은 종류가 는다
+  const sim = (o) => { let tot = 0; for (let sd = 1; sd <= 30; sd++) { const C = CL2.newCollect('relic'); for (let i = 0; i < 30; i++) CL2.pullCollect(C, 10, new Rng(sd * 100 + i), { 'ticket:relic': 10 }, o); tot += Object.keys(C.own).length; } return tot / 30; };
+  const s0 = sim({}), s1 = sim({ last: S5T.COLLECT_LAST });
+  ok(s1 > s0 + 0.5, `영물 300번 — 평균 모은 종류가 는다(${s0.toFixed(1)} → ${s1.toFixed(1)})`);
+}
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

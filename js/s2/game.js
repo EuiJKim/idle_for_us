@@ -11,7 +11,7 @@ import { mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV } from './tables/progress.js';
 import { START_PULL_TICKETS, SLOTS } from './tables/gear.js';
-import { START_PULLS } from './tables/s5.js';
+import { START_PULLS, COLLECT_LAST } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP } from './tables/content.js';
@@ -1022,7 +1022,7 @@ export class Game {
   star(slot, opts) { const r = GR.starForce(this.S.gear, slot, this.rng, this.S.wallet, this.S.hero.lv, opts); if (r) { this.dirtyStats = true; this.emit('star', { s: this.S.gear.slots[slot].star }); } return r; }
   // ── 병기 · 동료 · 영물 ──
   pullCollect(sys, n) {
-    const C = this.S.colls[sys], got = CL.pullCollect(C, n, this.rng, this.S.wallet);
+    const C = this.S.colls[sys], got = CL.pullCollect(C, n, this.rng, this.S.wallet, { last: COLLECT_LAST });   // v652 마지막 몇 개는 없는 것 먼저
     if (!got) return null;
     CL.autoAwaken(C); if (!CL.isManual(C)) CL.autoEquipBest(C); this.dirtyStats = true;   // v635 직접 고름이면 낀 것 그대로
     this.emit('pull', { sys: COLLECTS.indexOf(sys) + 1, n });

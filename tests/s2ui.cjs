@@ -2657,6 +2657,34 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p652')) {
+    console.log('— v652 성혼 ★20 주문서 보호 · 수집 마지막 몇 개');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g, G = g.S.gear; g.stage().auto = false; g.S.hero.lv = 120; G.eq.weapon = G.eq.weapon || { uid: 9.71e8, slot: 'weapon', g: 3, up: 0, subs: [], rr: 0, lock: false }; Object.assign(G.slots.weapon, { star: 20, broken: 0, pity: 0 }); g.S.wallet.gold = 1e12; g.S.wallet['item:restore'] = 3; g.dirtyStats = true; window.__s2.openKey('gear:2'); });
+      await page.waitForSelector('#wb .en-card[data-slot="weapon"] .btn'); await page.click('#wb .en-card[data-slot="weapon"] .btn');
+      await page.waitForSelector('#modal:not(.hidden) #ep-scroll', { state: 'attached' });
+      const e0 = await page.evaluate(() => ({ chk: document.getElementById('ep-scroll').checked, need: [...document.querySelectorAll('#modal .need-r')].map((r) => r.dataset.gqmat).join(','), lab: document.querySelector('#modal label.prot')?.textContent || '' }));
+      await page.click('#ep-s1'); await page.waitForTimeout(300);
+      const e1 = await page.evaluate(() => ({ n: window.__s2.g.S.wallet['item:restore'], star: window.__s2.g.S.gear.slots.weapon.star, br: window.__s2.g.S.gear.slots.weapon.broken }));
+      ok(e0.chk && /item:restore/.test(e0.need) && /복구 주문서로 보호/.test(e0.lab) && e1.n === 2 && e1.star >= 20 && !e1.br, `v652 ${VW} ★20 성혼 — 주문서 보호가 켜져 있고 한 장 쓰고 떨어지거나 깨지지 않음`, JSON.stringify({ e0, e1 }).slice(0, 240));
+      await page.keyboard.press('Escape').catch(() => {}); await page.evaluate(() => { const m = document.getElementById('modal'); if (!m.classList.contains('hidden')) document.querySelector('#modal #ep-close')?.click(); }); await page.waitForTimeout(400);
+      // 수집 — 남은 것이 많으면 「6개 이하가 되면」 · 마지막 몇 개면 「마지막 몇 개」
+      await page.evaluate(() => { const S = window.__s2; S.g.S.colls.weapon.own = {}; S.openKey('grow:0'); });
+      await page.waitForSelector('#wb .cg-new'); const c0 = await page.$eval('#wb .cg-new', (e) => e.textContent);
+      await page.evaluate(() => { const S = window.__s2, C = S.g.S.colls.weapon; for (let k = 0; k < 16; k++) C.own[k] = { n: 1, awk: 0, lv: 1 }; S.paintWinNow(); });
+      await page.waitForTimeout(200); const c1 = await page.$eval('#wb .cg-new', (e) => e.textContent);
+      ok(/6개 이하가 되면/.test(c0) && /마지막 몇 개/.test(c1), `v652 ${VW} 수집 뽑기 — 마지막 몇 개 안내`, `${c0} / ${c1}`);
+      ok(!errs.length, `v652 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
