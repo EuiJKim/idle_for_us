@@ -2846,6 +2846,19 @@ console.log('\n=== v650 층마다 레벨이 정해진 탑 · 근접 무공 닿�
   const R200 = CT.towerMsReward(200), R210 = CT.towerMsReward(210), R250 = CT.towerMsReward(250);
   ok(R200['ticket:gear'] === 3 && R200['item:stone'] === 210 && R200['ticket:pal'] === 1 && R210['ticket:gear'] === 5 && R210['item:stone'] === 630 && !R210['ticket:pal'] && R250['ticket:relic'] === 2 && !R210['item:restore'], '200층 뒤 상자 — 뽑기권 5 · 강화석 층 × 3 · 50층마다 수집 뽑기권 2(200층까지는 그대로)');
 }
+console.log('\n=== v651 복구 주문서 — 자동 복구 · 남는 것은 강화석으로 ===');
+{
+  const ST9 = await import('../js/s2/tables/star.js');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 91), T0); g.tick(T0); const G = g.S.gear, W = g.S.wallet;
+  Object.assign(G.slots.weapon, { broken: 18, star: 0 }); Object.assign(G.slots.hat, { broken: 14, star: 0 }); Object.assign(G.slots.top, { broken: 20, star: 0 }); W['item:restore'] = 2;
+  const r = g.restoreAll();
+  ok(r.length === 2 && G.slots.weapon.star === 15 && G.slots.hat.star === 12 && G.slots.top.broken === 20 && W['item:restore'] === 0, '모두 복구 — 주문서가 되는 만큼(★18 → 15 · ★14 → 12 · 셋째는 남음)', JSON.stringify(r));
+  W['item:restore'] = 1; const ag = g.autoGrow({ kit: false, enh: false, train: false });
+  ok(ag.restore === 1 && !G.slots.top.broken && G.slots.top.star === 17, '자동 성장이 파괴된 칸을 되살린다(은자 쓰기를 꺼도)', JSON.stringify({ restore: ag.restore, star: G.slots.top.star }));
+  W['item:restore'] = ST9.RESTORE_TRADE.keep + 7; const s0 = W['item:stone'] || 0, t = g.restoreTrade();
+  ok(t && t.n === 7 && W['item:restore'] === ST9.RESTORE_TRADE.keep && W['item:stone'] - s0 === 7 * ST9.RESTORE_TRADE.stones && g.restoreTrade() === null && g.restoreTradeN() === 0, `남는 복구 주문서 → 강화석(${ST9.RESTORE_TRADE.keep}장은 남김 · 1장 ${ST9.RESTORE_TRADE.stones})`, JSON.stringify(t));
+  W['item:restore'] = 9; ok(g.restoreTrade(2)?.n === 2 && W['item:restore'] === 7, '장 수를 정해 바꾸기');
+}
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

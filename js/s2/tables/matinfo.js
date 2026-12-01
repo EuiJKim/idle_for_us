@@ -45,7 +45,7 @@ export const MATS = {
     ...(passHas('item:stone') ? [{ t: '강호 패스', d: '단마다', go: 'pass:0' }] : []),
     { t: '기연', d: '강화석 카드를 고르면', go: 'content:3' },
   ] },
-  'item:restore': { name: '복구 주문서', icon: 'reset', use: '파괴된 칸을 되살려요(성혼)', src: [
+  'item:restore': { name: '복구 주문서', icon: 'reset', use: '파괴된 칸을 되살려요(성혼 · 자동 성장이면 저절로) · 5장 넘는 것은 강화석으로 바꿀 수 있어요(장비 → 강화·성혼)', src: [
     ...(starMis ? [{ t: '일일 임무', d: `성혼 ${starMis.need}번 하면 ${starMis.items['item:restore']}장`, go: 'mission:1' }] : []),
     ...(rsDays.length ? [{ t: '출석', d: `${rsDays.join(' · ')}일째`, go: 'attend:0' }] : []),
     ...exOf('item:restore'),

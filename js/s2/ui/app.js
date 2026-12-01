@@ -15,7 +15,7 @@ const LVBOX_BIG = LVBOX.big;
 import { itemStats, unequip, equip, dismantleMany, dismantleItem, newSlot, restoreSlot } from '../gear/gear.js';
 import { MATS } from '../tables/matinfo.js';   // v631 재료 안내
 import { dismantle as dismantleYield, enhCost, enhOk, starCost, SHARD_PER_TICKET, gachaCost } from '../tables/gearstat.js';
-import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_BREAK_COST_X } from '../tables/star.js';
+import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_BREAK_COST_X, RESTORE_TRADE } from '../tables/star.js';
 import { ENH_MAX, ENH_TR_LV, enhMax } from '../tables/gear.js';
 import { drawCreature, CREATURES } from '../../creatures.js';
 import { drawFighter, femaleHeadKey } from '../../battle.js';
@@ -1442,6 +1442,12 @@ function paintWin() {
     const ra = R('모두 강화', loMax ? (loE >= ENH_MAX && L < ENH_TR_LV ? `모든 칸 +${loE} — 초월 강화(+21~+25)는 Lv ${ENH_TR_LV}부터` : `모든 칸 강화 끝(+${loE})`) : have(loCost) ? `가장 낮은 칸부터 고르게 · 재료가 되는 만큼<br>다음: ${SLOT_NAME[lo]} +${G.slots[lo].enh} — ${costTxt(loCost)}` : `재료가 모자라요 — ${SLOT_NAME[lo]} +${G.slots[lo].enh}에 ${costTxt(loCost)}`,
       [['모두 강화', act(() => { const r = g.enhanceAll(); if (r) enhAllPop(r); return r; }), loMax || !have(loCost)]], '鍊');
     ra.classList.add('en-all'); c0(ra);
+    // v651 복구 주문서 — 파괴된 칸 모두 복구 · 남는 것은 강화석으로(RESTORE_TRADE.keep장은 남김)
+    { const nR = W['item:restore'] || 0, nB = SLOTS.filter((s) => G.slots[s].broken).length, tn = g.restoreTradeN();
+      const rr = R('복구 주문서', `가진 ${nR}장${nB ? ` · 파괴된 칸 ${nB}개` : ''} · ${RESTORE_TRADE.keep}장 넘는 것은 1장에 강화석 ${RESTORE_TRADE.stones}${tn ? `(지금 ${tn}장 → ${tn * RESTORE_TRADE.stones})` : ''}`, [
+        ...(nB ? [['모두 복구', act(() => { const r = g.restoreAll(); if (r.length) { play('clear'); toast(`복구 ${r.length}칸 — ${r.map((x) => `${SLOT_NAME[x.slot]} ★${x.to}`).join(' · ')}`); } return r.length || null; }), !nR]] : []),
+        ['강화석으로', act(() => { const r = g.restoreTrade(); if (r) { play('coin'); toast(`복구 주문서 ${r.n}장 → 강화석 ${r.stones}`); } return r; }), !tn]], 'i:reset:復');
+      rr.classList.add('en-rst'); c0(rr); }
     const c = card('칸 강화 · 성혼', '칸에 붙는다 — 장비를 바꿔도 남음 · 누르면 강화 창');
     const grid = document.createElement('div'); grid.className = 'en-grid'; c(grid);
     for (const sl of SLOTS) {
@@ -5540,9 +5546,9 @@ function agRun(t) {
   if (net.online && g.S.guildId && guildState.war?.last) { const wr = g.gwarClaim(guildState.war.last, net.uid); if (wr) r.daily.push(`겨루기 보상 뽑기권 ${wr.tix}`); const lr = g.gleagueClaim(guildState.war.last, net.uid); if (lr) r.daily.push(`칠파 회전 ${lr.rank}위 뽑기권 ${lr.tix}`); }   // v635
   if (net.online && g.S.guildId && guildState.g && g.S.gChk !== dayKey(now())) { const G = guildState.g, gr = g.guildCheckin(Game.guildLvOf(G.exp)); if (gr) { r.daily.push('문파 출석'); net.guildCheckin(G).catch(() => {}); } }
   if (r.daily.length) agSum.daily += r.daily.length;
-  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.daily.length) {
+  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.daily.length) {
     agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; save();
-    addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`].filter(Boolean).join(' · ')}`);
+    addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`].filter(Boolean).join(' · ')}`);
   }
 }
 // v513 두목전 결과 — 이기면 「STAGE CLEAR」 + 실제 보상 · 걸린 시간 · 다음 칸, 3초 막대가 차면 저절로 다음으로(설정에서 끔)

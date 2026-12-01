@@ -7,6 +7,9 @@ export const PROTECT_FROM = 15, PROTECT_TO = 19;    // 파괴 방지는 15~19성
 export const PROTECT_DOWN_COST_X = 1;               // 하락 방지 = 기본 비용의 ×1 추가
 export const PROTECT_BREAK_COST_X = 1;              // 파괴 방지 = 기본 비용의 ×1 추가(v530 ×2 → ×1)
 export const PITY_POINTS = 100;                     // 실패 누적 포인트가 차면 다음 1회 성공 확정
+// v651 남는 복구 주문서 → 강화석(keep장은 남김) — 하루 임무 · 출석 · 교환소에서 하루 한 장쯤 들어와 쓸 데 없이 쌓였다(120일 봇 120장 넘게).
+//   값은 교환소 혈전패 값(복구 주문서 25 · 강화석 30개 20)으로 1장 ≈ 강화석 37 → 40
+export const RESTORE_TRADE = { keep: 5, stones: 40 };
 
 // 성(현재) → { ok: 성공, down: 하락, brk: 파괴 } 퍼밀. 나머지(1000 - 합)는 그대로.
 export function starOdds(s) {

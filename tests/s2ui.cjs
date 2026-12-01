@@ -2632,6 +2632,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p651')) {
+    console.log('— v651 복구 주문서 줄(모두 복구 · 강화석으로)');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g, G = g.S.gear; g.stage().auto = false; Object.assign(G.slots.weapon, { broken: 18, star: 0 }); g.S.wallet['item:restore'] = 9; g.dirtyStats = true; window.__s2.openKey('gear:2'); });
+      await page.waitForSelector('#wb .row.en-rst');
+      const row = () => page.$eval('#wb .row.en-rst', (r) => ({ t: r.querySelector('.desc')?.textContent || '', btns: [...r.querySelectorAll('.btn')].map((b) => b.textContent + (b.disabled ? '(꺼짐)' : '')).join(',') }));
+      const r0 = await row();
+      await page.click('#wb .row.en-rst .btn:has-text("모두 복구")'); await page.waitForTimeout(300);
+      const r1 = await row(), st1 = await page.evaluate(() => ({ star: window.__s2.g.S.gear.slots.weapon.star, br: window.__s2.g.S.gear.slots.weapon.broken, n: window.__s2.g.S.wallet['item:restore'] }));
+      const s0 = await page.evaluate(() => window.__s2.g.S.wallet['item:stone'] || 0);
+      await page.click('#wb .row.en-rst .btn:has-text("강화석으로")'); await page.waitForTimeout(300);
+      const r2 = await row(), st2 = await page.evaluate(() => ({ n: window.__s2.g.S.wallet['item:restore'], stone: window.__s2.g.S.wallet['item:stone'] || 0 }));
+      ok(/가진 9장 · 파괴된 칸 1개/.test(r0.t) && r0.btns === '모두 복구,강화석으로' && st1.star === 15 && !st1.br && st1.n === 8 && !/모두 복구/.test(r1.btns) && /지금 3장 → 120/.test(r1.t)
+        && st2.n === 5 && st2.stone - s0 === 120 && r2.btns === '강화석으로(꺼짐)', `v651 ${VW} 복구 주문서 줄 — 모두 복구(★18 → 15) · 남는 3장 → 강화석 120 · 5장은 남김`, JSON.stringify({ r0, r1, r2, st1, st2: { ...st2, d: st2.stone - s0 } }).slice(0, 300));
+      ok(!errs.length, `v651 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
