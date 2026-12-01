@@ -2812,6 +2812,22 @@ console.log('\n=== v632 무공 변형(4단) ===');
   console.log('    ' + out.join('\n    '));
 }
 
+console.log('\n=== v649 초월 강화 · 무한 탑 곡선 ===');
+{
+  const ID9 = await import('../js/s2/content/idle.js');
+  ok(GE.enhMax(149) === 20 && GE.enhMax(150) === 25, '초월 강화 — Lv 150부터 +25까지');
+  const G = GR.newGearState(); G.slots.weapon.enh = 20; const w = { gold: 1e12, 'item:stone': 1e9 };
+  ok(GR.enhance(G, 'weapon', new Rng(3), w, 149) === null && w['item:stone'] === 1e9, 'Lv 149는 +20에서 멈춤(재료 안 듦)');
+  for (let i = 0; i < 300 && G.slots.weapon.enh < 25; i++) GR.enhance(G, 'weapon', new Rng(100 + i), w, 150);
+  ok(G.slots.weapon.enh === 25 && GR.enhance(G, 'weapon', new Rng(1), w, 150) === null, 'Lv 150은 +25까지 · 그 위는 없음');
+  ok(GS.enhStones(20) === 300 && GS.enhStones(24) === 700 && GS.enhOk(22) === 400 && GS.enhCost(24, 150)[0].n === GS.enhCost(20, 150)[0].n, '초월 강화 강화석 300 + 단계마다 100 · 성공 40% · 은자는 +20 값 그대로');
+  ok(GS.enhStones(19) < 300 && GS.enhOk(19) === Math.max(300, 1000 - 19 * 35), '+20까지는 예전 그대로');
+  ok(Math.abs(ID9.towerX(60) - Math.pow(1.06, 59)) < 1e-6 && Math.abs(ID9.towerX(80) / ID9.towerX(60) - Math.pow(1.025, 20)) < 1e-9, '무한 탑 60층까지 ×1.06 · 그 뒤 ×1.025');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 71), T0); g.tick(T0); g.S.hero.lv = 150; g.S.wallet.gold = 1e12; g.S.wallet['item:stone'] = 1e6;
+  for (const sl of Object.keys(g.S.gear.slots)) g.S.gear.slots[sl].enh = 20;
+  const R = g.enhanceAll(200);
+  ok(R && R.ok > 0 && R.stones > 0 && Object.values(g.S.gear.slots).every((x) => x.enh > 20), '모두 강화가 초월 강화까지 · 강화석을 쓴다', JSON.stringify({ ok: R?.ok, st: R?.stones }));
+}
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

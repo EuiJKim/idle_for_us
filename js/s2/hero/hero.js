@@ -3,7 +3,7 @@
 import { cumExp, expToNext } from '../tables/exp.js';
 import { LEVEL_MAX, JOB_LV } from '../tables/progress.js';
 // v648 초월 — Lv 150(상한) 뒤에도 경험치를 쌓아 단계마다 공격 · 체력 +0.5%(끝없이). 한 단계 = Lv 150 다음 레벨 경험치 × (1 + 단계 × 2%) — 꽉 채운 무인이면 하루 남짓에 하나
-export const TR_EACH = { atkP: 5, hpP: 5 };
+export const TR_EACH = { atkP: 8, hpP: 8 };   // v649 5 → 8(‰) — 90일 봇 초월 26에 전투력 +10%뿐이라 체감이 약했다
 export const trNeed = (t) => Math.round(expToNext(LEVEL_MAX) * (1 + (t | 0) * 0.02));
 import { JOBS, baseAtk, baseHp, baseDef, MAIN_TO_ATK, MAIN_TO_HP, SUB_TO_HP } from '../tables/char.js';
 import { SKILLS, skillCap, skillCost, MASTERY, masteryCost, JOB_ADV, UNIQUE_EVERY, UNIQUE_STATS, PATH_ADV, pathOf } from '../tables/skills.js';

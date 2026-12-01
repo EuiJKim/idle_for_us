@@ -40,3 +40,6 @@ export const LUCKY_COUNT = 3;
 export const SUBOPT_COUNT_P = [100, 350, 330, 170, 50];
 // 강화 +0~+20 · 실패해도 안 깨짐
 export const ENH_MAX = 20;
+// v649 초월 강화 +21~+25 — 만렙(Lv 150)부터 · 강화석을 크게 쓴다(만렙 뒤 쌓이기만 하던 강화석 쓸 곳)
+export const ENH_TR_MAX = 25, ENH_TR_LV = 150;
+export const enhMax = (heroLv) => (heroLv >= ENH_TR_LV ? ENH_TR_MAX : ENH_MAX);

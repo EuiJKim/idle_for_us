@@ -16,7 +16,7 @@ import { itemStats, unequip, equip, dismantleMany, dismantleItem, newSlot, resto
 import { MATS } from '../tables/matinfo.js';   // v631 재료 안내
 import { dismantle as dismantleYield, enhCost, enhOk, starCost, SHARD_PER_TICKET, gachaCost } from '../tables/gearstat.js';
 import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_BREAK_COST_X } from '../tables/star.js';
-import { ENH_MAX } from '../tables/gear.js';
+import { ENH_MAX, ENH_TR_LV, enhMax } from '../tables/gear.js';
 import { drawCreature, CREATURES } from '../../creatures.js';
 import { drawFighter, femaleHeadKey } from '../../battle.js';
 import { hasBodyArt, artReady as artReadyNow } from '../../art.js';
@@ -1438,21 +1438,21 @@ function paintWin() {
     c0(mats);
     c0(note('재료를 누르면 어디서 얻는지 나와요.'));
     // v543 모두 강화 — 낮은 칸부터 고르게 · 재료가 되는 만큼 · 결과 창(칸마다 전 → 후 · 성공/실패 · 쓴 재료 · 전투력)
-    const lo = SLOTS.reduce((a, b) => (G.slots[b].enh < G.slots[a].enh ? b : a)), loCost = enhCost(G.slots[lo].enh, L);
-    const ra = R('모두 강화', have(loCost) ? `가장 낮은 칸부터 고르게 · 재료가 되는 만큼<br>다음: ${SLOT_NAME[lo]} +${G.slots[lo].enh} — ${costTxt(loCost)}` : `재료가 모자라요 — ${SLOT_NAME[lo]} +${G.slots[lo].enh}에 ${costTxt(loCost)}`,
-      [['모두 강화', act(() => { const r = g.enhanceAll(); if (r) enhAllPop(r); return r; }), !have(loCost)]], '鍊');
+    const lo = SLOTS.reduce((a, b) => (G.slots[b].enh < G.slots[a].enh ? b : a)), loE = G.slots[lo].enh, loMax = loE >= enhMax(L), loCost = loMax ? [] : enhCost(loE, L);
+    const ra = R('모두 강화', loMax ? (loE >= ENH_MAX && L < ENH_TR_LV ? `모든 칸 +${loE} — 초월 강화(+21~+25)는 Lv ${ENH_TR_LV}부터` : `모든 칸 강화 끝(+${loE})`) : have(loCost) ? `가장 낮은 칸부터 고르게 · 재료가 되는 만큼<br>다음: ${SLOT_NAME[lo]} +${G.slots[lo].enh} — ${costTxt(loCost)}` : `재료가 모자라요 — ${SLOT_NAME[lo]} +${G.slots[lo].enh}에 ${costTxt(loCost)}`,
+      [['모두 강화', act(() => { const r = g.enhanceAll(); if (r) enhAllPop(r); return r; }), loMax || !have(loCost)]], '鍊');
     ra.classList.add('en-all'); c0(ra);
     const c = card('칸 강화 · 성혼', '칸에 붙는다 — 장비를 바꿔도 남음 · 누르면 강화 창');
     const grid = document.createElement('div'); grid.className = 'en-grid'; c(grid);
     for (const sl of SLOTS) {
-      const S2 = G.slots[sl], it = G.eq[sl], eMax = S2.enh >= ENH_MAX;
+      const S2 = G.slots[sl], it = G.eq[sl], eMax = S2.enh >= enhMax(L);
       const cost = eMax ? [] : enhCost(S2.enh, L), can = cost.length && have(cost);
       const d = document.createElement('div'); d.className = `en-card${it ? ` g${it.g}` : ' empty'}${can ? ' can' : ''}${S2.broken ? ' en-brk' : ''}`; d.dataset.slot = sl;
       if (it) d.style.setProperty('--gc', GX_COL[it.g]);
       d.innerHTML = `<div class="en-ic"><img src="${eqIcon(sl, it)}" alt="${SLOT_NAME[sl]}">${S2.broken ? '<i class="en-bk">파괴</i>' : ''}</div>
         <span class="en-nm">${SLOT_NAME[sl]}${it ? ` <small class="g${it.g}t">${GRADES[it.g]}품${it.up ? '上' : ''}</small>` : ' <small>비어 있음</small>'}</span><b class="en-lv">+${S2.enh}</b>
         <div class="en-st">${S2.broken ? `<span class="en-bkt">★${S2.broken} 파괴</span>` : starPips(S2.star)}</div>
-        <div class="en-nx">${S2.broken ? '<span class="en-bkt">복구 주문서로 되살릴 수 있어요</span>' : ''}${eMax ? '<span>강화 끝(+20)</span>' : `<span>+${S2.enh + 1} · 성공 <b>${pctTxt(enhOk(S2.enh))}</b></span><span>${costTxt(cost)}</span>`}</div>`;
+        <div class="en-nx">${S2.broken ? '<span class="en-bkt">복구 주문서로 되살릴 수 있어요</span>' : ''}${eMax ? `<span>${S2.enh >= ENH_MAX && L < ENH_TR_LV ? `+20 · 초월 강화는 Lv ${ENH_TR_LV}부터` : `강화 끝(+${S2.enh})`}</span>` : `<span>${S2.enh >= ENH_MAX ? '초월 ' : ''}+${S2.enh + 1} · 성공 <b>${pctTxt(enhOk(S2.enh))}</b></span><span>${costTxt(cost)}</span>`}</div>`;
       const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = '열기'; b.onclick = () => { play('click'); enhPop(sl); }; d.append(b);
       d.onclick = (e) => { if (e.target.closest('button')) return; play('click'); enhPop(sl); };
       grid.append(d);
@@ -2384,6 +2384,7 @@ function paintWin() {
     c3(R('저장 코드', '계정 없이 글자 한 줄로 옮기기', [['복사', () => { play('click'); exportCode(); }], ['붙여넣기', () => { play('click'); importCode(); }]], '碼'));
     c3(R('서버에 저장', net.cloudAt ? `마지막 ${new Date(net.cloudAt).toLocaleString()} · 3분마다 저절로` : '3분마다 저절로 올려요', [['지금 저장', act(() => { cloudPush(true).then((ok) => toast(ok ? '서버에 저장했어요' : '저장하지 못했어요(오프라인?)')); return true; }), !net.online]], '雲'));
     c3(R('서열 이름', g.S.nick ? esc(g.S.nick) : '아직 없음 — 서버에 올릴 때 정해져요', [['바꾸기', () => { play('click'); const n = prompt('서열에 보일 이름(1~12자)', g.S.nick || ''); if (n == null) return; if (g.setNick(n)) { save(); rankPush(); toast('이름을 바꿨어요'); } else toast('1~12자로 적어 주세요'); paintWin(); }]], '名'));   // v547
+    if (g.S.guildId) c3(R('함께 상태', togStateTxt(), [['지금 알리기', () => { play('click'); const t = Date.now(); if (t - togForceAt < 10000) { toast('방금 알렸어요 — 조금 뒤에 다시'); return; } togForceAt = t; togBeat(true); }]], '伴'));   // v649 실서버 점검용
     c3(R(`시간 티켓 ${W['ticket:time'] || 0}장`, '1장 = 15분 · 원정 · 방치에 씀', [], '時'));
     const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { localStorage.removeItem(SAVE_KEY); location.reload(); }]])]], 'i:reset:新');
     rs.classList.add('op-danger'); c3(rs);
@@ -2549,7 +2550,7 @@ function enhPop(sl, fx) {
   sh.classList.add('wide', 'enhs'); gqEnhSl = sl;
   const now0 = itemStats(it, S2, L);
   // 강화
-  const eMax = S2.enh >= ENH_MAX, eCost = eMax ? [] : enhCost(S2.enh, L), eOk = eMax ? 0 : enhOk(S2.enh);
+  const eMax = S2.enh >= enhMax(L), eTr = S2.enh >= ENH_MAX, eCost = eMax ? [] : enhCost(S2.enh, L), eOk = eMax ? 0 : enhOk(S2.enh);
   const eAfter = eMax ? now0 : itemStats(it, { ...S2, enh: S2.enh + 1 }, L);
   // 성혼
   const sMax = S2.star >= STAR_MAX || S2.broken, prot = enhProt && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO;
@@ -2564,9 +2565,9 @@ function enhPop(sl, fx) {
       <div class="en-hi"><div class="en-hn"><b class="g${it.g}t">${GRADES[it.g]}품${it.up ? '上' : ''} ${SLOT_NAME[sl]}</b><small>${S2.broken ? '파괴 — 복구 필요 · ' : ''}전투력 ${unit(g.power())}</small></div>
         <div class="en-nums"><span><small>강화</small><b class="en-cur">+${S2.enh}</b>${eMax ? '<em>끝</em>' : `<i>→</i><b class="up">+${S2.enh + 1}</b>`}</span><span><small>성혼</small><b class="en-scur${S2.broken ? ' dn' : ''}">★${S2.broken ? `${S2.broken} 파괴` : S2.star}</b>${sMax ? '' : `<i>→</i><b class="up">★${S2.star + 1}</b>`}</span></div></div></div>
     <div class="enh2">
-      <section><div class="en-sh"><h3>강화 <span>${eMax ? '끝' : `+${S2.enh} → +${S2.enh + 1} · 성공 ${pct(eOk)}`}</span></h3>${eMax ? '' : enRing(eOk)}</div>
+      <section><div class="en-sh"><h3>${eTr ? '초월 강화' : '강화'} <span>${eMax ? '끝' : `+${S2.enh} → +${S2.enh + 1} · 성공 ${pct(eOk)}`}</span></h3>${eMax ? '' : enRing(eOk)}</div>
         <div class="cmp">${statRows(now0, eAfter)}</div>
-        ${eMax ? '<p class="note">강화를 끝까지 했어요.</p>' : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(eCost)}<p class="note">실패해도 단계는 그대로 · 재료만 들어요.</p>`}
+        ${eMax ? `<p class="note">${eTr && L < ENH_TR_LV ? `+20 끝 — Lv ${ENH_TR_LV}이 되면 초월 강화(+21~+25 · 강화석을 많이 씀)가 열려요.` : '강화를 끝까지 했어요.'}</p>` : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(eCost)}<p class="note">실패해도 단계는 그대로 · 재료만 들어요.</p>`}
         <div class="btn-row"><button class="btn primary" id="ep-e1" ${eMax || !have(eCost) ? 'disabled' : ''}>강화</button><button class="btn" id="ep-e5" ${eMax || !have(eCost) ? 'disabled' : ''}>5번 강화</button></div>
       </section>
       <section><div class="en-sh"><h3>성혼 <span>${sMax ? (S2.broken ? '파괴됨' : '끝') : `★${S2.star} → ★${S2.star + 1} · 성공 ${pct(od.ok)}${od.down ? ` · 하락 ${pct(od.down)}` : ''}${od.brk ? ` · 파괴 ${pct(od.brk)}` : ''}`}</span></h3>${sMax ? '' : enRing(od.ok, 'st')}</div>
@@ -2580,7 +2581,7 @@ function enhPop(sl, fx) {
   const again = (r) => { save(); paintHud(); if (open) paintWin(); enhPop(sl, r); };
   const doEnh = (n) => {
     const before = { ...G.slots[sl] }, p0 = itemStats(it, G.slots[sl], L), rs = [];
-    for (let i = 0; i < n; i++) { const r = g.enhance(sl); if (r === null) break; rs.push(r); if (G.slots[sl].enh >= ENH_MAX) break; }
+    for (let i = 0; i < n; i++) { const r = g.enhance(sl); if (r === null) break; rs.push(r); if (G.slots[sl].enh >= enhMax(L)) break; }
     if (!rs.length) { toast('재료가 모자라요'); return; }
     save(); paintHud();
     forgeFx('enh', sl, rs, before, () => diffTxt(p0, itemStats(it, G.slots[sl], L)) || '', () => again(G.slots[sl].enh > before.enh ? 'ok' : 'no'));
@@ -2758,7 +2759,7 @@ function weekGoal() {
   return best;
 }
 // ── v646 함께 — 문파에 들었고 접속 중이면 3분마다 품앗이 문서에 「접속 중」 표시를 남기고, 6분 안에 남긴 다른 문파원이 있으면 함께(사냥 은자 · 경험치 +10%) ──
-let togAt = 0, togBusy = false;
+let togAt = 0, togBusy = false, togLast = null, togForceAt = 0;   // v649 togLast: 마지막 알림 { at, ok, n(함께 있는 사람 수) } — 설정 「함께 상태」
 function togBeat(force) {
   const t = Date.now();
   if (togBusy || !g || !net.online || !g.S.guildId || document.visibilityState === 'hidden' || (!force && t - togAt < TOGETHER.beatMs)) return;
@@ -2766,13 +2767,22 @@ function togBeat(force) {
   net.gseen(g.S.guildId, g.S.nick || '무인', TOGETHER.keepMs).then((L) => {
     const on = L.filter((x) => Date.now() - (x.at || 0) < TOGETHER.ttlMs).sort((a, b) => b.at - a.at);
     if (on.length) { const was = g.togOn(); g.togSet(on.map((x) => x.n), now()); g.dirtyStats = true; if (!was) { addLog(`함께 — ${on.map((x) => x.n).join(' · ')} · 사냥 은자 · 경험치 +${TOGETHER.p / 10}%`); toast(`${on[0].n}${on.length > 1 ? ` 외 ${on.length - 1}` : ''}와 함께 — 사냥 은자 · 경험치 +${TOGETHER.p / 10}%`); } }
+    togLast = { at: Date.now(), ok: true, n: on.length };
     cheerRead(); paintTg(true);
-  }).catch(() => {}).finally(() => { togBusy = false; });
+  }).catch(() => { togLast = { at: Date.now(), ok: false, n: 0 }; }).finally(() => { togBusy = false; if (open === 'opt') paintWin(); });
 }
 // v648 응원 — 품앗이 문서의 cheer{ day, by{ uid: { to, n } } }에서 오늘 나에게 온 것
 const cheerDay = () => dayKey(now());
 function cheerRead() { const C = net.lastHelp?.cheer; guildState.cheerIn = C && C.day === cheerDay() ? Object.entries(C.by || {}).filter(([u, x]) => u !== net.uid && x?.to === net.uid).map(([u, x]) => ({ uid: u, n: x.n })) : []; }
 const cheerNew = () => { const got = g.cheerSt().got; return (guildState.cheerIn || []).filter((x) => !got.includes(x.uid)).slice(0, Math.max(0, TOGETHER.cheer.gotMax - got.length)); };
+// v649 설정 「함께 상태」 — 마지막 알림 · 지금 함께 · 오늘 응원(보냄 · 받음)
+function togStateTxt() {
+  const I = g.togInfo(), C = g.cheerSt(), ago = togLast ? Math.max(0, Math.round((Date.now() - togLast.at) / 60000)) : -1;
+  const beat = !net.online ? '오프라인 — 알리지 않아요' : !togLast ? '아직 알리지 않음' : `마지막 알림 ${ago ? `${ago}분 전` : '방금'}${togLast.ok ? '' : ' · 실패'}`;
+  const with_ = I ? `함께 ${I.names.map(esc).join(' · ')} (+${I.p / 10}%)` : '지금 함께 없음';
+  const ch = `오늘 응원 보냄 ${C.sent ? 1 : 0} · 받음 ${C.got.length}/${TOGETHER.cheer.gotMax}`;
+  return `${beat} · ${with_} · ${ch}`;
+}
 let tgAt = 0;
 function paintTg(force) {
   const el = $('tg'), t = Date.now(); if (!el) return;

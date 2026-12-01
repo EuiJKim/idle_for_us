@@ -2577,6 +2577,42 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p649')) {
+    console.log('— v649 초월 강화 · 함께 상태');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      // 칸 강화 격자 — Lv 149 +20은 「초월 강화는 Lv 150부터」 · Lv 150은 「초월 +21」
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; for (const s of Object.values(g.S.gear.slots)) s.enh = 20; g.S.hero.lv = 149; g.S.wallet['item:stone'] = 5000; g.S.wallet.gold = 1e10; g.dirtyStats = true; window.__s2.openKey('gear:2'); });
+      await page.waitForSelector('#wb .en-card');
+      const e1 = await page.$$eval('#wb .en-card .en-nx', (xs) => xs.map((x) => x.textContent).join('|'));
+      const a1 = await page.$eval('#wb .en-all', (r) => ({ t: r.textContent, off: r.querySelector('.btn').disabled }));
+      await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 150; g.dirtyStats = true; window.__s2.paintWinNow(); });
+      await page.waitForTimeout(200);
+      const e2 = await page.$$eval('#wb .en-card .en-nx', (xs) => xs.map((x) => x.textContent).join('|'));
+      const a2 = await page.$eval('#wb .en-all', (r) => ({ t: r.textContent, off: r.querySelector('.btn').disabled }));
+      ok(/초월 강화는 Lv 150부터/.test(e1) && !/초월 \+21/.test(e1) && /초월 \+21/.test(e2) && /강화석 300/.test(e2), `v649 ${VW} 칸 강화 — Lv 150부터 초월 강화 +21(강화석 300)`, e2.slice(0, 120));
+      ok(/모든 칸 \+20 — 초월 강화\(\+21~\+25\)는 Lv 150부터/.test(a1.t) && a1.off && /다음: .* \+20/.test(a2.t) && !a2.off, `v649 ${VW} 모두 강화 — Lv 149 모든 칸 +20이면 끝(단추 꺼짐) · Lv 150이면 다음 초월 강화`, JSON.stringify({ a1, a2 }).slice(0, 200));
+      await page.click('#panel-close'); await page.waitForTimeout(200);
+      // 설정 「함께 상태」 — 문파 없으면 없음 · 있으면 마지막 알림 · 함께 · 응원
+      await page.evaluate(() => window.__s2.openKey('mission:3')); await page.waitForTimeout(300);
+      const n0 = await page.$$eval('#wb .row', (xs) => xs.filter((x) => /함께 상태/.test(x.textContent)).length);
+      await page.evaluate(() => { const S = window.__s2, net = S.net, g = S.g; g.S.guildId = 'K7Q2MX'; g.S.nick = '나'; net.uid = 'me'; Object.defineProperty(net, 'online', { get: () => true, configurable: true });
+        net.gseen = async () => [{ n: '매화검', at: Date.now() }]; S.paintWinNow(); });
+      await page.waitForTimeout(200);
+      const t1 = await page.$$eval('#wb .row', (xs) => (xs.find((x) => /함께 상태/.test(x.textContent)) || {}).textContent || '');
+      await page.click('#wb .row:has-text("함께 상태") .btn'); await page.waitForTimeout(600);
+      const t2 = await page.$$eval('#wb .row', (xs) => (xs.find((x) => /함께 상태/.test(x.textContent)) || {}).textContent || '');
+      ok(n0 === 0 && /함께 상태/.test(t1) && /마지막 알림 방금/.test(t2) && /함께 매화검/.test(t2) && /응원 보냄 0 · 받음 0\/3/.test(t2), `v649 ${VW} 설정 함께 상태 — 지금 알리기 → 마지막 알림 · 함께 · 응원`, `${n0} ${t1.slice(0, 60)} / ${t2.slice(0, 100)}`);
+      ok(!errs.length, `v649 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

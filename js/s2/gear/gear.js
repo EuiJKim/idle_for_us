@@ -2,7 +2,7 @@
 import { SLOTS, GRADES, UPPER_P, SUBOPT_COUNT_P } from '../tables/gear.js';
 import { tierOf, itemLv, mainStats, SUB_POOL, SUB_TIER_X, ENH_MAIN_P, STAR_MAIN_P, STAR_SUB_P, SET, enhOk, enhCost, starCost, dismantle, subRerollCost } from '../tables/gearstat.js';
 import { starOdds, STAR_MAX, PITY_POINTS, pityGain, DOWN_FROM, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_DOWN_COST_X, PROTECT_BREAK_COST_X } from '../tables/star.js';
-import { ENH_MAX } from '../tables/gear.js';
+import { enhMax } from '../tables/gear.js';
 import { pay, scale, merge } from '../core/cost.js';
 
 let UID = 0;
@@ -147,7 +147,7 @@ export function loadPreset(G, n) {
 // ── 칸 강화 ──
 export function enhance(G, slot, rng, wallet, heroLv) {
   const S = G.slots[slot];
-  if (S.enh >= ENH_MAX) return null;
+  if (S.enh >= enhMax(heroLv)) return null;
   if (!pay(wallet, enhCost(S.enh, heroLv))) return null;
   const ok = rng.roll(enhOk(S.enh));
   if (ok) S.enh++;

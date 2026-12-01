@@ -38,6 +38,8 @@ export const STAR_FIELDS = [
 ];
 // 무한 탑 — 층마다 몹 강함 ×1.06 · 층 보상(영구 보너스 작게: 공격%① +1 · 체력% +1 · 10층마다 뽑기권)
 export const TOWER_MAX = 300, TOWER_STEP_X = 1.06, TOWER_BONUS = { atkL1: 1, hpP: 1 };
+// v649 60층 뒤는 한 층에 ×1.025 — 1.06씩 끝까지 오르면 만렙 뒤 성장(초월 · 경지)보다 빨라 70~80층에서 멈췄다
+export const TOWER_SOFT = { from: 60, x: 1.025 };
 // v616 탑 이정표 — 10층마다 처음 깨면 한 번 상자(장비 뽑기권 3 · 강화석 층 + 10) · 50층마다 병기 · 동료 · 영물 뽑기권 1씩 더
 export const TOWER_MS = { every: 10, tix: 3, stoneAdd: 10, big: 50, bigColl: 1 };
 export const towerMsFloors = () => Array.from({ length: Math.floor(TOWER_MAX / TOWER_MS.every) }, (_, i) => (i + 1) * TOWER_MS.every);
