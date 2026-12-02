@@ -2894,6 +2894,25 @@ console.log('\n=== v652 수집 — 마지막 몇 개는 같은 등급 안에서 
   const s0 = sim({}), s1 = sim({ last: S5T.COLLECT_LAST });
   ok(s1 > s0 + 0.5, `영물 300번 — 평균 모은 종류가 는다(${s0.toFixed(1)} → ${s1.toFixed(1)})`);
 }
+console.log('\n=== v653 성혼 필드 · 만렙 뒤 할 일 ===');
+{
+  const CT2 = await import('../js/s2/tables/content.js'), ID2 = await import('../js/s2/content/idle.js'), EX2 = await import('../js/s2/tables/exp.js');
+  ok(CT2.STAR_FIELDS.length === 6 && CT2.STAR_FIELDS[4].need === 220 && CT2.STAR_FIELDS[5].need === 250 && CT2.STAR_FIELDS[5].lv === 150, '성혼 필드 여섯 단계(합 220 · 250 · Lv 150 더함)');
+  ok(ID2.fieldBand(20) === 1 && ID2.fieldBand(30) === 1.2 && ID2.fieldBand(75) === 1.4 && ID2.fieldBand(120) === 1.6, '처치 수 구간 ×1 · 1.2 · 1.4 · 1.6');
+  const T0 = 1.8e12, mk = (lv, star) => { const g = new Game(newGame('sword', T0, 93), T0); g.tick(T0); g.S.hero.lv = lv; g.S.hero.adv = lv >= 120 ? 5 : 3; for (const x of Object.values(g.S.gear.slots)) x.star = star; const fo = g.fighter.bind(g); g.fighter = () => { const f = fo(); f.st = { ...f.st, atk: f.st.atk * 400, hp: f.st.hp * 1e4 }; return f; }; g.dirtyStats = true; return g; };
+  const g0 = mk(80, 20);
+  ok(g0.canDungeon('field') === '별 합 50 · Lv 90부터' && !g0.enterDungeon('field'), 'Lv 90 전에는 못 들어감(다음 단계 안내)');
+  const g1 = mk(120, 16), F1 = g1.fieldNow();
+  ok(F1.idx === 2 && F1.cur.expX === 1.35 && F1.tix === CT2.STAMINA.field.max && g1.canDungeon('field') === '', '별 합 160 · Lv 120 — 필드 Ⅲ(×1.35) · 입장권 가득', JSON.stringify({ idx: F1.idx, tix: F1.tix }));
+  const L1 = g1.S.hero.lv, r1 = g1.fieldRun(), want = Math.round(r1.kills * EX2.mobExp(L1, 'mob', L1) * 1.35 * ID2.fieldBand(r1.kills));
+  ok(r1.cleared && r1.type === 'field' && r1.kills >= 30 && r1.exp === want && r1.band === ID2.fieldBand(r1.kills) && g1.fieldNow().tix === F1.tix - 1 && g1.S.dungeons.best.field, '90초 사냥 — 경험치 = 처치 × 몹 경험치 × 필드 배율 × 처치 구간 · 입장권 1장', JSON.stringify({ kills: r1.kills, exp: r1.exp, want, band: r1.band }));
+  const sw = g1.fieldSweep(); ok(sw && sw.n === F1.tix - 1 && g1.canDungeon('field') === '입장권이 없어요', '소탕은 입장권이 되는 만큼 · 다 쓰면 「입장권이 없어요」', JSON.stringify(sw));
+  const g2 = mk(150, 25); g2.S.hero.tr = 3; const tr0 = g2.S.hero.tr, ex0 = g2.S.hero.exp; g2.fieldRun();
+  ok(g2.fieldNow().idx === 5 && (g2.S.hero.tr > tr0 || g2.S.hero.exp > ex0), '만렙 — 필드 Ⅵ(합 250) · 경험치는 초월로');
+  const g3 = mk(150, 21); g3.S.hero.tr = 7; g3.S.tower = { best: 212, ms: [] }; const E = g3.endgame();
+  ok(E.on && E.tr === 7 && E.star === 21 && E.star20 === 10 && E.tower === 212 && E.towerNext === 220 && E.field.idx === 3 && E.colls.weapon >= 0 && E.enhMax === 25, '만렙 뒤 할 일 — 초월 · 강화 · ★20 넘은 칸 · 탑 · 필드 · 수집', JSON.stringify({ ...E, field: E.field.idx }));
+  const g4 = mk(120, 16); g4.autoGrow({}); ok(g4.fieldNow().tix === CT2.STAMINA.field.max, '자동 성장은 한 번 직접 깬 뒤부터 소탕(처음엔 그대로)');
+}
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

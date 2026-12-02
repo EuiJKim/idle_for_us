@@ -26,7 +26,7 @@ import { SP_KEYS, SP_EACH, SP_CAP, SP2_KEYS, SP2_EACH, SP2_CAP, SP2_EVERY, trNee
 import { SKILLS, MASTERY, JOB_ADV, masteryCost } from '../tables/skills.js';
 import { JOB_LV, LEVEL_MAX } from '../tables/progress.js';
 import { COLLECT_LAST, COLLECT, AWAKE_NEED, AWAKE_MAX, AWAKE_STEP_P, TOTAL_AWAKE_P, TOTAL_AWAKE_CAP, COLLECT_LV_MAX, COLLECT_LV_P, collectLvCost, REALM_MAX, REALM_ATK_P, REALM_HP_P, realmCost, heartLines, JOURNEY_MAX, JOURNEY_STEP_P, journeyCost } from '../tables/s5.js';
-import { DAILY_DUNGEONS, DAILY_RUNS, EXPEDITION, TOWER_MAX, TOWER_BONUS, STAMINA, SURGE } from '../tables/content.js';
+import { DAILY_DUNGEONS, DAILY_RUNS, EXPEDITION, TOWER_MAX, TOWER_BONUS, STAMINA, SURGE, STAR_FIELDS, FIELD } from '../tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, guideCurrent, achievements, ACHIEVE } from '../tables/missions.js';
 const ACH = achievements(), achById = new Map(ACH.map((a) => [a.id, a]));
 import { expToNext, mobExp, KILLS_PER_MIN } from '../tables/exp.js';
@@ -1711,6 +1711,23 @@ function paintWin() {
       if (swept) btn('소탕', act(() => { const r2 = g.dailyDungeon(k); if (r2) toast(r2.cleared ? `소탕 — ${D.name} 클리어` : '소탕 실패'); return r2; }), !!why);
       grid.append(el);
     }
+    // v653 성혼 필드 — 칸 별 합 · 레벨로 열리는 여섯 단계 · 입장권(4시간마다 1 · 6장) · 90초 사냥 · 경험치 = 처치 × 필드 배율 × 처치 수 구간
+    { const FN = g.fieldNow(), fwhy = g.canDungeon('field'), done = !!g.S.dungeons.best?.field, fw = document.createElement('div'); fw.className = 'dg-fwrap'; wrap.append(fw);
+      const el = document.createElement('div'); el.className = `row dg-card dg-fld${FN.cur ? '' : ' dg-lock'}${done ? ' dg-best' : ''}`;
+      el.innerHTML = `<div class="dg-pic"><img class="dg-bg" src="art/s2/bg/c12.webp" alt="성혼 필드 풍경" loading="lazy" decoding="async" style="object-position:50% 40%"><img class="dg-ic" src="art/s2/ui/starsoul.webp" alt="" loading="lazy"></div>`
+        + `<div class="info"><div class="name">성혼 필드${FN.cur ? ` ${FIELD.roman[FN.idx]}` : ''}</div><div class="desc">90초 사냥 · 많이 잡을수록 더</div>`
+        + `<div class="dg-chips"><span><img src="art/s2/ui/starsoul.webp" alt="">경험치 ×${FN.cur ? FN.cur.expX : '-'}</span><span><img src="art/s2/ui/gate.webp" alt="">입장권 ${FN.tix}/${STAMINA.field.max}</span></div>`
+        + `${fwhy && FN.cur ? `<div class="dg-why">${fwhy}</div>` : ''}</div><div class="dg-acts"></div>`
+        + `${FN.cur ? '' : `<div class="dg-lockov"><img src="art/s2/ui/lock.webp" alt=""><b>별 합 ${STAR_FIELDS[0].need} · Lv ${STAR_FIELDS[0].lv}부터</b><span class="dg-sep"> · </span><small>지금 합 ${FN.sum} · Lv ${L}</small></div>`}`;
+      const acts = el.querySelector('.dg-acts'), fbtn = (label, fn, dis, pri) => { const b = document.createElement('button'); b.className = `btn${pri ? ' primary' : ''}`; b.textContent = label; b.disabled = !!dis; b.onclick = fn; acts.append(b); };
+      fbtn('입장', () => { play('click'); if (!g.enterDungeon('field')) toast(g.canDungeon('field') || '들어갈 수 없어요'); }, !!fwhy, true);
+      if (done) fbtn('소탕', act(() => { const r2 = g.fieldRun(); if (r2) toast(`${r2.title} — 경험치 ${unit(r2.exp || 0)}`); return r2; }), !!fwhy);
+      fw.append(el);
+      const tb = document.createElement('div'); tb.className = 'dg-ftb';
+      tb.innerHTML = `<div class="dg-fth"><b>칸 별 합 ${FN.sum}</b><small>${FN.next ? `다음 ${FIELD.roman[FN.idx + 1]} — 합 ${FN.next.need} · Lv ${FN.next.lv}` : '가장 높은 단계예요'} · 입장권 4시간마다 1</small></div>`
+        + STAR_FIELDS.map((f, i) => `<span class="${i === FN.idx ? 'on' : FN.sum >= f.need && L >= f.lv ? 'ok' : ''}"><b>${FIELD.roman[i]}</b><em>합 ${f.need} · Lv ${f.lv}</em><i>경험치 ×${f.expX}</i></span>`).join('')
+        + `<p>처치 수 구간 — ${FIELD.bands.slice().reverse().map(([n, x]) => `${n}마리 ×${x}`).join(' · ')} · 만렙 뒤엔 초월 경험치</p>`;
+      fw.append(tb); }
     dgStop(); dgIv = setInterval(() => { if (!open || !wrap.isConnected) { dgStop(); return; } if (staminaNow(ST, now()) !== tix) { paintWin(); return; } const e = wrap.querySelector('.dg-regen'); if (e) e.innerHTML = regen(); }, 1000);
   } else if (key === 'content:1') {
     // v616 무한 탑 — 왼쪽은 탑(깬 층은 불 켜짐 · 지금 층은 금빛 · 위로 다음 다섯 층 · 10층마다 상자) · 오른쪽은 지금 층 · 영구 보너스 · 도전 · 연속 오르기 · 이정표 상자
@@ -2176,6 +2193,7 @@ function paintWin() {
       }; requestAnimationFrame(paint); }
   } else if (key === 'today:0') {
     // v544 오늘 할 일 — 하루마다 도는 것을 한곳에서: 진행 막대 · 끝남 ✓ · 「가기」로 그 창
+    if (g.S.hero.lv >= LEVEL_MAX) { const ce = card('만렙 뒤 할 일', '레벨 뒤에도 강해지는 길 — 누르면 그 창'); for (const [ic, nm, d, go] of egRows()) { const r = R(nm, d, [['가기', () => { play('click'); openKey(go); }]], ic); r.classList.add('eg-row'); ce(r); } }   // v653
     const T = g.today(), open2 = T.filter((x) => x.open), left = open2.filter((x) => !x.done).length;
     const c0 = card('오늘 할 일', left ? `${left}개 남음 · 자정에 새로` : '오늘 할 일을 다 했어요!');
     // v545 하루 상자 — 다 하면 받기(뽑기권 · 은자)
@@ -2802,6 +2820,25 @@ function paintTg(force) {
   el.classList.toggle('off', !I); el.classList.toggle('dot', can > 0);
   el.innerHTML = `<i>伴</i><span>${esc(txt)}</span>${I ? `<em>+${I.p / 10}%</em>` : ''}`; el.setAttribute('aria-label', I ? `함께 — ${txt} · 사냥 은자 · 경험치 +${I.p / 10}%` : `함께 — ${txt}${can ? ` · 받을 것 ${can}` : ''}`);
 }
+// v653 만렙 뒤 할 일 — 줄 여섯(그림 · 이름 · 지금 · 가기 창). 오늘 창 위 카드 · 처음 만렙 때 한 번 뜨는 창이 같이 쓴다
+function egRows() {
+  const E = g.endgame(), F = E.field;
+  return [
+    ['i:job:超', '초월', `${E.tr}단계 · 공격 · 체력 +${E.trP}% · 다음 단계 ${E.trPct}%`, 'hero:0'],
+    ['i:enhance:鍊', '초월 강화', `칸 평균 +${E.enh} / +${E.enhMax} · 강화석 ${unit(g.S.wallet['item:stone'] || 0)}`, 'gear:2'],
+    ['i:starsoul:星', '성혼 ★20부터', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★20부터 파괴 · 하락 막기)`, 'gear:2'],
+    ['i:tower:塔', '무한 탑', `${E.tower}층${E.towerNext ? ` · 다음 상자 ${E.towerNext}층` : ''}`, 'content:1'],
+    ['i:starsoul:場', '성혼 필드', F.cur ? `${FIELD.roman[F.idx]} · 경험치 ×${F.cur.expX} · 입장권 ${F.tix}/${STAMINA.field.max}${F.next ? ` · 다음 합 ${F.next.need}` : ''}` : `별 합 ${F.next?.need} · Lv ${F.next?.lv}부터`, 'content:0'],
+    ['i:pull:集', '수집', `병기 ${E.colls.weapon}/${COLLECT.weapon.kinds} · 동료 ${E.colls.pal}/${COLLECT.pal.kinds} · 영물 ${E.colls.relic}/${COLLECT.relic.kinds} · 마지막 ${COLLECT_LAST}개는 없는 것 먼저`, 'grow:0'],
+  ];
+}
+let egAt = 0;
+function egTick() {
+  const t = Date.now(); if (t - egAt < 2500) return; egAt = t;
+  if (!g || g.S.hero.lv < LEVEL_MAX || g.S.egSeen || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat, .jb-ban') || coachStep >= 0) return;
+  g.S.egSeen = 1; save();
+  pop('만렙! 이제부터 이렇게 강해져요', `<div class="eg-l">${egRows().map(([, nm, d]) => `<div class="eg-r"><b>${nm}</b><span>${d}</span></div>`).join('')}</div><p class="note">임무 → 오늘 맨 위에 늘 있어요.</p>`, [['나중에', null], ['오늘 창에서 보기', () => openKey('today:0')]]);
+}
 // v647 오늘의 요약 — 날이 바뀐 뒤 처음 들어오면 어제와 견준 한 장(돌아오셨군요 · 다른 창이 다 닫힌 뒤)
 let sumAt = 0;
 const sumAllowed = () => !navigator.webdriver || !!window.__s2sum;
@@ -3047,7 +3084,7 @@ function festPane(card, R, note) {
 // 들판 축제 칩 — 1초에 한 번 · 두목전 · 던전엔 숨김(CSS body.bossing)
 let evAt = 0;
 function paintEv(force) {
-  togBeat(); paintTg(); daySumTick();   // v646 함께(1초마다 그리기 · 3분마다 표시) · v647 오늘의 요약
+  togBeat(); paintTg(); daySumTick(); egTick();   // v646 함께(1초마다 그리기 · 3분마다 표시) · v647 오늘의 요약 · v653 만렙 뒤 할 일(한 번)
   const el = $('ev'), t = Date.now();
   if (!force && t - evAt < 1000) return; evAt = t;
   if (!el.onclick) el.onclick = () => { play('click'); openKey('fest:0'); };
@@ -5899,7 +5936,7 @@ function showDgResult(f) {
   if (f.type === 'wboss') return showWbResult(f);
   if (f.type === 'fest') return showFestResult(f);   // v636
   const chestCan = f.type === 'tower' && win && f.chest && g.towerMsState().find((m) => m.floor === f.chest)?.state === 'can';
-  const extra = f.type === 'tower' && win ? `<div class="rnew">무한의 탑 ${f.floor}층 돌파 — 영구 보너스</div>${f.chest ? `<div class="rnew">${f.chest}층 상자${chestCan ? '' : ' — 받았어요'}</div>` : ''}` : f.type === 'job' && win ? `<div class="rnew">${f.n}차 전직!</div>` : f.star != null ? sgResultTxt(f) : '';
+  const extra = f.type === 'tower' && win ? `<div class="rnew">무한의 탑 ${f.floor}층 돌파 — 영구 보너스</div>${f.chest ? `<div class="rnew">${f.chest}층 상자${chestCan ? '' : ' — 받았어요'}</div>` : ''}` : f.type === 'field' && win ? `<div class="rnew">경험치 ×${f.fx} · 처치 ${f.kills}마리 구간 ×${f.band}</div>` : f.type === 'job' && win ? `<div class="rnew">${f.n}차 전직!</div>` : f.star != null ? sgResultTxt(f) : '';
   R.className = `open ${win ? 'win' : 'lose'}`;
   R.innerHTML = `<div class="rp">${win ? '<div class="rays"></div>' : ''}
       <div class="rsub">${esc(f.title)}</div>
@@ -6335,7 +6372,7 @@ Object.assign(window.__s2, { idlPop, paintIdl, navDots });   // v636 방치 쌓�
 Object.assign(window.__s2, { rl2Open, openKey });
 Object.assign(window.__s2, { winPressState: () => ({ press: winPress, pend: winPend }), paintWinNow: () => paintWin() });
 Object.assign(window.__s2, { cheerRead, cheerNew });
-Object.assign(window.__s2, { togBeat, paintTg, weekGoal, togPop, daySumTick: () => { sumAt = 0; daySumTick(); } });   // v646 시험 손잡이
+Object.assign(window.__s2, { togBeat, paintTg, weekGoal, togPop, daySumTick: () => { sumAt = 0; daySumTick(); }, egTick: () => { egAt = 0; egTick(); } });   // v646 시험 손잡이 · v653
 Object.assign(window.__s2, { showResult, skPaint: () => sk2PaintLast, skPaintTest: (n, R, sh) => { const c = document.createElement('canvas'); c.width = 844; c.height = 390; Object.defineProperty(c, 'clientWidth', { value: 844 }); sk2Paint(c.getContext('2d'), { id: 'sword_9', shape: sh, face: 1, at: 0 }, { ms: SK2_PRE[n] + 10, pre: SK2_PRE[n], rel: SK2_REL[n], post: SK2_POST[n] }, 400, 300, R, 1, n, 1, advPal('sword', n)); return sk2PaintLast; } });   // v638 시험 손잡이   // v634 시험용 — 뜻대로 굴리기 창 · 창 바로 열기
 Object.assign(window.__s2, { baTier: () => baLast, baLive: () => baFx.length, baCap: () => BA_CAP, baAt: () => baLastAt, baShots: () => shots.filter((q) => q.ba).length, baWaves: () => baFx.filter((f) => f.k === 'wv').length });   // v628 평타 진화 시험 손잡이(r13-basic)
 // v628 처치 손맛 시험 손잡이 — 살아 있는 주검 수 · 마지막 외침 글 · 마지막 처치(몫 · 넘친 피해 · 전직 차수) · 날고 있는 주검 · 큰 처치 수 · 경험치 구슬 수 · 셈(최고 주검 수 · 날기 시작 · 구슬 — true면 0으로)

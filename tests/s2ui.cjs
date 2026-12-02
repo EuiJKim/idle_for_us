@@ -129,9 +129,10 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await page.click('#au');
     ok(await page.evaluate(() => window.__s2.g.S.auto !== false), '다시 자동으로');
     // v528 낀 장비를 누르면 강화 창 — 오르는 스탯(지금 → 성공하면) · 필요한 것 / 가진 것 · 눌러도 창이 남는다
-    await page.evaluate(() => { const g = window.__s2.g; g.S.wallet.gold += 1e8; g.S.wallet['item:stone'] = 5000; if (!g.S.gear.eq.weapon) { g.pullGear(10); } });
+    // v653 ▲(가방에 더 좋은 것)인 칸은 강화 창 대신 비교가 뜬다(v631) — 사냥 중 떨어진 장비를 자동 장착이 아직 안 끼었으면 흔들렸다 → 먼저 다 끼고 ▲ 없는 칸을
+    await page.evaluate(() => { const g = window.__s2.g; g.S.wallet.gold += 1e8; g.S.wallet['item:stone'] = 5000; if (!g.S.gear.eq.weapon) { g.pullGear(10); } g.equipBest(); });
     await page.click('#mb .nb[data-tab="bag"]'); await page.waitForTimeout(300);
-    const cell = await page.$('.eqcell:not(.empty)');
+    const cell = await page.$('.eqcell:not(.empty):not(.gr-has-up)');
     if (cell) {
       await cell.click(); await page.waitForSelector('#modal:not(.hidden) .enh2');
       ok((await page.$$('#modal .enh2 .need-r')).length >= 2 && /가진 것/.test(await page.textContent('#modal .enh2')) && (await page.$$('#modal .enh2 .cmp-r')).length > 0, 'v528 낀 장비 누르면 강화 창: 오르는 스탯 · 필요한 것/가진 것(은자 · 강화석)');
@@ -262,7 +263,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       // 셈(klStat)으로 본다 — 바쁜 기계에서 화면이 잠깐 멈춰도(주검은 1초 남짓 산다) 놓치지 않게
       const info = () => page.evaluate(() => ({ i: window.__s2.klInfo(), call: window.__s2.klLast(), live: window.__s2.klLive(), big: window.__s2.klBig(), st: window.__s2.klStat() }));
       await burst(0);
-      const k0 = await until(info, (v) => v.i?.adv === 0 && v.i?.cls === 2 && v.st.launched >= 6 && v.st.calls > 0, 4000);
+      // v653 외침은 보이게 맞는 때마다 다시 센다 — 먼저 「4연살」이 뜨고 나머지가 보이면 그 자리에서 「일망타진 ×6」으로 바뀐다(바쁜 기계에선 타이머가 늦어 중간 외침을 읽었다) → 끝 외침까지 기다림
+      const k0 = await until(info, (v) => v.i?.adv === 0 && v.i?.cls === 2 && v.st.launched >= 6 && v.st.calls > 0 && /^일망타진/.test(v.call || ''), 4000);
       ok(k0.i?.adv === 0 && k0.i?.cls === 2 && k0.st.launched >= 6 && k0.st.calls > 0 && /^일망타진 ×([5-9]|\d\d)$/.test(k0.call) && k0.st.peak >= 6 && k0.st.peak <= 30, 'v628 처치 — 넓은 무공으로 여섯 → 날려보내기(2차 무공 몫) · 「일망타진 ×6」 외침 · 0차', JSON.stringify(k0));
       await page.waitForTimeout(1000);
       await page.evaluate(() => { window.__s2.g.S.hero.adv = 5; });   // 전직 차수를 먼저 올리고 전직 순간(느린 화면)이 끝난 뒤에 — 큰 처치 멈칫은 느린 화면과 겹치지 않는다
@@ -623,8 +625,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     { const a0 = await hold();
       await page.evaluate(() => { const g = window.__s2.g; window.__t = { lv: g.S.hero.lv, exp: g.S.hero.exp, exped: JSON.stringify(g.S.exped), wallet: JSON.stringify(g.S.wallet) }; });
       await page.click('#mb .nb[data-tab="dgn"]'); await sub('수련동'); await page.waitForSelector('#wb .row.dg-card');
-      await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 1; g.S.hero.exp = 0; document.querySelector('#panel-body .subtabs button.on').click(); window.__t.lock = [...document.querySelectorAll('#wb .row.dg-card .dg-lockov')].map((e) => e.textContent); });   // Lv 1로 두고 같은 자리에서 다시 그려 읽음(사냥으로 레벨이 오르기 전에)
-      const d0 = await until(() => page.evaluate(() => { const cs = [...document.querySelectorAll('#wb .row.dg-card')]; cs.forEach((c) => c.querySelector('.dg-bg').loading = 'eager');
+      await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 1; g.S.hero.exp = 0; document.querySelector('#panel-body .subtabs button.on').click(); window.__t.lock = [...document.querySelectorAll('#wb .dg-grid .row.dg-card .dg-lockov')].map((e) => e.textContent); });   // Lv 1로 두고 같은 자리에서 다시 그려 읽음(사냥으로 레벨이 오르기 전에)
+      const d0 = await until(() => page.evaluate(() => { const cs = [...document.querySelectorAll('#wb .dg-grid .row.dg-card')]; cs.forEach((c) => c.querySelector('.dg-bg').loading = 'eager');
         return { n: cs.length, imgs: cs.filter((c) => { const i = c.querySelector('.dg-bg'); return i.complete && i.naturalWidth > 0; }).length, lock: window.__t.lock, ov: cs.filter((c) => c.classList.contains('dg-lock') && getComputedStyle(c.querySelector('.dg-lockov')).position === 'absolute').length,
           ent: cs.map((c) => `${c.querySelector('.btn').textContent}${c.querySelector('.btn').disabled ? '(잠김)' : ''}`).join(), tix: document.querySelector('#wb .dg-tix > div > b')?.textContent, rg: document.querySelector('#wb .dg-rg')?.textContent || '', sweep: document.querySelector('#wb .row.dg-sweep .btn')?.textContent, iv: window.__s2.dgIv() }; }), (v) => v.imgs === 5);
       ok(d0.n === 5 && d0.imgs === 5 && d0.lock.length === 5 && d0.lock[0] === 'Lv 20부터 · 지금 Lv 1' && d0.ov >= 1 && d0.ent === '입장(잠김),입장(잠김),입장(잠김),입장(잠김),입장(잠김)', 'v6xx 수련동 카드 다섯(v636 기세동) — 그림이 뜬다 · Lv 1이면 잠김 덮개 「Lv 20부터 · 지금 Lv 1」', JSON.stringify(d0));
@@ -1965,7 +1967,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
       await page.evaluate(() => { const g = window.__s2.g; g.addExp(5e7); g.S.surge = { best: 6400, star: 2 }; g.dirtyStats = true; document.querySelector('#modal:not(.hidden) .btn')?.click(); });
       await page.evaluate(() => window.__s2.openKey('content:0')); await page.waitForSelector('#wb .row.dg-card[data-k="surge"]');
-      const c0 = await page.evaluate(() => { const cs = [...document.querySelectorAll('#wb .row.dg-card')], sc = document.querySelector('#wb .row.dg-card[data-k="surge"]'), gr = document.querySelector('#wb .dg-grid').getBoundingClientRect();
+      const c0 = await page.evaluate(() => { const cs = [...document.querySelectorAll('#wb .dg-grid .row.dg-card')], sc = document.querySelector('#wb .row.dg-card[data-k="surge"]'), gr = document.querySelector('#wb .dg-grid').getBoundingClientRect();
         const rs = cs.map((c) => c.getBoundingClientRect()); return { n: cs.length, name: sc.querySelector('.name').textContent, desc: sc.querySelector('.desc').textContent, chip: sc.querySelector('.dg-chips').textContent, best: sc.querySelector('.sg-best')?.textContent || '',
           row1: new Set(rs.map((r) => Math.round(r.top))).size === 1, inGrid: rs.every((r) => r.left >= gr.left - 1 && r.right <= gr.right + 1), chipFit: [...sc.querySelectorAll('.dg-chips span')].every((x) => x.getBoundingClientRect().right <= sc.getBoundingClientRect().right + 1), lock: sc.classList.contains('dg-lock') }; });
       ok(c0.n === 5 && c0.name === '기세동' && /기세 쌓고 두목 · 60초/.test(c0.desc) && /은자 ~.+구슬 ~2/.test(c0.chip) && c0.best === '★★☆ 6.4초' && c0.row1 && c0.inGrid && c0.chipFit && !c0.lock, `v636 ${VW} 수련동 카드 다섯 · 기세동(보상 · 최고 기록 칩) · 한 줄 · 칸 안`, JSON.stringify(c0));
@@ -2682,6 +2684,44 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.waitForTimeout(200); const c1 = await page.$eval('#wb .cg-new', (e) => e.textContent);
       ok(/6개 이하가 되면/.test(c0) && /마지막 몇 개/.test(c1), `v652 ${VW} 수집 뽑기 — 마지막 몇 개 안내`, `${c0} / ${c1}`);
       ok(!errs.length, `v652 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p653')) {
+    console.log('— v653 성혼 필드 · 만렙 뒤 할 일');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.addInitScript(() => { window.__s2sum = 1; });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      for (let k = 0; k < 6; k++) { if (await page.isVisible('#modal:not(.hidden)')) { const x = await page.$('#modal .btn'); if (x) await x.click().catch(() => {}); await page.waitForTimeout(250); } }
+      // 수련동 칸 아래 성혼 필드 — 별 합 190 · Lv 140이면 Ⅳ(×1.5) · 단계표 여섯 · 입장 → 필드 안
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.hero.lv = 140; for (const x of Object.values(g.S.gear.slots)) x.star = 19; g.dirtyStats = true; window.__s2.openKey('content:0'); });
+      await page.waitForSelector('#wb .dg-fld');
+      const f0 = await page.evaluate(() => ({ nm: document.querySelector('#wb .dg-fld .name')?.textContent, chips: document.querySelector('#wb .dg-fld .dg-chips')?.textContent, tiers: document.querySelectorAll('#wb .dg-ftb span').length, on: document.querySelector('#wb .dg-ftb span.on b')?.textContent, btns: [...document.querySelectorAll('#wb .dg-fld .dg-acts .btn')].map((b) => b.textContent + (b.disabled ? '(꺼짐)' : '')).join(',') }));
+      await page.click('#wb .dg-fld .dg-acts .btn:has-text("입장")'); await page.waitForTimeout(400);
+      const f1 = await page.evaluate(() => ({ dg: window.__s2.g.dg?.type || null, title: window.__s2.g.dg?.title || '', tix: window.__s2.g.fieldNow().tix }));
+      await page.evaluate(() => window.__s2.g.leaveDungeon()); await page.waitForTimeout(300);
+      ok(f0.nm === '성혼 필드 Ⅳ' && /경험치 ×1.5/.test(f0.chips) && /입장권 6\/6/.test(f0.chips) && f0.tiers === 6 && f0.on === 'Ⅳ' && f0.btns === '입장' && f1.dg === 'field' && f1.title === '성혼 필드 Ⅳ' && f1.tix === 5, `v653 ${VW} 성혼 필드 — Ⅳ · ×1.5 · 단계표 여섯 · 입장하면 필드(입장권 한 장)`, JSON.stringify({ f0, f1 }).slice(0, 260));
+      await page.evaluate(() => { if (!document.getElementById('modal').classList.contains('hidden')) document.querySelector('#modal .btn')?.click(); document.getElementById('res')?.classList.remove('open'); });
+      await page.evaluate(() => document.getElementById('panel-close')?.click()); await page.waitForTimeout(300);
+      // 만렙 — 한 번 뜨는 창(두 번은 안 뜸) · 오늘 창 맨 위 「만렙 뒤 할 일」 여섯 줄 · 가기
+      await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 150; delete g.S.egSeen; g.dirtyStats = true; document.getElementById('res')?.classList.remove('open'); window.__s2.egTick(); });
+      await page.waitForTimeout(400);
+      const p0 = await page.evaluate(() => ({ title: document.querySelector('#modal:not(.hidden) h2')?.textContent || '', rows: document.querySelectorAll('#modal .eg-r').length, seen: window.__s2.g.S.egSeen }));
+      await page.click('#modal .btn:has-text("나중에")'); await page.waitForTimeout(250);
+      await page.evaluate(() => window.__s2.egTick()); await page.waitForTimeout(250);
+      const again = await page.evaluate(() => !document.getElementById('modal').classList.contains('hidden'));
+      await page.evaluate(() => window.__s2.openKey('today:0')); await page.waitForSelector('#wb .row.eg-row');
+      const t0 = await page.evaluate(() => [...document.querySelectorAll('#wb .row.eg-row .name')].map((e) => e.textContent).join(','));
+      await page.click('#wb .row.eg-row:has-text("무한 탑") .btn'); await page.waitForTimeout(400);
+      const tw = await page.evaluate(() => !!document.querySelector('#wb .tw-tower'));
+      ok(/만렙/.test(p0.title) && p0.rows === 6 && p0.seen === 1 && !again && t0 === '초월,초월 강화,성혼 ★20부터,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 여섯 줄 · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
+      ok(!errs.length, `v653 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
   }

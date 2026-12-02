@@ -33,9 +33,13 @@ export const DAILY_RUNS = 3;
 // 전직 던전 — 차수마다(레벨은 progress.js JOB_LV) · 두목 처치 · 보스 체력 배율
 export const JOB_DUNGEON = [null, { hpX: 0.6 }, { hpX: 0.8 }, { hpX: 1 }, { hpX: 1.2 }, { hpX: 1.4 }];
 // 성혼 필드 — 칸 별 합(10칸)이 기준 이상이면 들어감 · 경험치 배율
+// v653 실제로 들어가는 필드(v484부터 표 · 입장권만 있고 쓰는 곳이 없었다) — 입장권(field 스태미나) 1장 · 90초 사냥
+//   경험치 = 처치 × 몹 경험치 × 필드 배율 × 처치 수 구간(FIELD.bands) · 만렙 뒤엔 초월 경험치. ★20 넘는 성혼(v652) 몫으로 합 220 · 250 단계를 더함
 export const STAR_FIELDS = [
   { need: 50, lv: 90, expX: 1.15 }, { need: 120, lv: 105, expX: 1.25 }, { need: 160, lv: 120, expX: 1.35 }, { need: 190, lv: 135, expX: 1.5 },
+  { need: 220, lv: 150, expX: 1.65 }, { need: 250, lv: 150, expX: 1.8 },
 ];
+export const FIELD = { ms: 90000, keep: 18, coolMs: 700, bands: [[90, 1.6], [60, 1.4], [30, 1.2]], roman: ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ'] };
 // 무한 탑 — 층 보상(영구 보너스 작게: 층마다 공격%① +0.1% · 체력% +0.1% · 10층마다 상자)
 export const TOWER_MAX = 300, TOWER_BONUS = { atkL1: 1, hpP: 1 };
 // v650 층마다 몹 레벨이 정해진 탑 — n층 = Lv n 몹(150층까지) · 몹 체력 ×hp(같은 레벨 사냥 몹보다 단단하게).

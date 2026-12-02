@@ -4,17 +4,17 @@ import { Rng } from './core/rng.js';
 import { pack, unpack } from './core/save.js';
 import { pay, gain } from './core/cost.js';
 import { QuestBook } from './core/quest.js';
-import { Hero, newHero } from './hero/hero.js';
+import { Hero, newHero, trNeed, TR_EACH } from './hero/hero.js';
 import { SideFight, makeSideMap } from './battle/side.js';
 import { makeMob } from './battle/ref.js';
 import { mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV } from './tables/progress.js';
-import { START_PULL_TICKETS, SLOTS } from './tables/gear.js';
+import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
 import { START_PULLS, COLLECT_LAST } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
-import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP } from './tables/content.js';
+import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP, STAR_FIELDS, FIELD } from './tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, achievements, guideCurrent } from './tables/missions.js';
 import { JOB_ADV, MASTERY, PATH_ADV, PATH_SWAP_MIN, JOB_PATH, pathOf } from './tables/skills.js';
 import { SHOP, SHOP_FREE, shopById } from './tables/shop.js';
@@ -102,7 +102,7 @@ import { refPlayer } from './battle/ref.js';
 import { PVP, WBOSS, POWER_SLACK, PVP_TIERS, GUILD, TOGETHER } from './tables/online.js';
 export const CLEAN = { minPats: 2, goldP: 500, chbStones: 2 };   // v647 무상처
 import { JOBS, RANGED, defK, BASE_CRIT, BASE_CRIT_DMG, TAKEN_DOWN_CAP } from './tables/char.js';
-import { RESTORE_TRADE } from './tables/star.js';
+import { RESTORE_TRADE, STAR_SCROLL } from './tables/star.js';
 
 export const COLLECTS = ['weapon', 'pal', 'relic'];
 const DAY = 24 * 3600e3, KST = 9 * 3600e3;
@@ -931,6 +931,7 @@ export class Game {
     if (o.daily !== false) {
       if (this.canAttend() && this.attend()) out.daily.push('출석');
       const sw = this.sweepAll(); if (sw) out.daily.push(`소탕 ${sw.n}`);
+      if (S.dungeons.best?.field) { const fs = this.fieldSweep(); if (fs) out.daily.push(`성혼 필드 ${fs.n}`); }   // v653
       const E = S.exped; if (E.run && this.now >= E.run.endMs && this.claimExped()) out.daily.push('원정 받음');
       if (!E.run && this.startExped(12)) out.daily.push('원정 보냄');
       if (this.shopFreeCan() && this.shopBuy(SHOP_FREE)) out.daily.push('상점 덤');   // 덤만 — 은자로는 사지 않는다
@@ -1071,6 +1072,27 @@ export class Game {
     }
     return sum.n ? sum : null;
   }
+  // v653 만렙 뒤 할 일(한 장) — 초월 · 초월 강화 · 성혼 ★20 · 무한 탑 · 성혼 필드 · 수집
+  endgame() {
+    const S = this.S, H = S.hero, sl = SLOTS.map((k) => S.gear.slots[k]), T = this.towerSt(), tr = H.tr | 0;
+    const nextMs = towerMsFloors().find((f) => f > T.best && !T.ms.includes(f)) ?? null;
+    return {
+      on: H.lv >= LEVEL_MAX, tr, trP: (tr * TR_EACH.atkP) / 10, trPct: H.lv >= LEVEL_MAX ? Math.min(99, Math.floor((H.exp / trNeed(tr)) * 100)) : 0,
+      enh: Math.round((sl.reduce((a, x) => a + (x.enh || 0), 0) / sl.length) * 10) / 10, enhMax: ENH_TR_MAX,
+      star: Math.round((sl.reduce((a, x) => a + (x.broken ? 0 : x.star), 0) / sl.length) * 10) / 10, star20: sl.filter((x) => !x.broken && x.star >= STAR_SCROLL.from).length, restore: S.wallet['item:restore'] || 0,
+      tower: T.best, towerNext: nextMs, field: this.fieldNow(),
+      colls: Object.fromEntries(COLLECTS.map((k) => [k, Object.keys(S.colls[k].own).length])),
+    };
+  }
+  // v653 성혼 필드 — 별 합 · 레벨로 열린 가장 높은 단계(cur · idx) · 다음 단계 · 입장권
+  fieldNow() {
+    const S = this.S, sum = ID.starSum(S.gear), lv = S.hero.lv, cur = ID.bestStarField(sum, lv), idx = cur ? STAR_FIELDS.indexOf(cur) : -1;
+    const T = (S.stamina.field ??= ID.newStamina('field', this.now));
+    return { sum, lv, cur, idx, next: STAR_FIELDS[idx + 1] || null, tix: ID.staminaNow(T, this.now) };
+  }
+  fieldRun() { return this.runNow('field'); }
+  // 입장권이 되는 만큼 바로(소탕 · 자동 성장 · 봇) — 받은 경험치 합
+  fieldSweep(max = 12) { let n = 0, exp = 0; for (; n < max && !this.canDungeon('field'); n++) { const r = this.fieldRun(); if (!r) break; exp += r.exp || 0; } return n ? { n, exp } : null; }
   towerFight() { return this.runNow('tower'); }
   // v616 탑 이정표 상자 — 10층마다 처음 깨면 한 번(옛 세이브: 이미 깬 층의 상자도 받을 수 있다). 받은 층은 S.tower.ms
   towerSt() { const T = (this.S.tower ??= { best: 0 }); if (!Array.isArray(T.ms)) T.ms = []; return T; }
@@ -1253,14 +1275,19 @@ export class Game {
       if (!S.guildId) return '문파에 들면';
       if (this.graidState().used >= GRAID.weekTries) return '이번 주는 다 했어요';
     } else if (type === 'fest') { const w = this.festBossWhy(); if (w) return w;   // v636 축제 두목
+    } else if (type === 'field') {   // v653 성혼 필드
+      const f = this.fieldNow();
+      if (!f.cur) return f.next ? `별 합 ${f.next.need} · Lv ${f.next.lv}부터` : '성혼 필드가 없어요';
+      if (f.tix < 1) return '입장권이 없어요';
     } else if (type !== 'tower') return '없는 던전이에요';
     return '';
   }
   enterDungeon(type, kind) {
     if (this.canDungeon(type, kind)) return false;
-    if (type !== 'daily') this.outfitGo();   // v634 탑 · 월드보스 · 문파 토벌 · 전직은 두목 차림
+    if (type !== 'daily' && type !== 'field') this.outfitGo();   // v634 탑 · 월드보스 · 문파 토벌 · 전직은 두목 차림(v653 성혼 필드는 사냥 차림)
     const S = this.S, L = S.hero.lv, D = type === 'daily' ? DAILY_DUNGEONS[kind] : null;
     if (type === 'daily') { ID.useStamina(S.stamina.daily, this.now); S.dungeons.runs[kind] = (S.dungeons.runs[kind] || 0) + 1; }
+    if (type === 'field') ID.useStamina(S.stamina.field, this.now);   // v653
     if (type === 'graid') this.graidState().used++;
     if (type === 'fest') { const FS = this.festSt(); FS.bDay = dayKey(this.now); FS.bN++; }   // v636
     if (type === 'wboss') { const W = (S.wb ??= { day: '', used: 0, best: 0, week: 0, total: 0 }); if (W.week !== S.qWeek) { W.week = S.qWeek; W.total = 0; W.best = 0; } WB.useTry(W, String(dayKey(this.now))); }
@@ -1280,6 +1307,9 @@ export class Game {
     } else if (type === 'graid') {   // v550 문파 토벌
       const ch = this.graidBoss(); title = `문파 토벌 · ${CHBOSS[ch].name}`; clear = 'timeoutWin'; limitMs = GRAID.fightMs; boss = true; extra.ch = ch;
       map = makeSideMap(9200 + ch, CB.arena); fams = { b: { mobs: [mob(L, 'boss')], keep: 0, coolMs: 1e12 }, a: { mobs: [mob(L)], keep: 0, coolMs: 1e12 } };
+    } else if (type === 'field') {   // v653 성혼 필드 — 90초 사냥 · 끝나면 경험치(필드 배율 × 처치 수 구간)
+      const F0 = this.fieldNow(); title = `성혼 필드 ${FIELD.roman[F0.idx] || F0.idx + 1}`; clear = 'timeoutWin'; limitMs = FIELD.ms; extra.fx = F0.cur.expX; extra.fi = F0.idx;
+      map = makeSideMap(7700 + F0.idx, { w: 16000, tiers: 2 }); fams = { a: { mobs: [mob(L)], keep: FIELD.keep, coolMs: FIELD.coolMs } };
     } else if (type === 'fest') { ({ title, clear, limitMs, boss, map, fams } = this.festBossDef(L));   // v636 축제 두목
     } else if (type === 'tower') {
       const f = S.tower.best + 1;
@@ -1347,6 +1377,9 @@ export class Game {
       if (R.surge) this.sgEnd(d, out);   // v636 기세동 — 별 따라
       (S.dungeons.best ??= {})[d.kind] = true;
       this.emit('dungeon', { kind: 1 });
+    } else if (cleared && d.type === 'field') {   // v653 성혼 필드
+      const band = ID.fieldBand(F.kills); out.exp = Math.round(F.kills * mobExp(L, 'mob', L) * d.fx * band); out.band = band; out.fx = d.fx; this.addExp(out.exp);
+      (S.dungeons.best ??= {}).field = true; this.emit('dungeon', { kind: 1 });
     } else if (cleared && d.type === 'tower') { const T = this.towerSt(); T.best = Math.max(T.best, d.floor); if (towerMsReward(d.floor) && !T.ms.includes(d.floor)) out.chest = d.floor; }
     else if (d.type === 'wboss') {   // 나가도 넣은 만큼은 점수
       const W = S.wb, dmg = Math.round(F.dmgOut * WBF.sideX), score = WB.bossScore(dmg, L);

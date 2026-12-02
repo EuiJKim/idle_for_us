@@ -1,5 +1,5 @@
 // 새 시즌(S6) 스태미나 · 원정 · 돌발 미션 · 무한 탑 · 성혼 필드 입장(계획서 §H · §I). 시간은 엔진 ms 정수.
-import { STAMINA, STAMINA_RECHARGE_PER_DAY, EXPEDITION, SUDDEN, TOWER_MAX, TOWER_LV, TOWER_BONUS, STAR_FIELDS } from '../tables/content.js';
+import { STAMINA, STAMINA_RECHARGE_PER_DAY, EXPEDITION, SUDDEN, TOWER_MAX, TOWER_LV, TOWER_BONUS, STAR_FIELDS, FIELD } from '../tables/content.js';
 import { pay } from '../core/cost.js';
 import { LEVEL_MAX } from '../tables/progress.js';
 
@@ -63,3 +63,4 @@ export const towerSources = (best) => (best > 0 ? [{ src: '무한 탑', stats: {
 // ── 성혼 필드 ── 칸 별 합으로 들어갈 수 있는 가장 높은 필드
 export const starSum = (G) => Object.values(G.slots).reduce((a, s) => a + (s.broken ? 0 : s.star), 0);
 export const bestStarField = (sum, lv) => STAR_FIELDS.filter((f) => sum >= f.need && lv >= f.lv).at(-1) ?? null;
+export const fieldBand = (kills) => FIELD.bands.find(([n]) => kills >= n)?.[1] ?? 1;   // v653 처치 수 구간 배율

@@ -55,6 +55,7 @@ export function play({ days = 7, job = 'sword', seed = 1, active = 120, ad = fal
     g.journeyOpen();
     g.jobDungeon();
     for (const k of Object.keys(DAILY_DUNGEONS)) for (let i = 0; i < 3; i++) g.dailyDungeon(k);
+    if (!OLD && !process.env.NOFIELD) g.fieldSweep();   // v653 성혼 필드(입장권이 되는 만큼)
     g.towerFight();   // v531 한 번씩(실제 던전 엔진이라 오래 걸린다)
     if (!OLD) g.towerMsClaimAll();   // v616 탑 이정표 상자
     if (!OLD) g.lvBoxClaimAll();   // v634 성장 봇짐
