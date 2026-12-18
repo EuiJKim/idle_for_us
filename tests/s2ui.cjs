@@ -2862,8 +2862,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
-  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p661')) {
-    console.log('— v661 업적 「사냥터 닿기」');
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p661' || x === 'p662')) {
+    console.log('— v661 업적 「사냥터 닿기」 · v662 초월 · 탑');
     const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
     await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
     const page = await ctx.newPage(); const errs = [];
@@ -2875,7 +2875,10 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = [...document.querySelectorAll('#wb .card')].find((e) => /사냥 · 두목/.test(e.querySelector('h3')?.textContent || ''));
       const row = c && [...c.querySelectorAll('.ms-row')].find((e) => /사냥터 \d+칸 닿기/.test(e.textContent));
-      return { card: !!c, row: row ? row.querySelector('.name')?.textContent || row.textContent.slice(0, 40) : '', can: !!row && row.classList.contains('ms-can'), rest: [...document.querySelectorAll('#wb .card h3')].some((h) => /그 밖/.test(h.textContent)) }; });
+      const c2 = [...document.querySelectorAll('#wb .card')].find((e) => /^성장/.test(e.querySelector('h3')?.textContent || '')), rows2 = c2 ? [...c2.querySelectorAll('.ms-row')].map((e) => e.querySelector('.name')?.textContent || '') : [];
+      return { card: !!c, row: row ? row.querySelector('.name')?.textContent || row.textContent.slice(0, 40) : '', can: !!row && row.classList.contains('ms-can'), rest: [...document.querySelectorAll('#wb .card h3')].some((h) => /그 밖/.test(h.textContent)),
+        tr: rows2.find((t) => /초월 \d+번/.test(t)) || '', tw: rows2.find((t) => /무한의 탑 \d+층/.test(t)) || '' }; });
+    ok(/초월 1번/.test(r.tr) && /무한의 탑 100층/.test(r.tw), 'v662 「성장」에 「초월 1번」 · 「무한의 탑 100층」', JSON.stringify([r.tr, r.tw]));
     ok(r.card && /사냥터 50칸 닿기/.test(r.row) && r.can && !r.rest, 'v661 「사냥 · 두목」에 「사냥터 50칸 닿기」 — 160칸이면 바로 받기 · 「그 밖」 없음', JSON.stringify(r));
     ok(!errs.length, 'v661 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();

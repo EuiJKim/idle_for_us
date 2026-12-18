@@ -467,11 +467,12 @@ export class Game {
     this.emit('pass', { n: this.passTier(), got: this.passSt().got.length });
     this.emit('shop', { n: 0, free: this.shopFreeCan() ? 0 : 1 });
     this.emit('reach', { n: this.stage().top || 1 });   // v661
+    this.emit('tr', { n: this.S.hero.tr | 0 }); this.emit('tower', { n: this.towerSt().best | 0 });   // v662
   }
   // 최고형 업적의 지금 값(업적 창 진행 막대)
   achBest(ev) {
     return ev === 'combo' ? this.S.comboBest || 0 : ev === 'stat' ? this.hero.spUsed() : ev === 'fate' ? this.fate().n : ev === 'coll' ? this.collKinds()
-      : ev === 'party' ? this.partyRec().best : ev === 'pass' ? this.passTier() : ev === 'reach' ? this.stage().top || 1 : 0;
+      : ev === 'party' ? this.partyRec().best : ev === 'pass' ? this.passTier() : ev === 'reach' ? this.stage().top || 1 : ev === 'tr' ? this.S.hero.tr | 0 : ev === 'tower' ? this.towerSt().best | 0 : 0;
   }
   claimMission(book, id) {
     const B = this.books[book], d = B.defs.get(id);
@@ -492,7 +493,7 @@ export class Game {
     const before = this.S.hero.lv;
     const st = this.fighter().st;
     this.hero.addExp(Math.round(n * (1000 + (st.expP || 0)) / 1000));
-    if (this.hero.trUps) { this.hero.trUps = 0; this.dirtyStats = true; this.feed.push({ k: 'tr', tr: this.S.hero.tr }); }   // v648 초월
+    if (this.hero.trUps) { this.hero.trUps = 0; this.dirtyStats = true; this.feed.push({ k: 'tr', tr: this.S.hero.tr }); this.emit('tr', { n: this.S.hero.tr | 0 }); }   // v648 초월 · v662 업적
     if (this.S.hero.autoPts) this.hero.autoSpend();
     if (this.S.hero.lv > before) {
       this.feed.push({ k: 'level', lv: this.S.hero.lv });
@@ -1393,7 +1394,7 @@ export class Game {
       const band = ID.fieldBand(F.kills); out.exp = Math.round(F.kills * mobExp(L, 'mob', L) * d.fx * band); out.band = band; out.fx = d.fx; this.addExp(out.exp);
       if (d.fi >= FIELD.rst.from) { S.fieldN = (S.fieldN || 0) + 1; if (S.fieldN % FIELD.rst.every === 0) { out.restore = 1; S.wallet['item:restore'] = (S.wallet['item:restore'] || 0) + 1; } }   // v654
       (S.dungeons.best ??= {}).field = true; this.emit('dungeon', { kind: 1 });
-    } else if (cleared && d.type === 'tower') { const T = this.towerSt(); T.best = Math.max(T.best, d.floor); if (towerMsReward(d.floor) && !T.ms.includes(d.floor)) out.chest = d.floor; }
+    } else if (cleared && d.type === 'tower') { const T = this.towerSt(); T.best = Math.max(T.best, d.floor); this.emit('tower', { n: T.best }); if (towerMsReward(d.floor) && !T.ms.includes(d.floor)) out.chest = d.floor; }
     else if (d.type === 'wboss') {   // 나가도 넣은 만큼은 점수
       const W = S.wb, dmg = Math.round(F.dmgOut * WBF.sideX), score = WB.bossScore(dmg, L);
       W.total += score; W.best = Math.max(W.best, score); out.dmg = dmg; out.score = score; out.best = W.best; out.total = W.total;

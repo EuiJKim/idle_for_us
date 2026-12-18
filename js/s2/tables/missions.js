@@ -81,6 +81,8 @@ export const ACHIEVE = {
   shop: { steps: [10, 50, 150, 400], add: 'n', x: 0.5, name: (n) => `상점에서 ${n}개 사기` },
   shard: { steps: [10, 50, 200, 500], add: 'n', x: 0.5, name: (n) => `뽑기 조각으로 뽑기권 ${n}장` },
   reach: { steps: [50, 100, 150, 175, 200], best: true, x: 0.5, name: (n) => `사냥터 ${n}칸 닿기` },   // v661 가장 멀리 간 칸(최고형 · 200칸까지)
+  tr: { steps: [1, 10, 30, 60, 100], best: true, x: 0.5, name: (n) => `초월 ${n}번` },   // v662 만렙 뒤 경험치(초월 · 하루 1~2번 · 100번은 반년쯤)
+  tower: { steps: [100, 200, 300, 400, 500], best: true, x: 0.5, name: (n) => `무한의 탑 ${n}층` },   // v662 탑 최고 층(500층까지 · 층 보물과 따로)
 };
 export const ACHIEVE_STEPS = Object.fromEntries(Object.entries(ACHIEVE).map(([k, v]) => [k, v.steps]));
 export function achievements() {
