@@ -2604,7 +2604,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const e2 = await page.$$eval('#wb .en-card .en-nx', (xs) => xs.map((x) => x.textContent).join('|'));
       const a2 = await page.$eval('#wb .en-all', (r) => ({ t: r.textContent, off: r.querySelector('.btn').disabled }));
       ok(/초월 강화는 Lv 150부터/.test(e1) && !/초월 \+21/.test(e1) && /초월 \+21/.test(e2) && /강화석 300/.test(e2), `v649 ${VW} 칸 강화 — Lv 150부터 초월 강화 +21(강화석 300)`, e2.slice(0, 120));
-      ok(/모든 칸 \+20 — 초월 강화\(\+21~\+25\)는 Lv 150부터/.test(a1.t) && a1.off && /다음: .* \+20/.test(a2.t) && !a2.off, `v649 ${VW} 모두 강화 — Lv 149 모든 칸 +20이면 끝(단추 꺼짐) · Lv 150이면 다음 초월 강화`, JSON.stringify({ a1, a2 }).slice(0, 200));
+      ok(/모든 칸 \+20 — 초월 강화\(\+21~\+30\)는 Lv 150부터/.test(a1.t) && a1.off && /다음: .* \+20/.test(a2.t) && !a2.off, `v649 ${VW} 모두 강화 — Lv 149 모든 칸 +20이면 끝(단추 꺼짐) · Lv 150이면 다음 초월 강화`, JSON.stringify({ a1, a2 }).slice(0, 200));
       await page.click('#panel-close'); await page.waitForTimeout(200);
       // 설정 「함께 상태」 — 문파 없으면 없음 · 있으면 마지막 알림 · 함께 · 응원
       await page.evaluate(() => window.__s2.openKey('mission:3')); await page.waitForTimeout(300);
@@ -2881,6 +2881,27 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(/초월 1번/.test(r.tr) && /무한의 탑 100층/.test(r.tw), 'v662 「성장」에 「초월 1번」 · 「무한의 탑 100층」', JSON.stringify([r.tr, r.tw]));
     ok(r.card && /사냥터 50칸 닿기/.test(r.row) && r.can && !r.rest, 'v661 「사냥 · 두목」에 「사냥터 50칸 닿기」 — 160칸이면 바로 받기 · 「그 밖」 없음', JSON.stringify(r));
     ok(!errs.length, 'v661 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p663')) {
+    console.log('— v663 초월 강화 +30');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.hero.lv = 150; g.dirtyStats = true; });
+    const head = async (n) => { await page.evaluate((n) => { const g = window.__s2.g, G = g.S.gear;
+        G.eq.weapon = G.eq.weapon || { uid: 9.73e8, slot: 'weapon', g: 3, up: 0, subs: [], rr: 0, lock: false }; G.slots.weapon.enh = n; g.S.wallet.gold = 1e12; g.S.wallet['item:stone'] = 5000; g.dirtyStats = true; window.__s2.openKey('gear:2'); }, n);
+      await page.waitForSelector('#wb .en-card[data-slot="weapon"] .btn'); await page.click('#wb .en-card[data-slot="weapon"] .btn'); await page.waitForSelector('#modal:not(.hidden) .enh2');
+      const r = await page.evaluate(() => { const sec = document.querySelector('#modal .enh2 section'); return { h: sec?.querySelector('h3')?.textContent || '', t: sec?.textContent || '', dis: !!document.getElementById('ep-e1')?.disabled }; });
+      await page.evaluate(() => document.getElementById('ep-close')?.click()); await page.waitForSelector('#modal', { state: 'hidden' }); return r; };
+    const a = await head(25), z = await head(30);
+    ok(/초월 강화/.test(a.h) && /\+25 → \+26 · 성공 50%/.test(a.h) && /800/.test(a.t) && !a.dis, 'v663 +25 → +26 · 성공 50% · 강화석 800', a.h);
+    ok(/끝/.test(z.h) && /강화를 끝까지 했어요/.test(z.t) && z.dis, 'v663 +30은 끝', z.h);
+    ok(!errs.length, 'v663 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
   }
   await b.close();

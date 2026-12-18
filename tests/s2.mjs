@@ -2824,11 +2824,11 @@ console.log('\n=== v632 무공 변형(4단) ===');
 console.log('\n=== v649 초월 강화 ===');
 {
   const ID9 = await import('../js/s2/content/idle.js');
-  ok(GE.enhMax(149) === 20 && GE.enhMax(150) === 25, '초월 강화 — Lv 150부터 +25까지');
+  ok(GE.enhMax(149) === 20 && GE.enhMax(150) === 30, '초월 강화 — Lv 150부터 +30까지(v663)');
   const G = GR.newGearState(); G.slots.weapon.enh = 20; const w = { gold: 1e12, 'item:stone': 1e9 };
   ok(GR.enhance(G, 'weapon', new Rng(3), w, 149) === null && w['item:stone'] === 1e9, 'Lv 149는 +20에서 멈춤(재료 안 듦)');
-  for (let i = 0; i < 300 && G.slots.weapon.enh < 25; i++) GR.enhance(G, 'weapon', new Rng(100 + i), w, 150);
-  ok(G.slots.weapon.enh === 25 && GR.enhance(G, 'weapon', new Rng(1), w, 150) === null, 'Lv 150은 +25까지 · 그 위는 없음');
+  for (let i = 0; i < 600 && G.slots.weapon.enh < 30; i++) GR.enhance(G, 'weapon', new Rng(100 + i), w, 150);
+  ok(G.slots.weapon.enh === 30 && GR.enhance(G, 'weapon', new Rng(1), w, 150) === null, 'Lv 150은 +30까지 · 그 위는 없음');
   ok(GS.enhStones(20) === 300 && GS.enhStones(24) === 700 && GS.enhOk(22) === 400 && GS.enhCost(24, 150)[0].n === GS.enhCost(20, 150)[0].n, '초월 강화 강화석 300 + 단계마다 100 · 성공 40% · 은자는 +20 값 그대로');
   ok(GS.enhStones(19) < 300 && GS.enhOk(19) === Math.max(300, 1000 - 19 * 35), '+20까지는 예전 그대로');
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 71), T0); g.tick(T0); g.S.hero.lv = 150; g.S.wallet.gold = 1e12; g.S.wallet['item:stone'] = 1e6;
@@ -2917,7 +2917,7 @@ console.log('\n=== v653 성혼 필드 · 만렙 뒤 할 일 ===');
   const g2 = mk(150, 25); g2.S.hero.tr = 3; const tr0 = g2.S.hero.tr, ex0 = g2.S.hero.exp; g2.fieldRun();
   ok(g2.fieldNow().idx === 5 && (g2.S.hero.tr > tr0 || g2.S.hero.exp > ex0), '만렙 — 필드 Ⅵ(합 250) · 경험치는 초월로');
   const g3 = mk(150, 21); g3.S.hero.tr = 7; g3.S.tower = { best: 212, ms: [] }; const E = g3.endgame();
-  ok(E.on && E.tr === 7 && E.star === 21 && E.star20 === 10 && E.tower === 212 && E.towerNext === 220 && E.field.idx === 3 && E.colls.weapon >= 0 && E.enhMax === 25, '만렙 뒤 할 일 — 초월 · 강화 · ★20 넘은 칸 · 탑 · 필드 · 수집', JSON.stringify({ ...E, field: E.field.idx }));
+  ok(E.on && E.tr === 7 && E.star === 21 && E.star20 === 10 && E.tower === 212 && E.towerNext === 220 && E.field.idx === 3 && E.colls.weapon >= 0 && E.enhMax === 30, '만렙 뒤 할 일 — 초월 · 강화 · ★20 넘은 칸 · 탑 · 필드 · 수집', JSON.stringify({ ...E, field: E.field.idx }));
   const g4 = mk(120, 16); g4.autoGrow({}); ok(g4.fieldNow().tix === CT2.STAMINA.field.max, '자동 성장은 한 번 직접 깬 뒤부터 소탕(처음엔 그대로)');
 }
 console.log('\n=== v654 탑 500층 · 필드 Ⅲ부터 복구 주문서 · ★15부터 주문서 보호 ===');
@@ -3006,6 +3006,18 @@ console.log('\n=== v662 업적 — 초월 · 무한의 탑 ===');
   ok(dn('a_tower_0') && dn('a_tower_1') && !dn('a_tower_2') && g.achBest('tower') === 205, '탑 205층 → 100 · 200층 업적(불러오면 바로) · 300은 아직');
   const A = MS2.achievements().filter((a) => a.ev === 'tr' || a.ev === 'tower');
   ok(A.length === 10 && A.every((a) => a.huntMin === Math.round(10 * (a.step + 1) * 0.5)), '보상은 새 업적처럼 절반');
+}
+
+console.log('\n=== v663 초월 강화 +30 ===');
+{
+  const GS3 = await import('../js/s2/tables/gearstat.js'), GR3 = await import('../js/s2/gear/gear.js');
+  const g20 = GS3.enhCost(20, 150)[0].n;
+  ok(GS3.enhStones(25) === 800 && GS3.enhStones(29) === 800 && GS3.enhOk(25) === 500 && GS3.enhOk(24) === 400 && GS3.enhCost(24, 150)[0].n === g20 && Math.abs(GS3.enhCost(25, 150)[0].n - g20 * 2) <= 2 && Math.abs(GS3.enhCost(29, 150)[0].n - g20 * 32) <= 32,
+    '+25부터 — 강화석 800 · 성공 50% · 은자 단계마다 두 배(+20 값 ×2 ~ ×32)', `${GS3.enhCost(29, 150)[0].n}`);
+  const G = GR3.newGearState(); G.slots.weapon.enh = 25; const w = { gold: 1e12, 'item:stone': 1e9 }; let n = 0;
+  for (let i = 0; i < 400 && G.slots.weapon.enh < 30; i++, n++) GR3.enhance(G, 'weapon', new Rng(900 + i), w, 150);
+  ok(G.slots.weapon.enh === 30 && n >= 5 && 1e9 - w['item:stone'] === n * 800, '+25 → +30 · 한 번에 강화석 800', `${n}번`);
+  ok(GS3.ENH_MAIN_P * 30 === 1800, '주스탯 +30 = +180%(단계마다 +6% 그대로)');
 }
 
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');

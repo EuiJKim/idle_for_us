@@ -1439,7 +1439,7 @@ function paintWin() {
     c0(note('재료를 누르면 어디서 얻는지 나와요.'));
     // v543 모두 강화 — 낮은 칸부터 고르게 · 재료가 되는 만큼 · 결과 창(칸마다 전 → 후 · 성공/실패 · 쓴 재료 · 전투력)
     const lo = SLOTS.reduce((a, b) => (G.slots[b].enh < G.slots[a].enh ? b : a)), loE = G.slots[lo].enh, loMax = loE >= enhMax(L), loCost = loMax ? [] : enhCost(loE, L);
-    const ra = R('모두 강화', loMax ? (loE >= ENH_MAX && L < ENH_TR_LV ? `모든 칸 +${loE} — 초월 강화(+21~+25)는 Lv ${ENH_TR_LV}부터` : `모든 칸 강화 끝(+${loE})`) : have(loCost) ? `가장 낮은 칸부터 고르게 · 재료가 되는 만큼<br>다음: ${SLOT_NAME[lo]} +${G.slots[lo].enh} — ${costTxt(loCost)}` : `재료가 모자라요 — ${SLOT_NAME[lo]} +${G.slots[lo].enh}에 ${costTxt(loCost)}`,
+    const ra = R('모두 강화', loMax ? (loE >= ENH_MAX && L < ENH_TR_LV ? `모든 칸 +${loE} — 초월 강화(+21~+30)는 Lv ${ENH_TR_LV}부터` : `모든 칸 강화 끝(+${loE})`) : have(loCost) ? `가장 낮은 칸부터 고르게 · 재료가 되는 만큼<br>다음: ${SLOT_NAME[lo]} +${G.slots[lo].enh} — ${costTxt(loCost)}` : `재료가 모자라요 — ${SLOT_NAME[lo]} +${G.slots[lo].enh}에 ${costTxt(loCost)}`,
       [['모두 강화', act(() => { const r = g.enhanceAll(); if (r) enhAllPop(r); return r; }), loMax || !have(loCost)]], '鍊');
     ra.classList.add('en-all'); c0(ra);
     // v651 복구 주문서 — 파괴된 칸 모두 복구 · 남는 것은 강화석으로(RESTORE_TRADE.keep장은 남김)
@@ -2594,7 +2594,7 @@ function enhPop(sl, fx) {
     <div class="enh2">
       <section><div class="en-sh"><h3>${eTr ? '초월 강화' : '강화'} <span>${eMax ? '끝' : `+${S2.enh} → +${S2.enh + 1} · 성공 ${pct(eOk)}`}</span></h3>${eMax ? '' : enRing(eOk)}</div>
         <div class="cmp">${statRows(now0, eAfter)}</div>
-        ${eMax ? `<p class="note">${eTr && L < ENH_TR_LV ? `+20 끝 — Lv ${ENH_TR_LV}이 되면 초월 강화(+21~+25 · 강화석을 많이 씀)가 열려요.` : '강화를 끝까지 했어요.'}</p>` : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(eCost)}<p class="note">실패해도 단계는 그대로 · 재료만 들어요.</p>`}
+        ${eMax ? `<p class="note">${eTr && L < ENH_TR_LV ? `+20 끝 — Lv ${ENH_TR_LV}이 되면 초월 강화(+21~+30 · 강화석을 많이 씀)가 열려요.` : '강화를 끝까지 했어요.'}</p>` : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(eCost)}<p class="note">실패해도 단계는 그대로 · 재료만 들어요.</p>`}
         <div class="btn-row"><button class="btn primary" id="ep-e1" ${eMax || !have(eCost) ? 'disabled' : ''}>강화</button><button class="btn" id="ep-e5" ${eMax || !have(eCost) ? 'disabled' : ''}>5번 강화</button></div>
       </section>
       <section><div class="en-sh"><h3>성혼 <span>${sMax ? (S2.broken ? '파괴됨' : '끝') : `★${S2.star} → ★${S2.star + 1} · 성공 ${pct(od.ok)}${od.down ? ` · 하락 ${pct(od.down)}` : ''}${od.brk ? ` · 파괴 ${pct(od.brk)}` : ''}`}</span></h3>${sMax ? '' : enRing(od.ok, 'st')}</div>
