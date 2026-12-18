@@ -15,7 +15,7 @@ const { MASTERY } = await import(root + 'tables/skills.js');
 const { DAILY_DUNGEONS } = await import(root + 'tables/content.js');
 const { KILLS_PER_MIN: KPM } = await import(root + 'tables/exp.js');
 const { goldPerMob: GPM } = await import(root + 'tables/gearstat.js');
-const STAR_CAP = Number(process.env.STAR_CAP || 25);
+const STAR_CAP = Number(process.env.STAR_CAP || 30);   // v658 30성
 const OLD = !!process.env.OLD;
 // v556 봇이 못 하는 보상(하루 상자 · 문파 출석 · 문파 토벌 · 수련 · 주간 보상)을 하루에 한 번 더해 본다 — EXTRA_TIX=9 EXTRA_GOLDMIN=65
 const EXTRA_TIX = Number(process.env.EXTRA_TIX || 0), EXTRA_GOLDMIN = Number(process.env.EXTRA_GOLDMIN || 0);

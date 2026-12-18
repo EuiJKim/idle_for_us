@@ -2826,6 +2826,29 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p658')) {
+    console.log('— v658 성혼 ★30');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.hero.lv = 150; g.dirtyStats = true; });
+      // ★n 무기 강화 창 → 성혼 머리글
+      const head = async (n) => { await page.evaluate((n) => { const g = window.__s2.g, G = g.S.gear; document.getElementById('ep-close')?.click();
+        G.eq.weapon = G.eq.weapon || { uid: 9.72e8, slot: 'weapon', g: 3, up: 0, subs: [], rr: 0, lock: false }; Object.assign(G.slots.weapon, { star: n, broken: 0, pity: 0 }); g.S.wallet.gold = 1e12; g.S.wallet['item:restore'] = 3; g.dirtyStats = true; window.__s2.openKey('gear:2'); }, n);
+        await page.waitForSelector('#wb .en-card[data-slot="weapon"] .btn'); await page.click('#wb .en-card[data-slot="weapon"] .btn'); await page.waitForSelector('#modal:not(.hidden) .enh2');
+        const r = await page.evaluate(() => ({ h: [...document.querySelectorAll('#modal .en-sh h3')].find((e) => /성혼/.test(e.textContent))?.textContent || '', sc: !!document.getElementById('ep-scroll'), sw: document.getElementById('modal').scrollWidth - document.getElementById('modal').clientWidth }));
+        await page.evaluate(() => document.getElementById('ep-close')?.click()); await page.waitForSelector('#modal', { state: 'hidden' }); return r; };
+      const a = await head(27), z = await head(30);
+      ok(/★27 → ★28 · 성공 15%/.test(a.h) && a.sc && /끝/.test(z.h) && !z.sc && a.sw <= 1, `v658 ${VW} ★27 → ★28 성공 15%(주문서 보호) · ★30은 끝`, JSON.stringify({ a, z }));
+      ok(!errs.length, `v658 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

@@ -54,8 +54,8 @@ export const ENH_STONE = { base: 37, add: 110, k: 4, late: 15 };   // v542 ×1.6
 export const enhStones = (e) => e >= 20 ? ENH_TR.stone + ENH_TR.stoneAdd * (e - 20) : Math.round(ENH_STONE.base + ENH_STONE.add * (1 - Math.exp(-e / ENH_STONE.k)) + ENH_STONE.late * Math.max(0, e - 15));
 export const enhCost = (e, L) => [{ k: 'gold', n: Math.round(goldPerMob(L) * 20 * Math.pow(1.25, Math.min(e, 20))) }, { k: 'item:stone', n: enhStones(e) }];
 // v529 성혼도 60일 만렙(하루 접속 20시간) 기준 — 평균 1일 ★5 · 7일 ★10 · 30일 ★16 · 60일 ★20쯤. 은자만 든다(강화석은 강화 몫).
-export const STAR_GOLD = { base: 500, r: 1.15 };
-export const starCost = (s, L) => [{ k: 'gold', n: Math.round(goldPerMob(L) * STAR_GOLD.base * Math.pow(STAR_GOLD.r, s)) }];
+export const STAR_GOLD = { base: 500, r: 1.15, capS: 25 };   // v658 25성부터는 값이 더 오르지 않는다(1.15^29면 한 번에 사냥 열여덟 시간 몫)
+export const starCost = (s, L) => [{ k: 'gold', n: Math.round(goldPerMob(L) * STAR_GOLD.base * Math.pow(STAR_GOLD.r, Math.min(s, STAR_GOLD.capS))) }];
 // 분해: 등급마다 강화석
 // 분해하면 강화석 + 뽑기 조각(한 개에 1, 등급이 하나 오를 때마다 +1) — 분해는 모두 이 표를 거친다(하나씩 · 일괄 · 주우면 바로)
 export const SHARD_PER_TICKET = 20;   // 뽑기 조각 이만큼 = 장비 뽑기권 1장

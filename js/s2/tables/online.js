@@ -49,3 +49,5 @@ export const COLL = { players: 's2_players', wboss: 's2_wboss', pvp: 's2_pvp', g
 export const POWER_SLACK = 3;   // 표준 무인 전투력의 몇 배까지를 「있을 수 있음」으로(방어 덱 대결 전투력 — ×2 해서 씀)
 // v643 서열 점검 상한 — 꽉 채운 봇(하루 6시간 · 광고)이 3일째 Lv 48에 표준의 ×3.5(손 성장까지)라 ×3이면 정상 무인이 걸렸다. 운 · 앞으로의 성장 몫까지 ×6
 export const RANK_POWER_SLACK = 6;
+// v658 만렙(Lv 150)은 레벨이 멈춘 뒤에도 초월 · 성혼 ★30 · 초월 강화로 계속 큰다 — 봇 180일 표준의 ×5.5(31M)였고 초월은 끝이 없어 ×15
+export const RANK_POWER_SLACK_MAX = 15;

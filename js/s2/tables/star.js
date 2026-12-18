@@ -1,6 +1,7 @@
-// 새 시즌 숫자 초안 — 성혼(별 강화) 0~25성(계획서 §G2 · §J4). 확률은 퍼밀.
+// 새 시즌 숫자 초안 — 성혼(별 강화) 0~30성(계획서 §G2 · §J4 · v658 26~30성). 확률은 퍼밀.
 // 실패하면: 11성부터 일부는 「하락」, 15성부터 일부는 「파괴」. 나머지는 그냥 실패(그대로).
-export const STAR_MAX = 25;
+// v658 25 → 30 — 120일 봇이 ★25에 닿고 복구 주문서 · 은자가 쌓이기만 했다. 26~30성: 성공 18% → 12% · 은자는 25성 값에서 멈춤(gearstat STAR_GOLD.capS)
+export const STAR_MAX = 30;
 export const DOWN_FROM = 11;
 export const BREAK_FROM = 15;
 export const PROTECT_FROM = 15, PROTECT_TO = 19;    // 파괴 방지는 15~19성만
@@ -24,7 +25,8 @@ export function starOdds(s) {
   else if (s < 10) ok = 700 - (s - 5) * 50;  // 70% → 50%
   else if (s < 15) ok = 450 - (s - 10) * 25; // 45% → 35%
   else if (s < 20) ok = 350;                 // 35%(v529 30% → v530 35% — 15성부터 막히던 것)
-  else ok = 300 - (s - 20) * 25;             // 30% → 20%(20성부터)
+  else if (s < 25) ok = 300 - (s - 20) * 25; // 30% → 20%(20성부터)
+  else ok = 180 - (s - 25) * 15;             // 18% → 12%(v658 25성부터)
   const fail = 1000 - ok;
   const brk = s < BREAK_FROM ? 0 : s < 20 ? 20 + (s - 15) * 10 : 80 + (s - 20) * 18;   // 2%→6% · 8%→15%
   const downShare = s < DOWN_FROM ? 0 : s < 15 ? 500 : s < 20 ? 600 : 700;

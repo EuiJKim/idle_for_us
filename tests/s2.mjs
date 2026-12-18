@@ -121,6 +121,9 @@ console.log('\n=== S0 숫자 초안 표 ===');
   }
   ok(good, '성혼: 확률 합 ≤ 100% · 11성 전 하락 없음 · 15성 전 파괴 없음', why);
   ok(ST.starOdds(0).ok === 950 && ST.starOdds(15).brk === 20 && ST.starOdds(24).ok === 200, '성혼 끝값(0성 95% · 15성 파괴 2% · 24성 20%)');
+  { const RK0 = await import('../js/s2/online/rank.js'), P0 = await import('../js/s2/online/power.js'), sp = P0.stdPower(150);
+    ok(RK0.checkProfile({ lv: 150, power: Math.round(sp * 6) }).length === 0 && RK0.checkProfile({ lv: 150, power: Math.round(sp * 14) }).length === 0 && RK0.checkProfile({ lv: 150, power: Math.round(sp * 16) }).length === 1 && RK0.checkProfile({ lv: 149, power: Math.round(P0.stdPower(149) * 7) }).length === 1, 'v658 서열 점검 — 만렙은 표준 ×15까지(봇 180일 ×5.5) · 만렙 전은 ×6'); }
+  ok(ST.STAR_MAX === 30 && ST.starOdds(25).ok === 180 && ST.starOdds(29).ok === 120 && GS.starCost(29, 150)[0].n === GS.starCost(25, 150)[0].n && GS.starCost(24, 150)[0].n < GS.starCost(25, 150)[0].n, 'v658 30성 — 25성부터 18% → 12% · 은자는 25성 값');
   // 무작위 옵션 · 뽑기
   ok([0, 5, 10].every((m) => OP.optWeights(m).reduce((a, b) => a + b, 0) === 1000), '무작위 옵션: 숙련 0·5·10 확률 합 100%');
   ok(OP.optWeights(10)[3] > OP.optWeights(0)[3], '굴림 숙련이 오르면 전설 확률 ↑');
