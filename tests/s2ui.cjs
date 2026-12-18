@@ -2720,8 +2720,37 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const t0 = await page.evaluate(() => [...document.querySelectorAll('#wb .row.eg-row .name')].map((e) => e.textContent).join(','));
       await page.click('#wb .row.eg-row:has-text("무한 탑") .btn'); await page.waitForTimeout(400);
       const tw = await page.evaluate(() => !!document.querySelector('#wb .tw-tower'));
-      ok(/만렙/.test(p0.title) && p0.rows === 6 && p0.seen === 1 && !again && t0 === '초월,초월 강화,성혼 ★20부터,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 여섯 줄 · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
+      ok(/만렙/.test(p0.title) && p0.rows === 6 && p0.seen === 1 && !again && t0 === '초월,초월 강화,성혼,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 여섯 줄 · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
       ok(!errs.length, `v653 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p654')) {
+    console.log('— v654 탑 500층 · 필드 Ⅴ 복구 주문서');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.hero.lv = 150; for (const x of Object.values(g.S.gear.slots)) x.star = 22; g.dirtyStats = true; window.__s2.openKey('content:0'); });
+      await page.waitForSelector('#wb .dg-fld');
+      const f0 = await page.evaluate(() => ({ nm: document.querySelector('#wb .dg-fld .name')?.textContent, desc: document.querySelector('#wb .dg-fld .desc')?.textContent || '', tb: document.querySelector('#wb .dg-ftb p')?.textContent || '' }));
+      await page.evaluate(() => { const g = window.__s2.g; g.S.tower = { best: 500, ms: [] }; window.__s2.openKey('content:1'); });
+      await page.waitForSelector('#wb .tw-tower');
+      const t0 = await page.evaluate(() => ({ big: document.querySelector('#wb .tw-now b')?.textContent, btns: [...document.querySelectorAll('#wb .tw-side .btn')].map((b) => b.textContent).join(','), mist: !!document.querySelector('#wb .tw-mist') }));
+      ok(f0.nm === '성혼 필드 Ⅴ' && /세 번에 복구 주문서 1장/.test(f0.desc) && /Ⅲ부터 3번에 복구 주문서 1장/.test(f0.tb) && /^500층$/.test(t0.big) && !/도전/.test(t0.btns) && !t0.mist, `v654 ${VW} 필드 Ⅴ 주문서 안내 · 탑 500층이면 도전 없음`, JSON.stringify({ f0, t0 }).slice(0, 240));
+      // ★17 — 주문서가 있으면 주문서 보호(은자 파괴 방지 없음) · 없으면 은자 파괴 방지
+      const st17 = async (n) => { await page.evaluate((n) => { const g = window.__s2.g, G = g.S.gear; document.getElementById('ep-close')?.click(); document.getElementById('panel-close')?.click();
+        G.eq.weapon = G.eq.weapon || { uid: 9.72e8, slot: 'weapon', g: 3, up: 0, subs: [], rr: 0, lock: false }; Object.assign(G.slots.weapon, { star: 17, broken: 0, pity: 0 }); g.S.wallet.gold = 1e12; g.S.wallet['item:restore'] = n; g.dirtyStats = true; window.__s2.openKey('gear:2'); }, n);
+        await page.waitForSelector('#wb .en-card[data-slot="weapon"] .btn'); await page.click('#wb .en-card[data-slot="weapon"] .btn'); await page.waitForSelector('#modal:not(.hidden) .enh2');
+        return page.evaluate(() => ({ sc: !!document.getElementById('ep-scroll'), pr: !!document.getElementById('ep-prot'), need: [...document.querySelectorAll('#modal .need-r')].map((r) => r.dataset.gqmat).join(',') })); };
+      const a3 = await st17(3); await page.evaluate(() => document.getElementById('ep-close')?.click()); await page.waitForSelector('#modal', { state: 'hidden' }); const a0 = await st17(0);
+      ok(a3.sc && !a3.pr && /item:restore/.test(a3.need) && !a0.sc && a0.pr && !/item:restore/.test(a0.need), `v654 ${VW} ★17 — 주문서가 있으면 주문서 보호 · 없으면 은자 파괴 방지`, JSON.stringify({ a3, a0 }));
+      await page.evaluate(() => document.querySelector('#modal #ep-close')?.click());
+      ok(!errs.length, `v654 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
   }

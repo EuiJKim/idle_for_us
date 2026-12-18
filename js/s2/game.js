@@ -14,7 +14,7 @@ import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
 import { START_PULLS, COLLECT_LAST } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
-import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP, STAR_FIELDS, FIELD } from './tables/content.js';
+import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP, STAR_FIELDS, FIELD, TOWER_MAX } from './tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, achievements, guideCurrent } from './tables/missions.js';
 import { JOB_ADV, MASTERY, PATH_ADV, PATH_SWAP_MIN, JOB_PATH, pathOf } from './tables/skills.js';
 import { SHOP, SHOP_FREE, shopById } from './tables/shop.js';
@@ -102,7 +102,7 @@ import { refPlayer } from './battle/ref.js';
 import { PVP, WBOSS, POWER_SLACK, PVP_TIERS, GUILD, TOGETHER } from './tables/online.js';
 export const CLEAN = { minPats: 2, goldP: 500, chbStones: 2 };   // v647 무상처
 import { JOBS, RANGED, defK, BASE_CRIT, BASE_CRIT_DMG, TAKEN_DOWN_CAP } from './tables/char.js';
-import { RESTORE_TRADE, STAR_SCROLL } from './tables/star.js';
+import { RESTORE_TRADE } from './tables/star.js';
 
 export const COLLECTS = ['weapon', 'pal', 'relic'];
 const DAY = 24 * 3600e3, KST = 9 * 3600e3;
@@ -1079,7 +1079,7 @@ export class Game {
     return {
       on: H.lv >= LEVEL_MAX, tr, trP: (tr * TR_EACH.atkP) / 10, trPct: H.lv >= LEVEL_MAX ? Math.min(99, Math.floor((H.exp / trNeed(tr)) * 100)) : 0,
       enh: Math.round((sl.reduce((a, x) => a + (x.enh || 0), 0) / sl.length) * 10) / 10, enhMax: ENH_TR_MAX,
-      star: Math.round((sl.reduce((a, x) => a + (x.broken ? 0 : x.star), 0) / sl.length) * 10) / 10, star20: sl.filter((x) => !x.broken && x.star >= STAR_SCROLL.from).length, restore: S.wallet['item:restore'] || 0,
+      star: Math.round((sl.reduce((a, x) => a + (x.broken ? 0 : x.star), 0) / sl.length) * 10) / 10, star20: sl.filter((x) => !x.broken && x.star >= 20).length, restore: S.wallet['item:restore'] || 0,
       tower: T.best, towerNext: nextMs, field: this.fieldNow(),
       colls: Object.fromEntries(COLLECTS.map((k) => [k, Object.keys(S.colls[k].own).length])),
     };
@@ -1279,6 +1279,7 @@ export class Game {
       const f = this.fieldNow();
       if (!f.cur) return f.next ? `별 합 ${f.next.need} · Lv ${f.next.lv}부터` : '성혼 필드가 없어요';
       if (f.tix < 1) return '입장권이 없어요';
+    } else if (type === 'tower') { if (this.towerSt().best >= TOWER_MAX) return '끝까지 올랐어요';   // v654 엔진도 끝에서 멈춤(전엔 화면만 단추를 숨겼다)
     } else if (type !== 'tower') return '없는 던전이에요';
     return '';
   }
@@ -1379,6 +1380,7 @@ export class Game {
       this.emit('dungeon', { kind: 1 });
     } else if (cleared && d.type === 'field') {   // v653 성혼 필드
       const band = ID.fieldBand(F.kills); out.exp = Math.round(F.kills * mobExp(L, 'mob', L) * d.fx * band); out.band = band; out.fx = d.fx; this.addExp(out.exp);
+      if (d.fi >= FIELD.rst.from) { S.fieldN = (S.fieldN || 0) + 1; if (S.fieldN % FIELD.rst.every === 0) { out.restore = 1; S.wallet['item:restore'] = (S.wallet['item:restore'] || 0) + 1; } }   // v654
       (S.dungeons.best ??= {}).field = true; this.emit('dungeon', { kind: 1 });
     } else if (cleared && d.type === 'tower') { const T = this.towerSt(); T.best = Math.max(T.best, d.floor); if (towerMsReward(d.floor) && !T.ms.includes(d.floor)) out.chest = d.floor; }
     else if (d.type === 'wboss') {   // 나가도 넣은 만큼은 점수

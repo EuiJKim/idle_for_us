@@ -2527,7 +2527,7 @@ console.log('\n=== v616 무한 탑 이정표 상자 ===');
   const CT = await import('../js/s2/tables/content.js');
   const r10 = CT.towerMsReward(10), r50 = CT.towerMsReward(50);
   ok(r10['ticket:gear'] === 3 && r10['item:stone'] === 20 && !r10['ticket:pal'] && r50['item:stone'] === 60 && r50['ticket:weapon'] === 1 && r50['ticket:pal'] === 1 && r50['ticket:relic'] === 1, '10층마다 뽑기권 3 · 강화석 층+10 · 50층마다 병기 · 동료 · 영물 뽑기권 1씩', JSON.stringify([r10, r50]));
-  ok(CT.towerMsReward(15) === null && CT.towerMsReward(0) === null && CT.towerMsReward(310) === null && CT.towerMsFloors().length === 30, '10의 배수 · 300층까지만(이정표 30)');
+  ok(CT.towerMsReward(15) === null && CT.towerMsReward(0) === null && CT.towerMsReward(510) === null && CT.towerMsFloors().length === 50, '10의 배수 · 500층까지만(이정표 50 · v654)');
   const tot = CT.towerMsFloors().filter((f) => f <= 70).reduce((a, f) => a + CT.towerMsReward(f)['item:stone'], 0);
   ok(tot <= 360, '70층까지 상자 강화석 합은 작다(단련동 사흘치 360 안)', tot);
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 31), T0); g.tick(T0);
@@ -2869,8 +2869,8 @@ console.log('\n=== v652 성혼 ★20부터 복구 주문서 보호 ===');
     ok(d2 > 0 && b2 > 0, '보호 없이 ★22 — 하락 · 파괴가 난다(같은 씨앗)', `하락 ${d2} · 파괴 ${b2}`); }
   const G3 = GR.newGearState(), w3 = { gold: 1e15 }; G3.slots.weapon.star = 21;
   ok(GR.starForce(G3, 'weapon', new Rng(5), w3, 150, { scroll: true }) === null && G3.slots.weapon.star === 21 && w3.gold === 1e15, '주문서가 없으면 보호 성혼은 안 됨(은자도 안 듦)');
-  const G4 = GR.newGearState(), w4 = { gold: 1e15, 'item:restore': 3 }; G4.slots.weapon.star = 19; GR.starForce(G4, 'weapon', new Rng(5), w4, 150, { scroll: true });
-  ok(w4['item:restore'] === 3 && ST2.STAR_SCROLL.from === 20, '★19까지는 주문서 보호가 없다(주문서 안 듦)');
+  const G4 = GR.newGearState(), w4 = { gold: 1e15, 'item:restore': 3 }; G4.slots.weapon.star = 14; GR.starForce(G4, 'weapon', new Rng(5), w4, 150, { scroll: true });
+  ok(w4['item:restore'] === 3 && ST2.STAR_SCROLL.from === 15, '★14까지는 주문서 보호가 없다(주문서 안 듦 · v654 ★15부터)');
 }
 console.log('\n=== v652 수집 — 마지막 몇 개는 같은 등급 안에서 없는 것 먼저 ===');
 {
@@ -2912,6 +2912,18 @@ console.log('\n=== v653 성혼 필드 · 만렙 뒤 할 일 ===');
   const g3 = mk(150, 21); g3.S.hero.tr = 7; g3.S.tower = { best: 212, ms: [] }; const E = g3.endgame();
   ok(E.on && E.tr === 7 && E.star === 21 && E.star20 === 10 && E.tower === 212 && E.towerNext === 220 && E.field.idx === 3 && E.colls.weapon >= 0 && E.enhMax === 25, '만렙 뒤 할 일 — 초월 · 강화 · ★20 넘은 칸 · 탑 · 필드 · 수집', JSON.stringify({ ...E, field: E.field.idx }));
   const g4 = mk(120, 16); g4.autoGrow({}); ok(g4.fieldNow().tix === CT2.STAMINA.field.max, '자동 성장은 한 번 직접 깬 뒤부터 소탕(처음엔 그대로)');
+}
+console.log('\n=== v654 탑 500층 · 필드 Ⅲ부터 복구 주문서 · ★15부터 주문서 보호 ===');
+{
+  const CT3 = await import('../js/s2/tables/content.js'), ID3 = await import('../js/s2/content/idle.js');
+  ok(CT3.TOWER_MAX === 500 && CT3.towerMsReward(500)?.['ticket:relic'] === 2 && ID3.towerSources(520)[0].stats.atkL1 === 500, '탑 500층 — 상자 · 보너스도 500층까지');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 95), T0); g.tick(T0); g.S.tower = { best: 500, ms: [] };
+  ok(g.canDungeon('tower') === '끝까지 올랐어요' && !g.enterDungeon('tower'), '500층이면 엔진도 더 못 들어감');
+  const mk = (star) => { const h = new Game(newGame('sword', T0, 96), T0); h.tick(T0); h.S.hero.lv = 150; h.S.hero.adv = 5; for (const x of Object.values(h.S.gear.slots)) x.star = star; const fo = h.fighter.bind(h); h.fighter = () => { const f = fo(); f.st = { ...f.st, atk: f.st.atk * 400, hp: f.st.hp * 1e4 }; return f; }; h.dirtyStats = true; return h; };
+  const h5 = mk(22), r5 = [1, 2, 3, 4, 5, 6].map(() => h5.fieldRun()?.restore || 0);
+  ok(r5.join('') === '001001' && h5.S.wallet['item:restore'] === 2, '필드 Ⅴ(Ⅲ부터) — 세 번째마다 복구 주문서 1장', r5.join(''));
+  const h4 = mk(15), r4 = [1, 2, 3].map(() => h4.fieldRun()?.restore || 0);
+  ok(h4.fieldNow().idx === 1 && r4.join('') === '000' && !h4.S.wallet['item:restore'], '필드 Ⅱ까지는 없음(Ⅲ부터)');
 }
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {

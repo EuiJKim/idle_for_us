@@ -1715,7 +1715,7 @@ function paintWin() {
     { const FN = g.fieldNow(), fwhy = g.canDungeon('field'), done = !!g.S.dungeons.best?.field, fw = document.createElement('div'); fw.className = 'dg-fwrap'; wrap.append(fw);
       const el = document.createElement('div'); el.className = `row dg-card dg-fld${FN.cur ? '' : ' dg-lock'}${done ? ' dg-best' : ''}`;
       el.innerHTML = `<div class="dg-pic"><img class="dg-bg" src="art/s2/bg/c12.webp" alt="성혼 필드 풍경" loading="lazy" decoding="async" style="object-position:50% 40%"><img class="dg-ic" src="art/s2/ui/starsoul.webp" alt="" loading="lazy"></div>`
-        + `<div class="info"><div class="name">성혼 필드${FN.cur ? ` ${FIELD.roman[FN.idx]}` : ''}</div><div class="desc">90초 사냥 · 많이 잡을수록 더</div>`
+        + `<div class="info"><div class="name">성혼 필드${FN.cur ? ` ${FIELD.roman[FN.idx]}` : ''}</div><div class="desc">90초 사냥 · 많이 잡을수록 더${FN.idx >= FIELD.rst.from ? ` · 세 번에 복구 주문서 1장` : ''}</div>`
         + `<div class="dg-chips"><span><img src="art/s2/ui/starsoul.webp" alt="">경험치 ×${FN.cur ? FN.cur.expX : '-'}</span><span><img src="art/s2/ui/gate.webp" alt="">입장권 ${FN.tix}/${STAMINA.field.max}</span></div>`
         + `${fwhy && FN.cur ? `<div class="dg-why">${fwhy}</div>` : ''}</div><div class="dg-acts"></div>`
         + `${FN.cur ? '' : `<div class="dg-lockov"><img src="art/s2/ui/lock.webp" alt=""><b>별 합 ${STAR_FIELDS[0].need} · Lv ${STAR_FIELDS[0].lv}부터</b><span class="dg-sep"> · </span><small>지금 합 ${FN.sum} · Lv ${L}</small></div>`}`;
@@ -1726,7 +1726,7 @@ function paintWin() {
       const tb = document.createElement('div'); tb.className = 'dg-ftb';
       tb.innerHTML = `<div class="dg-fth"><b>칸 별 합 ${FN.sum}</b><small>${FN.next ? `다음 ${FIELD.roman[FN.idx + 1]} — 합 ${FN.next.need} · Lv ${FN.next.lv}` : '가장 높은 단계예요'} · 입장권 4시간마다 1</small></div>`
         + STAR_FIELDS.map((f, i) => `<span class="${i === FN.idx ? 'on' : FN.sum >= f.need && L >= f.lv ? 'ok' : ''}"><b>${FIELD.roman[i]}</b><em>합 ${f.need} · Lv ${f.lv}</em><i>경험치 ×${f.expX}</i></span>`).join('')
-        + `<p>처치 수 구간 — ${FIELD.bands.slice().reverse().map(([n, x]) => `${n}마리 ×${x}`).join(' · ')} · 만렙 뒤엔 초월 경험치</p>`;
+        + `<p>처치 수 구간 — ${FIELD.bands.slice().reverse().map(([n, x]) => `${n}마리 ×${x}`).join(' · ')} · 만렙 뒤엔 초월 경험치 · ${FIELD.roman[FIELD.rst.from]}부터 ${FIELD.rst.every}번에 복구 주문서 1장</p>`;
       fw.append(tb); }
     dgStop(); dgIv = setInterval(() => { if (!open || !wrap.isConnected) { dgStop(); return; } if (staminaNow(ST, now()) !== tix) { paintWin(); return; } const e = wrap.querySelector('.dg-regen'); if (e) e.innerHTML = regen(); }, 1000);
   } else if (key === 'content:1') {
@@ -2578,7 +2578,8 @@ function enhPop(sl, fx) {
   const eMax = S2.enh >= enhMax(L), eTr = S2.enh >= ENH_MAX, eCost = eMax ? [] : enhCost(S2.enh, L), eOk = eMax ? 0 : enhOk(S2.enh);
   const eAfter = eMax ? now0 : itemStats(it, { ...S2, enh: S2.enh + 1 }, L);
   // 성혼
-  const sMax = S2.star >= STAR_MAX || S2.broken, prot = enhProt && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO, scrollP = enhScroll && S2.star >= STAR_SCROLL.from;
+  const nScroll = g.S.wallet['item:restore'] || 0, scrollP = !S2.broken && enhScroll && S2.star >= STAR_SCROLL.from && nScroll >= STAR_SCROLL.n;   // v654 주문서가 있을 때만(없으면 은자 파괴 방지)
+  const sMax = S2.star >= STAR_MAX || S2.broken, prot = !scrollP && enhProt && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO;
   const sBase = sMax ? [] : starCost(S2.star, L), sCost = prot ? sBase.map((c2) => ({ k: c2.k, n: c2.n * (1 + PROTECT_BREAK_COST_X) })) : scrollP ? [...sBase, { k: 'item:restore', n: STAR_SCROLL.n }] : sBase;
   const od = sMax ? null : starOdds(S2.star), sAfter = sMax ? now0 : itemStats(it, { ...S2, star: S2.star + 1 }, L);
   const pct = pctTxt;
@@ -2597,7 +2598,7 @@ function enhPop(sl, fx) {
       </section>
       <section><div class="en-sh"><h3>성혼 <span>${sMax ? (S2.broken ? '파괴됨' : '끝') : `★${S2.star} → ★${S2.star + 1} · 성공 ${pct(od.ok)}${od.down ? ` · 하락 ${pct(od.down)}` : ''}${od.brk ? ` · 파괴 ${pct(od.brk)}` : ''}`}</span></h3>${sMax ? '' : enRing(od.ok, 'st')}</div>
         <div class="cmp">${statRows(now0, sAfter)}</div>
-        ${sMax ? '' : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(sCost)}<p class="note">실패가 쌓이면 다음 한 번은 성공(${S2.pity || 0}/${PITY_POINTS}).${S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO ? ` <label class="prot"><input type="checkbox" id="ep-prot" ${enhProt ? 'checked' : ''}> 파괴 방지(은자 ×${1 + PROTECT_BREAK_COST_X})</label>` : S2.star >= STAR_SCROLL.from ? ` <label class="prot"><input type="checkbox" id="ep-scroll" ${enhScroll ? 'checked' : ''}> 복구 주문서로 보호 — 파괴 · 하락 없음(${STAR_SCROLL.n}장)</label>` : S2.star < BREAK_FROM ? ' 15성부터 파괴될 수 있어요.' : ''}</p>`}
+        ${sMax ? '' : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(sCost)}<p class="note">실패가 쌓이면 다음 한 번은 성공(${S2.pity || 0}/${PITY_POINTS}).${S2.star >= STAR_SCROLL.from && nScroll >= STAR_SCROLL.n ? ` <label class="prot"><input type="checkbox" id="ep-scroll" ${enhScroll ? 'checked' : ''}> 복구 주문서로 보호 — 파괴 · 하락 없음(${STAR_SCROLL.n}장 · 가진 ${nScroll}장)</label>` : ''}${!scrollP && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO ? ` <label class="prot"><input type="checkbox" id="ep-prot" ${enhProt ? 'checked' : ''}> 파괴 방지(은자 ×${1 + PROTECT_BREAK_COST_X})</label>` : ''}${S2.star < BREAK_FROM ? ' 15성부터 파괴될 수 있어요.' : ''}</p>`}
         ${S2.broken ? `<div class="need-h">복구 — 필요한 것 / 가진 것</div>${needRows(RS_COST)}<p class="note">되살리면 ★${rsTo}부터 다시 성혼할 수 있어요.</p>` : ''}
         <div class="btn-row">${S2.broken ? `<button class="btn primary" id="ep-rs" ${have(RS_COST) ? '' : 'disabled'}>복구</button>` : ''}<button class="btn${S2.broken ? '' : ' primary'}" id="ep-s1" ${sMax || !have(sCost) ? 'disabled' : ''}>성혼</button></div>
       </section>
@@ -2826,7 +2827,7 @@ function egRows() {
   return [
     ['i:job:超', '초월', `${E.tr}단계 · 공격 · 체력 +${E.trP}% · 다음 단계 ${E.trPct}%`, 'hero:0'],
     ['i:enhance:鍊', '초월 강화', `칸 평균 +${E.enh} / +${E.enhMax} · 강화석 ${unit(g.S.wallet['item:stone'] || 0)}`, 'gear:2'],
-    ['i:starsoul:星', '성혼 ★20부터', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★20부터 파괴 · 하락 막기)`, 'gear:2'],
+    ['i:starsoul:星', '성혼', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★${STAR_SCROLL.from}부터 파괴 · 하락 막기)`, 'gear:2'],
     ['i:tower:塔', '무한 탑', `${E.tower}층${E.towerNext ? ` · 다음 상자 ${E.towerNext}층` : ''}`, 'content:1'],
     ['i:starsoul:場', '성혼 필드', F.cur ? `${FIELD.roman[F.idx]} · 경험치 ×${F.cur.expX} · 입장권 ${F.tix}/${STAMINA.field.max}${F.next ? ` · 다음 합 ${F.next.need}` : ''}` : `별 합 ${F.next?.need} · Lv ${F.next?.lv}부터`, 'content:0'],
     ['i:pull:集', '수집', `병기 ${E.colls.weapon}/${COLLECT.weapon.kinds} · 동료 ${E.colls.pal}/${COLLECT.pal.kinds} · 영물 ${E.colls.relic}/${COLLECT.relic.kinds} · 마지막 ${COLLECT_LAST}개는 없는 것 먼저`, 'grow:0'],
@@ -5932,7 +5933,7 @@ function showDgResult(f) {
   const win = f.cleared, auto = opt.autoNext, R = $('res');
   play(win ? 'clear' : 'fail');
   const tile = (cls, n, label, i) => `<div class="rt" style="--d:${0.35 + i * 0.12}s"><i class="coin ${cls}"></i><b data-n="${n}">0</b><small>${label}</small></div>`;
-  const tiles = [f.gold && tile('s', f.gold, '은자', 0), f.exp && tile('x', f.exp, '경험치', 1), f.tix && tile('t', f.tix, '뽑기권', 2), f.stones && tile('st', f.stones, '강화석', 3), f.heart && tile('x', f.heart, '심법 구슬', 4)].filter(Boolean).join('');
+  const tiles = [f.gold && tile('s', f.gold, '은자', 0), f.exp && tile('x', f.exp, '경험치', 1), f.tix && tile('t', f.tix, '뽑기권', 2), f.stones && tile('st', f.stones, '강화석', 3), f.heart && tile('x', f.heart, '심법 구슬', 4), f.restore && tile('st', f.restore, '복구 주문서', 5)].filter(Boolean).join('');
   if (f.type === 'wboss') return showWbResult(f);
   if (f.type === 'fest') return showFestResult(f);   // v636
   const chestCan = f.type === 'tower' && win && f.chest && g.towerMsState().find((m) => m.floor === f.chest)?.state === 'can';
