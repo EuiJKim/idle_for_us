@@ -109,6 +109,7 @@ const DAY = 24 * 3600e3, KST = 9 * 3600e3;
 export const dayKey = (ms) => Math.floor((ms + KST) / DAY);
 // 주 키: 그 주 월요일의 dayKey
 export const weekKey = (ms) => { const d = dayKey(ms); return d - ((d + 3) % 7); };
+const GRAID_20_FROM = 20808;   // v660 문파 토벌 두목 20명이 되는 주(2026-12-21 월요일의 dayKey)
 // 패스 시즌: 몇째 주((weekKey + 3) / 7)를 4주씩 묶은 번호 · 그 시즌이 끝나는 때(다음 시즌 첫 월요일 한국 시각 자정)
 export const passSeason = (ms) => Math.floor((weekKey(ms) + 3) / 7 / PASS.weeks);
 export const passEndMs = (season) => ((season + 1) * PASS.weeks * 7 - 3) * DAY - KST;
@@ -229,7 +230,8 @@ export class Game {
   }
   // v550 문파 토벌 — 이번 주 내 도전 수 · 받은 단계 · 이번 주 두목(장 두목 15명 차례)
   graidState() { const S = this.S, wk = weekKey(this.now), R = (S.graid ??= { week: wk, used: 0, claimed: 0 }); if (R.week !== wk) Object.assign(R, { week: wk, used: 0, claimed: 0 }); return R; }
-  graidBoss() { return 1 + (weekKey(this.now) % 15); }
+  // v660 문파 토벌 두목 — 2026-12-21 주(weekKey 20808)부터 20명 돌아가며(16~20장 두목도) · 그 전 주는 예전처럼 15명(주 가운데 두목이 바뀌지 않게)
+  graidBoss() { const wk = weekKey(this.now); return wk >= GRAID_20_FROM ? 1 + (wk % (CHBOSS.length - 1)) : 1 + (wk % 15); }
   // v555 두목 도감 — 두목마다 깸 · 토벌 별 · 최고 기록 · 손으로 깸 / ★3 수 단계 보상
   //   at: 첫 처치 때(ms · 이 기능 전에 깬 두목은 0) · found: 만났거나 깬 두목 수(도감에 얼굴이 드러난 수)
   dex() {

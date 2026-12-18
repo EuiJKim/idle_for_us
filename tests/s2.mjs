@@ -2976,6 +2976,14 @@ console.log('\n=== v659 성공까지 10번(주문서 보호) ===');
   Object.assign(S2, { star: 14 }); g.S.wallet['item:restore'] = 5; ok(g.starUntil('weapon', 10) === null && S2.star === 14, '★14는 주문서 보호가 없어 안 함');
 }
 
+console.log('\n=== v660 문파 토벌 두목 20명 ===');
+{
+  const T1 = Date.UTC(2026, 11, 18, 12), g = new Game(newGame('sword', T1, 3), T1); g.tick(T1);
+  const seen = new Set(); for (let w = 0; w < 20; w++) { g.now = Date.UTC(2026, 11, 22, 12) + w * 7 * 86400e3; seen.add(g.graidBoss()); }
+  g.now = T1; const b0 = g.graidBoss(); g.now = Date.UTC(2026, 11, 20, 12); const b1 = g.graidBoss();   // 일요일 밤(한국 시각)
+  ok(b0 === 1 + (weekKey(T1) % 15) && b1 === b0 && seen.size === 20 && Math.max(...seen) === 20, '이번 주는 그대로 · 다음 주부터 20주에 20명 모두', `${b0} ${b1} ${[...seen].join(',')}`);
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');
