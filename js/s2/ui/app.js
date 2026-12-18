@@ -2215,7 +2215,7 @@ function paintWin() {
     const c0 = card('업적', `${ACH.filter((a) => B.get(a.id).got).length} / ${ACH.length} 받음`);
     c0(msAll('ach', can, '받을 업적', '업적'));
     // 종류마다 묶음(작은 제목) · 지금 단계 진행 막대 + 단계 점(●●○○)
-    const CATS = [['사냥 · 두목', ['kill', 'combo', 'chboss', 'raid', 'wboss']], ['성장', ['level', 'stat', 'fate', 'enhance', 'star']], ['뽑기 · 모음', ['gacha', 'pull', 'coll', 'shard', 'shop']], ['하루 · 함께', ['dungeon', 'today', 'party', 'pass', 'guild', 'graid', 'revenge', 'friendly']]];
+    const CATS = [['사냥 · 두목', ['kill', 'combo', 'reach', 'chboss', 'raid', 'wboss']], ['성장', ['level', 'stat', 'fate', 'enhance', 'star']], ['뽑기 · 모음', ['gacha', 'pull', 'coll', 'shard', 'shop']], ['하루 · 함께', ['dungeon', 'today', 'party', 'pass', 'guild', 'graid', 'revenge', 'friendly']]];
     const seen = new Set(CATS.flatMap((x) => x[1])), rest = Object.keys(ACHIEVE).filter((e) => !seen.has(e)); if (rest.length) CATS.push(['그 밖', rest]);
     for (const [cn, evs0] of CATS) {
       const evs = evs0.filter((e) => ACHIEVE[e]), all0 = ACH.filter((a) => evs.includes(a.ev)); if (!evs.length) continue;

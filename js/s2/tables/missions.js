@@ -62,7 +62,7 @@ export const ACHIEVE = {
   gacha: { steps: [100, 1000, 5000], add: 'n', name: (n) => `장비 뽑기 ${n.toLocaleString()}번` },
   pull: { steps: [100, 1000, 5000], add: 'n', name: (n) => `병기 · 동료 · 영물 뽑기 ${n.toLocaleString()}번` },
   dungeon: { steps: [10, 100, 500], cond: 'stage == 0', name: (n) => `던전 ${n}번 클리어` },
-  chboss: { steps: [1, 5, 10, 15], name: (n) => `장 두목 ${n}명 처치` },
+  chboss: { steps: [1, 5, 10, 15, 20], name: (n) => `장 두목 ${n}명 처치` },   // v661 20(16~20장)
   wboss: { steps: [10, 50, 200], name: (n) => `월드보스 ${n}번` },
   raid: { steps: [10, 50, 200], name: (n) => `장 두목 토벌 ${n}번` },   // v541
   today: { steps: [7, 30, 60], name: (n) => `오늘 할 일 다 하기 ${n}번` },   // v545
@@ -80,6 +80,7 @@ export const ACHIEVE = {
   pass: { steps: [5, 10, 20, 30], best: true, x: 0.5, name: (n) => `강호 패스 한 시즌 ${n}단` },
   shop: { steps: [10, 50, 150, 400], add: 'n', x: 0.5, name: (n) => `상점에서 ${n}개 사기` },
   shard: { steps: [10, 50, 200, 500], add: 'n', x: 0.5, name: (n) => `뽑기 조각으로 뽑기권 ${n}장` },
+  reach: { steps: [50, 100, 150, 175, 200], best: true, x: 0.5, name: (n) => `사냥터 ${n}칸 닿기` },   // v661 가장 멀리 간 칸(최고형 · 200칸까지)
 };
 export const ACHIEVE_STEPS = Object.fromEntries(Object.entries(ACHIEVE).map(([k, v]) => [k, v.steps]));
 export function achievements() {

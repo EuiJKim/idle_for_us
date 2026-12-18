@@ -466,11 +466,12 @@ export class Game {
     this.emit('party', { n: this.partyRec().best });
     this.emit('pass', { n: this.passTier(), got: this.passSt().got.length });
     this.emit('shop', { n: 0, free: this.shopFreeCan() ? 0 : 1 });
+    this.emit('reach', { n: this.stage().top || 1 });   // v661
   }
   // 최고형 업적의 지금 값(업적 창 진행 막대)
   achBest(ev) {
     return ev === 'combo' ? this.S.comboBest || 0 : ev === 'stat' ? this.hero.spUsed() : ev === 'fate' ? this.fate().n : ev === 'coll' ? this.collKinds()
-      : ev === 'party' ? this.partyRec().best : ev === 'pass' ? this.passTier() : 0;
+      : ev === 'party' ? this.partyRec().best : ev === 'pass' ? this.passTier() : ev === 'reach' ? this.stage().top || 1 : 0;
   }
   claimMission(book, id) {
     const B = this.books[book], d = B.defs.get(id);
@@ -613,7 +614,7 @@ export class Game {
     if (this.bossFight?.def.raid) return this.endRaid(win);
     const T = this.stage(), L = T.idx, BF = this.bossFight, ms = BF ? BF.t : 0, deaths = BF ? BF.deaths : 0, bm = BF?.mobs.find((m) => m.kind === 'boss'), bossLeft = !win && bm ? Math.ceil((bm.hp / bm.st.hp) * 100) : 0;
     this.bossFight = null;
-    if (win) { T.idx = Math.min(STAGE_MAX, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.bountyHit('boss', L, true); }
+    if (win) { T.idx = Math.min(STAGE_MAX, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.emit('reach', { n: T.top }); this.bountyHit('boss', L, true); }
     else { T.kills = 0; T.failIdx = L; T.failLv = this.S.hero.lv; T.failPw = this.power(); }   // 지면 그 칸 몹을 다시 채운 뒤 재도전(자동이면 더 강해진 뒤)
     // 칸 보상: 은자 · 뽑기권(경험치는 사냥이 정한다 — 곡선 J1). 결과 창이 실제 숫자 · 걸린 시간 · 진 까닭을 보여 준다(v513)
     const gold0 = win ? Math.round(2 * KILLS_PER_MIN * goldPerMob(L)) : 0, tix = win ? (L % 10 === 0 ? 10 : 1) : 0;

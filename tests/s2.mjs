@@ -1689,9 +1689,9 @@ console.log('\n=== v612 새 기능 업적 · 길잡이(스탯 · 기연 · 모�
   const GM = await import('../js/s2/game.js');
   const T0 = Date.UTC(2026, 10, 19, 3);
   const NEW = ['stat', 'fate', 'coll', 'party', 'pass', 'shop', 'shard'];
-  const A = MS.achievements(), OLD = A.filter((a) => !NEW.includes(a.ev)), NA = A.filter((a) => NEW.includes(a.ev));
+  const A = MS.achievements(), OLD = A.filter((a) => !NEW.includes(a.ev) && a.ev !== 'reach'), NA = A.filter((a) => NEW.includes(a.ev));
   ok(NEW.every((k) => MS.ACHIEVE[k] && MS.ACHIEVE[k].steps.length >= 4 && MS.ACHIEVE[k].steps.length <= 5 && MS.ACHIEVE[k].steps.every((v, i, s) => i === 0 || v > s[i - 1])), '새 업적 일곱 · 단계 넷~다섯 · 오름차순');
-  ok(A.length === 85 && OLD.length === 53 && NA.length === 32, '업적 단계 수 53 → 85(새 32)', `${A.length}`);
+  ok(A.length === 91 && OLD.length === 54 && NA.length === 32, '업적 단계 수 91(옛 53+두목 20명 · 새 32 · 닿기 5)', `${A.length}`);
   ok(MS.ACHIEVE.stat.steps.at(-1) === 149 && MS.ACHIEVE.coll.steps.at(-1) === 75 && MS.ACHIEVE.pass.steps.at(-1) === 30, '끝 단계 = 닿을 수 있는 끝(스탯 149 · 모음 75 · 패스 30단)');
   const mx = (L, f) => Math.max(...L.map(f));
   ok(mx(NA, (a) => a.huntMin) <= mx(OLD, (a) => a.huntMin) / 2 && mx(NA, (a) => a.items['ticket:gear']) <= 13 && mx(NA, (a) => a.items['item:stone']) <= 75, '새 업적 보상은 옛 것의 절반(한 단계 최대 사냥 25분 · 뽑기권 13 · 강화석 75)', `${mx(NA, (a) => a.huntMin)}분`);
@@ -2982,6 +2982,16 @@ console.log('\n=== v660 문파 토벌 두목 20명 ===');
   const seen = new Set(); for (let w = 0; w < 20; w++) { g.now = Date.UTC(2026, 11, 22, 12) + w * 7 * 86400e3; seen.add(g.graidBoss()); }
   g.now = T1; const b0 = g.graidBoss(); g.now = Date.UTC(2026, 11, 20, 12); const b1 = g.graidBoss();   // 일요일 밤(한국 시각)
   ok(b0 === 1 + (weekKey(T1) % 15) && b1 === b0 && seen.size === 20 && Math.max(...seen) === 20, '이번 주는 그대로 · 다음 주부터 20주에 20명 모두', `${b0} ${b1} ${[...seen].join(',')}`);
+}
+
+console.log('\n=== v661 업적 — 사냥터 n칸 닿기 · 장 두목 20명 ===');
+{
+  const MS2 = await import('../js/s2/tables/missions.js');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 21), T0); g.addExp(EX.cumExp(150)); g.tick(T0);
+  const dn = (id) => !!g.books.ach.st[id]?.done;
+  g.stage().top = 151; g.achSync();
+  ok(MS2.ACHIEVE.reach.steps.at(-1) === 200 && MS2.ACHIEVE.chboss.steps.at(-1) === 20 && dn('a_reach_0') && dn('a_reach_2') && !dn('a_reach_3') && g.achBest('reach') === 151, '151칸 → 50 · 100 · 150칸 업적 · 175는 아직');
+  const T = g.stage(); T.idx = 175; T.top = 175; T.kills = 20; g.challenge(); g.endChallenge(true); ok(T.top === 176 && dn('a_reach_3'), '175칸 두목을 이기면 바로 175칸 업적(분을 기다리지 않음)');
 }
 
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');

@@ -553,7 +553,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const v1 = await until(ml, (v) => v.n === 1);
       ok(v1.n === 1 && v1.tk === v0.tk + 5 && v1.st === v0.st + 30 && /우편 받음/.test(v1.toast) && /장비 뽑기권 \+5/.test(v1.toast), '받기 → 장비 뽑기권 5 · 강화석 30 · 알림', `${v0.tk}→${v1.tk} · ${v1.toast}`);
       await page.click('#wb .row.ml-all .btn');
-      const v2 = await until(ml, (v) => v.n === 0 && !!v.empty);
+      const v2 = await until(ml, (v) => v.n === 0 && !!v.empty && /우편 1통 받음/.test(v.toast));   // v661 알림이 늦게 바뀌던 것(흔들림)
       ok(v2.n === 0 && !v2.all && /우편이 없어요/.test(v2.empty) && v2.emptyImg && v2.can === 0 && /받을 우편 0/.test(v2.head) && /우편 1통 받음 — 은자 \+5678 · 시간 티켓 \+4 · 경험치 \+1234/.test(v2.toast), '모두 받기 → 빈 함(흐린 편지) · 알림에 경험치', `${v2.empty} · ${v2.toast}`);
       await page.screenshot({ path: path.join(OUT, `s2-mail-empty-${W}.png`) });
       // 받을 보상 → 모두 받기도 우편을 받는다
@@ -2861,6 +2861,24 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(!errs.length, `v658 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p661')) {
+    console.log('— v661 업적 「사냥터 닿기」');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.stage().top = 160; g.achSync(); window.__s2.openKey('ach:0'); });
+    await page.waitForTimeout(600);
+    const r = await page.evaluate(() => { const c = [...document.querySelectorAll('#wb .card')].find((e) => /사냥 · 두목/.test(e.querySelector('h3')?.textContent || ''));
+      const row = c && [...c.querySelectorAll('.ms-row')].find((e) => /사냥터 \d+칸 닿기/.test(e.textContent));
+      return { card: !!c, row: row ? row.querySelector('.name')?.textContent || row.textContent.slice(0, 40) : '', can: !!row && row.classList.contains('ms-can'), rest: [...document.querySelectorAll('#wb .card h3')].some((h) => /그 밖/.test(h.textContent)) }; });
+    ok(r.card && /사냥터 50칸 닿기/.test(r.row) && r.can && !r.rest, 'v661 「사냥 · 두목」에 「사냥터 50칸 닿기」 — 160칸이면 바로 받기 · 「그 밖」 없음', JSON.stringify(r));
+    ok(!errs.length, 'v661 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
