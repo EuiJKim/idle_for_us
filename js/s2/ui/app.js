@@ -25,7 +25,7 @@ import { JOBS } from '../tables/char.js';
 import { SP_KEYS, SP_EACH, SP_CAP, SP2_KEYS, SP2_EACH, SP2_CAP, SP2_EVERY, trNeed, TR_EACH } from '../hero/hero.js';
 import { SKILLS, MASTERY, JOB_ADV, masteryCost } from '../tables/skills.js';
 import { JOB_LV, LEVEL_MAX, STAGE_MAX } from '../tables/progress.js';
-import { COLLECT_LAST, COLLECT, AWAKE_NEED, AWAKE_MAX, AWAKE_STEP_P, TOTAL_AWAKE_P, TOTAL_AWAKE_CAP, COLLECT_LV_MAX, COLLECT_LV_P, collectLvCost, REALM_MAX, REALM_ATK_P, REALM_HP_P, realmCost, heartLines, JOURNEY_MAX, JOURNEY_STEP_P, journeyCost } from '../tables/s5.js';
+import { COLLECT_LAST, COLLECT, AWAKE_NEED, AWAKE_MAX, AWAKE_STEP_P, TOTAL_AWAKE_P, TOTAL_AWAKE_CAP, COLLECT_LV_MAX, COLLECT_LV_P, collectLvCost, REALM_MAX, REALM_ATK_P, REALM_HP_P, realmCost, heartLines, JOURNEY_MAX, JOURNEY_STEP_P, journeyCost, journeyBossLv } from '../tables/s5.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, EXPEDITION, TOWER_MAX, TOWER_BONUS, STAMINA, SURGE, STAR_FIELDS, FIELD } from '../tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, guideCurrent, achievements, ACHIEVE } from '../tables/missions.js';
 const ACH = achievements(), achById = new Map(ACH.map((a) => [a.id, a]));
@@ -1574,7 +1574,7 @@ function paintWin() {
     rl2Heart(card, R);   // v634 심법 줄 · 뜻대로 굴리기
   } else if (key === 'grow:4') {
     // 강호행 — 굽은 길 위 단계 칸(연 칸 · 이긴 칸 · 지금 두목 빛남 · 잠김) · 다음 두목(Lv = 엔진 셈) · 열기 값과 얻는 것
-    const J = g.S.journey, low = opt.gfx === 'low', bossLv = Math.max(1, Math.round(40 + J.cleared * 1.8)), endJ = J.step >= JOURNEY_MAX, oc = endJ ? 0 : journeyCost(J.step)[0].n;
+    const J = g.S.journey, low = opt.gfx === 'low', bossLv = journeyBossLv(J.cleared), endF = J.cleared >= JOURNEY_MAX, endJ = J.step >= JOURNEY_MAX, oc = endJ ? 0 : journeyCost(J.step)[0].n;
     const c = card(`강호행 ${J.step}단계`, `이긴 두목 ${J.cleared}`);
     const N = 7, from = Math.max(0, Math.min(JOURNEY_MAX - N, J.cleared - 2)), pts = [];
     const path = document.createElement('div'); path.className = `rl-path${low ? ' rl-low' : ''}`;
@@ -1587,10 +1587,10 @@ function paintWin() {
     path.innerHTML = `<svg class="rl-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}"/></svg>${nodes}`;
     c(path);
     const bs = document.createElement('div'); bs.className = 'rl-boss';
-    bs.innerHTML = `<img src="art/s2/chb/chb${(J.cleared % 15) + 1}.webp" alt="${J.cleared + 1}단계 두목" loading="lazy" decoding="async" onerror="this.remove()"><div class="rl-binfo"><small>다음 두목</small><b>${J.cleared + 1}단계 두목</b><span class="rl-blv">Lv ${bossLv}</span><small>내 Lv ${g.S.hero.lv} · 60초 안에</small></div>`
+    bs.innerHTML = `<img src="art/s2/chb/chb${(J.cleared % (CHBOSS.length - 1)) + 1}.webp" alt="${J.cleared + 1}단계 두목" loading="lazy" decoding="async" onerror="this.remove()"><div class="rl-binfo"><small>다음 두목</small><b>${endF ? `${JOURNEY_MAX}단계 모두 이김` : `${J.cleared + 1}단계 두목`}</b><span class="rl-blv">${endF ? '끝' : `Lv ${bossLv}`}</span><small>내 Lv ${g.S.hero.lv} · 60초 안에</small></div>`
       + `<div class="rl-open"><small>단계 열기</small>${endJ ? '<span>끝까지 열었어요</span>' : `<span><i class="coin s"></i><b>${unit(oc)}</b></span><em>최종 피해③ +${(JOURNEY_STEP_P / 10).toFixed(1)}% · 축복 · 옵션 2줄</em>`}</div>`;
     c(bs);
-    c(R(`${J.cleared + 1}단계 두목`, '이기면 다음 단계를 열 수 있음', [['도전', act(() => { const r = g.journeyFight(); toast(r.cleared ? '이겼다' : '졌다'); return r; })]], '鬪'));
+    c(R(`${J.cleared + 1}단계 두목`, '이기면 다음 단계를 열 수 있음', [['도전', act(() => { const r = g.journeyFight(); toast(r.cleared ? '이겼다' : '졌다'); return r; }), endF]], '鬪'));
     c(R('다음 단계 열기', '최종 피해③ · 축복 · 옵션 2줄 — 바로 열림', [['열기', act(() => g.journeyOpen()), J.cleared <= J.step]], '開'));
     rl2Jour(card);   // v634 단계 옵션 줄 · 뜻대로 굴리기
   } else if (key === 'raid:0') {

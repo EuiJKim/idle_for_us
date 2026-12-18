@@ -32,9 +32,10 @@ export const heartLines = (realmLv) => Math.min(3, Math.floor(realmLv / 10));
 export const heartCost = [{ k: 'item:heart', n: 1 }];
 
 // 강호행 — 단계마다 두목을 이기면 열림(대기 시간) · 단계마다 최종 피해③ · 축복 상자 · 단계 옵션 2줄
-export const JOURNEY_MAX = 60;
+export const JOURNEY_MAX = 100, JOURNEY_DEEP = { from: 60, lv0: 150, lvStep: 1, costX: 1 };   // v665 61~100단계 — 두목 Lv 150 → 189(봇이 이기는 두목 Lv: 120일 178 · 150일 184 → 100단계는 200일쯤 · 0.6이면 90일에 끝) · 열기 값은 같은 식(×10이면 경지와 은자를 다퉈 봇 180일 73단계)
+export const journeyBossLv = (c) => c < JOURNEY_DEEP.from ? Math.max(1, Math.round(40 + c * 1.8)) : Math.round(JOURNEY_DEEP.lv0 + (c - JOURNEY_DEEP.from) * JOURNEY_DEEP.lvStep);
 export const JOURNEY_STEP_P = 4;
-export const journeyCost = (n) => [{ k: 'gold', n: 2000 * (n + 1) * (n + 1) }];
+export const journeyCost = (n) => [{ k: 'gold', n: 2000 * (n + 1) * (n + 1) * (n >= JOURNEY_DEEP.from ? JOURNEY_DEEP.costX : 1) }];
 export const JOURNEY_POOL = [
   { k: 'final3', v: [2, 5, 9, 16], w: 3 }, { k: 'hpP', v: [5, 11, 20, 35], w: 3 }, { k: 'mobDmg', v: [6, 13, 24, 42], w: 2 }, { k: 'bossDmg', v: [6, 13, 24, 42], w: 2 },
 ];

@@ -267,7 +267,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const want0 = (v) => v.i?.adv === 0 && v.i?.cls === 2 && v.st.launched >= 6 && v.st.calls > 0 && /^일망타진/.test(v.call || '');
       let k0 = await until(info, want0, 4000);
       // v659 그래도 가끔 다른 것이 먼저 잡아 「2연살」(cls 0)로 끝났다(전체 묶음에서 세 번 중 한 번 · 따로 돌리면 통과) → 한 번 더 터뜨려 본다
-      if (!want0(k0)) { await page.waitForTimeout(1200); await burst(0); k0 = await until(info, want0, 4000); }
+      for (let t = 0; t < 3 && !want0(k0); t++) { await page.waitForTimeout(1200); await burst(0); k0 = await until(info, want0, 5000); }   // v665 바쁜 기계에선 외침이 「4연살」에 머문 채 끝나기도(세 번까지)
       ok(k0.i?.adv === 0 && k0.i?.cls === 2 && k0.st.launched >= 6 && k0.st.calls > 0 && /^일망타진 ×([5-9]|\d\d)$/.test(k0.call) && k0.st.peak >= 6 && k0.st.peak <= 30, 'v628 처치 — 넓은 무공으로 여섯 → 날려보내기(2차 무공 몫) · 「일망타진 ×6」 외침 · 0차', JSON.stringify(k0));
       await page.waitForTimeout(1000);
       await page.evaluate(() => { window.__s2.g.S.hero.adv = 5; });   // 전직 차수를 먼저 올리고 전직 순간(느린 화면)이 끝난 뒤에 — 큰 처치 멈칫은 느린 화면과 겹치지 않는다
@@ -2928,6 +2928,25 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(!errs.length, `v664 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p665')) {
+    console.log('— v665 강호행 100단계');
+    const ctx = await b.newContext({ viewport: { width: 667, height: 375 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    const view = async (n) => { await page.evaluate((n) => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; Object.assign(g.S.journey, { step: n, cleared: n }); g.S.wallet.gold = 1e12; window.__s2.openKey('grow:4'); }, n);
+      await page.waitForTimeout(500);
+      return page.evaluate(() => { const fb = [...document.querySelectorAll('#wb .row')].find((r) => /단계 두목/.test(r.querySelector('.name')?.textContent || ''))?.querySelector('.btn');
+        return { lv: document.querySelector('#wb .rl-blv')?.textContent || '', img: (document.querySelector('#wb .rl-boss img')?.getAttribute('src') || '').split('/').pop(), open: document.querySelector('#wb .rl-open')?.textContent || '', nodes: [...document.querySelectorAll('#wb .rl-node b')].map((b) => b.textContent).join(), fight: fb ? fb.disabled : null }; }); };
+    const a = await view(75), z = await view(100);
+    ok(a.lv === 'Lv 165' && a.img === 'chb16.webp' && /\d/.test(a.open) && a.nodes.split(',').includes('76') && a.fight === false, 'v665 75단계 — 다음 두목 Lv 165 · 16장 두목 그림 · 열기 값 · 도전 열림', JSON.stringify(a));
+    ok(/끝까지 열었어요/.test(z.open) && z.lv === '끝' && z.nodes.split(',').at(-1) === '100' && z.fight === true, 'v665 100단계 — 끝까지 · 두목 「끝」 · 도전 잠김', JSON.stringify(z));
+    ok(!errs.length, 'v665 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');

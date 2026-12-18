@@ -11,7 +11,7 @@ import { mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV, STAGE_MAX } from './tables/progress.js';
 import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
-import { START_PULLS, COLLECT_LAST } from './tables/s5.js';
+import { START_PULLS, COLLECT_LAST, JOURNEY_MAX, journeyBossLv } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP, STAR_FIELDS, FIELD, TOWER_MAX } from './tables/content.js';
@@ -1059,7 +1059,8 @@ export class Game {
   realmUp() { const ok = RM.realmStart(this.S.realm, this.now, this.S.wallet, goldPerMob(this.S.hero.lv)); if (ok) { this.dirtyStats = true; this.emit('realm', { lv: this.S.realm.lv }); this.feed.push({ k: 'realm', lv: this.S.realm.lv }); } return ok; }
   journeyFight() {
     const J = this.S.journey, step = J.cleared;
-    const r = runDungeon({ clear: 'boss', timeMs: 60000, mobLv: Math.max(1, Math.round(40 + step * 1.8)), kind: 'boss', n: 1 }, this.fighter(), this.rng.u32());
+    if (step >= JOURNEY_MAX) return { cleared: false, end: true };   // v665 끝 단계 뒤로는 싸우지 않는다(전엔 cleared가 끝+1까지 올랐다)
+    const r = runDungeon({ clear: 'boss', timeMs: 60000, mobLv: journeyBossLv(step), kind: 'boss', n: 1 }, this.fighter(), this.rng.u32());
     if (r.cleared) J.cleared++;
     return r;
   }

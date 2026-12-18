@@ -3032,6 +3032,17 @@ console.log('\n=== v664 경지 150 ===');
   R.lv = 150; ok(!RMx.realmStart(R, 0, w, gp) && RMx.realmSources(R)[0].stats.atkL2 >= 150 * S5x.REALM_ATK_P && S5x.heartLines(150) === 3, '150은 끝 · 단계마다 공격 · 체력 그대로 · 심법 줄은 셋 그대로');
 }
 
+console.log('\n=== v665 강호행 100단계 ===');
+{
+  const S5y = await import('../js/s2/tables/s5.js'), RMy = await import('../js/s2/grow/realm.js');
+  ok(S5y.JOURNEY_MAX === 100 && S5y.journeyBossLv(6) === Math.round(40 + 6 * 1.8) && S5y.journeyBossLv(59) === 146 && S5y.journeyBossLv(60) === 150 && S5y.journeyBossLv(99) === 189, '두목 Lv — 60단계까지 그대로 · 61단계 150 → 100단계 189');
+  ok(S5y.journeyCost(59)[0].n === 2000 * 60 * 60 && S5y.journeyCost(60)[0].n === 2000 * 61 * 61 && S5y.journeyCost(99)[0].n === 2000 * 100 * 100, '열기 값 — 같은 식 그대로(100단계 2천만)');
+  const J = RMy.newJourney(); J.step = 60; J.cleared = 61; const w = { gold: 1e12 };
+  ok(RMy.journeyStart(J, 0, w, new Rng(5)) && J.step === 61 && J.opts.length === 1, '60단계 끝난 판도 61단계를 연다');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 23), T0); g.tick(T0); Object.assign(g.S.journey, { step: 100, cleared: 100 });
+  const r = g.journeyFight(); ok(r.end && !r.cleared && g.S.journey.cleared === 100 && !g.journeyOpen(), '100단계 뒤로는 싸움 · 열기 없음(cleared가 끝을 넘지 않음)');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');
