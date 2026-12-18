@@ -425,7 +425,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const shop = () => page.evaluate(() => { const g = window.__s2.g, W = g.S.wallet, rows = [...document.querySelectorAll('#wb .row')], row = (n) => rows.find((r) => r.querySelector('.name')?.textContent === n), d = (n) => row(n)?.querySelector('.desc')?.textContent || '', b = (n, i = 0) => row(n)?.querySelectorAll('.btn')[i];
         return { rows: rows.length, list: g.shopState().length, free: d('오늘의 덤'), freeOff: !!b('오늘의 덤')?.disabled, can: g.shopFreeCan(), dot: document.querySelector('.nb[data-tab="town"]').classList.contains('dot-on'), dot2: !!document.querySelector('#ptabs button[data-tab="town"]')?.classList.contains('dot-on'), tk: W['ticket:gear'] || 0, gold: W.gold, stone: W['item:stone'] || 0, st: d('강화석 꾸러미'), stOff: !!b('강화석 꾸러미')?.disabled, allOff: !!b('강화석 꾸러미', 1)?.disabled, cost: g.shopState().find((x) => x.id === 'stone').cost, bought: g.shopSt().bought.stone || 0, head: document.querySelector('#wb .card h3')?.textContent || '' }; });
       const f0 = await until(shop, (v) => v.dot && !v.freeOff);
-      ok(f0.rows === f0.list && f0.rows === 8 && /하루 한 번/.test(f0.free) && !f0.freeOff && f0.can && /오늘의 상점/.test(f0.head), 'v604 상점 — 물건 여덟 줄 · 맨 위는 덤(받기)', f0.free);
+      ok(f0.rows === f0.list && f0.rows === 9 && /하루 한 번/.test(f0.free) && !f0.freeOff && f0.can && /오늘의 상점/.test(f0.head), 'v604 상점 — 물건 아홉 줄(v656 만렙 주문서 잠김 포함) · 맨 위는 덤(받기)', f0.free);
       ok(f0.dot && f0.dot2, 'v604 덤을 받을 수 있으면 임무에 빨간 점(아래 단추 · 창 머리)');
       await page.click('#wb .row:has(.name:text-is("오늘의 덤")) .btn');
       const f1 = await until(shop, (v) => v.freeOff && !v.dot);
@@ -451,7 +451,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         return { cards: document.querySelectorAll('#wb .sh-grid .row.sh-card').length, pics: document.querySelectorAll('#wb .sh-card .ico.pic img').length, free: !!document.querySelector('#wb .row.sh-free .ico.pic'), clock: document.querySelector('#sh-clock')?.textContent || '',
           pips: st?.querySelectorAll('.sh-pips b.on').length ?? -1, stamp: st?.querySelector('.sh-stamp')?.textContent || '', out: !!st?.classList.contains('sh-out'), short: !!pr?.classList.contains('sh-short'), col: pr ? getComputedStyle(pr).color : '', sw: PB.scrollWidth - PB.clientWidth }; });
       const s0 = await sh();
-      ok(s0.cards === 7 && s0.pics === 7 && s0.free && s0.pips === 3 && !s0.stamp && !s0.short && /^\d\d:\d\d:\d\d 남음$/.test(s0.clock) && s0.sw <= 1, `상점 진열대 — 카드 일곱 · 그림 · 점 3 · 자정까지 시계 · 넘침 없음 @${W}`, `${s0.clock} sw ${s0.sw}`);
+      ok(s0.cards === 8 && s0.pics === 8 && s0.free && s0.pips === 3 && !s0.stamp && !s0.short && /^\d\d:\d\d:\d\d 남음$/.test(s0.clock) && s0.sw <= 1, `상점 진열대 — 카드 여덟(v656) · 그림 · 점 3 · 자정까지 시계 · 넘침 없음 @${W}`, `${s0.clock} sw ${s0.sw}`);
       const s1 = await until(sh, (v) => v.clock !== s0.clock, 2500);
       ok(s1.clock !== s0.clock, '상점 시계 — 1초마다 줄어든다', `${s0.clock} → ${s1.clock}`);
       await page.click('#wb .row:has(.name:text-is("강화석 꾸러미")) .btn:text-is("모두")');
@@ -2776,6 +2776,30 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(/^17\. 귀문관/.test(f.chap) && f.lv.length && f.lv.every((v) => v === 165) && m.ch === 20 && m.lock === 3 && m.cur === '17' && /16장부터 몹이 칸마다 더 세다/.test(m.txt) && m.boss === 'art/s2/chb/chb17.webp' && im === 41,
         `v655 ${VW} 165칸 — 17장 귀문관 · 몹 Lv 165 · 장 카드 20(잠김 3) · 그림 41`, JSON.stringify({ f, m: { ...m, txt: m.txt.slice(0, 80) }, im }));
       ok(!errs.length, `v655 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p656')) {
+    console.log('— v656 상점 복구 주문서');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      const card = () => page.evaluate(() => { const r = document.querySelector('#wb .sh-card[data-id="restore"]'); return r && { lock: r.classList.contains('sh-lock'), desc: r.querySelector('.desc')?.textContent || '', btn: r.querySelector('.btn')?.textContent, dis: !!r.querySelector('.btn')?.disabled, wide: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }; });
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.wallet.gold = 1e12; window.__s2.openKey('shop:0'); });
+      await page.waitForSelector('#wb .sh-card[data-id="restore"]'); const a = await card();
+      await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 150; g.S.egSeen = 1; window.__s2.openKey('shop:0'); });
+      await page.waitForFunction(() => !document.querySelector('#wb .sh-card[data-id="restore"]')?.classList.contains('sh-lock')); const b2 = await card();
+      const n0 = await page.evaluate(() => window.__s2.g.S.wallet['item:restore'] || 0);
+      await page.click('#wb .sh-card[data-id="restore"] .btn'); await page.waitForTimeout(300);
+      const n1 = await page.evaluate(() => window.__s2.g.S.wallet['item:restore'] || 0), c = await card();
+      ok(a.lock && /Lv 150부터/.test(a.desc) && a.dis && !b2.lock && /은자/.test(b2.desc) && !b2.dis && n1 === n0 + 1 && /다 샀어요/.test(c.desc) && a.wide <= 1 && b2.wide <= 1,
+        `v656 ${VW} 상점 복구 주문서 — Lv 149 잠김 · 150 사기 → 1장 · 품절`, JSON.stringify({ a, b2, c, n0, n1 }));
+      ok(!errs.length, `v656 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
   }

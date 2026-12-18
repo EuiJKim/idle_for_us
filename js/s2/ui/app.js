@@ -2239,12 +2239,13 @@ function paintWin() {
     // 카드마다 .row 그대로(.name · .desc · .btn) — 큰 그림 · 양 · 값(은자 동전 · 모자라면 붉게) · 남은 수 점 · 다 사면 「품절」 도장
     const L = g.shopState(), gold = W.gold || 0;
     const c = card('오늘의 상점 · 자정에 새로', `<span class="sh-gold"><img alt="" src="art/s2/ui/silver.webp">${unit(gold)}</span><span class="sh-clock" id="sh-clock">${shopLeftTxt()}</span>`);
-    const ic = { free: 'i:chest:덤', gear: 'i:pull:裝', weapon: 'i:pullw:兵', pal: 'i:pullp:友', relic: 'i:pullr:靈', stone: 'i:stone:石', time: 'i:time:時', exped: 'i:exped:征' };
+    const ic = { free: 'i:chest:덤', gear: 'i:pull:裝', weapon: 'i:pullw:兵', pal: 'i:pullp:友', relic: 'i:pullr:靈', stone: 'i:stone:石', time: 'i:time:時', exped: 'i:exped:征', restore: 'i:reset:復' };
     const gv = (give) => Object.entries(give).map(([k, n]) => `${ATTEND_NAME[k] || (k === 'ticket:exped' ? '원정권' : k)} ${n}`).join(' · ');
     const buy = (x, n) => act(() => { const r = g.shopBuy(x.id, n); if (r) { setTimeout(() => toast(`${gv(r.give)} 받음${r.gold ? ` · 은자 −${unit(r.gold)}` : ''}`), 0); } return r; });
     const grid = document.createElement('div'); grid.className = 'sh-grid';
     for (const x of L) {
       if (x.id === 'free') { const r = R(x.name, x.left ? `${gv(x.give)} · 하루 한 번 그냥 드려요` : '오늘은 받았어요 · 내일 또', [['받기', buy(x, 1), !x.left]], ic.free); r.classList.add('sh-free'); if (x.left) r.classList.add('can'); c(r); continue; }
+      if (x.lock) { const r = R(x.name, `<span class="sh-amt" title="${gv(x.give)}">×${unit(Object.values(x.give)[0])}</span><span class="sh-x"> · </span><span class="sh-lockt">${esc(x.lock)} · 하루 ${x.limit}</span>`, [['잠김', () => {}, true]], ic[x.id] || '·'); r.classList.add('sh-card', 'sh-lock'); r.dataset.id = x.id; grid.append(r); continue; }   // v656 레벨이 모자라면 잠긴 채로
       const most = x.cost > 0 ? Math.min(x.left, Math.floor(gold / x.cost)) : x.left, short = x.left > 0 && gold < x.cost;
       const btns = [['사기', buy(x, 1), !x.can]]; if (x.limit > 1) btns.push(['모두', buy(x, Math.max(1, most)), most < 2]);
       const pips = `<i class="sh-pips" aria-hidden="true">${Array.from({ length: x.limit }, (_, i) => `<b class="${i < x.left ? 'on' : ''}"></b>`).join('')}</i>`;

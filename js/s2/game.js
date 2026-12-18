@@ -1153,13 +1153,13 @@ export class Game {
   shopSt() { const S = this.S, dk = dayKey(this.now); if (!S.shop || S.shop.day !== dk) S.shop = { day: dk, bought: {} }; S.shop.bought ??= {}; return S.shop; }   // 옛 세이브도 여기서 생긴다
   shopState() {
     const B = this.shopSt().bought, lv = this.S.hero.lv, gold = this.S.wallet.gold || 0;
-    return SHOP.map((s) => { const cost = s.cost(lv), left = Math.max(0, s.limit - (B[s.id] || 0)); return { id: s.id, name: s.name, give: s.give, cost, limit: s.limit, left, can: left > 0 && gold >= cost }; });
+    return SHOP.map((s) => { const cost = s.cost(lv), left = Math.max(0, s.limit - (B[s.id] || 0)), lock = s.minLv && lv < s.minLv ? `Lv ${s.minLv}부터` : ''; return { id: s.id, name: s.name, give: s.give, cost, limit: s.limit, left, lock, can: !lock && left > 0 && gold >= cost }; });   // v656 lock: 레벨이 모자람
   }
   shopFreeCan() { return !(this.shopSt().bought[SHOP_FREE] > 0); }
   // n개 산다(남은 수 · 은자가 모자라면 하나도 사지 않는다) → 받은 것 { give: { 종류: 양 }, gold: 쓴 은자, n }
   shopBuy(id, n = 1) {
     const s = shopById(id), T = this.shopSt(); n = Math.floor(n);
-    if (!s || !(n >= 1) || (T.bought[id] || 0) + n > s.limit) return null;
+    if (!s || !(n >= 1) || (T.bought[id] || 0) + n > s.limit || (s.minLv && this.S.hero.lv < s.minLv)) return null;
     const gold = s.cost(this.S.hero.lv) * n;
     if (gold > 0 && !pay(this.S.wallet, [{ k: 'gold', n: gold }])) return null;
     const give = Object.fromEntries(Object.entries(s.give).map(([k, v]) => [k, v * n]));

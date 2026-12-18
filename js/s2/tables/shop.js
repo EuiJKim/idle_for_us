@@ -12,6 +12,8 @@ export const SHOP = [
   { id: 'stone', name: '강화석 꾸러미', give: { 'item:stone': 20 }, mobs: 100, limit: 3 },
   { id: 'time', name: '시간 티켓', give: { 'ticket:time': 1 }, mobs: 480, limit: 1 },
   { id: 'exped', name: '원정권', give: { 'ticket:exped': 1 }, mobs: 200, limit: 1 },
+  // v656 만렙 뒤 은자 쓸 곳 — Lv 150부터 복구 주문서 하루 한 장(사냥 45분 몫). 그 전엔 잠긴 채로 보인다
+  { id: 'restore', name: '복구 주문서', give: { 'item:restore': 1 }, mobs: 1200, limit: 1, minLv: 150 },
 ];
 for (const s of SHOP) s.cost = (lv) => s.mobs * goldPerMob(lv);
 export const SHOP_FREE = 'free';

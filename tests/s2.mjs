@@ -1459,7 +1459,7 @@ console.log('\n=== 상점 — 날마다 은자로 사기 ===');
   const { dayKey: dkOf } = await import('../js/s2/game.js');
   const T0 = 1.8e12, DAYMS = 86400e3, g = new Game(newGame('sword', T0, 36), T0); g.addExp(EX.cumExp(40)); g.tick(T0);
   const W = g.S.wallet, by = (id) => g.shopState().find((x) => x.id === id), lv = g.S.hero.lv;
-  const all = SHOP.reduce((a, s) => a + s.mobs * s.limit, 0);
+  const all = SHOP.filter((s) => !s.minLv).reduce((a, s) => a + s.mobs * s.limit, 0);   // v656 만렙 물건(minLv)은 따로 — 만렙 뒤 남는 은자 쓸 곳
   ok(SHOP.length >= 8 && all >= 1620 && all <= 3240 && SHOP.every((s) => s.limit >= 1 && s.cost(lv) === s.mobs * gpm(lv)), '물건 8개쯤 · 다 사면 사냥 한두 시간 몫', `${SHOP.length}개 · ${all}마리 몫`);
   ok(SHOP.filter((s) => s.mobs === 0).length === 1 && by('free').cost === 0, '값 없는 덤은 하나');
   W.gold = 0; const t0 = W['ticket:gear'] || 0;
@@ -2941,6 +2941,15 @@ console.log('\n=== v655 16~20장 — 151~200칸 · 몹 Lv 150 × 칸마다 배�
   T.idx = 200; T.top = 200; T.kills = 20; ok(!g.canChallenge() && g.zoneLv() === 200, '200칸이 끝');
   T.idx = 175; T.top = 180; ok(g.zoneLv() === 175 && g.room().lv === 175 && g.raidLv(17) === 170 && g.raidLv(3) === 150, '사냥 175칸 · 17장 토벌 170 · 옛 장 토벌은 150');
   g.S.chb = { 17: 1 }; ok(g.dex().list.length === 20 && g.dex().list[16].seen, '도감 20명 · 17장 봄');
+}
+
+console.log('\n=== v656 상점 — Lv 150부터 은자로 복구 주문서 ===');
+{
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 9), T0); g.addExp(EX.cumExp(149)); g.tick(T0); g.S.wallet.gold = 1e12;
+  const by = () => g.shopState().find((x) => x.id === 'restore'), r0 = g.S.wallet['item:restore'] || 0;
+  ok(by() && by().lock === 'Lv 150부터' && !by().can && g.shopBuy('restore') === null && (g.S.wallet['item:restore'] || 0) === r0, 'Lv 149 — 잠김 · 못 삼');
+  g.S.hero.lv = 150; const gold0 = g.S.wallet.gold, r = g.shopBuy('restore');
+  ok(!by().lock && r && r.give['item:restore'] === 1 && g.S.wallet['item:restore'] === r0 + 1 && gold0 - g.S.wallet.gold === 1200 * GS.goldPerMob(150) && by().left === 0 && g.shopBuy('restore') === null, 'Lv 150 — 사냥 1200마리 몫 은자로 하루 한 장');
 }
 
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
