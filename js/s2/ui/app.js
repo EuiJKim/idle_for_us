@@ -1567,7 +1567,8 @@ function paintWin() {
       + `<div class="rl-gain"><span>한 단계마다</span><b>공격 +${pc(REALM_ATK_P)}</b><b>체력 +${pc(REALM_HP_P)}</b></div><div class="rl-tot">지금 공격 +${pc(lv * REALM_ATK_P)} · 체력 +${pc(lv * REALM_HP_P)}</div></div>`;
     c(gz);
     const ms = document.createElement('div'); ms.className = 'rl-ms';
-    for (let m = 10; m <= REALM_MAX; m += 10) { const hl = m <= 30, t = document.createElement('span'); t.className = `rl-mk${lv >= m ? ' on' : ''}${hl ? ' rl-heart' : ''}`; t.innerHTML = `<b>${m}</b>${hl ? `<small>심법 ${m / 10}</small>` : ''}`; t.title = hl ? `경지 ${m} — 심법 줄 ${m / 10}칸 열림` : `경지 ${m}`; ms.append(t); }
+    for (let m = lv >= 100 ? 110 : 10; m <= (lv >= 100 ? REALM_MAX : 100); m += 10) {   // v664 100 뒤는 110~150 눈금
+      const hl = m <= 30, t = document.createElement('span'); t.className = `rl-mk${lv >= m ? ' on' : ''}${hl ? ' rl-heart' : ''}`; t.innerHTML = `<b>${m}</b>${hl ? `<small>심법 ${m / 10}</small>` : ''}`; t.title = hl ? `경지 ${m} — 심법 줄 ${m / 10}칸 열림` : `경지 ${m}`; ms.append(t); }
     c(ms);
     c(R('경지 올리기', mx ? '끝까지 올랐어요' : `값을 내면 바로 오름 · 심법 줄 ${heartLines(lv)}/3 열림`, [['올리기', act(() => { const ok = g.realmUp(); if (ok) rlBurst = performance.now(); return ok; }), mx]], '境'));
     rl2Heart(card, R);   // v634 심법 줄 · 뜻대로 굴리기
@@ -2837,6 +2838,7 @@ function egRows() {
     ['i:enhance:鍊', '초월 강화', `칸 평균 +${E.enh} / +${E.enhMax} · 강화석 ${unit(g.S.wallet['item:stone'] || 0)}`, 'gear:2'],
     ['i:map:深', '새 사냥터', `${Math.max(0, E.top - LEVEL_MAX)}/${STAGE_MAX - LEVEL_MAX}칸(151~${STAGE_MAX}) · 16~20장 두목 ${E.deepChb}/5 · 갈수록 은자 · 경험치 더`, 'content:3'],
     ['i:starsoul:星', '성혼', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★${STAR_SCROLL.from}부터 파괴 · 하락 막기)${E.shopRst ? ' · 상점에 오늘 1장' : ''}`, E.shopRst ? 'shop:0' : 'gear:2'],
+    ['i:realm:境', '경지', (() => { const lv = g.S.realm.lv; return lv >= REALM_MAX ? `${lv} 끝 · 공격 +${(lv * REALM_ATK_P / 10).toFixed(0)}%` : `${lv}/${REALM_MAX} · 다음 은자 ${unit(realmCost(lv, goldPerMob(g.S.hero.lv))[0].n)} · 가진 은자 ${unit(g.S.wallet.gold || 0)}`; })(), 'grow:3'],   // v664 101~150
     ['i:tower:塔', '무한 탑', `${E.tower}층${E.towerNext ? ` · 다음 상자 ${E.towerNext}층` : ''}`, 'content:1'],
     ['i:starsoul:場', '성혼 필드', F.cur ? `${FIELD.roman[F.idx]} · 경험치 ×${F.cur.expX} · 입장권 ${F.tix}/${STAMINA.field.max}${F.next ? ` · 다음 합 ${F.next.need}` : ''}` : `별 합 ${F.next?.need} · Lv ${F.next?.lv}부터`, 'content:0'],
     ['i:pull:集', '수집', `병기 ${E.colls.weapon}/${COLLECT.weapon.kinds} · 동료 ${E.colls.pal}/${COLLECT.pal.kinds} · 영물 ${E.colls.relic}/${COLLECT.relic.kinds} · 마지막 ${COLLECT_LAST}개는 없는 것 먼저`, 'grow:0'],

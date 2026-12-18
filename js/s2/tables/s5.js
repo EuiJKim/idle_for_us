@@ -21,9 +21,9 @@ export const COLLECT_LV_MAX = 30, COLLECT_LV_P = 30;
 export const collectLvCost = (lv) => [{ k: 'item:essence', n: 5 + lv * 3 }];
 
 // 경지 — 레벨마다 공격%②·체력% · 레벨업은 은자 + 대기 시간 · 10레벨마다 심법 줄 하나 열림(최대 3)
-export const REALM_MAX = 100;
+export const REALM_MAX = 150, REALM_DEEP = { from: 100, k: 0.03 };   // v664 101~150 — 값은 100의 값에서 단계마다 +3%(1.06배로 계속 오르면 50단계에 830억)
 export const REALM_ATK_P = 7, REALM_HP_P = 8;
-export const realmCost = (n, goldPerMob) => [{ k: 'gold', n: Math.round(goldPerMob * 400 * Math.pow(1.06, n)) }];
+export const realmCost = (n, goldPerMob) => [{ k: 'gold', n: Math.round(goldPerMob * 400 * Math.pow(1.06, Math.min(n, REALM_DEEP.from)) * (1 + REALM_DEEP.k * Math.max(0, n - REALM_DEEP.from + 1))) }];
 export const HEART_POOL = [
   { k: 'atkL2', v: [10, 22, 40, 70], w: 3 }, { k: 'hpP', v: [12, 26, 48, 84], w: 3 },
   { k: 'bossDmg', v: [12, 26, 48, 84], w: 2 }, { k: 'critDmg', v: [20, 44, 80, 140], w: 2 }, { k: 'crit', v: [5, 10, 18, 30], w: 1 },

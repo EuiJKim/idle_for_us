@@ -3020,6 +3020,18 @@ console.log('\n=== v663 초월 강화 +30 ===');
   ok(GS3.ENH_MAIN_P * 30 === 1800, '주스탯 +30 = +180%(단계마다 +6% 그대로)');
 }
 
+console.log('\n=== v664 경지 150 ===');
+{
+  const S5x = await import('../js/s2/tables/s5.js'), RMx = await import('../js/s2/grow/realm.js');
+  const gp = 2106, c = (n) => S5x.realmCost(n, gp)[0].n, old = (n) => Math.round(gp * 400 * Math.pow(1.06, n));
+  ok(S5x.REALM_MAX === 150 && c(0) === old(0) && c(99) === old(99) && Math.abs(c(100) - old(100) * 1.03) <= 1 && Math.abs(c(149) - old(100) * 2.5) <= 2, '경지 150까지 · 100까지 값 그대로 · 그 뒤는 100의 값에서 단계마다 +3%', `${c(149)}`);
+  let sum = 0; for (let n = 100; n < 150; n++) sum += c(n);
+  ok(sum > 2e10 && sum < 3e10, '101~150 모두 은자 200억~300억(Lv 150 몹 은자 기준 · 봇 300일 은자 130억 남던 것)', `${(sum / 1e8).toFixed(0)}억`);
+  const R = RMx.newRealm(); R.lv = 100; const w = { gold: 1e12 };
+  ok(RMx.realmStart(R, 0, w, gp) && R.lv === 101 && 1e12 - w.gold === c(100), '경지 100 → 101');
+  R.lv = 150; ok(!RMx.realmStart(R, 0, w, gp) && RMx.realmSources(R)[0].stats.atkL2 >= 150 * S5x.REALM_ATK_P && S5x.heartLines(150) === 3, '150은 끝 · 단계마다 공격 · 체력 그대로 · 심법 줄은 셋 그대로');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

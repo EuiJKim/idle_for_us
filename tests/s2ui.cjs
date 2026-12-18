@@ -2725,7 +2725,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const t0 = await page.evaluate(() => [...document.querySelectorAll('#wb .row.eg-row .name')].map((e) => e.textContent).join(','));
       await page.click('#wb .row.eg-row:has-text("무한 탑") .btn'); await page.waitForTimeout(400);
       const tw = await page.evaluate(() => !!document.querySelector('#wb .tw-tower'));
-      ok(/만렙/.test(p0.title) && p0.rows === 7 && p0.seen === 1 && !again && t0 === '초월,초월 강화,새 사냥터,성혼,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 일곱 줄(v657 새 사냥터) · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
+      ok(/만렙/.test(p0.title) && p0.rows === 8 && p0.seen === 1 && !again && t0 === '초월,초월 강화,새 사냥터,성혼,경지,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 여덟 줄(v657 새 사냥터 · v664 경지) · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
       ok(!errs.length, `v653 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
@@ -2903,6 +2903,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(/끝/.test(z.h) && /강화를 끝까지 했어요/.test(z.t) && z.dis, 'v663 +30은 끝', z.h);
     ok(!errs.length, 'v663 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p664')) {
+    console.log('— v664 경지 150');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      const view = async (lv) => { await page.evaluate((lv) => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.realm.lv = lv; g.S.wallet.gold = 1e13; g.dirtyStats = true; window.__s2.openKey('grow:3'); }, lv);
+        await page.waitForTimeout(500);
+        return page.evaluate(() => { const ms = [...document.querySelectorAll('#wb .rl-mk b')].map((b) => b.textContent), box = document.querySelector('#wb .rl-ms')?.getBoundingClientRect(), last = document.querySelector('#wb .rl-mk:last-child')?.getBoundingClientRect();
+          return { ms: ms.join(), em: document.querySelector('#wb .rl-core em')?.textContent || '', btn: [...document.querySelectorAll('#wb .row')].find((r) => /경지 올리기/.test(r.textContent))?.querySelector('.btn')?.disabled, fit: !!box && !!last && last.right <= box.right + 1 }; }); };
+      const a = await view(40), b2 = await view(105), z = await view(150);
+      ok(a.ms === '10,20,30,40,50,60,70,80,90,100' && /\/ 150/.test(a.em) && a.fit, `v664 ${VW} 경지 40 — 눈금 10~100 · / 150`, JSON.stringify(a));
+      ok(b2.ms === '110,120,130,140,150' && b2.btn === false && b2.fit, `v664 ${VW} 경지 105 — 눈금 110~150 · 올리기 열림`, JSON.stringify(b2));
+      await page.evaluate(() => { const g = window.__s2.g; g.S.realm.lv = 105; window.__s2.openKey('grow:3'); }); await page.waitForTimeout(300);
+      await page.evaluate(() => [...document.querySelectorAll('#wb .row')].find((r) => /경지 올리기/.test(r.textContent))?.querySelector('.btn')?.click()); await page.waitForTimeout(300);
+      const up = await page.evaluate(() => window.__s2.g.S.realm.lv);
+      ok(up === 106 && /끝/.test(z.em) && z.btn === true, `v664 ${VW} 105 → 106 · 150은 끝`, JSON.stringify({ up, z }));
+      ok(!errs.length, `v664 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
