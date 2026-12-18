@@ -1081,6 +1081,8 @@ export class Game {
       enh: Math.round((sl.reduce((a, x) => a + (x.enh || 0), 0) / sl.length) * 10) / 10, enhMax: ENH_TR_MAX,
       star: Math.round((sl.reduce((a, x) => a + (x.broken ? 0 : x.star), 0) / sl.length) * 10) / 10, star20: sl.filter((x) => !x.broken && x.star >= 20).length, restore: S.wallet['item:restore'] || 0,
       tower: T.best, towerNext: nextMs, field: this.fieldNow(),
+      top: this.stage().top || 1, deepChb: [16, 17, 18, 19, 20].filter((c) => S.chb?.[c]).length,   // v657 151~200칸 진행 · 16~20장 두목 처치
+      shopRst: (this.shopState().find((x) => x.id === 'restore')?.left || 0),   // v657 오늘 상점에서 더 살 수 있는 복구 주문서
       colls: Object.fromEntries(COLLECTS.map((k) => [k, Object.keys(S.colls[k].own).length])),
     };
   }
@@ -1672,7 +1674,7 @@ export class Game {
   }
   // ── 방치 ──
   returnCheck(nowMs) {
-    const p = OF.checkReturn(this.S.offline, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp);
+    const p = OF.checkReturn(this.S.offline, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
     this.now = nowMs;
     const gi = p ? this.gresIdle() : 0; if (gi) { p.gres = gi; p.exp = Math.round((p.exp * (1000 + gi)) / 1000); p.gold = Math.round((p.gold * (1000 + gi)) / 1000); }   // v635 연공실 좌공 비결
     return p;

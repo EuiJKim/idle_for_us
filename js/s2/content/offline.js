@@ -3,7 +3,7 @@
 // 시계: 「지금까지 본 가장 늦은 시각」(clockMax)부터만 센다(v475 — 시계를 돌려도 미래 몫을 두 번 못 받음).
 import { OFFLINE_CAP_H, OFFLINE_WEEK_CAP_H, OFFLINE_AD_X, OFFLINE_AD_PER_DAY } from '../tables/economy.js';
 import { KILLS_PER_MIN, mobExp, expToNext } from '../tables/exp.js';
-import { LEVEL_MAX } from '../tables/progress.js';
+import { LEVEL_MAX, STAGE_MAX } from '../tables/progress.js';
 import { goldPerMob } from '../tables/gearstat.js';
 
 export const OFF_RATE = 0.7;
@@ -11,7 +11,7 @@ export const MIN_OFFLINE_MS = 60000;   // 1분 안 된 자리 비움은 보상 �
 export const newOffline = () => ({ lastSeen: 0, clockMax: 0, week: '', weekUsedMs: 0, adDay: '', adUsed: 0, pending: null });
 
 // 돌아왔을 때 — 받을 몫을 계산해 pending에 둔다(받기 단추로 확정)
-export function checkReturn(O, nowMs, weekKey, heroLv, heroExp = 0) {
+export function checkReturn(O, nowMs, weekKey, heroLv, heroExp = 0, zoneLv = 0) {
   const from = Math.max(O.lastSeen, O.clockMax);
   O.clockMax = Math.max(O.clockMax, nowMs);
   O.lastSeen = nowMs;
@@ -22,18 +22,20 @@ export function checkReturn(O, nowMs, weekKey, heroLv, heroExp = 0) {
   if (ms <= 0) return null;
   O.weekUsedMs += ms;
   const huntMin = (ms / 60000) * OFF_RATE;
-  const kills = Math.floor(huntMin * KILLS_PER_MIN), w = walk(kills, heroLv, heroExp);
+  const kills = Math.floor(huntMin * KILLS_PER_MIN), w = walk(kills, heroLv, heroExp, zoneLv);
   O.pending = { ms, huntMin, kills, exp: w.exp, gold: w.gold, capped: nowMs - from > ms };
   return O.pending;
 }
 // v526 방치 몫은 레벨을 오르며 센다 — 처치를 그 레벨 몹으로 하나씩 쌓다가 레벨이 오르면 다음 레벨 몹으로(곡선 시뮬 sim/progress와 같은 셈).
 //   예전엔 떠날 때 레벨로만 세서, 낮은 레벨에 오래 비우면(방치만 하는 사람) 곡선보다 크게 뒤졌다.
-export function walk(kills, L, cur = 0) {
+// v657 만렙(Lv 150)이면 몹 레벨은 사냥하던 칸(151~200칸 — zoneLv) — 접속해 사냥할 때와 같은 은자 · 경험치(초월)
+export function walk(kills, L, cur = 0, zoneLv = 0) {
   let exp = 0, gold = 0, left = kills;
   L = Math.max(1, L | 0); cur = Math.max(0, cur);
   while (left > 0) {
-    const per = mobExp(L), need = L >= LEVEL_MAX ? Infinity : Math.max(0, expToNext(L) - cur), k = Math.min(left, Math.max(1, Math.ceil(need / per)));
-    exp += k * per; gold += k * goldPerMob(L); left -= k;
+    const M = L >= LEVEL_MAX ? Math.max(L, Math.min(STAGE_MAX, zoneLv | 0)) : L;
+    const per = mobExp(M, 'mob', L), need = L >= LEVEL_MAX ? Infinity : Math.max(0, expToNext(L) - cur), k = Math.min(left, Math.max(1, Math.ceil(need / per)));
+    exp += k * per; gold += k * goldPerMob(M); left -= k;
     if (k * per >= need) { L++; cur = 0; } else cur += k * per;
   }
   return { exp, gold, lv: L };

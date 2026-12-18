@@ -24,7 +24,7 @@ import { RELIC_FIELD, RELIC_EXTRA, PAL_FIELD } from '../tables/relicfield.js';  
 import { JOBS } from '../tables/char.js';
 import { SP_KEYS, SP_EACH, SP_CAP, SP2_KEYS, SP2_EACH, SP2_CAP, SP2_EVERY, trNeed, TR_EACH } from '../hero/hero.js';
 import { SKILLS, MASTERY, JOB_ADV, masteryCost } from '../tables/skills.js';
-import { JOB_LV, LEVEL_MAX } from '../tables/progress.js';
+import { JOB_LV, LEVEL_MAX, STAGE_MAX } from '../tables/progress.js';
 import { COLLECT_LAST, COLLECT, AWAKE_NEED, AWAKE_MAX, AWAKE_STEP_P, TOTAL_AWAKE_P, TOTAL_AWAKE_CAP, COLLECT_LV_MAX, COLLECT_LV_P, collectLvCost, REALM_MAX, REALM_ATK_P, REALM_HP_P, realmCost, heartLines, JOURNEY_MAX, JOURNEY_STEP_P, journeyCost } from '../tables/s5.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, EXPEDITION, TOWER_MAX, TOWER_BONUS, STAMINA, SURGE, STAR_FIELDS, FIELD } from '../tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, guideCurrent, achievements, ACHIEVE } from '../tables/missions.js';
@@ -2828,7 +2828,8 @@ function egRows() {
   return [
     ['i:job:超', '초월', `${E.tr}단계 · 공격 · 체력 +${E.trP}% · 다음 단계 ${E.trPct}%`, 'hero:0'],
     ['i:enhance:鍊', '초월 강화', `칸 평균 +${E.enh} / +${E.enhMax} · 강화석 ${unit(g.S.wallet['item:stone'] || 0)}`, 'gear:2'],
-    ['i:starsoul:星', '성혼', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★${STAR_SCROLL.from}부터 파괴 · 하락 막기)`, 'gear:2'],
+    ['i:map:深', '새 사냥터', `${Math.max(0, E.top - LEVEL_MAX)}/${STAGE_MAX - LEVEL_MAX}칸(151~${STAGE_MAX}) · 16~20장 두목 ${E.deepChb}/5 · 갈수록 은자 · 경험치 더`, 'content:3'],
+    ['i:starsoul:星', '성혼', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★${STAR_SCROLL.from}부터 파괴 · 하락 막기)${E.shopRst ? ' · 상점에 오늘 1장' : ''}`, E.shopRst ? 'shop:0' : 'gear:2'],
     ['i:tower:塔', '무한 탑', `${E.tower}층${E.towerNext ? ` · 다음 상자 ${E.towerNext}층` : ''}`, 'content:1'],
     ['i:starsoul:場', '성혼 필드', F.cur ? `${FIELD.roman[F.idx]} · 경험치 ×${F.cur.expX} · 입장권 ${F.tix}/${STAMINA.field.max}${F.next ? ` · 다음 합 ${F.next.need}` : ''}` : `별 합 ${F.next?.need} · Lv ${F.next?.lv}부터`, 'content:0'],
     ['i:pull:集', '수집', `병기 ${E.colls.weapon}/${COLLECT.weapon.kinds} · 동료 ${E.colls.pal}/${COLLECT.pal.kinds} · 영물 ${E.colls.relic}/${COLLECT.relic.kinds} · 마지막 ${COLLECT_LAST}개는 없는 것 먼저`, 'grow:0'],

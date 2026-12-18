@@ -2720,7 +2720,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const t0 = await page.evaluate(() => [...document.querySelectorAll('#wb .row.eg-row .name')].map((e) => e.textContent).join(','));
       await page.click('#wb .row.eg-row:has-text("무한 탑") .btn'); await page.waitForTimeout(400);
       const tw = await page.evaluate(() => !!document.querySelector('#wb .tw-tower'));
-      ok(/만렙/.test(p0.title) && p0.rows === 6 && p0.seen === 1 && !again && t0 === '초월,초월 강화,성혼,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 여섯 줄 · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
+      ok(/만렙/.test(p0.title) && p0.rows === 7 && p0.seen === 1 && !again && t0 === '초월,초월 강화,새 사냥터,성혼,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 일곱 줄(v657 새 사냥터) · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
       ok(!errs.length, `v653 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
@@ -2800,6 +2800,29 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(a.lock && /Lv 150부터/.test(a.desc) && a.dis && !b2.lock && /은자/.test(b2.desc) && !b2.dis && n1 === n0 + 1 && /다 샀어요/.test(c.desc) && a.wide <= 1 && b2.wide <= 1,
         `v656 ${VW} 상점 복구 주문서 — Lv 149 잠김 · 150 사기 → 1장 · 품절`, JSON.stringify({ a, b2, c, n0, n1 }));
       ok(!errs.length, `v656 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p657')) {
+    console.log('— v657 만렙 뒤 할 일 — 새 사냥터');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); g.S.egSeen = 1; g.S.hero.lv = 150; T.auto = false; T.top = 173; g.S.chb = { 16: 1 }; g.S.wallet.gold = 1e12; window.__s2.openKey('today:0'); });
+      await page.waitForSelector('#wb .row.eg-row');
+      const r = await page.evaluate(() => { const d = (n) => [...document.querySelectorAll('#wb .row.eg-row')].find((e) => e.querySelector('.name')?.textContent === n)?.querySelector('.desc')?.textContent || ''; return { deep: d('새 사냥터'), star: d('성혼') }; });
+      await page.click('#wb .row.eg-row:has-text("성혼") .btn'); await page.waitForTimeout(400);
+      const shop = await page.evaluate(() => !!document.querySelector('#wb .sh-card[data-id="restore"]'));
+      await page.evaluate(() => window.__s2.openKey('today:0')); await page.waitForSelector('#wb .row.eg-row');
+      await page.click('#wb .row.eg-row:has-text("새 사냥터") .btn'); await page.waitForTimeout(400);
+      const map = await page.evaluate(() => !!document.querySelector('#wb .mp-strip'));
+      ok(/^23\/50칸\(151~200\)/.test(r.deep) && /두목 1\/5/.test(r.deep) && /상점에 오늘 1장/.test(r.star) && shop && map, `v657 ${VW} 만렙 뒤 할 일 — 새 사냥터 23/50 · 두목 1/5 · 성혼 → 상점`, JSON.stringify({ r, shop, map }));
+      ok(!errs.length, `v657 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
   }

@@ -533,6 +533,7 @@ console.log('\n=== S7 방치 · 대기열 · 시간 티켓 · 길잡이 · 미�
     const h = new Hero(newHero('sword')); h.addExp(EX.cumExp(30)); h.addExp(w.exp);
     ok(Math.abs(h.s.lv - w.lv) <= 1 && w.exp === p.exp, '방치 몫 = 오른 레벨까지(무인에 넣으면 같은 레벨)', `${h.s.lv} / ${w.lv}`); }
   ok(OF.walk(100, 150).exp === 100 * EX.mobExp(150), '만렙에서는 그 레벨 그대로');
+  ok(OF.walk(100, 150, 0, 180).exp === 100 * EX.mobExp(180, 'mob', 150) && OF.walk(100, 150, 0, 180).gold === 100 * GS.goldPerMob(180) && OF.walk(100, 150, 0, 120).gold === 100 * GS.goldPerMob(150) && OF.walk(100, 149, 0, 180).gold < 100 * GS.goldPerMob(150), 'v657 만렙이면 사냥하던 칸(180) 몹으로 · 칸이 낮으면 150 · 만렙 전은 레벨 그대로');
   const c1 = OF.claimOffline(O, 'd1', true);
   ok(c1.x === 2 && c1.exp === 2 * p.exp && OF.claimOffline(O, 'd1') === null, '광고 ×2 · 두 번 받기 없음');
   let t = 31000 + 20 * H;
@@ -2950,6 +2951,14 @@ console.log('\n=== v656 상점 — Lv 150부터 은자로 복구 주문서 ===')
   ok(by() && by().lock === 'Lv 150부터' && !by().can && g.shopBuy('restore') === null && (g.S.wallet['item:restore'] || 0) === r0, 'Lv 149 — 잠김 · 못 삼');
   g.S.hero.lv = 150; const gold0 = g.S.wallet.gold, r = g.shopBuy('restore');
   ok(!by().lock && r && r.give['item:restore'] === 1 && g.S.wallet['item:restore'] === r0 + 1 && gold0 - g.S.wallet.gold === 1200 * GS.goldPerMob(150) && by().left === 0 && g.shopBuy('restore') === null, 'Lv 150 — 사냥 1200마리 몫 은자로 하루 한 장');
+}
+
+console.log('\n=== v657 만렙 뒤 할 일 — 새 사냥터 · 상점 주문서 ===');
+{
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 11), T0); g.addExp(EX.cumExp(150)); g.tick(T0); g.S.wallet.gold = 1e12;
+  const T = g.stage(); T.top = 173; g.S.chb = { 15: 1, 16: 1, 17: 1 };
+  const E = g.endgame(); ok(E.top === 173 && E.deepChb === 2 && E.shopRst === 1, '173칸 · 16~20장 두목 2 · 상점 주문서 1', JSON.stringify({ top: E.top, d: E.deepChb, s: E.shopRst }));
+  g.shopBuy('restore'); ok(g.endgame().shopRst === 0, '사면 0');
 }
 
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
