@@ -1689,9 +1689,9 @@ console.log('\n=== v612 새 기능 업적 · 길잡이(스탯 · 기연 · 모�
   const GM = await import('../js/s2/game.js');
   const T0 = Date.UTC(2026, 10, 19, 3);
   const NEW = ['stat', 'fate', 'coll', 'party', 'pass', 'shop', 'shard'];
-  const A = MS.achievements(), OLD = A.filter((a) => !NEW.includes(a.ev) && !['reach', 'tr', 'tower'].includes(a.ev)), NA = A.filter((a) => NEW.includes(a.ev));
+  const A = MS.achievements(), OLD = A.filter((a) => !NEW.includes(a.ev) && !['reach', 'tr', 'tower', 'journey'].includes(a.ev)), NA = A.filter((a) => NEW.includes(a.ev));
   ok(NEW.every((k) => MS.ACHIEVE[k] && MS.ACHIEVE[k].steps.length >= 4 && MS.ACHIEVE[k].steps.length <= 5 && MS.ACHIEVE[k].steps.every((v, i, s) => i === 0 || v > s[i - 1])), '새 업적 일곱 · 단계 넷~다섯 · 오름차순');
-  ok(A.length === 101 && OLD.length === 54 && NA.length === 32, '업적 단계 수 101(옛 53+두목 20명 · 새 32 · 닿기 · 초월 · 탑 5씩)', `${A.length}`);
+  ok(A.length === 106 && OLD.length === 54 && NA.length === 32, '업적 단계 수 106(옛 53+두목 20명 · 새 32 · 닿기 · 초월 · 탑 · 강호행 5씩)', `${A.length}`);
   ok(MS.ACHIEVE.stat.steps.at(-1) === 149 && MS.ACHIEVE.coll.steps.at(-1) === 75 && MS.ACHIEVE.pass.steps.at(-1) === 30, '끝 단계 = 닿을 수 있는 끝(스탯 149 · 모음 75 · 패스 30단)');
   const mx = (L, f) => Math.max(...L.map(f));
   ok(mx(NA, (a) => a.huntMin) <= mx(OLD, (a) => a.huntMin) / 2 && mx(NA, (a) => a.items['ticket:gear']) <= 13 && mx(NA, (a) => a.items['item:stone']) <= 75, '새 업적 보상은 옛 것의 절반(한 단계 최대 사냥 25분 · 뽑기권 13 · 강화석 75)', `${mx(NA, (a) => a.huntMin)}분`);
@@ -3041,6 +3041,17 @@ console.log('\n=== v665 강호행 100단계 ===');
   ok(RMy.journeyStart(J, 0, w, new Rng(5)) && J.step === 61 && J.opts.length === 1, '60단계 끝난 판도 61단계를 연다');
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 23), T0); g.tick(T0); Object.assign(g.S.journey, { step: 100, cleared: 100 });
   const r = g.journeyFight(); ok(r.end && !r.cleared && g.S.journey.cleared === 100 && !g.journeyOpen(), '100단계 뒤로는 싸움 · 열기 없음(cleared가 끝을 넘지 않음)');
+}
+
+console.log('\n=== v666 업적 — 강호행 ===');
+{
+  const MS3 = await import('../js/s2/tables/missions.js');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 24), T0); g.tick(T0); const dn = (id) => !!g.books.ach.st[id]?.done;
+  ok(MS3.ACHIEVE.journey.steps.join() === '20,40,60,80,100' && !dn('a_journey_0'), '강호행 20~100단계 · 처음엔 아직');
+  Object.assign(g.S.journey, { step: 45, cleared: 45 }); g.achSync();
+  ok(dn('a_journey_1') && !dn('a_journey_2') && g.achBest('journey') === 45, '45단계 → 20 · 40단계(불러오면 바로)');
+  Object.assign(g.S.journey, { step: 59, cleared: 60 }); g.S.wallet.gold = 1e12;
+  ok(g.journeyOpen() && g.S.journey.step === 60 && dn('a_journey_2'), '60단계를 열면 바로 「강호행 60단계」');
 }
 
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');

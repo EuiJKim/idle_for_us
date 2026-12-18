@@ -468,11 +468,12 @@ export class Game {
     this.emit('shop', { n: 0, free: this.shopFreeCan() ? 0 : 1 });
     this.emit('reach', { n: this.stage().top || 1 });   // v661
     this.emit('tr', { n: this.S.hero.tr | 0 }); this.emit('tower', { n: this.towerSt().best | 0 });   // v662
+    this.emit('journey', { n: this.S.journey.step | 0 });   // v666
   }
   // 최고형 업적의 지금 값(업적 창 진행 막대)
   achBest(ev) {
     return ev === 'combo' ? this.S.comboBest || 0 : ev === 'stat' ? this.hero.spUsed() : ev === 'fate' ? this.fate().n : ev === 'coll' ? this.collKinds()
-      : ev === 'party' ? this.partyRec().best : ev === 'pass' ? this.passTier() : ev === 'reach' ? this.stage().top || 1 : ev === 'tr' ? this.S.hero.tr | 0 : ev === 'tower' ? this.towerSt().best | 0 : 0;
+      : ev === 'party' ? this.partyRec().best : ev === 'pass' ? this.passTier() : ev === 'reach' ? this.stage().top || 1 : ev === 'tr' ? this.S.hero.tr | 0 : ev === 'tower' ? this.towerSt().best | 0 : ev === 'journey' ? this.S.journey.step | 0 : 0;
   }
   claimMission(book, id) {
     const B = this.books[book], d = B.defs.get(id);
@@ -1064,7 +1065,7 @@ export class Game {
     if (r.cleared) J.cleared++;
     return r;
   }
-  journeyOpen() { const ok = RM.journeyStart(this.S.journey, this.now, this.S.wallet, this.rng); if (ok) { this.dirtyStats = true; this.feed.push({ k: 'journey', step: this.S.journey.step }); } return ok; }
+  journeyOpen() { const ok = RM.journeyStart(this.S.journey, this.now, this.S.wallet, this.rng); if (ok) { this.dirtyStats = true; this.feed.push({ k: 'journey', step: this.S.journey.step }); this.emit('journey', { n: this.S.journey.step }); } return ok; }
   // ── 무인 ──
   learn(id) { const ok = this.hero.learn(id, this.now, this.S.wallet); if (ok) { this.dirtyStats = true; this.emit('skill'); this.feed.push({ k: 'mastery' }); } return ok; }
   skillUp(k) { const ok = this.hero.skillUp(k, this.S.wallet); if (ok) { this.dirtyStats = true; this.emit('skill'); } return ok; }

@@ -2216,7 +2216,7 @@ function paintWin() {
     const c0 = card('업적', `${ACH.filter((a) => B.get(a.id).got).length} / ${ACH.length} 받음`);
     c0(msAll('ach', can, '받을 업적', '업적'));
     // 종류마다 묶음(작은 제목) · 지금 단계 진행 막대 + 단계 점(●●○○)
-    const CATS = [['사냥 · 두목', ['kill', 'combo', 'reach', 'chboss', 'raid', 'wboss']], ['성장', ['level', 'tr', 'stat', 'fate', 'enhance', 'star', 'tower']], ['뽑기 · 모음', ['gacha', 'pull', 'coll', 'shard', 'shop']], ['하루 · 함께', ['dungeon', 'today', 'party', 'pass', 'guild', 'graid', 'revenge', 'friendly']]];
+    const CATS = [['사냥 · 두목', ['kill', 'combo', 'reach', 'chboss', 'raid', 'wboss']], ['성장', ['level', 'tr', 'stat', 'fate', 'enhance', 'star', 'tower', 'journey']], ['뽑기 · 모음', ['gacha', 'pull', 'coll', 'shard', 'shop']], ['하루 · 함께', ['dungeon', 'today', 'party', 'pass', 'guild', 'graid', 'revenge', 'friendly']]];
     const seen = new Set(CATS.flatMap((x) => x[1])), rest = Object.keys(ACHIEVE).filter((e) => !seen.has(e)); if (rest.length) CATS.push(['그 밖', rest]);
     for (const [cn, evs0] of CATS) {
       const evs = evs0.filter((e) => ACHIEVE[e]), all0 = ACH.filter((a) => evs.includes(a.ev)); if (!evs.length) continue;
@@ -2838,7 +2838,7 @@ function egRows() {
     ['i:enhance:鍊', '초월 강화', `칸 평균 +${E.enh} / +${E.enhMax} · 강화석 ${unit(g.S.wallet['item:stone'] || 0)}`, 'gear:2'],
     ['i:map:深', '새 사냥터', `${Math.max(0, E.top - LEVEL_MAX)}/${STAGE_MAX - LEVEL_MAX}칸(151~${STAGE_MAX}) · 16~20장 두목 ${E.deepChb}/5 · 갈수록 은자 · 경험치 더`, 'content:3'],
     ['i:starsoul:星', '성혼', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★${STAR_SCROLL.from}부터 파괴 · 하락 막기)${E.shopRst ? ' · 상점에 오늘 1장' : ''}`, E.shopRst ? 'shop:0' : 'gear:2'],
-    ['i:realm:境', '경지', (() => { const lv = g.S.realm.lv; return lv >= REALM_MAX ? `${lv} 끝 · 공격 +${(lv * REALM_ATK_P / 10).toFixed(0)}%` : `${lv}/${REALM_MAX} · 다음 은자 ${unit(realmCost(lv, goldPerMob(g.S.hero.lv))[0].n)} · 가진 은자 ${unit(g.S.wallet.gold || 0)}`; })(), 'grow:3'],   // v664 101~150
+    ['i:realm:境', '경지 · 강호행', (() => { const lv = g.S.realm.lv, J = g.S.journey, jt = J.step >= JOURNEY_MAX ? `강호행 ${J.step} 끝` : `강호행 ${J.step}/${JOURNEY_MAX}(다음 두목 Lv ${journeyBossLv(J.cleared)})`; return `${lv >= REALM_MAX ? `경지 ${lv} 끝` : `경지 ${lv}/${REALM_MAX} · 다음 은자 ${unit(realmCost(lv, goldPerMob(g.S.hero.lv))[0].n)}`} · ${jt}`; })(), g.S.realm.lv >= REALM_MAX ? 'grow:4' : 'grow:3'],   // v664 101~150 · v666 강호행(경지가 끝이면 강호행 창)
     ['i:tower:塔', '무한 탑', `${E.tower}층${E.towerNext ? ` · 다음 상자 ${E.towerNext}층` : ''}`, 'content:1'],
     ['i:starsoul:場', '성혼 필드', F.cur ? `${FIELD.roman[F.idx]} · 경험치 ×${F.cur.expX} · 입장권 ${F.tix}/${STAMINA.field.max}${F.next ? ` · 다음 합 ${F.next.need}` : ''}` : `별 합 ${F.next?.need} · Lv ${F.next?.lv}부터`, 'content:0'],
     ['i:pull:集', '수집', `병기 ${E.colls.weapon}/${COLLECT.weapon.kinds} · 동료 ${E.colls.pal}/${COLLECT.pal.kinds} · 영물 ${E.colls.relic}/${COLLECT.relic.kinds} · 마지막 ${COLLECT_LAST}개는 없는 것 먼저`, 'grow:0'],

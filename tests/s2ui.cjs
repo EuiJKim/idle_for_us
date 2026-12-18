@@ -29,7 +29,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const free = (a) => page.evaluate((x) => { window.__s2.g.stage().auto = x; }, a);
     const sub = async (name) => { await page.click(`#panel-body .subtabs button:text-is("${name}")`); await page.waitForFunction((n) => document.querySelector('#panel-body .subtabs button.on')?.textContent === n, name); };
     // v645 창 안 단추 — 그 순간의 것을 직접 누르고(DOM click) 결과가 안 보이면 한 번 더. 장비 창에서 누른 뒤 비교 · 강화 창이 8초 넘게 안 뜬 일이 두 번(따로 20번 되풀이하면 재현 안 됨 — 사냥 중 창이 다시 그려지는 때와 겹친 것으로 본다)
-    const tap = async (sel, want) => { for (let k = 0; k < 2 && !(await page.isVisible(want)); k++) { await page.evaluate((x) => document.querySelector(x)?.click(), sel); await page.waitForSelector(want, { timeout: 3000 }).catch(() => {}); } if (!(await page.isVisible(want))) console.log('    tap 실패 상태', JSON.stringify(await page.evaluate(() => ({ key: document.getElementById('panel-body')?.dataset.key, modal: !document.getElementById('modal').classList.contains('hidden'), res: document.getElementById('res').className, boss: !!window.__s2.g.bossFight, gx: !!document.querySelector('.gx') })))); await page.waitForSelector(want); };
+    const tap = async (sel, want) => { for (let k = 0; k < 3 && !(await page.isVisible(want)); k++) { if (k && /^#wb/.test(want)) { const mt = await page.evaluate(() => { const m = document.getElementById('modal'); if (m.classList.contains('hidden')) return ''; const t = m.querySelector('h2')?.textContent || '?'; m.classList.add('hidden'); return t; }); if (mt) console.log('    tap: 저절로 뜬 창을 닫음 —', mt); }   // v666 창 뒤 칸을 누르려는데 저절로 뜬 창(출석 · 봇짐 …)이 가리던 흔들림
+      await page.evaluate((x) => document.querySelector(x)?.click(), sel); await page.waitForSelector(want, { timeout: 3000 }).catch(() => {}); } if (!(await page.isVisible(want))) console.log('    tap 실패 상태', JSON.stringify(await page.evaluate(() => ({ key: document.getElementById('panel-body')?.dataset.key, modal: !document.getElementById('modal').classList.contains('hidden'), res: document.getElementById('res').className, boss: !!window.__s2.g.bossFight, gx: !!document.querySelector('.gx') })))); await page.waitForSelector(want); };
     // 지금 열린 창 훑기 — 이상한 글자 · 줄 그림 아이콘(뜬 것 · 깨진 것)
     const scan = () => page.evaluate(async () => {
       const first = document.querySelector('#wb .ico.pic img'), t = Date.now();
@@ -1019,7 +1020,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const k1 = await until(() => page.evaluate(() => ({ key: document.getElementById('panel-body').dataset.key, modal: !document.getElementById('modal').classList.contains('hidden') })), (v) => v.key === 'bag:3' && !v.modal);
       ok(k1.key === 'bag:3' && !k1.modal, 'v631 「가기」 → 그 창(장비 분해 → 가방)', JSON.stringify(k1));
       // v645 창은 사냥 사건(장비가 떨어짐 …)마다 다시 그려진다 — 누르는 사이 단추가 바뀌면 클릭이 사라져 강화 창이 안 떴다(8초 넘김) → 그 순간의 단추를 직접 누르고 · 안 뜨면 한 번 더
-      await sub('강화·성혼');
+      await sub('강화·성혼'); if (!(await page.isVisible('#wb .en-card > .btn'))) { await page.evaluate(() => window.__s2.openKey('gear:2')); await page.waitForSelector('#wb .en-card > .btn'); }   // v666 「가기」 뒤 탭 누름이 사라져 장착 칸(bag:0)에 머물던 흔들림
       await tap('#wb .en-card > .btn', '#modal:not(.hidden) .en-ring');
       const nr = await page.evaluate(() => { const r = document.querySelector('#modal .need-r.no[data-gqmat="item:stone"]'); return r ? r.textContent : ''; });
       await page.click('#modal .need-r[data-gqmat="item:stone"]'); await page.waitForSelector('#modal:not(.hidden) .gq-mh');
@@ -2725,7 +2726,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const t0 = await page.evaluate(() => [...document.querySelectorAll('#wb .row.eg-row .name')].map((e) => e.textContent).join(','));
       await page.click('#wb .row.eg-row:has-text("무한 탑") .btn'); await page.waitForTimeout(400);
       const tw = await page.evaluate(() => !!document.querySelector('#wb .tw-tower'));
-      ok(/만렙/.test(p0.title) && p0.rows === 8 && p0.seen === 1 && !again && t0 === '초월,초월 강화,새 사냥터,성혼,경지,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 여덟 줄(v657 새 사냥터 · v664 경지) · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
+      ok(/만렙/.test(p0.title) && p0.rows === 8 && p0.seen === 1 && !again && t0 === '초월,초월 강화,새 사냥터,성혼,경지 · 강호행,무한 탑,성혼 필드,수집' && tw, `v653 ${VW} 만렙 뒤 할 일 — 한 번 뜨는 창 · 오늘 창 여덟 줄(v657 새 사냥터 · v664 경지) · 가기(무한 탑)`, JSON.stringify({ p0, again, t0, tw }).slice(0, 260));
       ok(!errs.length, `v653 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
@@ -2877,8 +2878,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const row = c && [...c.querySelectorAll('.ms-row')].find((e) => /사냥터 \d+칸 닿기/.test(e.textContent));
       const c2 = [...document.querySelectorAll('#wb .card')].find((e) => /^성장/.test(e.querySelector('h3')?.textContent || '')), rows2 = c2 ? [...c2.querySelectorAll('.ms-row')].map((e) => e.querySelector('.name')?.textContent || '') : [];
       return { card: !!c, row: row ? row.querySelector('.name')?.textContent || row.textContent.slice(0, 40) : '', can: !!row && row.classList.contains('ms-can'), rest: [...document.querySelectorAll('#wb .card h3')].some((h) => /그 밖/.test(h.textContent)),
-        tr: rows2.find((t) => /초월 \d+번/.test(t)) || '', tw: rows2.find((t) => /무한의 탑 \d+층/.test(t)) || '' }; });
-    ok(/초월 1번/.test(r.tr) && /무한의 탑 100층/.test(r.tw), 'v662 「성장」에 「초월 1번」 · 「무한의 탑 100층」', JSON.stringify([r.tr, r.tw]));
+        tr: rows2.find((t) => /초월 \d+번/.test(t)) || '', tw: rows2.find((t) => /무한의 탑 \d+층/.test(t)) || '', jr: rows2.find((t) => /강호행 \d+단계/.test(t)) || '' }; });
+    ok(/초월 1번/.test(r.tr) && /무한의 탑 100층/.test(r.tw) && /강호행 20단계/.test(r.jr), 'v662 「성장」에 「초월 1번」 · 「무한의 탑 100층」 · v666 「강호행 20단계」', JSON.stringify([r.tr, r.tw, r.jr]));
     ok(r.card && /사냥터 50칸 닿기/.test(r.row) && r.can && !r.rest, 'v661 「사냥 · 두목」에 「사냥터 50칸 닿기」 — 160칸이면 바로 받기 · 「그 밖」 없음', JSON.stringify(r));
     ok(!errs.length, 'v661 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
