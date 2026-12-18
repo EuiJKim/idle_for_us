@@ -9,7 +9,7 @@ import { SideFight, makeSideMap } from './battle/side.js';
 import { makeMob } from './battle/ref.js';
 import { mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
-import { LEVEL_MAX, JOB_LV } from './tables/progress.js';
+import { LEVEL_MAX, JOB_LV, STAGE_MAX } from './tables/progress.js';
 import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
 import { START_PULLS, COLLECT_LAST } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
@@ -498,9 +498,9 @@ export class Game {
     }
   }
   // ── 사냥(옆보기 · 스테이지) ──
-  // 지역(장) 15 × 스테이지 10 = 150칸. 칸 번호 = 몹 레벨. 칸마다 STAGE_KILLS마리 잡으면 「도전」 → 칸 두목을 시간 안에 잡으면 다음 칸
+  // 지역(장) 20 × 스테이지 10 = 200칸(v655 — 151칸부터는 몹 Lv 150 × 칸마다 배수 · progress.js DEEP). 칸 번호 = 몹 레벨. 칸마다 STAGE_KILLS마리 잡으면 「도전」 → 칸 두목을 시간 안에 잡으면 다음 칸
   stage() { return (this.S.stage ??= { idx: 1, kills: 0, top: 1, auto: true, failIdx: 0 }); }
-  zoneLv() { return Math.max(1, Math.min(LEVEL_MAX, this.stage().idx)); }
+  zoneLv() { return Math.max(1, Math.min(STAGE_MAX, this.stage().idx)); }
   room() {
     const L = this.zoneLv();
     return { lv: L, map: makeSideMap(1000 + L), fams: {
@@ -527,7 +527,7 @@ export class Game {
     }
     return this.fight;
   }
-  canChallenge() { const T = this.stage(); return !this.bossFight && !this.dg && T.kills >= STAGE_KILLS && T.idx < LEVEL_MAX; }
+  canChallenge() { const T = this.stage(); return !this.bossFight && !this.dg && T.kills >= STAGE_KILLS && T.idx < STAGE_MAX; }
   // v526 칸 두목에 지면 자동 재도전은 더 강해진 뒤(레벨업 · 전투력 +AUTO_RETRY_PW‰) — 같은 두목에 계속 지며 접속 시간을 버리지 않게.
   //   그 사이는 그 칸 사냥(반복 사냥). 손으로 누르는 「도전」은 언제든.
   autoReady() {
@@ -551,7 +551,7 @@ export class Game {
     return R;
   }
   raidLeft() { return Math.max(0, CB_RAID.perDay - this.raidState().n); }
-  raidLv(ch) { return Math.min(LEVEL_MAX, Math.max(ch * 10, this.zoneLv())); }
+  raidLv(ch) { return Math.max(ch * 10, Math.min(LEVEL_MAX, this.zoneLv())); }   // v655 16장부터는 그 장 칸(151칸 위 배수 그대로)
   canRaid(ch) { return !!this.S.chb?.[ch] && this.raidLeft() > 0 && !this.bossFight && !this.dg; }
   raid(ch) {
     if (!this.canRaid(ch)) return false;
@@ -611,7 +611,7 @@ export class Game {
     if (this.bossFight?.def.raid) return this.endRaid(win);
     const T = this.stage(), L = T.idx, BF = this.bossFight, ms = BF ? BF.t : 0, deaths = BF ? BF.deaths : 0, bm = BF?.mobs.find((m) => m.kind === 'boss'), bossLeft = !win && bm ? Math.ceil((bm.hp / bm.st.hp) * 100) : 0;
     this.bossFight = null;
-    if (win) { T.idx = Math.min(LEVEL_MAX, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.bountyHit('boss', L, true); }
+    if (win) { T.idx = Math.min(STAGE_MAX, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.bountyHit('boss', L, true); }
     else { T.kills = 0; T.failIdx = L; T.failLv = this.S.hero.lv; T.failPw = this.power(); }   // 지면 그 칸 몹을 다시 채운 뒤 재도전(자동이면 더 강해진 뒤)
     // 칸 보상: 은자 · 뽑기권(경험치는 사냥이 정한다 — 곡선 J1). 결과 창이 실제 숫자 · 걸린 시간 · 진 까닭을 보여 준다(v513)
     const gold0 = win ? Math.round(2 * KILLS_PER_MIN * goldPerMob(L)) : 0, tix = win ? (L % 10 === 0 ? 10 : 1) : 0;

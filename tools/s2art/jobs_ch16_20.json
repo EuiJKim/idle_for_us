@@ -1,0 +1,247 @@
+[
+{
+"name": "bg/c16",
+"prompt": "Background art for a 2D side-scrolling mobile action RPG. Hand-painted, vibrant, clean cel-shaded anime style, high quality, bright saturated colors, soft painterly clouds, strong depth with 3 parallax layers (far sky, distant scenery, mid-ground trees/buildings). Wuxia ancient China setting. Wide landscape composition, horizon in the middle; the bottom third is mostly open soft ground color so game platforms can be drawn over it. No characters, no people, no animals, no text, no UI, no logo, no frame, no watermark. Scene: Penglai, the immortal isles: misty jade islands floating on a sea of clouds, red-roofed pavilions on cliffs, waterfalls pouring into clouds, pink peach blossom trees, cranes far in the sky, serene and bright.",
+"size": "1536x1024",
+"bg": "opaque",
+"q": "high"
+},
+{
+"name": "ledge/c16",
+"prompt": "A single long horizontal floating platform for a 2D side-scrolling game, seen exactly from the side, wide and short (about 6:1), hand-painted vibrant anime game asset style, clean edges, slight rounded rocky underside, transparent background, no characters, no text. Material: mossy pale jade stone with pink peach blossoms and small wisps of cloud underneath.",
+"size": "1536x1024",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c16a",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: an immortal isle gate guard, sea-green and white taoist armor with cloud patterns, jade crown, holding a long jade halberd.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c16b",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a crane-feather taoist sorcerer, white crane-feather cloak over blue robes, holding a white feather fan, glowing paper talismans floating around.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/e16",
+"prompt": "2D side-view ELITE enemy character sprite (a seasoned veteran fighter, stronger and more ornate than common enemies, subtle aura) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: an elder immortal swordsman, long white beard and hair, flowing white and azure robes, several glowing flying swords hovering behind him.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/b16",
+"prompt": "2D side-view BOSS enemy character sprite (imposing, powerful, ornate, larger-than-life presence, dramatic aura effects around the body) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the master of the immortal isle, a tall majestic immortal in white and gold layered robes with a lotus crown, holding a long peach-wood staff, swirling clouds and golden light.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "chb/chb16",
+"prompt": "2D side-view BOSS character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. An imposing, powerful, ornate, larger-than-life chapter boss with dramatic aura effects around the body. Full body from head to feet, standing in a menacing combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the Sea-of-Clouds Immortal Sovereign, a gigantic serene celestial immortal in billowing white and gold robes made of clouds, a huge jade sword in one hand, a giant celestial crane spreading wings behind him, swirling cloud storm.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "bg/c17",
+"prompt": "Background art for a 2D side-scrolling mobile action RPG. Hand-painted, vibrant, clean cel-shaded anime style, high quality, bright saturated colors, soft painterly clouds, strong depth with 3 parallax layers (far sky, distant scenery, mid-ground trees/buildings). Wuxia ancient China setting. Wide landscape composition, horizon in the middle; the bottom third is mostly open soft ground color so game platforms can be drawn over it. No characters, no people, no animals, no text, no UI, no logo, no frame, no watermark. Scene: the Ghost Gate pass of the underworld: a giant ancient black stone gate with a demon-face carving, dim purple and green mist, floating paper lanterns, red spider lily fields, a long stone bridge over a dark river, eerie but beautiful.",
+"size": "1536x1024",
+"bg": "opaque",
+"q": "high"
+},
+{
+"name": "ledge/c17",
+"prompt": "A single long horizontal floating platform for a 2D side-scrolling game, seen exactly from the side, wide and short (about 6:1), hand-painted vibrant anime game asset style, clean edges, slight rounded rocky underside, transparent background, no characters, no text. Material: cracked dark grey underworld stone with small green ghost-fire lanterns and red spider lilies along the edge.",
+"size": "1536x1024",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c17a",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a hopping jiangshi corpse in faded Qing dynasty official robes and hat, pale blue skin, arms stretched forward, a yellow paper talisman on the forehead.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c17b",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: an underworld ghost soldier in tattered rusty armor, half-transparent body with green ghost fire, holding an iron chain and hook.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/e17",
+"prompt": "2D side-view ELITE enemy character sprite (a seasoned veteran fighter, stronger and more ornate than common enemies, subtle aura) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: an Ox-Head underworld jailer, huge muscular body with an ox head and horns, dark iron armor, holding a giant iron trident, ghostly green flames.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/b17",
+"prompt": "2D side-view BOSS enemy character sprite (imposing, powerful, ornate, larger-than-life presence, dramatic aura effects around the body) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the underworld judge, a stern official in black and crimson judge robes and a tall black hat, holding a giant ink brush and a glowing ledger book, green ghost fire.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "chb/chb17",
+"prompt": "2D side-view BOSS character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. An imposing, powerful, ornate, larger-than-life chapter boss with dramatic aura effects around the body. Full body from head to feet, standing in a menacing combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the King of the Ghost Gate, a colossal underworld king in black and gold imperial robes with a demon crown, a pale fearsome face with glowing eyes, holding a huge black sword, a vortex of green souls and spider lilies around him.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "bg/c18",
+"prompt": "Background art for a 2D side-scrolling mobile action RPG. Hand-painted, vibrant, clean cel-shaded anime style, high quality, bright saturated colors, soft painterly clouds, strong depth with 3 parallax layers (far sky, distant scenery, mid-ground trees/buildings). Wuxia ancient China setting. Wide landscape composition, horizon in the middle; the bottom third is mostly open soft ground color so game platforms can be drawn over it. No characters, no people, no animals, no text, no UI, no logo, no frame, no watermark. Scene: the East Sea dragon palace under the ocean: glowing coral palaces with golden roofs, shafts of sunlight from above, schools of fish, jellyfish, pearls, swaying seaweed, blue and turquoise, magical and bright.",
+"size": "1536x1024",
+"bg": "opaque",
+"q": "high"
+},
+{
+"name": "ledge/c18",
+"prompt": "A single long horizontal floating platform for a 2D side-scrolling game, seen exactly from the side, wide and short (about 6:1), hand-painted vibrant anime game asset style, clean edges, slight rounded rocky underside, transparent background, no characters, no text. Material: pink and orange coral reef with pearls and small sea shells, soft bubbles underneath.",
+"size": "1536x1024",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c18a",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a shrimp-headed dragon palace soldier, red shrimp head with long antennae, blue scale armor, holding a trident.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c18b",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a turtle shell palace guard warrior, green turtle shell on the back like armor, holding a round shell shield and a heavy bronze mace.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/e18",
+"prompt": "2D side-view ELITE enemy character sprite (a seasoned veteran fighter, stronger and more ornate than common enemies, subtle aura) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a sea serpent general, a tall warrior in shimmering blue dragon-scale armor with fin-like shoulder plates, holding a wavy blue spear, water swirling.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/b18",
+"prompt": "2D side-view BOSS enemy character sprite (imposing, powerful, ornate, larger-than-life presence, dramatic aura effects around the body) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the dragon prince, a proud young warrior with small dragon horns, white and sea-blue armor with pearls, holding a coral-tipped spear, water dragon aura.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "chb/chb18",
+"prompt": "2D side-view BOSS character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. An imposing, powerful, ornate, larger-than-life chapter boss with dramatic aura effects around the body. Full body from head to feet, standing in a menacing combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the East Sea Dragon King, a colossal elderly dragon king with dragon horns and long whiskers, golden and sea-blue imperial armor, holding a huge pearl staff, a giant azure water dragon coiling behind him, tidal waves.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "bg/c19",
+"prompt": "Background art for a 2D side-scrolling mobile action RPG. Hand-painted, vibrant, clean cel-shaded anime style, high quality, bright saturated colors, soft painterly clouds, strong depth with 3 parallax layers (far sky, distant scenery, mid-ground trees/buildings). Wuxia ancient China setting. Wide landscape composition, horizon in the middle; the bottom third is mostly open soft ground color so game platforms can be drawn over it. No characters, no people, no animals, no text, no UI, no logo, no frame, no watermark. Scene: Thunder Peak: a jagged dark mountain summit under a stormy purple sky, lightning bolts, a temple with giant bronze drums on the peak, rain and wind, dramatic and vivid.",
+"size": "1536x1024",
+"bg": "opaque",
+"q": "high"
+},
+{
+"name": "ledge/c19",
+"prompt": "A single long horizontal floating platform for a 2D side-scrolling game, seen exactly from the side, wide and short (about 6:1), hand-painted vibrant anime game asset style, clean edges, slight rounded rocky underside, transparent background, no characters, no text. Material: dark granite rock with glowing blue lightning runes and small crackling sparks.",
+"size": "1536x1024",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c19a",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a thunder sect warrior monk, shaved head, orange and dark blue robes, prayer beads, fists crackling with blue lightning.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c19b",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a storm sword disciple, dark blue and silver robes whipping in the wind, long hair, a sword wreathed in lightning.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/e19",
+"prompt": "2D side-view ELITE enemy character sprite (a seasoned veteran fighter, stronger and more ornate than common enemies, subtle aura) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a thunder drum herald, a muscular warrior carrying a ring of small bronze drums on his back, holding two drumsticks crackling with lightning.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/b19",
+"prompt": "2D side-view BOSS enemy character sprite (imposing, powerful, ornate, larger-than-life presence, dramatic aura effects around the body) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the abbot of Thunder Peak, an old fierce monk with a long white beard in purple and gold robes, a giant thunder-hammer staff, lightning aura.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "chb/chb19",
+"prompt": "2D side-view BOSS character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. An imposing, powerful, ornate, larger-than-life chapter boss with dramatic aura effects around the body. Full body from head to feet, standing in a menacing combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the Thunder Duke, a colossal storm deity warrior with bird-like wings, a fierce face, holding a giant hammer and chisel, a huge ring of thunder drums behind him, bolts of lightning everywhere.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "bg/c20",
+"prompt": "Background art for a 2D side-scrolling mobile action RPG. Hand-painted, vibrant, clean cel-shaded anime style, high quality, bright saturated colors, soft painterly clouds, strong depth with 3 parallax layers (far sky, distant scenery, mid-ground trees/buildings). Wuxia ancient China setting. Wide landscape composition, horizon in the middle; the bottom third is mostly open soft ground color so game platforms can be drawn over it. No characters, no people, no animals, no text, no UI, no logo, no frame, no watermark. Scene: the Void Heaven at the end of the world: a cosmic black and deep-purple void with a vast starry nebula, floating broken fragments of golden palaces, glowing runes, a dark sun with a golden ring, awe-inspiring.",
+"size": "1536x1024",
+"bg": "opaque",
+"q": "high"
+},
+{
+"name": "ledge/c20",
+"prompt": "A single long horizontal floating platform for a 2D side-scrolling game, seen exactly from the side, wide and short (about 6:1), hand-painted vibrant anime game asset style, clean edges, slight rounded rocky underside, transparent background, no characters, no text. Material: black obsidian with tiny glowing star specks and thin golden rune lines.",
+"size": "1536x1024",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c20a",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a void wraith swordsman, a half-transparent dark body with cracks of starlight, a tattered black cloak, a sword made of starlight.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/c20b",
+"prompt": "2D side-view enemy character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a star-devouring sorceress, black and violet robes with constellations, long silver hair floating, small orbiting dark stars around her hands.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/e20",
+"prompt": "2D side-view ELITE enemy character sprite (a seasoned veteran fighter, stronger and more ornate than common enemies, subtle aura) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: a void knight, black and gold armor with glowing cosmic cracks, a tall horned helmet, holding a huge two-handed sword of darkness.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "mob/b20",
+"prompt": "2D side-view BOSS enemy character sprite (imposing, powerful, ornate, larger-than-life presence, dramatic aura effects around the body) for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. Full body from head to feet, standing in a ready combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the Void Emperor, a tall regal figure in black and gold imperial armor with a crown of floating stars, holding a scepter with a black hole orb.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+},
+{
+"name": "chb/chb20",
+"prompt": "2D side-view BOSS character sprite for a wuxia (Chinese martial arts fantasy) side-scrolling action RPG. An imposing, powerful, ornate, larger-than-life chapter boss with dramatic aura effects around the body. Full body from head to feet, standing in a menacing combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet at the bottom edge, whole figure inside the frame with a small margin. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Isolated on a fully transparent background: no ground, no cast shadow, no scenery, no text, no frame, no border, only ONE character. Character: the Primordial Chaos Lord, a gigantic cosmic god of chaos with multiple glowing eyes on a dark mask, black and gold armor merging with a starry nebula body, four arms holding orbs of light and darkness, a cosmic ring halo.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "high"
+}
+]

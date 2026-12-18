@@ -1,4 +1,4 @@
-// v532 장 두목 — 장(10칸)마다 마지막 칸(10 · 20 · … 150)의 두목. 칸 두목(b1~b15)과 다른 얼굴 · 전용 무대 · 국면 3단 · 무력화.
+// v532 장 두목 — 장(10칸)마다 마지막 칸(10 · 20 · … 200)의 두목. 칸 두목(b1~b20)과 다른 얼굴 · 전용 무대 · 국면 3단 · 무력화.
 // 그림: art/s2/chb/chb{장}.webp (tools/s2art/chb.py → sunburst)
 // 패턴 틀(CB_PATS) 중 둘~셋을 두목마다 고른다. 30% 아래(필살 국면)에서는 필살(ult)이 끼어든다.
 export const CHBOSS = [
@@ -18,6 +18,12 @@ export const CHBOSS = [
   { name: '화산 검마', title: '꺾인 매화', col: '#f9a8d4', pats: ['dash', 'barrage', 'mark'] },
   { name: '염마', title: '용암에서 깨어난 거인', col: '#fb923c', pats: ['slam', 'dash', 'summon'] },
   { name: '천외천주', title: '하늘 밖의 하늘', col: '#fde68a', pats: ['mark', 'barrage', 'slam', 'dash'] },
+  // v655 16~20장
+  { name: '운해선군', title: '구름바다를 다스리는 신선', col: '#a7f3d0', pats: ['barrage', 'mark', 'summon', 'dash'] },
+  { name: '귀문왕', title: '저승 문을 지키는 왕', col: '#4ade80', pats: ['summon', 'mark', 'slam', 'barrage'] },
+  { name: '동해용왕', title: '바다 밑 궁전의 주인', col: '#38bdf8', pats: ['slam', 'barrage', 'dash', 'summon'] },
+  { name: '뇌공', title: '하늘 북을 치는 자', col: '#a78bfa', pats: ['mark', 'dash', 'barrage', 'slam'] },
+  { name: '혼돈신', title: '별을 삼킨 끝없는 어둠', col: '#c4b5fd', pats: ['mark', 'barrage', 'slam', 'dash', 'summon'] },
 ];
 // 패턴 틀 — shape: line(두목에서 무인 쪽으로 곧게) · circle(두목 둘레) · target(무인 자리) · summon(졸개) · ult(화면 전체 — 안전 지대만 피함)
 //   art: 예고 · 터짐 그림(ui/look.js BOSS_ART 열쇠) · x: 두목 공격의 몇 배 · move: 터질 때 두목이 범위 끝으로 돌진
@@ -45,7 +51,7 @@ export const CB = {
 export const cbGearGrade = (ch) => Math.min(5, 2 + Math.floor((ch - 1) / 3));
 export const CB_REPEAT = { stones: 60, tix: 5 };
 // v555 두목 도감 — 토벌 ★3 두목 수가 5 · 10 · 15가 되면 한 번씩(장비 뽑기권 · 칭호)
-export const DEX_REW = [{ n: 5, tix: 10 }, { n: 10, tix: 20 }, { n: 15, tix: 30, title: '두목 도감 완성' }];
+export const DEX_REW = [{ n: 5, tix: 10 }, { n: 10, tix: 20 }, { n: 15, tix: 30, title: '두목 도감 완성' }, { n: 20, tix: 40 }];   // v655 16~20장 두목까지 ★3
 // v541 장 두목 토벌 — 깬 장 두목을 다시 친다(지금 칸 강함으로 · 하루 2번 함께 씀). 빨리 깨면 별(★1 깸 · ★2 100초 안 · ★3 60초 안 · 안 쓰러짐)
 //   보상: 처치 은자 · 경험치(사냥과 같은 셈) + 뽑기권 · 강화석 조금(60일 곡선을 흔들지 않게 — 하루 강화석 +20 정도)
 //   별 보상(두목마다 단계마다 한 번): ★1 뽑기권 5 · ★2 강화석 30 · ★3 뽑기권 10

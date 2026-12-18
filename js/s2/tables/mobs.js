@@ -17,9 +17,15 @@ export const ROSTER = [
   { mobs: [['금빛 원숭이', 'cr:gape'], ['산곰', 'cr:bear'], ['화산 검수', 's2:c13a'], ['매화 검녀', 's2:c13b']], elite: ['매화검존', 's2:e13'], boss: ['화산 검후', 's2:b13'] },
   { mobs: [['용암 거미', 'cr:ispider'], ['화염 박쥐', 'cr:bat'], ['용암 마졸', 's2:c14a'], ['불도깨비', 's2:c14b']], elite: ['염마', 's2:e14'], boss: ['화신', 's2:b14'] },
   { mobs: [['구름말', 'cr:cloud'], ['천계 기린', 'cr:h3'], ['천병', 's2:c15a'], ['선녀 무사', 's2:c15b']], elite: ['천장', 's2:e15'], boss: ['옥황', 's2:b15'] },
+  // v655 16~20장(151~200칸)
+  { mobs: [['봉래 백학', 'cr:wcrane'], ['영지 사슴', 'cr:ldeer'], ['봉래 수문장', 's2:c16a'], ['학의 도사', 's2:c16b']], elite: ['봉래 검선', 's2:e16'], boss: ['봉래도주', 's2:b16'] },
+  { mobs: [['귀화 박쥐', 'cr:bat'], ['저승 까마귀', 'cr:crow'], ['강시', 's2:c17a'], ['저승 귀졸', 's2:c17b']], elite: ['우두 옥졸', 's2:e17'], boss: ['판관', 's2:b17'] },
+  { mobs: [['바다 뱀장어', 'cr:eel'], ['늙은 거북', 'cr:turtle'], ['새우 병사', 's2:c18a'], ['자라 수위', 's2:c18b']], elite: ['해룡 장군', 's2:e18'], boss: ['용궁 태자', 's2:b18'] },
+  { mobs: [['뇌조', 'cr:eagle'], ['뇌호', 'cr:tigerm'], ['뇌문 무승', 's2:c19a'], ['폭풍 검객', 's2:c19b']], elite: ['뇌고 사자', 's2:e19'], boss: ['천뢰 방장', 's2:b19'] },
+  { mobs: [['청룡 그림자', 'cr:azure'], ['무극 해태', 'cr:haetae'], ['허공 검귀', 's2:c20a'], ['별삼킴 요녀', 's2:c20b']], elite: ['무극 기사', 's2:e20'], boss: ['무극제', 's2:b20'] },
 ];
 export const S2_MOB_ART = ROSTER.flatMap((r) => r.mobs.map((m) => m[1])).filter((a) => a.startsWith('s2:')).map((a) => a.slice(3));
-// 장(1~15) · 몹 하나 → 그 몹의 [이름, 그림]. 같은 몹은 늘 같은 모습(번호로 고른다)
+// 장(1~20) · 몹 하나 → 그 몹의 [이름, 그림]. 같은 몹은 늘 같은 모습(번호로 고른다)
 import { CHBOSS } from './chboss.js';
 export function mobLook(ch, m) {
   if (m.cb?.wb) return ['혈해마룡왕', 'chb:wb1'];   // v535 월드보스

@@ -1797,7 +1797,7 @@ function paintWin() {
       const use = (n) => act(() => { const r = g.timeHunt(n); if (r) { play('coin'); toast(`시간 티켓 ${r.n}장 — 사냥 ${r.min}분 몫 · 은자 +${unit(r.gold)}${r.lv ? ` · Lv +${r.lv}` : ''}`); } return r; });
       ct.append(R('바로 사냥 보상', '경험치 · 은자를 바로(원정 시간 줄이기에도 써요)', [['1장', use(1), nT < 1], ['모두', use(nT), nT < 1]])); }
   } else if (key === 'content:3') {
-    // v6xx 지도 — 위: 지금 장의 칸 길(10칸 · 10칸째 두목 · 지금 칸 빛남 · 깬 칸 밝음) · 아래: 장 카드 15장(옆으로 넘김 · 지금 장으로 저절로)
+    // v6xx 지도 — 위: 지금 장의 칸 길(10칸 · 10칸째 두목 · 지금 칸 빛남 · 깬 칸 밝음) · 아래: 장 카드 20장(옆으로 넘김 · 지금 장으로 저절로)
     const T = g.stage(), cur = Math.ceil(T.idx / 10), topCh = Math.ceil(T.top / 10), st = ((T.idx - 1) % 10) + 1;
     const c = card(`${cur}. ${chapterName(T.idx)} · Stage ${st}/10`, `가장 멀리 ${topCh}장 ${((T.top - 1) % 10) + 1}칸`);
     const trk = document.createElement('div'); trk.className = 'mp-track';
@@ -1810,9 +1810,9 @@ function paintWin() {
       mvBtn('다음 칸 ▶', act(() => { if (g.bossFight || T.idx >= T.top) return false; T.idx++; T.kills = 0; return true; }), T.idx >= T.top));
     c(trk);
     c(R('두목 자동 도전', T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
-    const c2 = card('장 목록', '15장 · 장마다 10칸 · 연 장을 누르면 가기');
+    const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''}`);
     const strip = document.createElement('div'); strip.className = 'mp-strip';
-    for (let ch = 1; ch <= 15; ch++) {
+    for (let ch = 1; ch <= CHAPTERS.length; ch++) {
       const first = (ch - 1) * 10 + 1, opened = T.top >= first, done = topCh > ch;
       const prog = done ? 10 : opened ? (T.top - 1) % 10 : 0;   // 깬 칸 수(맨 끝 칸은 아직 안 깸)
       const el = document.createElement('button'); el.type = 'button'; el.className = `mp-ch${ch === cur ? ' cur' : ''}${opened ? '' : ' lock'}${done ? ' done' : ''}`; el.dataset.ch = ch;
@@ -1836,7 +1836,7 @@ function paintWin() {
     // v6xx 기록(rc-) — 묶음 카드(진행 · 전투 · 뽑기 · 강화 · 모음) · 칸마다 그림 · 큰 숫자 · 세이브를 시작한 날
     const n2 = (ev) => `${unit(cnt(ev))}${plus(ev)}`;
     const GRP = [
-      ['무인 기록', [['job', '무인', `Lv ${S.hero.lv}`, `${esc(JOBS[S.hero.job].name)} · ${S.hero.adv ? `${S.hero.adv}차 전직` : '입문'}`], ['atk', '전투력', unit(g.power())], ['map', '가장 멀리', `${Math.ceil(T.top / 10)}장 ${((T.top - 1) % 10) + 1}칸`], ['dex', '장 두목 처치', `${Object.keys(S.chb || {}).length}`, '/ 15']]],
+      ['무인 기록', [['job', '무인', `Lv ${S.hero.lv}`, `${esc(JOBS[S.hero.job].name)} · ${S.hero.adv ? `${S.hero.adv}차 전직` : '입문'}`], ['atk', '전투력', unit(g.power())], ['map', '가장 멀리', `${Math.ceil(T.top / 10)}장 ${((T.top - 1) % 10) + 1}칸`], ['dex', '장 두목 처치', `${Object.keys(S.chb || {}).length}`, `/ ${CHBOSS.length - 1}`]]],
       ['전투', [['sweep', '잡은 몹', unit(S.kills || 0)], ['meter', '최고 연속 처치', `${S.comboBest || 0}`], ['gate', '던전 클리어', n2('dungeon'), '번'], ['raid', '장 두목 토벌', n2('raid'), '번'], ['stamp', '토벌 ★3', `${g.dex().three}`, '/ 15'], ['wboss', '월드보스', n2('wboss'), '번'], ['duel', '대결 점수', `${P.score ?? 1000}`, `최근 열 판 중 이긴 공격 ${wins}번`], ['guild', '문파 토벌', n2('graid'), '번']]],
       ['뽑기 · 강화', [['pull', '장비 뽑기', unit(S.gacha?.pulls || 0), '번'], ['enhance', '강화', n2('enhance'), '번'], ['starsoul', '성혼', n2('star'), '번']]],
       ['모음', [['title', '칭호', `${(S.titles || []).length}`, '개'], ['medal', '업적', `${ACH.filter((a) => B.get(a.id).got).length}`, `/ ${ACH.length}`], ['mission', '오늘 할 일 다 함', n2('today'), '번']]],
@@ -1906,9 +1906,9 @@ function paintWin() {
         requestAnimationFrame(paint);
       }; requestAnimationFrame(paint); }
   } else if (key === 'dex:0') {
-    // v555 두목 도감 — 장 두목 15명: 그림 · 칭호 · 패턴 · 깸 · 토벌 별 · 최고 기록 · 손으로 깸 / ★3 수 보상
+    // v555 두목 도감 — 장 두목 20명(v655): 그림 · 칭호 · 패턴 · 깸 · 토벌 별 · 최고 기록 · 손으로 깸 / ★3 수 보상
     const D = g.dex();
-    const c0 = card('두목 도감', `토벌 ★3 ${D.three} / 15 · 깬 두목 ${D.list.filter((x) => x.beat).length} / 15`);
+    const c0 = card('두목 도감', `토벌 ★3 ${D.three} / ${D.list.length} · 깬 두목 ${D.list.filter((x) => x.beat).length} / ${D.list.length}`);
     c0(R('도감 보상', D.next ? `★3 두목 ${D.next.n}명 — 장비 뽑기권 ${D.next.tix}${D.next.title ? ` · 칭호 「${D.next.title}」` : ''} (지금 ${D.three})` : '모두 받았어요', [['받기', act(() => { const r = g.claimDex(); if (r) { play('rare', 5); toast(`두목 도감 — 뽑기권 ${r.tix}${r.title ? ` · 칭호 「${r.title}」` : ''}`); } return r; }), !D.can]], '鑑'));
     // v613 도감 카드 — 못 만난 두목은 그림자(진짜 그림을 검게) · 만난 두목은 그림 · 이름 · 장 · 별 · 첫 처치 · 한 줄 이야기 · 패턴. 누르면 자세히
     const grid = document.createElement('div'); grid.className = 'dex-grid';

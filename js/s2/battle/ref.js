@@ -5,7 +5,7 @@ import { STD } from '../tables/std.js';
 import { KILL_SEC, SURVIVE_HITS, TIER_HP_X, HP_FIT } from '../tables/economy.js';
 import { expected } from './damage.js';
 import { stdKit, battleKit, PAL_ATK, stdPals } from '../tables/kit.js';
-import { JOB_LV } from '../tables/progress.js';
+import { JOB_LV, LEVEL_MAX, deepX } from '../tables/progress.js';
 
 
 export const SKILL_BASE = { coef: 1000, base: true };
@@ -35,6 +35,11 @@ export function refDps(p, mob, aoe = 1) {
 }
 // 몹: kind 'mob' | 'elite' | 'boss' · tier 0~2
 export function makeMob(L, kind = 'mob', tier = 0, job = 'sword') {
+  if (L > LEVEL_MAX) {   // v655 151칸부터: Lv 150 몸 × 칸마다 배수
+    const m = makeMob(LEVEL_MAX, kind, tier, job), X = deepX(L);
+    m.lv = L; m.st = { ...m.st, hp: Math.max(1, Math.round(m.st.hp * X.hp)), atk: Math.max(1, Math.round(m.st.atk * X.atk)) };
+    return m;
+  }
   const ref = refPlayer(L, job);
   const mob = { lv: L, kind, tier, boss: kind === 'boss', st: { def: Math.round(baseDef(L) * (kind === 'mob' ? 1 : 1.5)), atk: 0, hp: 1 } };
   const dps = refDps(ref, mob, kind === 'mob' ? FARM_AOE : 1);

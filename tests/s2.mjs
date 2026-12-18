@@ -776,7 +776,7 @@ console.log('\n=== S9 장마다 몹 모습(v501) ===');
   const fs = await import('node:fs');
   const miss = [];
   for (const R of ROSTER) for (const [, a] of [...R.mobs, R.elite, R.boss]) { const [src, key] = a.split(':'); const f = src === 'cr' ? (fs.existsSync(`art/cr/${key}.png`) ? `art/cr/${key}.png` : `art/cr/${key}.webp`) : src === 's2' ? `art/s2/mob/${key}.webp` : `art/boss/${key}.png`; if (!fs.existsSync(f)) miss.push(a); }
-  ok(ROSTER.length === 15 && ROSTER.every((R) => R.mobs.length === 4 && R.elite && R.boss) && miss.length === 0, '장 15 × 일반 넷 · 정예 · 두목 — 그림 파일 전부 있음', miss.join(' '));
+  ok(ROSTER.length === 20 && ROSTER.every((R) => R.mobs.length === 4 && R.elite && R.boss) && miss.length === 0, '장 20(v655) × 일반 넷 · 정예 · 두목 — 그림 파일 전부 있음', miss.join(' '));
   const seen = new Set(Array.from({ length: 40 }, (_, i) => mobLook(3, { id: i + 1, kind: 'mob' })[0]));
   ok(seen.size === 4 && mobLook(11, { id: 1, kind: 'boss' })[0] === '천마', '한 장 안에서 넷이 고루 나온다 · 11장 두목 천마', [...seen].join(','));
 }
@@ -887,7 +887,7 @@ console.log('\n=== v531 실제 던전(옆보기 엔진) ===');
 console.log('\n=== v532 장 두목(10칸마다) ===');
 {
   const CBT = await import('../js/s2/tables/chboss.js');
-  ok(CBT.CHBOSS.length === 16 && CBT.CHBOSS.slice(1).every((d) => d.name && d.title && d.pats.length >= 2 && d.pats.every((p) => CBT.CB_PATS[p])), '장 두목 15 — 이름 · 칭호 · 패턴 둘 이상');
+  ok(CBT.CHBOSS.length === 21 && (await import('../js/s2/tables/bosslore.js')).BOSS_LORE.slice(1).length === 20 && (await import('../js/s2/tables/bosslore.js')).BOSS_LORE.slice(1).every(Boolean) && CBT.CHBOSS.slice(1).every((d) => d.name && d.title && d.pats.length >= 2 && d.pats.every((p) => CBT.CB_PATS[p])), '장 두목 20(v655) — 이름 · 칭호 · 패턴 둘 이상 · 도감 이야기');
   ok(CBT.CHBOSS.slice(1).every((_, i) => fs.existsSync(new URL(`../art/s2/chb/chb${i + 1}.webp`, import.meta.url))), '장 두목 그림 15장');
   const T0 = 1.8e12, mk = (lv) => { const g = new Game(newGame('sword', T0, 4), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); g.S.wallet['ticket:gear'] = 600; g.S.wallet.gold = 1e12; g.S.wallet['item:stone'] = 1e6; for (let i = 0; i < 60; i++) g.pullGear(10); GR.equipBest(g.S.gear, lv); for (const s of GE.SLOTS) for (let i = 0; i < 14; i++) g.enhance(s); g.dirtyStats = true; return g; };
   const fight = (g, idx) => { const T = g.stage(); T.idx = idx; T.top = idx; T.kills = STAGE_KILLS; g.challenge(); const ev = {}; let t = T0; while (g.bossFight) { t += 1000; g.tick(t); g.hunt(1000); for (const e of g.lastEvents || []) { const k = e[0] === 'tell' ? e[3] : e[0]; ev[k] = (ev[k] || 0) + 1; } } return { ev, f: g.feed.filter((x) => x.k === 'stage-clear' || x.k === 'stage-fail').at(-1) }; };
@@ -960,7 +960,7 @@ console.log('\n=== v536 출석 ===');
 console.log('\n=== v537 칭호 ===');
 {
   const TT = await import('../js/s2/tables/titles.js');
-  ok(TT.TITLES.filter((t) => !/^mx\d+$/.test(t.id)).length === 17 && new Set(TT.TITLES.map((t) => t.name)).size === TT.TITLES.length, '칭호 17(장 두목 15 · 28일 개근 · v555 두목 도감 완성) + v636 요괴록 15 · 이름은 서로 다르다');
+  ok(TT.TITLES.filter((t) => !/^mx\d+$/.test(t.id)).length === 22 && new Set(TT.TITLES.map((t) => t.name)).size === TT.TITLES.length, '칭호 22(장 두목 20 · 28일 개근 · v555 두목 도감 완성) + v636 요괴록 20 · 이름은 서로 다르다');
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 3), T0); g.addExp(EX.cumExp(60)); const p0 = g.power();   // Lv1은 공격이 작아 2%가 반올림에 묻힌다
   g.S.titles = ['녹림대왕 격파', '28일 개근', '없는 칭호']; g.dirtyStats = true;
   const st = g.fighter().st;
@@ -1170,13 +1170,16 @@ console.log('\n=== v555 두목 도감 ===');
 {
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 12), T0); g.addExp(EX.cumExp(40)); g.tick(T0);
   const d0 = g.dex();
-  ok(d0.list.length === 15 && d0.three === 0 && !d0.can && g.claimDex() === null, '15명 · 처음엔 보상 없음');
+  ok(d0.list.length === 20 && d0.three === 0 && !d0.can && g.claimDex() === null, '20명(v655) · 처음엔 보상 없음');
   g.S.raid = { day: 0, n: 0, star: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2 }, best: {} }; g.S.chb = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 };
   const t0 = g.S.wallet['ticket:gear'] || 0, r = g.claimDex();
   ok(r && r.n === 5 && g.S.wallet['ticket:gear'] === t0 + 10 && g.claimDex() === null && g.dex().next.n === 10, '★3 다섯 → 뽑기권 10 · 다음은 10명');
   for (let c = 1; c <= 15; c++) { g.S.raid.star[c] = 3; g.S.chb[c] = 1; }
   g.claimDex(); const r3 = g.claimDex();
-  ok(r3 && r3.title === '두목 도감 완성' && g.S.titles.includes('두목 도감 완성') && g.dex().next === null, '15명 → 칭호까지 · 끝');
+  ok(r3 && r3.title === '두목 도감 완성' && g.S.titles.includes('두목 도감 완성') && g.dex().next?.n === 20, '15명 → 칭호 · 다음은 20명(v655)');
+  for (let c = 16; c <= 20; c++) { g.S.raid.star[c] = 3; g.S.chb[c] = 1; }
+  const t4 = g.S.wallet['ticket:gear'], r4 = g.claimDex();
+  ok(r4 && r4.n === 20 && g.S.wallet['ticket:gear'] === t4 + 40 && g.dex().next === null && g.claimDex() === null, '20명 → 뽑기권 40 · 끝(v655)');
 }
 
 console.log('\n=== v557 장비 뽑기 천장 ===');
@@ -2112,7 +2115,7 @@ console.log('\n=== v636 기세동 — 기세 쌓기 · 두목 시간 별 ===');
 console.log('\n=== v613 두목 도감 — 첫 처치 때 · 드러난 수 ===');
 {
   const BL = await import('../js/s2/tables/bosslore.js');
-  ok(BL.BOSS_LORE.length === 16 && BL.BOSS_LORE.slice(1).every((t) => typeof t === 'string' && t.length >= 10 && t.length <= 60), '두목 한 줄 이야기 15');
+  ok(BL.BOSS_LORE.length === 21 && BL.BOSS_LORE.slice(1).every((t) => typeof t === 'string' && t.length >= 10 && t.length <= 60), '두목 한 줄 이야기 20(v655)');
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 4), T0); g.addExp(EX.cumExp(18)); g.tick(T0); g.S.wallet['ticket:gear'] = 600; g.S.wallet.gold = 1e12; g.S.wallet['item:stone'] = 1e6;
   for (let i = 0; i < 60; i++) g.pullGear(10); GR.equipBest(g.S.gear, 18); for (const s of GE.SLOTS) for (let i = 0; i < 14; i++) g.enhance(s); g.dirtyStats = true;
   const d0 = g.dex(); ok(d0.found === d0.list.filter((x) => x.seen || x.beat).length && d0.list.every((x) => x.at === 0), '처음: 첫 처치 때 없음 · found = 만났거나 깬 수', d0.found);
@@ -2486,11 +2489,11 @@ console.log('\n=== v639 영물 공명 · 내공 단계 ===');
 console.log('\n=== v636 요괴록(몹 도감) ===');
 {
   const MB = await import('../js/s2/tables/mobs.js'), TT = await import('../js/s2/tables/titles.js');
-  ok(MB.ROSTER.length === 15 && MB.MX.slots === 6 && MB.MX.steps.mob.join() === '100,1000,10000' && MB.MX.steps.elite.join() === '10,100,1000' && MB.MX.steps.boss.join() === '10,100,1000', '장 15 × 칸 여섯(일반 넷 · 정예 · 칸 두목) · 별 셋(일반 100/1,000/10,000 · 정예 · 두목 10/100/1,000)');
+  ok(MB.ROSTER.length === 20 && MB.MX.slots === 6 && MB.MX.steps.mob.join() === '100,1000,10000' && MB.MX.steps.elite.join() === '10,100,1000' && MB.MX.steps.boss.join() === '10,100,1000', '장 20 × 칸 여섯(일반 넷 · 정예 · 칸 두목) · 별 셋(일반 100/1,000/10,000 · 정예 · 두목 10/100/1,000)');
   // 칸 번호는 그림(mobLook)과 같은 셈
   let same = true; for (let ch = 1; ch <= 15; ch++) for (let id = 1; id <= 12; id++) for (const kind of ['mob', 'elite', 'boss']) if (MB.mxEntry(ch, MB.mxSlot(ch, kind, id))[0] !== MB.mobLook(ch, { id, kind })[0]) same = false;
   ok(same, '칸 번호 → 이름이 사냥터 몹 그림 이름과 같다');
-  ok(TT.TITLES.filter((t) => /^mx\d+$/.test(t.id)).length === 15 && TT.titleByName(MB.mxTitle(3))?.id === 'mx3', '장마다 요괴록 칭호(15)');
+  ok(TT.TITLES.filter((t) => /^mx\d+$/.test(t.id)).length === 20 && TT.titleByName(MB.mxTitle(3))?.id === 'mx3', '장마다 요괴록 칭호(20)');
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 41), T0); g.tick(T0);
   ok(g.mxCan() === 0 && g.mxGotStars() === 0 && g.mxSources().length === 0 && g.mxList().filter((c) => c.seen).length === 1, '처음엔 별 없음 · 1장만 보인다');
   // 사냥터에서 잡으면 센다(그 장 칸)
@@ -2513,7 +2516,7 @@ console.log('\n=== v636 요괴록(몹 도감) ===');
   ok(g.mxHunt({ def: { lv: 10, chb: 1 } }) === null && g.mxHunt({ def: { lv: 10, boss: true, raid: 1 } }) === null && g.mxHunt({ def: { lv: 15, boss: true } })?.ch === 2, '장 두목 · 토벌은 빼고 칸 두목전은 센다');
   // 저장 · 옛 세이브
   const g2 = Game.load(g.save(), now); ok(g2.mxGotStars() === g.mxGotStars() && g2.mxSt().k[11] === 1000, '처치 수 · 새긴 별은 저장된다');
-  const o = new Game(newGame('sword', T0, 42), T0); delete o.S.mx; ok(o.mxCan() === 0 && o.mxList().length === 15 && o.S.mx && !o.mxSources().length, '옛 세이브(칸 없음)도 그대로');
+  const o = new Game(newGame('sword', T0, 42), T0); delete o.S.mx; ok(o.mxCan() === 0 && o.mxList().length === 20 && o.S.mx && !o.mxSources().length, '옛 세이브(칸 없음)도 그대로');
   // 자동 성장이 받는다
   o.mxSt().k[12] = 150; o.mxSt().k[15] = 12;
   const out = o.autoGrow({ daily: false, pull: false, coll: false, kit: false, enh: false, train: false, stat: false });
@@ -2925,6 +2928,21 @@ console.log('\n=== v654 탑 500층 · 필드 Ⅲ부터 복구 주문서 · ★15
   const h4 = mk(15), r4 = [1, 2, 3].map(() => h4.fieldRun()?.restore || 0);
   ok(h4.fieldNow().idx === 1 && r4.join('') === '000' && !h4.S.wallet['item:restore'], '필드 Ⅱ까지는 없음(Ⅲ부터)');
 }
+console.log('\n=== v655 16~20장 — 151~200칸 · 몹 Lv 150 × 칸마다 배수 ===');
+{
+  const { CHAPTERS: CHP, chapterOf: chOf } = await import('../js/s2/tables/chapters.js');
+  ok(PR.STAGE_MAX === 200 && CHP.length === 20 && chOf(151) === 16 && chOf(200) === 20 && chOf(260) === 20, '장 20 · 200칸');
+  const m150 = makeMob(150, 'mob'), m151 = makeMob(151, 'mob'), m200 = makeMob(200, 'boss'), b150 = makeMob(150, 'boss');
+  ok(m151.lv === 151 && m151.st.def === m150.st.def && m151.st.hp === Math.round(m150.st.hp * PR.DEEP.hp) && m151.st.atk === Math.round(m150.st.atk * PR.DEEP.atk), '151칸 = Lv 150 몸 × 배수 한 번');
+  ok(m200.st.hp === Math.round(b150.st.hp * Math.pow(PR.DEEP.hp, 50)) && PR.deepX(250).hp === PR.deepX(200).hp && PR.deepX(120).hp === 1, '200칸 × 50번 · 그 밖은 늘지 않음');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(150)); g.tick(T0);
+  const T = g.stage(); T.idx = 150; T.top = 150; T.kills = 20;
+  ok(g.canChallenge() && g.zoneLv() === 150, '150칸에서도 도전(예전엔 끝)');
+  T.idx = 200; T.top = 200; T.kills = 20; ok(!g.canChallenge() && g.zoneLv() === 200, '200칸이 끝');
+  T.idx = 175; T.top = 180; ok(g.zoneLv() === 175 && g.room().lv === 175 && g.raidLv(17) === 170 && g.raidLv(3) === 150, '사냥 175칸 · 17장 토벌 170 · 옛 장 토벌은 150');
+  g.S.chb = { 17: 1 }; ok(g.dex().list.length === 20 && g.dex().list[16].seen, '도감 20명 · 17장 봄');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

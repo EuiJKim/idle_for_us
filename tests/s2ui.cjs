@@ -1169,11 +1169,11 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.click('#ptabs button[data-tab="map"]'); await page.click('#panel-body .subtabs button:text-is("두목 도감")'); await page.waitForSelector('#wb .dex-grid');
       const d = await page.evaluate(() => ({ n: document.querySelectorAll('#wb .dex-c').length, known: document.querySelectorAll('#wb .dex-c:not(.unk)').length, unk: document.querySelectorAll('#wb .dex-c.unk').length, found: window.__s2.g.dex().found,
         first: document.querySelector('#wb .card .row .name')?.textContent || '', btn: !!document.querySelector('#wb .card .row .btn')?.textContent.includes('받기'), sw: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }));
-      ok(d.n === 15 && d.known === d.found && d.found >= 5 && d.unk === 15 - d.found, 'v613 두목 도감: 카드 15장 · 드러난 수 = 엔진', JSON.stringify(d));
+      ok(d.n === 20 && d.known === d.found && d.found >= 5 && d.unk === 20 - d.found, 'v613 두목 도감: 카드 20장(v655) · 드러난 수 = 엔진', JSON.stringify(d));
       ok(/도감 보상/.test(d.first) && d.btn && d.sw <= 1, 'v613 「도감 보상」 줄이 맨 위 · 옆으로 넘치지 않음', JSON.stringify(d));
       for (const c of await page.$$('#wb .dex-c')) await c.scrollIntoViewIfNeeded();
       const art = await until(() => page.evaluate(() => [...document.querySelectorAll('#wb .dex-c img')].map((im) => im.complete && im.naturalWidth > 0)), (v) => v.every(Boolean));
-      ok(art.length === 15 && art.every(Boolean), 'v613 두목 그림 15장이 뜬다(그림자 포함)', `${art.filter(Boolean).length}/15`);
+      ok(art.length === 20 && art.every(Boolean), 'v613 두목 그림 20장이 뜬다(그림자 포함)', `${art.filter(Boolean).length}/20`);
       await page.click('#wb .dex-c.beat >> nth=0'); await page.waitForSelector('#modal:not(.hidden) .dex-d');
       const m = await page.evaluate(() => ({ t: document.querySelector('#modal h2').textContent, lore: document.querySelector('#modal .dex-lore')?.textContent.length || 0, st: document.querySelectorAll('#modal .dex-st i').length, raid: [...document.querySelectorAll('#modal .btn')].some((b) => b.textContent === '토벌') }));
       ok(/1장 · 녹림대왕/.test(m.t) && m.lore > 5 && m.st === 3 && m.raid, 'v613 깬 두목 카드 → 자세히(이야기 · 별 · 토벌 바로 가기)', JSON.stringify(m));
@@ -1187,10 +1187,10 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         return { ch: s.querySelectorAll('.mp-ch').length, lock: s.querySelectorAll('.mp-ch.lock').length, cur: c.dataset.ch, inView: cr.left >= sr.left - 1 && cr.right <= sr.right + 1, prog: c.querySelector('.mp-p small')?.textContent,
           n: document.querySelectorAll('#wb .mp-n').length, now: document.querySelectorAll('#wb .mp-n.now').length, clr: document.querySelectorAll('#wb .mp-n.clr').length, boss: !!document.querySelector('#wb .mp-n.boss:last-child img'),
           btns: [...document.querySelectorAll('#wb .mp-track .btn')].map((b) => b.textContent), auto: /두목 자동 도전/.test(document.getElementById('wb').textContent), sw: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }; });
-      ok(m.ch === 15 && m.lock === 9 && m.cur === '6' && m.inView && m.prog === '10칸 중 6' && m.n === 10 && m.now === 1 && m.clr === 6 && m.boss && m.btns.join() === '◀ 앞 칸,다음 칸 ▶' && m.auto && m.sw <= 1, 'v6xx 지도: 칸 길 10칸 · 장 카드 15장(잠김 9) · 지금 장이 보임', JSON.stringify(m));
+      ok(m.ch === 20 && m.lock === 14 && m.cur === '6' && m.inView && m.prog === '10칸 중 6' && m.n === 10 && m.now === 1 && m.clr === 6 && m.boss && m.btns.join() === '◀ 앞 칸,다음 칸 ▶' && m.auto && m.sw <= 1, 'v6xx 지도: 칸 길 10칸 · 장 카드 20장(잠김 14 · v655) · 지금 장이 보임', JSON.stringify(m));
       for (const c of await page.$$('#wb .mp-ch')) await c.scrollIntoViewIfNeeded();
       const im = await until(() => page.evaluate(() => [...document.querySelectorAll('#wb .mp-strip img, #wb .mp-n img')].map((i) => i.complete && i.naturalWidth > 0)), (v) => v.every(Boolean));
-      ok(im.length === 31 && im.every(Boolean), 'v6xx 지도: 장 배경 · 두목 그림이 뜬다', `${im.filter(Boolean).length}/${im.length}`);
+      ok(im.length === 41 && im.every(Boolean), 'v6xx 지도: 장 배경 · 두목 그림이 뜬다', `${im.filter(Boolean).length}/${im.length}`);
       await page.click('#wb .mp-ch[data-ch="5"]'); await page.waitForTimeout(150);
       const i1 = await page.evaluate(() => window.__s2.g.stage().idx);
       await page.click('#wb .mp-track .btn:has-text("다음 칸")'); await page.waitForTimeout(150);
@@ -2014,7 +2014,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(d0.dot && d0.can === 4, `v636 ${VW} 받을 별 — 지도 단추 점`, JSON.stringify(d0));
       await page.evaluate(() => window.__s2.openKey('mx:0')); await page.waitForTimeout(400);
       const s0 = await page.evaluate(() => { const pb = document.querySelector('#panel-body'), chs = [...document.querySelectorAll('.mx-ch')]; return { tab: document.querySelector('.subtabs button.on')?.textContent, chs: chs.length, open: chs.filter((c) => !c.disabled).length, dot: chs.filter((c) => c.classList.contains('dot-on')).map((c) => c.dataset.ch).join(), cells: document.querySelectorAll('.mx-c').length, pics: document.querySelectorAll('.mx-c .mx-art img, .mx-c .mx-art canvas').length, wide: pb.scrollWidth > pb.clientWidth + 1, all: !document.querySelector('.mx-all .btn').disabled }; });
-      ok(s0.tab === '요괴록' && s0.chs === 15 && s0.open === 3 && s0.dot === '1' && s0.cells === 6 && s0.pics === 6 && !s0.wide && s0.all, `v636 ${VW} 요괴록 창 — 장 15(간 장 3 · 받을 별 점) · 여섯 칸 그림 · 옆으로 안 넘침`, JSON.stringify(s0));
+      ok(s0.tab === '요괴록' && s0.chs === 20 && s0.open === 3 && s0.dot === '1' && s0.cells === 6 && s0.pics === 6 && !s0.wide && s0.all, `v636 ${VW} 요괴록 창 — 장 20(간 장 3 · 받을 별 점) · 여섯 칸 그림 · 옆으로 안 넘침`, JSON.stringify(s0));
       await page.click('.mx-ch[data-ch="1"]'); await page.waitForTimeout(250);
       const c1 = await page.evaluate(() => [...document.querySelectorAll('.mx-c')].map((c) => `${c.dataset.id}:${c.classList.contains('can') ? 'c' : '-'}:${c.querySelectorAll('.dex-st i.on').length}`).join());
       ok(c1 === '10:c:0,11:c:0,12:-:0,13:-:0,14:c:0,15:-:0', `v636 ${VW} 1장 — 닿은 칸만 새기기`, c1);
@@ -2751,6 +2751,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(a3.sc && !a3.pr && /item:restore/.test(a3.need) && !a0.sc && a0.pr && !/item:restore/.test(a0.need), `v654 ${VW} ★17 — 주문서가 있으면 주문서 보호 · 없으면 은자 파괴 방지`, JSON.stringify({ a3, a0 }));
       await page.evaluate(() => document.querySelector('#modal #ep-close')?.click());
       ok(!errs.length, `v654 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p655')) {
+    console.log('— v655 16~20장(151~200칸)');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      // 165칸 — 들판 위 장 이름 · 몹 레벨 · 지도 장 카드 20장(17장이 지금) · 그림이 뜬다
+      await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); g.S.egSeen = 1; g.S.hero.lv = 150; T.auto = false; T.top = 168; T.idx = 165; T.kills = 0; g.dirtyStats = true; });
+      await page.waitForTimeout(1200);
+      const f = await page.evaluate(() => ({ chap: document.getElementById('chap')?.textContent, lv: window.__s2.g.ensureFight().mobs.map((m) => m.lv) }));
+      await page.evaluate(() => window.__s2.openKey('content:3')); await page.waitForSelector('#wb .mp-strip .mp-ch.cur'); await page.waitForTimeout(300);
+      const m = await page.evaluate(() => ({ ch: document.querySelectorAll('#wb .mp-ch').length, lock: document.querySelectorAll('#wb .mp-ch.lock').length, cur: document.querySelector('#wb .mp-ch.cur')?.dataset.ch,
+        txt: document.getElementById('wb').textContent, boss: document.querySelector('#wb .mp-n.boss img')?.getAttribute('src') }));
+      for (const c of await page.$$('#wb .mp-ch')) await c.scrollIntoViewIfNeeded();
+      const im = await page.waitForFunction(() => { const a = [...document.querySelectorAll('#wb .mp-strip img, #wb .mp-n img')]; return a.length && a.every((i) => i.complete && i.naturalWidth > 0) ? a.length : 0; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => 0);
+      ok(/^17\. 귀문관/.test(f.chap) && f.lv.length && f.lv.every((v) => v === 165) && m.ch === 20 && m.lock === 3 && m.cur === '17' && /16장부터 몹이 칸마다 더 세다/.test(m.txt) && m.boss === 'art/s2/chb/chb17.webp' && im === 41,
+        `v655 ${VW} 165칸 — 17장 귀문관 · 몹 Lv 165 · 장 카드 20(잠김 3) · 그림 41`, JSON.stringify({ f, m: { ...m, txt: m.txt.slice(0, 80) }, im }));
+      ok(!errs.length, `v655 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
   }

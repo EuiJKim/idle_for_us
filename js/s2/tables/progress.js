@@ -17,3 +17,7 @@ export const POLICY_BAND = { full: { max: 1.3 }, idle: { min: 0.6 } };
 // 전직 레벨
 export const JOB_LV = [1, 20, 50, 80, 100, 120];   // 0차(시작) · 1차 · 2차 · 3차 · 4차 · 5차(v527)
 export const LEVEL_MAX = 150;
+// v655 칸은 200까지(16~20장). 151칸부터 몹은 Lv 150 몸에 칸마다 체력 ×hp · 공격 ×atk를 거듭 곱한다(레벨은 칸 번호 그대로 — 골드 · 경험치는 늘어난다)
+export const STAGE_MAX = 200;
+export const DEEP = { hp: 1.04, atk: 1.01 };   // 봇: 만렙 뒤 전투력이 15일에 ×1.2쯤 — ×1.07이면 한 주에 한 칸, ×1.05도 열흘에 세 칸이라 멈춘 느낌
+export const deepX = (L) => { const n = Math.max(0, Math.min(STAGE_MAX, L) - LEVEL_MAX); return { hp: Math.pow(DEEP.hp, n), atk: Math.pow(DEEP.atk, n) }; };

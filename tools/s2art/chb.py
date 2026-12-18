@@ -26,6 +26,12 @@ CHB = {
   13: 'the Fallen Sword Demon of Mount Hua, a once-righteous swordsman turned demon, torn white and black robes with withered dark plum blossom embroidery, wild hair, glowing red eyes, a cracked dark sword, black plum petals storm',
   14: 'the Lava Demon Colossus, a hulking demon giant made of black volcanic rock with glowing molten cracks, flaming horns, a massive magma hammer, embers and lava dripping',
   15: 'the Lord Beyond the Heavens, a godlike cosmic martial deity with six arms each holding a different glowing weapon, white and gold celestial armor, a starry cosmic cape, a radiant halo of runes behind his head',
+  # v655 16~20장
+  16: "the Sea-of-Clouds Immortal Sovereign, a gigantic serene celestial immortal in billowing white and gold robes made of clouds, a huge jade sword in one hand, a giant celestial crane spreading wings behind him, swirling cloud storm",
+  17: "the King of the Ghost Gate, a colossal underworld king in black and gold imperial robes with a demon crown, a pale fearsome face with glowing eyes, holding a huge black sword, a vortex of green souls and spider lilies around him",
+  18: "the East Sea Dragon King, a colossal elderly dragon king with dragon horns and long whiskers, golden and sea-blue imperial armor, holding a huge pearl staff, a giant azure water dragon coiling behind him, tidal waves",
+  19: "the Thunder Duke, a colossal storm deity warrior with bird-like wings, a fierce face, holding a giant hammer and chisel, a huge ring of thunder drums behind him, bolts of lightning everywhere",
+  20: "the Primordial Chaos Lord, a gigantic cosmic god of chaos with multiple glowing eyes on a dark mask, black and gold armor merging with a starry nebula body, four arms holding orbs of light and darkness, a cosmic ring halo",
 }
 jobs = [{'name': f'chb{n}', 'prompt': STYLE + v + '.', 'size': '1024x1536', 'bg': 'transparent', 'q': 'high'} for n, v in CHB.items()]
 print(json.dumps(jobs, ensure_ascii=False, indent=1))
