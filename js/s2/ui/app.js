@@ -2601,7 +2601,7 @@ function enhPop(sl, fx) {
         <div class="cmp">${statRows(now0, sAfter)}</div>
         ${sMax ? '' : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(sCost)}<p class="note">실패가 쌓이면 다음 한 번은 성공(${S2.pity || 0}/${PITY_POINTS}).${S2.star >= STAR_SCROLL.from && nScroll >= STAR_SCROLL.n ? ` <label class="prot"><input type="checkbox" id="ep-scroll" ${enhScroll ? 'checked' : ''}> 복구 주문서로 보호 — 파괴 · 하락 없음(${STAR_SCROLL.n}장 · 가진 ${nScroll}장)</label>` : ''}${!scrollP && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO ? ` <label class="prot"><input type="checkbox" id="ep-prot" ${enhProt ? 'checked' : ''}> 파괴 방지(은자 ×${1 + PROTECT_BREAK_COST_X})</label>` : ''}${S2.star < BREAK_FROM ? ' 15성부터 파괴될 수 있어요.' : ''}</p>`}
         ${S2.broken ? `<div class="need-h">복구 — 필요한 것 / 가진 것</div>${needRows(RS_COST)}<p class="note">되살리면 ★${rsTo}부터 다시 성혼할 수 있어요.</p>` : ''}
-        <div class="btn-row">${S2.broken ? `<button class="btn primary" id="ep-rs" ${have(RS_COST) ? '' : 'disabled'}>복구</button>` : ''}<button class="btn${S2.broken ? '' : ' primary'}" id="ep-s1" ${sMax || !have(sCost) ? 'disabled' : ''}>성혼</button></div>
+        <div class="btn-row">${S2.broken ? `<button class="btn primary" id="ep-rs" ${have(RS_COST) ? '' : 'disabled'}>복구</button>` : ''}<button class="btn${S2.broken ? '' : ' primary'}" id="ep-s1" ${sMax || !have(sCost) ? 'disabled' : ''}>성혼</button>${scrollP && !sMax ? `<button class="btn" id="ep-s10" ${have(sCost) ? '' : 'disabled'} title="주문서 보호로 · 성공하거나 재료가 떨어지면 멈춰요">최대 10번</button>` : ''}</div>
       </section>
     </div>
     <div class="btn-row" style="margin-top:10px"><button class="btn" id="ep-swap">장비 바꾸기</button><button class="btn" id="ep-off">해제</button><button class="btn primary" id="ep-close">닫기</button></div>`;
@@ -2621,6 +2621,13 @@ function enhPop(sl, fx) {
     save(); paintHud();
     forgeFx('star', sl, [r], before, () => diffTxt(p0, itemStats(it, G.slots[sl], L)) || '', () => again(r === 'ok' ? 'ok' : 'no'));
     if (r === 'break') setTimeout(() => toast('파괴! 복구 주문서로 되살릴 수 있어요'), 1300);
+  };
+  const s10 = sh.querySelector('#ep-s10'); if (s10) s10.onclick = () => {   // v659 주문서 보호로 성공까지 최대 10번
+    const before = { ...G.slots[sl] }, p0 = itemStats(it, G.slots[sl], L), rs = g.starUntil(sl, 10);
+    if (!rs) { toast('재료가 모자라요'); return; }
+    save(); paintHud(); const ok = rs[rs.length - 1] === 'ok';
+    forgeFx('star', sl, rs, before, () => diffTxt(p0, itemStats(it, G.slots[sl], L)) || '', () => again(ok ? 'ok' : 'no'));
+    setTimeout(() => toast(ok ? `${rs.length}번째에 성공 · ★${G.slots[sl].star}` : `${rs.length}번 실패 · 보호로 그대로 ★${G.slots[sl].star}`), 900);
   };
   const pr = $('ep-prot'); if (pr) pr.onchange = (e) => { enhProt = e.target.checked; enhPop(sl); };
   const psc = $('ep-scroll'); if (psc) psc.onchange = (e) => { enhScroll = e.target.checked; enhPop(sl); };   // v652

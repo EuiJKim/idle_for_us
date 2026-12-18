@@ -2964,6 +2964,18 @@ console.log('\n=== v657 만렙 뒤 할 일 — 새 사냥터 · 상점 주문서
   g.shopBuy('restore'); ok(g.endgame().shopRst === 0, '사면 0');
 }
 
+console.log('\n=== v659 성공까지 10번(주문서 보호) ===');
+{
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 13), T0); g.addExp(EX.cumExp(150)); g.tick(T0);
+  const G = g.S.gear; G.eq.weapon = G.eq.weapon || { uid: 9.7e8, slot: 'weapon', g: 3, up: 0, subs: [], rr: 0, lock: false };
+  Object.assign(G.slots.weapon, { star: 27, broken: 0, pity: 0 }); g.S.wallet.gold = 1e13; g.S.wallet['item:restore'] = 30;
+  const rs = g.starUntil('weapon', 10), S2 = G.slots.weapon, okAt = rs.indexOf('ok');
+  ok(rs.length >= 1 && rs.length <= 10 && rs.every((r) => r === 'ok' || r === 'fail') && (okAt === -1 || okAt === rs.length - 1) && S2.star === 27 + (okAt >= 0 ? 1 : 0) && g.S.wallet['item:restore'] === 30 - rs.length, '★27 — 하락 · 파괴 없이 · 성공하면 멈춤 · 한 번에 주문서 1장', rs.join(','));
+  Object.assign(S2, { star: 28, pity: 0 }); g.S.wallet['item:restore'] = 2; const r2 = g.starUntil('weapon', 10);
+  ok(r2.length <= 2 && g.S.wallet['item:restore'] === 2 - r2.length, '주문서가 떨어지면 멈춤', r2.join(','));
+  Object.assign(S2, { star: 14 }); g.S.wallet['item:restore'] = 5; ok(g.starUntil('weapon', 10) === null && S2.star === 14, '★14는 주문서 보호가 없어 안 함');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

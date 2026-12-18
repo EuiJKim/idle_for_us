@@ -264,7 +264,10 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const info = () => page.evaluate(() => ({ i: window.__s2.klInfo(), call: window.__s2.klLast(), live: window.__s2.klLive(), big: window.__s2.klBig(), st: window.__s2.klStat() }));
       await burst(0);
       // v653 외침은 보이게 맞는 때마다 다시 센다 — 먼저 「4연살」이 뜨고 나머지가 보이면 그 자리에서 「일망타진 ×6」으로 바뀐다(바쁜 기계에선 타이머가 늦어 중간 외침을 읽었다) → 끝 외침까지 기다림
-      const k0 = await until(info, (v) => v.i?.adv === 0 && v.i?.cls === 2 && v.st.launched >= 6 && v.st.calls > 0 && /^일망타진/.test(v.call || ''), 4000);
+      const want0 = (v) => v.i?.adv === 0 && v.i?.cls === 2 && v.st.launched >= 6 && v.st.calls > 0 && /^일망타진/.test(v.call || '');
+      let k0 = await until(info, want0, 4000);
+      // v659 그래도 가끔 다른 것이 먼저 잡아 「2연살」(cls 0)로 끝났다(전체 묶음에서 세 번 중 한 번 · 따로 돌리면 통과) → 한 번 더 터뜨려 본다
+      if (!want0(k0)) { await page.waitForTimeout(1200); await burst(0); k0 = await until(info, want0, 4000); }
       ok(k0.i?.adv === 0 && k0.i?.cls === 2 && k0.st.launched >= 6 && k0.st.calls > 0 && /^일망타진 ×([5-9]|\d\d)$/.test(k0.call) && k0.st.peak >= 6 && k0.st.peak <= 30, 'v628 처치 — 넓은 무공으로 여섯 → 날려보내기(2차 무공 몫) · 「일망타진 ×6」 외침 · 0차', JSON.stringify(k0));
       await page.waitForTimeout(1000);
       await page.evaluate(() => { window.__s2.g.S.hero.adv = 5; });   // 전직 차수를 먼저 올리고 전직 순간(느린 화면)이 끝난 뒤에 — 큰 처치 멈칫은 느린 화면과 겹치지 않는다
@@ -1883,12 +1886,14 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(h0.n === 3 && h0.row, `v634 ${VW} 경지 창 — 심법 3줄 · 「뜻대로 굴리기」 줄`, JSON.stringify(h0));
       await page.click('#wb .row:has-text("뜻대로 굴리기") .btn'); await page.waitForSelector('#modal:not(.hidden) .rl2');
       ok(await page.evaluate(() => document.querySelector('#modal .rl2-lb').disabled), `v634 ${VW} 빈 줄은 잠글 수 없다`);
-      await page.click('#modal .btn:has-text("한 번")'); await page.waitForSelector('#modal:not(.hidden) .rl2-res'); await page.click('#modal .btn:has-text("또 굴리기")'); await page.waitForSelector('#modal:not(.hidden) .rl2-lb:not([disabled])');
+      // v659 창이 사냥 사건마다 다시 그려져 누름이 사라질 때가 있었다(「멈출 때까지」 뒤 결과 30초 안 뜸) → 그 순간의 단추를 직접 누르고 · 안 뜨면 한 번 더
+      const tapTxt = async (txt, want) => { for (let k = 0; k < 2 && !(await page.isVisible(want)); k++) { await page.evaluate((t) => [...document.querySelectorAll('#modal .btn')].find((x) => x.textContent.includes(t))?.click(), txt); await page.waitForSelector(want, { timeout: 5000 }).catch(() => {}); } await page.waitForSelector(want); };
+      await tapTxt('한 번', '#modal:not(.hidden) .rl2-res'); await page.click('#modal .btn:has-text("또 굴리기")'); await page.waitForSelector('#modal:not(.hidden) .rl2-lb:not([disabled])');
       await page.click('#modal .rl2-lb >> nth=0'); await page.click('#modal .rl2-ch[data-k="bossDmg"]'); await page.click('#modal .rl2-seg[data-s="b"] button >> nth=2');
       const p1 = await page.evaluate(() => { const sh = document.querySelector('#modal .sheet'), r = sh.getBoundingClientRect(), g = window.__s2.g; return { lk: g.S.realm.heart.lock.join(), on: document.querySelector('#modal .rl2-ch.on')?.dataset.k, inV: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, wide: sh.scrollWidth > sh.clientWidth + 1, btn: [...sh.querySelectorAll('.btn-row .btn')].map((x) => x.textContent).join('/') }; });
       ok(p1.lk === '0' && p1.on === 'bossDmg' && p1.inV && !p1.wide && p1.btn === '닫기/한 번/멈출 때까지 굴리기', `v634 ${VW} 뜻대로 창 — 줄 잠금 · 스탯 칩 · 창이 화면 안 · 옆으로 안 넘침`, JSON.stringify(p1));
       const l0 = await page.evaluate(() => JSON.stringify(window.__s2.g.S.realm.heart.lines[0]));
-      await page.click('#modal .btn:has-text("멈출 때까지")'); await page.waitForSelector('#modal:not(.hidden) .rl2-res');
+      await tapTxt('멈출 때까지', '#modal:not(.hidden) .rl2-res');
       const r1 = await page.evaluate(() => { const g = window.__s2.g, cols = [...document.querySelectorAll('#modal .rl2-col')]; return { head: document.querySelector('#modal .rl2-hd b')?.textContent, cols: cols.map((c) => c.querySelectorAll('.rl2-ln').length).join(), pw: document.querySelector('#modal .rl2-pw .rl2-pv')?.textContent, orb: g.S.wallet['item:heart'], l0: JSON.stringify(g.S.realm.heart.lines[0]), lines: JSON.stringify(g.S.realm.heart.lines) }; });
       ok(/찾았다|한도까지/.test(r1.head) && r1.cols === '3,3' && /[▲▼±]/.test(r1.pw) && r1.orb < 39 && r1.orb >= 9 && r1.l0 === l0, `v634 ${VW} 멈출 때까지 — 결과(이전 | 지금 · 전투력) · 구슬 한도 30 안 · 잠근 줄 그대로`, `${r1.head} · ${r1.pw} · 구슬 ${r1.orb}`);
       await page.click('#modal .btn:has-text("되돌리기")'); await page.waitForTimeout(200);
@@ -2827,7 +2832,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p658')) {
-    console.log('— v658 성혼 ★30');
+    console.log('— v658 성혼 ★30 · v659 성공까지 10번');
     for (const [VW, VH] of [[844, 390], [667, 375]]) {
       const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
       await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
@@ -2844,6 +2849,14 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const r = await page.evaluate(() => ({ h: [...document.querySelectorAll('#modal .en-sh h3')].find((e) => /성혼/.test(e.textContent))?.textContent || '', sc: !!document.getElementById('ep-scroll'), sw: document.getElementById('modal').scrollWidth - document.getElementById('modal').clientWidth }));
         await page.evaluate(() => document.getElementById('ep-close')?.click()); await page.waitForSelector('#modal', { state: 'hidden' }); return r; };
       const a = await head(27), z = await head(30);
+      // v659 「성공까지 10번」 — 주문서가 있으면 보이고 누르면 여러 번(성공하면 멈춤)
+      await page.evaluate(() => { const g = window.__s2.g, G = g.S.gear; Object.assign(G.slots.weapon, { star: 26, broken: 0, pity: 0 }); g.S.wallet['item:restore'] = 12; window.__s2.openKey('gear:2'); });
+      await page.waitForSelector('#wb .en-card[data-slot="weapon"] .btn'); await page.click('#wb .en-card[data-slot="weapon"] .btn'); await page.waitForSelector('#modal:not(.hidden) #ep-s10');
+      const s10a = await page.evaluate(() => ({ dis: document.getElementById('ep-s10').disabled, t: document.getElementById('ep-s10').textContent }));
+      await page.click('#ep-s10'); await page.waitForTimeout(2500);
+      const s10b = await page.evaluate(() => { const g = window.__s2.g; return { star: g.S.gear.slots.weapon.star, rst: g.S.wallet['item:restore'], toast: document.getElementById('toast').textContent }; });
+      ok(!s10a.dis && s10a.t === '최대 10번' && s10b.star >= 26 && s10b.star <= 27 && s10b.rst < 12 && s10b.rst >= 2 && /번째에 성공|번 실패 · 보호로 그대로/.test(s10b.toast), `v659 ${VW} 「최대 10번」 — 주문서로 성공까지 · 알림`, JSON.stringify({ s10a, s10b }));
+      await page.evaluate(() => document.getElementById('ep-close')?.click()); await page.waitForSelector('#modal', { state: 'hidden' });
       ok(/★27 → ★28 · 성공 15%/.test(a.h) && a.sc && /끝/.test(z.h) && !z.sc && a.sw <= 1, `v658 ${VW} ★27 → ★28 성공 15%(주문서 보호) · ★30은 끝`, JSON.stringify({ a, z }));
       ok(!errs.length, `v658 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();

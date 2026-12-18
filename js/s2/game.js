@@ -102,7 +102,7 @@ import { refPlayer } from './battle/ref.js';
 import { PVP, WBOSS, POWER_SLACK, PVP_TIERS, GUILD, TOGETHER } from './tables/online.js';
 export const CLEAN = { minPats: 2, goldP: 500, chbStones: 2 };   // v647 무상처
 import { JOBS, RANGED, defK, BASE_CRIT, BASE_CRIT_DMG, TAKEN_DOWN_CAP } from './tables/char.js';
-import { RESTORE_TRADE } from './tables/star.js';
+import { STAR_SCROLL, RESTORE_TRADE } from './tables/star.js';
 
 export const COLLECTS = ['weapon', 'pal', 'relic'];
 const DAY = 24 * 3600e3, KST = 9 * 3600e3;
@@ -1021,6 +1021,12 @@ export class Game {
     return { n: k, stones: k * RESTORE_TRADE.stones };
   }
   star(slot, opts) { const r = GR.starForce(this.S.gear, slot, this.rng, this.S.wallet, this.S.hero.lv, opts); if (r) { this.dirtyStats = true; this.emit('star', { s: this.S.gear.slots[slot].star }); } return r; }
+  // v659 주문서 보호로 여러 번 — ★STAR_SCROLL.from부터(하락 · 파괴 없음) · 성공하거나 재료가 떨어지면 멈춤 → 결과 목록(없으면 null)
+  starUntil(slot, n = 10) {
+    const rs = [], S2 = this.S.gear.slots[slot];
+    for (let i = 0; i < n; i++) { if (!S2 || S2.broken || S2.star < STAR_SCROLL.from) break; const r = this.star(slot, { scroll: true }); if (r === null) break; rs.push(r); if (r === 'ok') break; }
+    return rs.length ? rs : null;
+  }
   // ── 병기 · 동료 · 영물 ──
   pullCollect(sys, n) {
     const C = this.S.colls[sys], got = CL.pullCollect(C, n, this.rng, this.S.wallet, { last: COLLECT_LAST });   // v652 마지막 몇 개는 없는 것 먼저
