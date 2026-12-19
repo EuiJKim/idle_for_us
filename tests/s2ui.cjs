@@ -1021,8 +1021,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const k1 = await until(() => page.evaluate(() => ({ key: document.getElementById('panel-body').dataset.key, modal: !document.getElementById('modal').classList.contains('hidden') })), (v) => v.key === 'bag:3' && !v.modal);
       ok(k1.key === 'bag:3' && !k1.modal, 'v631 「가기」 → 그 창(장비 분해 → 가방)', JSON.stringify(k1));
       // v645 창은 사냥 사건(장비가 떨어짐 …)마다 다시 그려진다 — 누르는 사이 단추가 바뀌면 클릭이 사라져 강화 창이 안 떴다(8초 넘김) → 그 순간의 단추를 직접 누르고 · 안 뜨면 한 번 더
-      await sub('강화·성혼'); if (!(await page.isVisible('#wb .en-card > .btn')) || (await page.evaluate(() => document.getElementById('panel-body').dataset.key)) !== 'gear:2') { await page.evaluate(() => window.__s2.openKey('gear:2')); await until(() => page.evaluate(() => document.getElementById('panel-body').dataset.key), (k) => k === 'gear:2'); await page.waitForSelector('#wb .en-card > .btn'); }   // v672 탭이 바뀐 줄 알았는데 장착 칸(bag:0)으로 돌아가 있던 흔들림 — 열쇠까지 확인   // v666 「가기」 뒤 탭 누름이 사라져 장착 칸(bag:0)에 머물던 흔들림
-      await tap('#wb .en-card > .btn', '#modal:not(.hidden) .en-ring');
+      await sub('강화·성혼'); if (!(await page.isVisible('#wb .en-card:not(.empty) > .btn')) || (await page.evaluate(() => document.getElementById('panel-body').dataset.key)) !== 'bag:2') { await page.evaluate(() => window.__s2.openKey('gear:2')); await until(() => page.evaluate(() => document.getElementById('panel-body').dataset.key), (k) => k === 'bag:2');   /* v679 창 열쇠는 bag:2(창:탭) */ await page.waitForSelector('#wb .en-card:not(.empty) > .btn'); }   // v672 탭이 바뀐 줄 알았는데 장착 칸(bag:0)으로 돌아가 있던 흔들림 — 열쇠까지 확인   // v666 「가기」 뒤 탭 누름이 사라져 장착 칸(bag:0)에 머물던 흔들림
+      await tap('#wb .en-card:not(.empty) > .btn', '#modal:not(.hidden) .en-ring');   // v679 빈 칸의 「열기」는 장착 칸(bag:0)으로 가는 게 맞다 — 그래서 흔들렸다
       const nr = await page.evaluate(() => { const r = document.querySelector('#modal .need-r.no[data-gqmat="item:stone"]'); return r ? r.textContent : ''; });
       await page.click('#modal .need-r[data-gqmat="item:stone"]'); await page.waitForSelector('#modal:not(.hidden) .gq-mh');
       const sh = await page.evaluate(() => ({ s: document.querySelector('#modal .gq-short')?.textContent || '', back: [...document.querySelectorAll('#modal .btn-row .btn')].some((b) => b.textContent === '돌아가기') }));
@@ -3035,13 +3035,37 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
     await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
     await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.wallet.gold = 10; g.S.wallet['item:stone'] = 0; g.S.gear.slots.weapon.enh = 12; g.S.gear.bag.push({ uid: 777, slot: 'weapon', g: 3, up: 0, subs: [], rr: 0, lock: false }); g.equipBest('auto'); window.__s2.openKey('gear:2'); });
-    await page.waitForSelector('#panel-body .subtabs'); if (!(await page.isVisible('#wb .en-card > .btn'))) await page.click('#panel-body .subtabs button:text-is("강화·성혼")');
-    await page.waitForSelector('#wb .en-card > .btn'); await page.evaluate(() => document.querySelector('#wb .en-card > .btn').click());
+    await page.waitForSelector('#panel-body .subtabs'); if (!(await page.isVisible('#wb .en-card:not(.empty) > .btn'))) await page.click('#panel-body .subtabs button:text-is("강화·성혼")');
+    await page.waitForSelector('#wb .en-card:not(.empty) > .btn'); await page.evaluate(() => document.querySelector('#wb .en-card:not(.empty) > .btn').click());
     await page.waitForSelector('#modal:not(.hidden) .need-r');
     const r = await page.evaluate(() => [...document.querySelectorAll('#modal .need-r')].map((x) => { const sp = x.querySelector(':scope > span'); return { k: x.dataset.gqmat, hunt: x.querySelector('.need-hunt')?.textContent || '', one: sp.getBoundingClientRect().height < 22, over: x.scrollWidth - x.clientWidth }; }));
     const gold = r.filter((x) => x.k === 'gold'), stone = r.find((x) => x.k === 'item:stone');
     ok(gold.length >= 1 && gold.every((x) => /^사냥 약 \d+분$/.test(x.hunt)) && stone && !stone.hunt && r.every((x) => x.one && x.over <= 1), 'v678 강화 창 — 은자만 「사냥 약 n분」 · 재료 이름 한 줄 · 넘침 없음', JSON.stringify(r));
     ok(!errs.length, 'v678 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p679')) {
+    console.log('— v679 누르는 동안 미룬 창 그리기 — 클릭이 안 와도 풀림');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    const key = () => page.evaluate(() => document.getElementById('panel-body').dataset.key);
+    await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; window.__s2.openKey('gear:0'); });
+    // 1) 누르다 스크롤로 바뀜(pointercancel) — 바로 풀림
+    await page.evaluate(() => { const P = document.getElementById('panel'); P.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); window.__s2.openKey('gear:3'); });
+    const k0 = await key(), p0 = await page.evaluate(() => window.__s2.winPressState().pend);
+    await page.evaluate(() => document.getElementById('panel').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))); await page.waitForTimeout(100);
+    const k1 = await key();
+    ok(k0 === 'bag:0' && p0 && k1 === 'bag:3', 'v679 누르는 중엔 미루고 · 스크롤로 바뀌면 바로 그림', JSON.stringify({ k0, p0, k1 }));
+    // 2) 아무 일도 안 옴(손가락을 창 밖에서 뗌 등) — 1.5초 뒤 스스로
+    await page.evaluate(() => { const P = document.getElementById('panel'); P.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); window.__s2.openKey('gear:1'); });
+    const k2 = await key(); await page.waitForTimeout(1800); const k3 = await key();
+    ok(k2 === 'bag:3' && k3 === 'bag:1', 'v679 클릭이 안 와도 1.5초 뒤 스스로 다시 그림', JSON.stringify({ k2, k3 }));
+    ok(!errs.length, 'v679 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
   }
   await b.close();

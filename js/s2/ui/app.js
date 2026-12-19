@@ -1108,11 +1108,12 @@ for (const id of ['panel', 'modal']) {
   const el = document.getElementById(id); if (!el) continue;
   el.addEventListener('pointerdown', () => { winPress = Date.now(); }, true);
   el.addEventListener('click', () => { winPress = 0; setTimeout(winFlush, 0); }, true);
+  el.addEventListener('pointercancel', () => { winPress = 0; setTimeout(winFlush, 0); }, true);   // v679 누르다 스크롤로 바뀌면 바로 풀기
 }
 addEventListener('pointerup', () => { if (winPress) setTimeout(() => { if (winPress) winFlush(); }, 0); }, true);
 addEventListener('pointercancel', () => { if (winPress) winFlush(); }, true);
 function paintWin() {
-  if (winPress && Date.now() - winPress < 1500) { winPend = true; return; }
+  if (winPress && Date.now() - winPress < 1500) { if (!winPend) setTimeout(() => { if (winPend) paintWin(); }, 1510 - (Date.now() - winPress)); winPend = true; return; }   // v679 클릭이 안 오면(밀어서 스크롤 · 손가락을 밖에서 뗌) 1.5초 뒤 스스로 다시 그림
   winPend = false;
   if (!open) return;
   const M = TABS.find((m) => m[0] === open);
