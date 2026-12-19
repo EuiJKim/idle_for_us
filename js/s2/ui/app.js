@@ -2444,7 +2444,7 @@ function statRows(a, b) {
 }
 const COST_ICO = { gold: 'silver', 'item:stone': 'stone', 'item:restore': 'reset' };   // v626 재료 그림(art/s2/ui)
 function needRows(cost) {
-  return `<div class="need">${cost.map((c2) => { const h = g.S.wallet[c2.k] || 0; return `<div class="need-r ${h >= c2.n ? 'ok' : 'no'}" data-gqmat="${c2.k}" data-gqneed="${c2.n}" role="button" tabindex="0"><span>${COST_ICO[c2.k] ? `<img src="art/s2/ui/${COST_ICO[c2.k]}.webp" alt="">` : ''}${COST_NAME[c2.k] || c2.k}</span><b>${unit(c2.n)}</b><small>가진 것 ${unit(h)}${h < c2.n ? ` · 부족 ${unit(c2.n - h)}` : ''}</small></div>`; }).join('')}</div>`;
+  return `<div class="need">${cost.map((c2) => { const h = g.S.wallet[c2.k] || 0; return `<div class="need-r ${h >= c2.n ? 'ok' : 'no'}" data-gqmat="${c2.k}" data-gqneed="${c2.n}" role="button" tabindex="0"><span>${COST_ICO[c2.k] ? `<img src="art/s2/ui/${COST_ICO[c2.k]}.webp" alt="">` : ''}${COST_NAME[c2.k] || c2.k}</span><b>${unit(c2.n)}</b><small><i class="nw">가진 것 ${unit(h)}</i>${h < c2.n ? ` · <i class="nw">부족 ${unit(c2.n - h)}</i>${c2.k === 'gold' ? `<i class="need-hunt nw">사냥 ${huntFor(c2.n - h)}</i>` : ''}` : ''}</small></div>`; }).join('')}</div>`;   // v678 은자는 사냥 몇 분 몫인지도
 }
 const pctTxt = (pm) => `${(pm / 10).toFixed(pm % 10 ? 1 : 0)}%`;
 // v626 ★ — 열까지는 작은 별(한 줄 다섯) · 넘으면 숫자

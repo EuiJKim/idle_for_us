@@ -3025,6 +3025,25 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(!errs.length, 'v677 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p678')) {
+    console.log('— v678 모자란 은자 — 사냥 몇 분 몫 · 재료 이름 한 줄');
+    const ctx = await b.newContext({ viewport: { width: 667, height: 375 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.wallet.gold = 10; g.S.wallet['item:stone'] = 0; g.S.gear.slots.weapon.enh = 12; g.S.gear.bag.push({ uid: 777, slot: 'weapon', g: 3, up: 0, subs: [], rr: 0, lock: false }); g.equipBest('auto'); window.__s2.openKey('gear:2'); });
+    await page.waitForSelector('#panel-body .subtabs'); if (!(await page.isVisible('#wb .en-card > .btn'))) await page.click('#panel-body .subtabs button:text-is("강화·성혼")');
+    await page.waitForSelector('#wb .en-card > .btn'); await page.evaluate(() => document.querySelector('#wb .en-card > .btn').click());
+    await page.waitForSelector('#modal:not(.hidden) .need-r');
+    const r = await page.evaluate(() => [...document.querySelectorAll('#modal .need-r')].map((x) => { const sp = x.querySelector(':scope > span'); return { k: x.dataset.gqmat, hunt: x.querySelector('.need-hunt')?.textContent || '', one: sp.getBoundingClientRect().height < 22, over: x.scrollWidth - x.clientWidth }; }));
+    const gold = r.filter((x) => x.k === 'gold'), stone = r.find((x) => x.k === 'item:stone');
+    ok(gold.length >= 1 && gold.every((x) => /^사냥 약 \d+분$/.test(x.hunt)) && stone && !stone.hunt && r.every((x) => x.one && x.over <= 1), 'v678 강화 창 — 은자만 「사냥 약 n분」 · 재료 이름 한 줄 · 넘침 없음', JSON.stringify(r));
+    ok(!errs.length, 'v678 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
