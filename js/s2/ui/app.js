@@ -117,6 +117,8 @@ const MS_PIC = { 'ticket:gear': 'pull', 'ticket:weapon': 'pullw', 'ticket:pal': 
 const MS_GLY = { 'item:restore': '卷', 'item:heart': '心', exp: '經' };
 const msName = (k) => ({ hunt: '사냥', gold: '은자', exp: '경험치', 'ticket:exped': '원정권', 'item:heart': '심법 구슬' }[k] || ATTEND_NAME[k] || k);
 const msGold = (min) => Math.round(min * KILLS_PER_MIN * goldPerMob(g?.S.hero.lv || 1));   // 은자만 주는 n분 몫(길잡이 · 하루 상자) → 지금 레벨 은자
+// v677 은자 n이 사냥으로 얼마나 걸리나(평균 처치 속도 · 대략) — 「약 3시간」 · 「약 2일」
+const huntFor = (n) => { const m = Math.ceil(n / Math.max(1, msGold(1))); return m < 60 ? `약 ${m}분` : m < 1440 ? `약 ${Math.round(m / 60)}시간` : `약 ${Math.round(m / 1440)}일`; };
 const msRew = (d, huntKey = 'hunt') => { const o = {}; if (d.huntMin) o[huntKey] = d.huntMin; for (const [k, n] of Object.entries(d.items || {})) o[k] = n; return o; };
 const msChips = (rw, raw = false) => `<span class="ms-rw">${Object.entries(rw).map(([k, n]) => `<span class="ms-chip" data-k="${esc(k)}" title="${esc(k === 'hunt' ? `사냥 ${n}분 몫(은자 · 경험치)` : msName(k))}">${MS_PIC[k] ? `<img alt="${esc(msName(k))}" loading="lazy" src="art/s2/ui/${MS_PIC[k]}.webp">` : `<i>${MS_GLY[k] || '·'}</i>`}<b>${k === 'hunt' ? `${n}분` : k === 'gold' ? unit(raw ? n : msGold(n)) : k === 'exp' ? unit(n) : `×${unit(n)}`}</b></span>`).join('')}</span>`;
 const msBar = (r, txt) => `<div class="achbar ms-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, r)) * 100)}%"></i><span>${txt}</span></div>`;
@@ -1565,7 +1567,7 @@ function paintWin() {
     const gz = document.createElement('div'); gz.className = `rl-realm${low ? ' rl-low' : ''}${fill >= 1 && !mx ? ' rl-ready' : ''}`;
     const burst = !low && performance.now() - rlBurst < 900; rlBurst = 0;
     gz.innerHTML = `<div class="rl-gauge${burst ? ' rl-burst' : ''}" style="--p:${(fill * 100).toFixed(1)}%" role="img" aria-label="경지 ${lv} · 다음까지 은자 ${Math.round(fill * 100)}%"><div class="rl-core"><small>경지</small><b class="rl-lv">${lv}</b><em>${mx ? '끝' : `/ ${REALM_MAX}`}</em></div>${burst ? '<i class="rl-ripple"></i><i class="rl-ripple rl-r2"></i>' : ''}</div>`
-      + `<div class="rl-side"><div class="rl-cost">${mx ? '<span>끝까지 올랐어요</span>' : `<small>다음 경지 값</small><span><i class="coin s"></i><b>${unit(cost)}</b></span><small class="rl-have">가진 은자 ${unit(gold)} · ${Math.round(fill * 100)}%</small>`}</div>`
+      + `<div class="rl-side"><div class="rl-cost">${mx ? '<span>끝까지 올랐어요</span>' : `<small>다음 경지 값</small><span><i class="coin s"></i><b>${unit(cost)}</b></span><small class="rl-have">가진 은자 ${unit(gold)} · ${Math.round(fill * 100)}%${gold < cost ? ` · 사냥 ${huntFor(cost - gold)} 몫 더` : ''}</small>`}</div>`
       + `<div class="rl-gain"><span>한 단계마다</span><b>공격 +${pc(REALM_ATK_P)}</b><b>체력 +${pc(REALM_HP_P)}</b></div><div class="rl-tot">지금 공격 +${pc(lv * REALM_ATK_P)} · 체력 +${pc(lv * REALM_HP_P)}</div></div>`;
     c(gz);
     const ms = document.createElement('div'); ms.className = 'rl-ms';

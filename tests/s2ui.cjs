@@ -3009,6 +3009,22 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(!errs.length, 'v674 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p677')) {
+    console.log('— v677 경지 — 사냥 몇 시간 몫');
+    const ctx = await b.newContext({ viewport: { width: 667, height: 375 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    const view = async (gold, lv) => { await page.evaluate(([gold, lv]) => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.realm.lv = lv; g.S.wallet.gold = gold; window.__s2.openKey('grow:3'); }, [gold, lv]); await page.waitForTimeout(300);
+      return page.evaluate(() => { const h = document.querySelector('#wb .rl-have'), box = document.querySelector('#wb .rl-side')?.getBoundingClientRect(), hb = h?.getBoundingClientRect(); return { t: h?.textContent || '', fit: !!box && !!hb && hb.right <= box.right + 1 }; }); };
+    const a = await view(0, 5), b2 = await view(0, 120), z = await view(1e15, 5);
+    ok(/사냥 약 \d+(분|시간|일) 몫 더/.test(a.t) && /사냥 약 \d+(시간|일) 몫 더/.test(b2.t) && !/사냥/.test(z.t) && a.fit && b2.fit, 'v677 경지 — 모자란 은자를 사냥 시간으로 · 다 모이면 안 보임 · 넘침 없음', JSON.stringify({ a, b2, z }));
+    ok(!errs.length, 'v677 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
