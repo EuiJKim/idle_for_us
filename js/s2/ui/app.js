@@ -92,6 +92,8 @@ import { goldPerMob } from '../tables/gearstat.js';
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now();
 const fmt = (n) => { n = Math.floor(n || 0); if (n >= 1e12) return (n / 1e12).toFixed(1) + '조'; if (n >= 1e8) return (n / 1e8).toFixed(1) + '억'; if (n >= 1e4) return (n / 1e4).toFixed(1) + '만'; return String(n); };
+// v673 자동 성장이 다시 도전할 때 — 진 뒤 적어 둔 전투력보다 1% 넘게 강해지면
+const agHint = (fp, idle) => (fp > 0 ? (g.power() > fp * 1.01 ? '전투력이 올라 다음 자동 성장 때 다시 도전해요' : `졌을 때 전투력 ${fmt(fp)} — ${fmt(fp * 1.01 + 1)} 넘으면 다시 도전(지금 ${fmt(g.power())})`) : idle);
 const hms = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };   // 남은 시간 1:23:45
 const left = (endMs) => { const s = Math.max(0, Math.ceil((endMs - now()) / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1591,6 +1593,7 @@ function paintWin() {
       + `<div class="rl-open"><small>단계 열기</small>${endJ ? '<span>끝까지 열었어요</span>' : `<span><i class="coin s"></i><b>${unit(oc)}</b></span><em>최종 피해③ +${(JOURNEY_STEP_P / 10).toFixed(1)}% · 축복 · 옵션 2줄</em>`}</div>`;
     c(bs);
     c(R(`${J.cleared + 1}단계 두목`, '이기면 다음 단계를 열 수 있음', [['도전', act(() => { const r = g.journeyFight(); toast(r.cleared ? '이겼다' : '졌다'); return r; }), endF]], '鬪'));
+    if (opt.autoGrow && !endF) c(R('자동 성장', agHint(J.failPw, '열린 단계까지 알아서 두목에 도전해요'), [], '自'));   // v673
     c(R('다음 단계 열기', '최종 피해③ · 축복 · 옵션 2줄 — 바로 열림', [['열기', act(() => g.journeyOpen()), J.cleared <= J.step]], '開'));
     rl2Jour(card);   // v634 단계 옵션 줄 · 뜻대로 굴리기
   } else if (key === 'raid:0') {
@@ -1746,6 +1749,7 @@ function paintWin() {
     const side = tw.querySelector('.tw-side');
     side.append(R('연속 오르기', '질 때까지(최대 30층) 다음 층을 바로 끝내요', [['오르기', act(() => { const r = g.towerClimb(30); if (r) { play(r.up ? 'clear' : 'fail'); const ms = MSs.filter((m) => m.state === 'lock' && m.floor <= r.to).map((m) => m.floor); pop('무한의 탑', `<div class="ea-sum"><span>도전 <b>${r.tries}</b>번</span><span>${r.from}층 → <b>${r.to}층</b></span></div>${r.up ? `<div class="tw-pop"><b>${r.to}층 돌파!</b>${ms.map((f) => `<b>${f}층 상자!</b>`).join('')}</div>` : ''}<p class="note">${r.up ? `${r.up}층 올랐어요 — 영구 보너스${ms.length ? ' · 상자는 아래 이정표에서' : ''}` : '한 층도 못 올랐어요 — 전투력을 올리고 다시'}${r.stopped ? '' : ' · 30층 오름(다시 누르면 계속)'}</p>`); } return r; }), !!g.canDungeon('tower')]], '塔'));
     if (best < TOWER_MAX) side.append(R(`${best + 1}층`, `Lv ${towerLv(best + 1)} 적 넷을 60초 안에 모두 · 이기면 한 층 위로${towerLv(best + 1) > g.S.hero.lv ? ' · 내 레벨보다 높아요' : ''}`, [['도전', () => { play('click'); if (!g.enterDungeon('tower')) toast(g.canDungeon('tower') || '들어갈 수 없어요'); }, !!g.canDungeon('tower')]], '塔'));
+    if (opt.autoGrow && best < TOWER_MAX) side.append(R('자동 성장', agHint(T.failPw, '이기는 동안 한 번에 열 층까지 알아서 올라요'), [], '自'));   // v673
     // 이정표 상자 — 받을 것 · 다음 둘 · 받은 것은 한 줄로
     const can = MSs.filter((m) => m.state === 'can'), got = MSs.filter((m) => m.state === 'got').length, next = MSs.filter((m) => m.state === 'lock').slice(0, 2);
     const NM = { 'ticket:gear': '뽑기권', 'item:stone': '강화석', 'ticket:weapon': '병기 뽑기권', 'ticket:pal': '동료 뽑기권', 'ticket:relic': '영물 뽑기권' };
@@ -2392,7 +2396,7 @@ function paintWin() {
     const cI = sec('방치 · 절전', '', 'idle');
     cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공 · 강화 · 마스터리 · 경지(은자로 뽑지는 않아요)', '育'));
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
-    if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전만)', '銀'));
+    if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전 · 무한 탑만)', '銀'));
     cI(tg('절전', 'saver', '2분 동안 손대지 않으면 화면을 어둡게 · 덜 그림(사냥은 그대로)', '眠'), tg('화면 켜 두기(방치)', 'wake', wakeOK() ? '손전화가 저절로 화면을 끄지 않게 — 켜 두면 계속 사냥(절전과 같이 쓰면 배터리 덜 씀)' : '이 브라우저는 지원하지 않아요 — 꺼져도 돌아오면 방치 보상', '燈'));   // v578 · v586
     const dOn = g.S.dodge !== false;   // v540
     cI(sw(R('두목 패턴 자동 피하기', dOn ? '자동 전투 때 붉은 범위 밖으로 비켜요' : '붉은 범위는 회피 단추(점프 위 · Shift)로 직접 · 터지기 직전에 피하면 완벽 회피(피해 ×1.3) · 장 두목을 처음 깨면 강화석 +50', [[dOn ? '켜짐' : '꺼짐', () => { g.setDodge(g.S.dodge === false); play('click'); save(); paintWin(); }]], '避'), dOn));

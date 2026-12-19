@@ -2969,6 +2969,26 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p673')) {
+    console.log('— v673 자동 성장 재도전 안내');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    const ag = () => page.evaluate(() => [...document.querySelectorAll('#wb .row')].find((r) => (r.querySelector('.name')?.textContent || '') === '자동 성장')?.querySelector('.desc, .val, small')?.textContent ?? [...document.querySelectorAll('#wb .row')].find((r) => /^자동 성장/.test(r.textContent))?.textContent ?? null);
+    const tw = async (on, fp) => { await page.evaluate(([on, fp]) => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; window.__s2.opt.autoGrow = on; g.S.tower = { best: 40, ms: [], ...(fp ? { failPw: fp } : {}) }; window.__s2.openKey('content:1'); }, [on, fp]); await page.waitForSelector('#wb .tw-tower'); await page.waitForTimeout(200); return ag(); };
+    const off = await tw(false, 0), idle = await tw(true, 0), hi = await tw(true, 1e15), lo = await tw(true, 1);
+    ok(off === null && /열 층까지/.test(idle || '') && /졌을 때 전투력/.test(hi || '') && /넘으면 다시 도전/.test(hi || '') && /다시 도전해요/.test(lo || ''), 'v673 탑 — 자동 성장을 켜면 안내 · 진 뒤에는 다시 도전할 전투력 · 이미 넘었으면 다음 때', JSON.stringify({ off, idle, hi, lo }));
+    await page.evaluate(() => { const g = window.__s2.g; g.S.journey.failPw = 1e15; window.__s2.openKey('grow:4'); }); await page.waitForTimeout(400);
+    const j = await ag();
+    ok(/졌을 때 전투력/.test(j || ''), 'v673 강호행 — 같은 안내', String(j));
+    await page.evaluate(() => { window.__s2.opt.autoGrow = false; });
+    ok(!errs.length, 'v673 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
