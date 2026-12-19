@@ -152,6 +152,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     { if (await page.evaluate(() => document.getElementById('panel').classList.contains('open'))) await page.click('#panel-close');
       await page.click('#mb .nb[data-tab="bag"]'); await sub('가방'); await sub('장착');   // 가방을 한 번 열어 「본 것」을 남겨 둔다
       const U = await page.evaluate(() => { const G = window.__s2.g.S.gear, u = 9e8 + Math.floor(Math.random() * 1e6);
+        G.eq.hat = { uid: u - 5, slot: 'hat', g: 0, up: 0, subs: [], rr: 0, lock: false }; window.__s2.g.dirtyStats = true;   /* v681 앞 단계 뽑기로 이미 좋은 모자를 끼고 있으면 ▲가 안 떠 강화 창이 열리던 흔들림 — 낀 모자를 약하게 */
         G.bag.push({ uid: u, slot: 'hat', g: 6, up: 1, subs: [{ k: 'crit', v: 60 }], rr: 0, lock: false }, { uid: u + 1, slot: 'ring', g: 0, up: 0, subs: [], rr: 0, lock: false }); return u; });
       await sub('장착');   // 다시 그리기(가방은 아직 안 봄)
       const HC = '#wb .eqcell:has(img[alt="모자"])';
@@ -3087,6 +3088,23 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const low = await one(667, 375, { lv: 5 }), a = await one(667, 375, { lv: 30 }), a2 = await one(844, 390, { lv: 30 }), a3 = await one(740, 360, { lv: 30 }), a4 = await one(568, 320, { lv: 30 }), capped = await one(667, 375, { lv: 30, asked: 3 });
     ok(!low.ask && a.ask && a.fit && a.on && a.gone && a.open && a.n === '1' && a2.ask && a2.fit && a3.ask && a3.fit && a4.ask && a4.fit && !capped.ask, 'v680 Lv 20부터 「켜기」 · 누르면 켜지고 카드는 그대로 · 세 번 뒤엔 안 물음 · 넘침 없음(667 · 844 · 740 · 568)', JSON.stringify({ low, a, a2, a3, a4, capped }));
     ok(!low.errs && !a.errs && !a2.errs && !capped.errs, 'v680 오류 없음');
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p681')) {
+    console.log('— v681 만렙 뒤 할 일 — 탑 n/500 · 경지 사냥 몇 시간');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    const rows = async (best, gold) => { await page.evaluate(([best, gold]) => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.hero.lv = 150; g.S.realm.lv = 90; g.S.wallet.gold = gold; g.S.tower = { best, ms: [] }; g.dirtyStats = true; window.__s2.openKey('today:0'); }, [best, gold]);
+      await page.waitForSelector('#wb .row.eg-row'); await page.waitForTimeout(200);
+      return page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#wb .row.eg-row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('.desc')?.textContent || '']))); };
+    const a = await rows(40, 0), z = await rows(500, 1e15);
+    ok(/^40\/500층/.test(a['무한 탑']) && /^500층 끝/.test(z['무한 탑']) && /사냥 약 \d+(분|시간|일)/.test(a['경지 · 강호행']) && !/사냥/.test(z['경지 · 강호행']), 'v681 탑 n/500 · 끝 · 경지 모자라면 사냥 시간', JSON.stringify({ a: [a['무한 탑'], a['경지 · 강호행']], z: [z['무한 탑'], z['경지 · 강호행']] }));
+    ok(!errs.length, 'v681 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
