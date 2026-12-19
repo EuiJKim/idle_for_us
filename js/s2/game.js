@@ -941,6 +941,11 @@ export class Game {
       if (!E.run && this.startExped(12)) out.daily.push('원정 보냄');
       if (this.shopFreeCan() && this.shopBuy(SHOP_FREE)) out.daily.push('상점 덤');   // 덤만 — 은자로는 사지 않는다
     }
+    // v672 무한 탑 — 공짜 · v675 보상 받기 앞으로(오른 층의 이정표 상자 · 그 뽑기권까지 이번에) · 이기는 동안 열 층까지 · 지면 그때 전투력을 적고 1% 넘게 오를 때까지 쉼(던전이 열려 있거나 두목전 중이면 안 함)
+    if (o.tower !== false && !this.dg && !this.bossFight) {
+      const T = this.towerSt(), pw = this.power();
+      for (let i = 0; i < 10 && T.best < TOWER_MAX && pw > (T.failPw || 0) * 1.01; i++) { const r = this.towerFight(); if (!r) break; if (r.cleared) { out.tower = (out.tower || 0) + 1; delete T.failPw; } else { T.failPw = pw; break; } }
+    }
     if (o.claim !== false) {
       for (let i = 0; i < 30 && this.claimGuide(); i++) out.claim++;
       for (const [b, B] of Object.entries(this.books)) for (const id of B.claimable()) if (this.claimMission(b, id)) out.claim++;
@@ -976,11 +981,6 @@ export class Game {
     if (o.train !== false) {
       for (const m of MASTERY) if (this.learn(m.id)) out.train++;
       for (let i = 0; i < 10 && this.realmUp(); i++) out.train++;
-    }
-    // v672 무한 탑 — 공짜 · 이기는 동안 열 층까지 · 지면 그때 전투력을 적고 1% 넘게 오를 때까지 쉼(던전이 열려 있거나 두목전 중이면 안 함)
-    if (o.tower !== false && !this.dg && !this.bossFight) {
-      const T = this.towerSt(), pw = this.power();
-      for (let i = 0; i < 10 && T.best < TOWER_MAX && pw > (T.failPw || 0) * 1.01; i++) { const r = this.towerFight(); if (!r) break; if (r.cleared) { out.tower = (out.tower || 0) + 1; delete T.failPw; } else { T.failPw = pw; break; } }
     }
     // v670 강호행 — 두목 도전(공짜 · 진 뒤엔 전투력이 1% 넘게 오를 때까지 쉼) · 다음 단계 열기(은자 — 은자 쓰기일 때만)
     if (o.journey !== false) {

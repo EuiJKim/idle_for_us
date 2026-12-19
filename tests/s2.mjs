@@ -3122,6 +3122,16 @@ console.log('\n=== v672 자동 성장 — 무한 탑 ===');
   const r3 = g.autoGrow({ ...off, tower: false }); ok(!r3.tower, 'tower: false면 안 함');
 }
 
+console.log('\n=== v675 자동 성장 — 오른 층의 탑 상자도 바로 ===');
+{
+  const T0 = 1.8e12, off = { daily: false, pull: false, coll: false, kit: false, enh: false, train: false, stat: false, journey: false };
+  const g = new Game(newGame('sword', T0, 31), T0); g.tick(T0); g.addExp(EX.cumExp(60)); g.tick(T0);
+  const T = g.towerSt(); T.best = 0; T.ms = []; const r = g.autoGrow(off);
+  ok(r.tower === 10 && T.ms.includes(10), '열 층을 오른 그 자동 성장에서 10층 상자도 받는다', JSON.stringify({ t: r.tower, ms: T.ms }));
+  T.best = 0; T.ms = []; delete T.failPw; const r2 = g.autoGrow({ ...off, claim: false });
+  ok(r2.tower === 10 && !T.ms.length, '보상 받기를 끄면 상자는 그대로', JSON.stringify(T.ms));
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');
