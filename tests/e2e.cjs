@@ -365,7 +365,7 @@ async function tab(page, name) {
     // (확인 창은 newPlayer의 '예'가 받는다 — v348)
     await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.click('#modal .btn.primary:has-text("되살리기")')]);
     await sleep(1500);
-    { const lv1 = await G(p, () => window.__game.s.level); assert(lv1 >= lv0 && lv1 <= lv0 + 1, `코드로 되살리면 그때 레벨로 (${lv0} → ${lv1})`); }
+    { const lv1 = await G(p, () => window.__game.s.level); assert(lv1 >= lv0 - 1 && lv1 <= lv0 + 1, `코드로 되살리면 그때 레벨로 (${lv0} → ${lv1})`); }   // v680 코드를 만든 뒤 lv0를 읽기 전 사냥으로 한 레벨 오를 수 있어(13 → 12) 아래도 하나
     assert(await G(p, () => !!localStorage.getItem('ifu.world.v1.beforeCode') || Object.keys(localStorage).some((k) => k.endsWith('.beforeCode'))), '되살리기 전 진행은 따로 남는다');
   }
 

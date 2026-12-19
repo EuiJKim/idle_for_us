@@ -3068,6 +3068,26 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(!errs.length, 'v679 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p680')) {
+    console.log('— v680 돌아옴 카드 — 자동 성장 켜기');
+    const one = async (VW, VH, pre) => {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate((pre) => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); g.S.hero.lv = pre.lv; if (pre.asked) localStorage.setItem('ifu-s2-agAsk', String(pre.asked)); window.__s2.retTest(3 * 3600e3); }, pre);
+      await page.waitForSelector('#modal:not(.hidden) .ret'); await page.waitForTimeout(900);
+      const r = await page.evaluate(() => { const sh = document.querySelector('#modal .sheet'), bs = [...sh.querySelectorAll('.btn-row .btn')].map((x) => x.getBoundingClientRect()); return { ask: !!document.querySelector('#ret-agon'), fit: sh.scrollHeight <= sh.clientHeight + 1 && bs.every((q) => q.bottom <= innerHeight) }; });
+      if (r.ask) { await page.click('#ret-agon'); await page.waitForTimeout(200); Object.assign(r, await page.evaluate(() => ({ on: window.__s2.opt.autoGrow, gone: !document.querySelector('#ret-agon'), open: !document.getElementById('modal').classList.contains('hidden'), n: localStorage.getItem('ifu-s2-agAsk') }))); }
+      r.errs = errs.length; await ctx.close(); return r;
+    };
+    const low = await one(667, 375, { lv: 5 }), a = await one(667, 375, { lv: 30 }), a2 = await one(844, 390, { lv: 30 }), a3 = await one(740, 360, { lv: 30 }), a4 = await one(568, 320, { lv: 30 }), capped = await one(667, 375, { lv: 30, asked: 3 });
+    ok(!low.ask && a.ask && a.fit && a.on && a.gone && a.open && a.n === '1' && a2.ask && a2.fit && a3.ask && a3.fit && a4.ask && a4.fit && !capped.ask, 'v680 Lv 20부터 「켜기」 · 누르면 켜지고 카드는 그대로 · 세 번 뒤엔 안 물음 · 넘침 없음(667 · 844 · 740 · 568)', JSON.stringify({ low, a, a2, a3, a4, capped }));
+    ok(!low.errs && !a.errs && !a2.errs && !capped.errs, 'v680 오류 없음');
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

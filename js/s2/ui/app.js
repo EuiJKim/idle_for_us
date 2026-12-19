@@ -6253,14 +6253,24 @@ function lvGain(exp) {   // 받으면 오를 레벨(경험치 덤까지 — 엔�
   return ups;
 }
 // rows: [[그림, 이름, 수, 앞글자]] — 0인 것은 빼고 보인다
+// v680 자동 성장이 꺼져 있으면 돌아왔을 때 카드에서 한 번에 켜게 — Lv 20부터 · 세 번까지만 묻는다
+const AG_ASK = 'ifu-s2-agAsk';
+function agAskNow() {
+  if (opt.autoGrow || g.S.hero.lv < 20) return false;
+  let n = 0; try { n = +(localStorage.getItem(AG_ASK) || 0); } catch { /* 못 읽음 */ }
+  if (n >= 3) return false;
+  try { localStorage.setItem(AG_ASK, String(n + 1)); } catch { /* 못 씀 */ }
+  return true;
+}
 function retCard(title, o, acts) {
   const rows = o.rows.filter((r) => r[2] > 0);
   const tile = ([ic, name, n, pre = '+']) => `<div class="ret-i"><img alt="" src="art/s2/ui/${ic}.webp"><b class="ret-n" data-n="${n}" data-p="${pre}">${pre}${opt.gfx === 'low' ? unit(n) : 0}</b><small>${name}</small></div>`;
-  pop(title, `<div class="ret${o.small ? ' ret-s' : ''}"><canvas class="ret-hero" aria-hidden="true"></canvas><div class="ret-m"><div class="ret-t"><img alt="" src="art/s2/ui/time.webp"><b>${hmm(o.ms)}</b><span>${o.sub}</span></div>${o.bar != null ? `<div class="ret-bar"><i style="width:${o.bar}%"></i></div>` : ''}<div class="ret-g">${rows.map(tile).join('')}</div>${o.ag ? `<div class="ret-ag"><img alt="" src="art/s2/ui/auto.webp"><b>자동 성장</b><span>${o.ag}</span></div>` : ''}${o.note ? `<p class="ret-note">${o.note}</p>` : ''}</div></div>`, acts);
+  pop(title, `<div class="ret${o.small ? ' ret-s' : ''}"><canvas class="ret-hero" aria-hidden="true"></canvas><div class="ret-m"><div class="ret-t"><img alt="" src="art/s2/ui/time.webp"><b>${hmm(o.ms)}</b><span>${o.sub}</span></div>${o.bar != null ? `<div class="ret-bar"><i style="width:${o.bar}%"></i></div>` : ''}<div class="ret-g">${rows.map(tile).join('')}</div>${o.ag ? `<div class="ret-ag"><img alt="" src="art/s2/ui/auto.webp"><b>자동 성장</b><span>${o.ag}</span></div>` : ''}${o.agAsk ? '<div class="ret-ag ret-agask"><img alt="" src="art/s2/ui/auto.webp"><span>자동 성장을 켜면 비운 동안에도 알아서 강해져요</span><button class="btn" id="ret-agon">켜기</button></div>' : ''}${o.note && !o.agAsk ? `<p class="ret-note">${o.note}</p>` : ''}</div></div>`, acts);
   const sh = $('modal').querySelector('.sheet'), box = sh.querySelector('.ret');
   sh.classList.add('rets'); sh.classList.toggle('retsm', !!o.small); box.classList.toggle('ret-still', opt.gfx === 'low');
   retHero(box.querySelector('.ret-hero'), o.small);
   retCount(box);
+  const on = box.querySelector('#ret-agon'); if (on) on.onclick = (e) => { e.stopPropagation(); play('click'); opt.autoGrow = true; saveOpt(); toast('자동 성장을 켰어요 — 설정에서 끌 수 있어요'); on.closest('.ret-agask').remove(); };   // v680
 }
 function retCount(box) {
   const els = [...box.querySelectorAll('.ret-n')];
@@ -6303,7 +6313,7 @@ function returnQueue() {
     const p2 = it.p;
     retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
       rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
-      ag: agLine(retAg), note: '광고를 보면 두 배(하루 정해진 횟수)' },
+      ag: agLine(retAg), agAsk: agAskNow(), note: '광고를 보면 두 배(하루 정해진 횟수)' },
     [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) setTimeout(() => attendPop(), 350); }], ['광고 보고 ×2', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '×2 받음' : '오늘 광고 ×2는 다 썼어요'); save(); if (g.canAttend()) setTimeout(() => attendPop(), 350); }]]);
     retAg = { ...agSum };
   }
