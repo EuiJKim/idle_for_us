@@ -2394,7 +2394,7 @@ function paintWin() {
     const sw = (r, on) => { const b = r.querySelector('.btn'); b.classList.add('op-sw'); b.classList.toggle('on', on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); const t = b.textContent; b.innerHTML = `<i class="op-kn" aria-hidden="true"></i><span class="op-st">${t}</span>`; r.classList.add('op-tg'); return r; };
     const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
     const cI = sec('방치 · 절전', '', 'idle');
-    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공 · 강화 · 마스터리 · 경지(은자로 뽑지는 않아요)', '育'));
+    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
     if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전 · 무한 탑만)', '銀'));
     cI(tg('절전', 'saver', '2분 동안 손대지 않으면 화면을 어둡게 · 덜 그림(사냥은 그대로)', '眠'), tg('화면 켜 두기(방치)', 'wake', wakeOK() ? '손전화가 저절로 화면을 끄지 않게 — 켜 두면 계속 사냥(절전과 같이 쓰면 배터리 덜 씀)' : '이 브라우저는 지원하지 않아요 — 꺼져도 돌아오면 방치 보상', '燈'));   // v578 · v586
