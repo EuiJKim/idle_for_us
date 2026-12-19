@@ -3077,6 +3077,19 @@ console.log('\n=== v669 무한 탑 350층부터 완만하게 ===');
   ok(ID6.towerX(500) < ID6.towerX(350) * 2.2 && ID6.towerX(500) > ID6.towerX(350) * 2, '350 → 500층 몹 체력 약 2.1배(예전 9.3배)', `${r(350, 500).toFixed(2)}`);
 }
 
+console.log('\n=== v670 자동 성장 — 강호행 ===');
+{
+  const T0 = 1.8e12, off = { daily: false, claim: false, pull: false, coll: false, kit: false, enh: false, stat: false };
+  const mk = () => { const g = new Game(newGame('sword', T0, 26), T0); g.tick(T0); g.addExp(EX.cumExp(150)); g.tick(T0); g.S.wallet.gold = 1e12; return g; };
+  const g = mk(), r = g.autoGrow(off), J = g.S.journey;
+  ok(r.journey >= 2 && J.step >= 1 && J.cleared >= J.step, '자동 성장 — 강호행 두목을 이기고 다음 단계를 연다', JSON.stringify({ r: r.journey, step: J.step, c: J.cleared }));
+  Object.assign(J, { step: 99, cleared: 99 }); delete J.failPw; const sv = g.power; g.power = () => 1;   // 약한 무인 — 진다
+  const r2 = g.autoGrow(off); ok(!r2.journey && J.failPw === 1 && J.cleared === 99, '지면 그 전투력을 적어 둔다', JSON.stringify(r2.journey));
+  const c0 = J.cleared; g.autoGrow(off); ok(J.cleared === c0 && J.failPw === 1, '전투력이 그대로면 다시 싸우지 않는다'); g.power = sv;
+  const g2 = mk(); const r3 = g2.autoGrow({ ...off, train: false });
+  ok(g2.S.journey.cleared === 1 && g2.S.journey.step === 0 && r3.journey === 1, '은자 쓰기를 끄면 도전만(열기는 은자라 안 함)', JSON.stringify(g2.S.journey.step));
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

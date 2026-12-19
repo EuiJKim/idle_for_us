@@ -976,6 +976,12 @@ export class Game {
       for (const m of MASTERY) if (this.learn(m.id)) out.train++;
       for (let i = 0; i < 10 && this.realmUp(); i++) out.train++;
     }
+    // v670 강호행 — 두목 도전(공짜 · 진 뒤엔 전투력이 1% 넘게 오를 때까지 쉼) · 다음 단계 열기(은자 — 은자 쓰기일 때만)
+    if (o.journey !== false) {
+      const J = this.S.journey, pw = this.power();
+      for (let i = 0; i < 5 && J.cleared <= J.step && J.cleared < JOURNEY_MAX && pw > (J.failPw || 0) * 1.01; i++) { const r = this.journeyFight(); if (r.cleared) { out.journey = (out.journey || 0) + 1; delete J.failPw; } else { J.failPw = pw; break; } if (o.train === false || !this.journeyOpen()) break; out.journey++; }
+      if (o.train !== false && J.cleared > J.step && this.journeyOpen()) out.journey = (out.journey || 0) + 1;
+    }
     if (o.daily !== false && this.todayChest().can && this.claimToday()) out.daily.push('하루 상자');   // 받을 것을 다 받은 뒤
     return out;
   }
