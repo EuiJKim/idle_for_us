@@ -155,6 +155,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         G.bag.push({ uid: u, slot: 'hat', g: 6, up: 1, subs: [{ k: 'crit', v: 60 }], rr: 0, lock: false }, { uid: u + 1, slot: 'ring', g: 0, up: 0, subs: [], rr: 0, lock: false }); return u; });
       await sub('장착');   // 다시 그리기(가방은 아직 안 봄)
       const HC = '#wb .eqcell:has(img[alt="모자"])';
+      await page.waitForSelector(`${HC} .gr-up`, { timeout: 5000 }).catch(() => {});   // v672 ▲가 그려지기 전에 누르면 비교 대신 강화 창이 뜨던 흔들림
       const a0 = await page.evaluate((s) => !!document.querySelector(s)?.querySelector('.gr-up') && document.querySelector(s).classList.contains('gr-has-up'), HC);
       await tap(HC, '#wb .gr-cmp');
       const c1 = await page.evaluate(() => { const p = document.querySelector('#wb .gr-cmp-pw'); return { up: p.classList.contains('up'), t: p.textContent, ups: document.querySelectorAll('#wb .gr-cmp-r em.up').length, pick: !!document.querySelector('#wb .inv-tile.gr-pick') }; });
@@ -1020,7 +1021,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const k1 = await until(() => page.evaluate(() => ({ key: document.getElementById('panel-body').dataset.key, modal: !document.getElementById('modal').classList.contains('hidden') })), (v) => v.key === 'bag:3' && !v.modal);
       ok(k1.key === 'bag:3' && !k1.modal, 'v631 「가기」 → 그 창(장비 분해 → 가방)', JSON.stringify(k1));
       // v645 창은 사냥 사건(장비가 떨어짐 …)마다 다시 그려진다 — 누르는 사이 단추가 바뀌면 클릭이 사라져 강화 창이 안 떴다(8초 넘김) → 그 순간의 단추를 직접 누르고 · 안 뜨면 한 번 더
-      await sub('강화·성혼'); if (!(await page.isVisible('#wb .en-card > .btn'))) { await page.evaluate(() => window.__s2.openKey('gear:2')); await page.waitForSelector('#wb .en-card > .btn'); }   // v666 「가기」 뒤 탭 누름이 사라져 장착 칸(bag:0)에 머물던 흔들림
+      await sub('강화·성혼'); if (!(await page.isVisible('#wb .en-card > .btn')) || (await page.evaluate(() => document.getElementById('panel-body').dataset.key)) !== 'gear:2') { await page.evaluate(() => window.__s2.openKey('gear:2')); await until(() => page.evaluate(() => document.getElementById('panel-body').dataset.key), (k) => k === 'gear:2'); await page.waitForSelector('#wb .en-card > .btn'); }   // v672 탭이 바뀐 줄 알았는데 장착 칸(bag:0)으로 돌아가 있던 흔들림 — 열쇠까지 확인   // v666 「가기」 뒤 탭 누름이 사라져 장착 칸(bag:0)에 머물던 흔들림
       await tap('#wb .en-card > .btn', '#modal:not(.hidden) .en-ring');
       const nr = await page.evaluate(() => { const r = document.querySelector('#modal .need-r.no[data-gqmat="item:stone"]'); return r ? r.textContent : ''; });
       await page.click('#modal .need-r[data-gqmat="item:stone"]'); await page.waitForSelector('#modal:not(.hidden) .gq-mh');

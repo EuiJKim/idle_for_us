@@ -3108,6 +3108,20 @@ console.log('\n=== v671 자동 성장 — 잃는 것 없는 성혼 ===');
   const g5 = mk(0), r5 = g5.autoGrow({ ...off, enh: false }); ok(!r5.star && lo(g5) === 0, '은자 쓰기를 끄면 성혼도 하지 않는다');
 }
 
+console.log('\n=== v672 자동 성장 — 무한 탑 ===');
+{
+  const T0 = 1.8e12, off = { daily: false, claim: false, pull: false, coll: false, kit: false, enh: false, train: false, stat: false, journey: false };
+  const g = new Game(newGame('sword', T0, 28), T0); g.tick(T0); g.addExp(EX.cumExp(60)); g.tick(T0);
+  const r = g.autoGrow(off), T = g.towerSt();
+  ok(r.tower >= 1 && T.best === r.tower && T.best <= 10, '자동 성장 — 이기는 동안 탑을 오른다(한 번에 열 층까지)', JSON.stringify({ t: r.tower, best: T.best }));
+  T.best = 300; delete T.failPw; const r2 = g.autoGrow(off);
+  ok(!r2.tower && T.failPw > 0 && T.best === 300, '지면 전투력을 적고 멈춘다', `${T.failPw}`);
+  let n = 0; const tf = g.towerFight.bind(g); g.towerFight = () => { n++; return tf(); }; g.autoGrow(off);
+  ok(n === 0, '전투력이 그대로면 다시 오르지 않는다');
+  g.towerFight = tf; T.best = 500; delete T.failPw; ok(!g.autoGrow(off).tower, '500층이면 끝');
+  const r3 = g.autoGrow({ ...off, tower: false }); ok(!r3.tower, 'tower: false면 안 함');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');
