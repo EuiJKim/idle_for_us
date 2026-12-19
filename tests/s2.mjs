@@ -3054,6 +3054,21 @@ console.log('\n=== v666 업적 — 강호행 ===');
   ok(g.journeyOpen() && g.S.journey.step === 60 && dn('a_journey_2'), '60단계를 열면 바로 「강호행 60단계」');
 }
 
+console.log('\n=== v667 모든 칸 ★30 — 남는 주문서는 자동 성장이 강화석으로 ===');
+{
+  const { SLOTS: SL7 } = await import('../js/s2/tables/gear.js');
+  const T0 = 1.8e12, mk = () => { const g = new Game(newGame('sword', T0, 25), T0); g.tick(T0); g.S.hero.lv = 150; for (const s of SL7) Object.assign(g.S.gear.slots[s], { star: 30, broken: 0, enh: 30 }); g.S.wallet['item:restore'] = 25; return g; };
+  const off = { daily: false, claim: false, pull: false, coll: false, kit: false, train: false, stat: false };
+  const g = mk(), s0 = g.S.wallet['item:stone'] || 0;
+  ok(g.starAllMax(), '모든 칸 ★30 → starAllMax');
+  const r = g.autoGrow(off);
+  ok(r.trade === 20 && g.S.wallet['item:restore'] === 5 && (g.S.wallet['item:stone'] || 0) - s0 === 20 * 40, '자동 성장 — 5장 남기고 20장 → 강화석 800', JSON.stringify({ t: r.trade, rst: g.S.wallet['item:restore'] }));
+  const g2 = mk(); g2.S.gear.slots.ring.star = 29; const r2 = g2.autoGrow(off);
+  ok(!g2.starAllMax() && !r2.trade && g2.S.wallet['item:restore'] === 25, '한 칸이라도 ★30이 아니면 그대로(주문서는 성혼에)');
+  const g3 = mk(); const r3 = g3.autoGrow({ ...off, enh: false });
+  ok(!r3.trade && g3.S.wallet['item:restore'] === 25, '은자 아끼기(강화 끔)면 바꾸지 않는다');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

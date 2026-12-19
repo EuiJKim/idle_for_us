@@ -102,7 +102,7 @@ import { refPlayer } from './battle/ref.js';
 import { PVP, WBOSS, POWER_SLACK, PVP_TIERS, GUILD, TOGETHER } from './tables/online.js';
 export const CLEAN = { minPats: 2, goldP: 500, chbStones: 2 };   // v647 무상처
 import { JOBS, RANGED, defK, BASE_CRIT, BASE_CRIT_DMG, TAKEN_DOWN_CAP } from './tables/char.js';
-import { STAR_SCROLL, RESTORE_TRADE } from './tables/star.js';
+import { STAR_SCROLL, RESTORE_TRADE, STAR_MAX } from './tables/star.js';
 
 export const COLLECTS = ['weapon', 'pal', 'relic'];
 const DAY = 24 * 3600e3, KST = 9 * 3600e3;
@@ -966,8 +966,9 @@ export class Game {
     if (o.buff === true) out.buff = this.bfEatAll().length;   // v634 단약 자동(설정에서 켤 때만 · 기본은 먹지 않는다)
     if (!this.outfitHold() && this.equipBest('auto')) out.equip = 1;   // v634 차림을 입고 있으면 쉰다   // v631 실제 전투력으로
     if (o.kit !== false) { const k = this.kitUpAll(); if (k) out.kit = k.n; }
-    if (o.enh !== false) { const e = this.enhanceAll(); if (e) out.enh = e.ok; }
-    { const rs = this.restoreAll(); if (rs.length) out.restore = rs.length; }   // v651 파괴된 칸은 복구 주문서로(은자 안 듦 · 설정과 무관)
+    { const rs = this.restoreAll(); if (rs.length) out.restore = rs.length; }   // v667 강화 앞으로(복구가 먼저 주문서를 쓴다)
+    if (o.enh !== false && this.starAllMax()) { const t = this.restoreTrade(); if (t) out.trade = t.n; }   // v667 모든 칸 ★30이면 남는 주문서(5장은 남김) → 강화석 → 바로 강화에
+    if (o.enh !== false) { const e = this.enhanceAll(); if (e) out.enh = e.ok; }   // v651 파괴된 칸은 복구 주문서로(은자 안 듦 · 설정과 무관)
     // v592 수련 — 배울 수 있는 마스터리 · 경지 돌파(은자가 되는 만큼, 강화 뒤에)
     if (o.stat !== false) { out.train += this.statAuto(); this.stat2Auto(); }
     { const P = this.pathState(); if (P.open && !P.cur && P.list[1]) this.pathPick(P.list[1].id); }   // v642 갈래를 안 골랐으면 둘째를 — 공짜   // 남은 스탯 점수는 고르게(공짜 — v609 은자 아끼기(train 끔)여도 찍는다)
@@ -1020,6 +1021,8 @@ export class Game {
   }
   // v651 남는 복구 주문서 → 강화석(RESTORE_TRADE.keep장은 남김) — 바꿀 수 있는 장 수 · 바꾸기
   restoreTradeN() { return Math.max(0, (this.S.wallet['item:restore'] || 0) - RESTORE_TRADE.keep); }
+  // v667 모든 칸 ★30(파괴 없음) — 주문서를 쓸 곳이 없다
+  starAllMax() { return SLOTS.every((s) => { const x = this.S.gear.slots[s]; return x && !x.broken && x.star >= STAR_MAX; }); }
   restoreTrade(n = Infinity) {
     const k = Math.min(Math.floor(n), this.restoreTradeN()); if (!(k > 0)) return null;
     const W = this.S.wallet; W['item:restore'] -= k; W['item:stone'] = (W['item:stone'] || 0) + k * RESTORE_TRADE.stones;
