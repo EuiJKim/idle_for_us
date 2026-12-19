@@ -3069,6 +3069,14 @@ console.log('\n=== v667 모든 칸 ★30 — 남는 주문서는 자동 성장�
   ok(!r3.trade && g3.S.wallet['item:restore'] === 25, '은자 아끼기(강화 끔)면 바꾸지 않는다');
 }
 
+console.log('\n=== v669 무한 탑 350층부터 완만하게 ===');
+{
+  const ID6 = await import('../js/s2/content/idle.js'), CT6 = await import('../js/s2/tables/content.js');
+  const r = (a, b) => ID6.towerX(b) / ID6.towerX(a);
+  ok(CT6.TOWER_LV.deep === 200 && Math.abs(r(300, 350) - Math.pow(1.015, 50)) < 1e-9 && Math.abs(r(350, 400) - Math.pow(1.005, 50)) < 1e-9 && Math.abs(r(350, 500) - Math.pow(1.005, 150)) < 1e-9, '350층까지 그대로(층마다 +1.5%) · 그 뒤 +0.5%');
+  ok(ID6.towerX(500) < ID6.towerX(350) * 2.2 && ID6.towerX(500) > ID6.towerX(350) * 2, '350 → 500층 몹 체력 약 2.1배(예전 9.3배)', `${r(350, 500).toFixed(2)}`);
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');
