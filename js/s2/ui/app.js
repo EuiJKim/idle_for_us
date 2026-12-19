@@ -3438,7 +3438,7 @@ function drawShocks(cx, P, k, t) {
 let slowUntil = 0;         // v532 느린 화면
 // v578 절전
 const SAVER_MS = 120000, SAVER_TICK = 250;
-const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0 };   // v588 자동 성장 합(절전 화면에)
+const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0, train: 0, star: 0, tower: 0, journey: 0 };   // v674 수련 · 성혼 · 탑 · 강호행도   // v588 자동 성장 합(절전 화면에)
 let lastInput = Date.now(), saverOn = false, saverFrame = 0, saverFrom = null, saverForce = false, saverAuto = false;   // saverAuto: 시험에서 진짜 손전화처럼 저절로 켜지기를 살림   // 자동 시험(webdriver)에서는 저절로 켜지지 않게(시험이 부를 때만)
 const wake = () => { lastInput = Date.now(); if (saverOn) saverOff(); };   // v587 고침: 프레임 시각(now = Date.now)과 같은 시계로 — 전엔 performance.now라 깨우자마자 「2분 지남」으로 다시 절전
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, wake, { capture: true, passive: true });
@@ -3446,7 +3446,7 @@ function saverTick(t) {
   if (!g) return;
   if (!saverOn && opt.saver && (!navigator.webdriver || saverForce || saverAuto) && t - lastInput > SAVER_MS && !open && $('modal').classList.contains('hidden') && !g.bossFight && !g.dg) saverStart(t);
   if (saverOn && t - (saverTick.mv || 0) >= 20000) { saverTick.mv = t; const d = document.querySelector('#saver > div'); if (d) d.style.transform = `translate(${Math.round(Math.sin(t / 37000) * 60)}px, ${Math.round(Math.cos(t / 29000) * 80)}px)`; }   // v586 글자가 천천히 옮겨 다님(화면 자국)
-  if (saverOn && t - (saverTick.at || 0) >= 1000) { saverTick.at = t; const sp = document.querySelector('#saver span'); if (sp) { const m = Math.floor((t - saverFrom.at) / 60000); sp.innerHTML = `Lv ${g.S.hero.lv}${g.S.hero.lv > saverFrom.lv ? ` (+${g.S.hero.lv - saverFrom.lv})` : ''} · 처치 +${unit((g.S.kills || 0) - saverFrom.kills)} · 은자 +${unit(Math.max(0, (g.S.wallet.gold || 0) - saverFrom.gold))}<br><small>${m}분째 홀로 사냥 중${opt.autoGrow && (agSum.pull || agSum.enh || agSum.kit || agSum.claim) ? ` · 자동 성장 — 뽑기 ${agSum.pull} · 강화 +${agSum.enh} · 무공 +${agSum.kit} · 보상 ${agSum.claim} · 하루 일 ${agSum.daily}` : ''}</small>`; } }
+  if (saverOn && t - (saverTick.at || 0) >= 1000) { saverTick.at = t; const sp = document.querySelector('#saver span'); if (sp) { const m = Math.floor((t - saverFrom.at) / 60000); sp.innerHTML = `Lv ${g.S.hero.lv}${g.S.hero.lv > saverFrom.lv ? ` (+${g.S.hero.lv - saverFrom.lv})` : ''} · 처치 +${unit((g.S.kills || 0) - saverFrom.kills)} · 은자 +${unit(Math.max(0, (g.S.wallet.gold || 0) - saverFrom.gold))}<br><small>${m}분째 홀로 사냥 중${(() => { const a = agLine(saverFrom.ag); return a ? ` · 자동 성장 — ${a}` : ''; })()}</small>`; } }
 }
 // v587 절전 들어가기 — 저절로(2분) 또는 위 「절전」 단추. 사냥 · 두목 도전 · 레벨업 · 은자는 그대로(엔진은 계속), 화면만 덜 쓴다
 function saverStart(t = now()) {
@@ -5604,7 +5604,7 @@ function agRun(t) {
   if (net.online && g.S.guildId && guildState.g && g.S.gChk !== dayKey(now())) { const G = guildState.g, gr = g.guildCheckin(Game.guildLvOf(G.exp)); if (gr) { r.daily.push('문파 출석'); net.guildCheckin(G).catch(() => {}); } }
   if (r.daily.length) agSum.daily += r.daily.length;
   if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.star || r.tower || r.daily.length) {
-    agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; save();
+    agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; agSum.train += r.train || 0; agSum.star += r.star || 0; agSum.tower += r.tower || 0; agSum.journey += r.journey || 0; save();
     addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`, r.trade && `복구 주문서 ${r.trade}장 → 강화석`, r.journey && `강호행 ${g.S.journey.step}단계`, r.star && `성혼 +${r.star}`, r.tower && `무한 탑 ${g.towerSt().best}층`].filter(Boolean).join(' · ')}`);
   }
 }
@@ -6241,7 +6241,7 @@ const hmm = (ms) => { const m = Math.floor(ms / 60000); return `${Math.floor(m /
 function agLine(base) {
   if (!opt.autoGrow) return '';
   const d = (k) => Math.max(0, (agSum[k] || 0) - (base?.[k] || 0));
-  return [d('pull') && `뽑기 ${d('pull')}`, d('enh') && `강화 +${d('enh')}`, d('kit') && `무공 +${d('kit')}`, d('claim') && `보상 ${d('claim')}`, d('daily') && `하루 일 ${d('daily')}`].filter(Boolean).join(' · ');
+  return [d('pull') && `뽑기 ${d('pull')}`, d('enh') && `강화 +${d('enh')}`, d('star') && `성혼 +${d('star')}`, d('kit') && `무공 +${d('kit')}`, d('train') && `수련 +${d('train')}`, d('tower') && `탑 ${d('tower')}층`, d('journey') && `강호행 ${d('journey')}단계`, d('claim') && `보상 ${d('claim')}`, d('daily') && `하루 일 ${d('daily')}`].filter(Boolean).join(' · ');
 }
 function lvGain(exp) {   // 받으면 오를 레벨(경험치 덤까지 — 엔진 addExp와 같은 셈)
   const st = g.fighter(false).st, n = Math.floor(Math.round(exp * (1000 + (st.expP || 0)) / 1000));

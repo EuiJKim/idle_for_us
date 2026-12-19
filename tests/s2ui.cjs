@@ -2989,6 +2989,26 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(!errs.length, 'v673 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p674')) {
+    console.log('— v674 자동 성장 합 — 탑 · 강호행 · 성혼 · 수련');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    let txt = '';
+    for (let k = 0; k < 6 && !/탑 \d+층/.test(txt); k++) {
+      await page.evaluate((k) => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); window.__s2.opt.autoGrow = true; if (!k) { g.S.tower = { best: 0, ms: [] }; window.__s2.saverStart(); window.__s2.saverAge(5 * 60000); } window.__s2.agTest(); }, k);
+      await page.waitForTimeout(1600);
+      txt = await page.evaluate(() => document.querySelector('#saver span')?.textContent || '');
+    }
+    ok(/자동 성장 — /.test(txt) && /탑 \d+층/.test(txt), 'v674 절전 화면 — 자동 성장이 오른 탑 층수도 보인다(절전을 켠 뒤로)', txt.slice(0, 200));
+    await page.evaluate(() => { window.__s2.opt.autoGrow = false; window.__s2.saverOff?.(); });
+    ok(!errs.length, 'v674 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
