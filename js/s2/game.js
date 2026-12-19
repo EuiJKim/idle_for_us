@@ -102,7 +102,7 @@ import { refPlayer } from './battle/ref.js';
 import { PVP, WBOSS, POWER_SLACK, PVP_TIERS, GUILD, TOGETHER } from './tables/online.js';
 export const CLEAN = { minPats: 2, goldP: 500, chbStones: 2 };   // v647 무상처
 import { JOBS, RANGED, defK, BASE_CRIT, BASE_CRIT_DMG, TAKEN_DOWN_CAP } from './tables/char.js';
-import { STAR_SCROLL, RESTORE_TRADE, STAR_MAX } from './tables/star.js';
+import { STAR_SCROLL, RESTORE_TRADE, STAR_MAX, DOWN_FROM } from './tables/star.js';
 
 export const COLLECTS = ['weapon', 'pal', 'relic'];
 const DAY = 24 * 3600e3, KST = 9 * 3600e3;
@@ -968,7 +968,8 @@ export class Game {
     if (o.kit !== false) { const k = this.kitUpAll(); if (k) out.kit = k.n; }
     { const rs = this.restoreAll(); if (rs.length) out.restore = rs.length; }   // v667 강화 앞으로(복구가 먼저 주문서를 쓴다)
     if (o.enh !== false && this.starAllMax()) { const t = this.restoreTrade(); if (t) out.trade = t.n; }   // v667 모든 칸 ★30이면 남는 주문서(5장은 남김) → 강화석 → 바로 강화에
-    if (o.enh !== false) { const e = this.enhanceAll(); if (e) out.enh = e.ok; }   // v651 파괴된 칸은 복구 주문서로(은자 안 듦 · 설정과 무관)
+    if (o.enh !== false) { const e = this.enhanceAll(); if (e) out.enh = e.ok; }
+    if (o.enh !== false && o.star !== false) { const st = this.starSafeAll(); if (st) out.star = st; }   // v671 잃는 것 없는 성혼만   // v651 파괴된 칸은 복구 주문서로(은자 안 듦 · 설정과 무관)
     // v592 수련 — 배울 수 있는 마스터리 · 경지 돌파(은자가 되는 만큼, 강화 뒤에)
     if (o.stat !== false) { out.train += this.statAuto(); this.stat2Auto(); }
     { const P = this.pathState(); if (P.open && !P.cur && P.list[1]) this.pathPick(P.list[1].id); }   // v642 갈래를 안 골랐으면 둘째를 — 공짜   // 남은 스탯 점수는 고르게(공짜 — v609 은자 아끼기(train 끔)여도 찍는다)
@@ -1033,6 +1034,18 @@ export class Game {
     const k = Math.min(Math.floor(n), this.restoreTradeN()); if (!(k > 0)) return null;
     const W = this.S.wallet; W['item:restore'] -= k; W['item:stone'] = (W['item:stone'] || 0) + k * RESTORE_TRADE.stones;
     return { n: k, stones: k * RESTORE_TRADE.stones };
+  }
+  // v671 잃는 것 없는 성혼만 — ★10까지 그대로(하락 · 파괴 없음) · ★11~14 하락 방지(은자 두 배 · 파괴는 ★15부터) · ★15부터 주문서 보호(있을 때만). 가장 낮은 칸부터 · 오른 단계 수
+  starSafeOpts(slot) { const x = this.S.gear.slots[slot]; if (!x || x.broken || x.star >= STAR_MAX || !this.S.gear.eq[slot]) return null; return x.star < DOWN_FROM ? {} : x.star < STAR_SCROLL.from ? { noDown: true } : (this.S.wallet['item:restore'] || 0) >= STAR_SCROLL.n ? { scroll: true } : null; }
+  starSafeAll(max = 60) {
+    let up = 0; const skip = new Set();
+    for (let i = 0; i < max; i++) {
+      const c = SLOTS.filter((s) => !skip.has(s) && this.starSafeOpts(s)); if (!c.length) break;
+      const sl = c.reduce((a, b) => (this.S.gear.slots[b].star < this.S.gear.slots[a].star ? b : a)), r = this.star(sl, this.starSafeOpts(sl));
+      if (r === null) { skip.add(sl); if (this.S.gear.slots[sl].star < DOWN_FROM) break; continue; }   // 은자가 모자라면(가장 싼 칸도 못 하면) 멈춤
+      if (r === 'ok') up++;
+    }
+    return up;
   }
   star(slot, opts) { const r = GR.starForce(this.S.gear, slot, this.rng, this.S.wallet, this.S.hero.lv, opts); if (r) { this.dirtyStats = true; this.emit('star', { s: this.S.gear.slots[slot].star }); } return r; }
   // v659 주문서 보호로 여러 번 — ★STAR_SCROLL.from부터(하락 · 파괴 없음) · 성공하거나 재료가 떨어지면 멈춤 → 결과 목록(없으면 null)

@@ -2392,7 +2392,7 @@ function paintWin() {
     const cI = sec('방치 · 절전', '', 'idle');
     cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공 · 강화 · 마스터리 · 경지(은자로 뽑지는 않아요)', '育'));
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
-    if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전만)', '銀'));
+    if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전만)', '銀'));
     cI(tg('절전', 'saver', '2분 동안 손대지 않으면 화면을 어둡게 · 덜 그림(사냥은 그대로)', '眠'), tg('화면 켜 두기(방치)', 'wake', wakeOK() ? '손전화가 저절로 화면을 끄지 않게 — 켜 두면 계속 사냥(절전과 같이 쓰면 배터리 덜 씀)' : '이 브라우저는 지원하지 않아요 — 꺼져도 돌아오면 방치 보상', '燈'));   // v578 · v586
     const dOn = g.S.dodge !== false;   // v540
     cI(sw(R('두목 패턴 자동 피하기', dOn ? '자동 전투 때 붉은 범위 밖으로 비켜요' : '붉은 범위는 회피 단추(점프 위 · Shift)로 직접 · 터지기 직전에 피하면 완벽 회피(피해 ×1.3) · 장 두목을 처음 깨면 강화석 +50', [[dOn ? '켜짐' : '꺼짐', () => { g.setDodge(g.S.dodge === false); play('click'); save(); paintWin(); }]], '避'), dOn));
@@ -5599,9 +5599,9 @@ function agRun(t) {
   if (net.online && g.S.guildId && guildState.war?.last) { const wr = g.gwarClaim(guildState.war.last, net.uid); if (wr) r.daily.push(`겨루기 보상 뽑기권 ${wr.tix}`); const lr = g.gleagueClaim(guildState.war.last, net.uid); if (lr) r.daily.push(`칠파 회전 ${lr.rank}위 뽑기권 ${lr.tix}`); }   // v635
   if (net.online && g.S.guildId && guildState.g && g.S.gChk !== dayKey(now())) { const G = guildState.g, gr = g.guildCheckin(Game.guildLvOf(G.exp)); if (gr) { r.daily.push('문파 출석'); net.guildCheckin(G).catch(() => {}); } }
   if (r.daily.length) agSum.daily += r.daily.length;
-  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.daily.length) {
+  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.star || r.daily.length) {
     agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; save();
-    addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`, r.trade && `복구 주문서 ${r.trade}장 → 강화석`, r.journey && `강호행 ${g.S.journey.step}단계`].filter(Boolean).join(' · ')}`);
+    addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`, r.trade && `복구 주문서 ${r.trade}장 → 강화석`, r.journey && `강호행 ${g.S.journey.step}단계`, r.star && `성혼 +${r.star}`].filter(Boolean).join(' · ')}`);
   }
 }
 // v513 두목전 결과 — 이기면 「STAGE CLEAR」 + 실제 보상 · 걸린 시간 · 다음 칸, 3초 막대가 차면 저절로 다음으로(설정에서 끔)

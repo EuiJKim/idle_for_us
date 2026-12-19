@@ -3090,6 +3090,24 @@ console.log('\n=== v670 자동 성장 — 강호행 ===');
   ok(g2.S.journey.cleared === 1 && g2.S.journey.step === 0 && r3.journey === 1, '은자 쓰기를 끄면 도전만(열기는 은자라 안 함)', JSON.stringify(g2.S.journey.step));
 }
 
+console.log('\n=== v671 자동 성장 — 잃는 것 없는 성혼 ===');
+{
+  const { SLOTS: SL8 } = await import('../js/s2/tables/gear.js'), GRx = await import('../js/s2/gear/gear.js');
+  const T0 = 1.8e12, off = { daily: false, claim: false, pull: false, coll: false, kit: false, train: false, stat: false, journey: false };
+  const mk = (star, rst = 0) => { const g = new Game(newGame('sword', T0, 27), T0); g.tick(T0); g.S.hero.lv = 150; g.S.wallet.gold = 1e13; g.S.wallet['item:stone'] = 0; g.S.wallet['item:restore'] = rst;
+    for (const s of SL8) { g.S.gear.eq[s] = g.S.gear.eq[s] || { uid: 7e8 + SL8.indexOf(s), slot: s, g: 3, up: 0, subs: [], rr: 0, lock: false }; Object.assign(g.S.gear.slots[s], { star, broken: 0, pity: 0, enh: 30 }); } return g; };
+  const lo = (g) => Math.min(...SL8.map((s) => g.S.gear.slots[s].star));
+  const g = mk(0), r = g.autoGrow(off);
+  ok(r.star > 0 && SL8.every((s) => !g.S.gear.slots[s].broken) && lo(g) >= 1, '★0 칸들 — 자동 성장이 성혼을 올린다(가장 낮은 칸부터)', `${r.star} · 최저 ★${lo(g)}`);
+  const g2 = mk(12); let dn = 0; const o2 = g2.star.bind(g2); g2.star = (sl, op) => { const b = g2.S.gear.slots[sl].star, x = o2(sl, op); if (g2.S.gear.slots[sl].star < b) dn++; return x; }; g2.autoGrow(off);
+  ok(dn === 0 && lo(g2) >= 12 && SL8.every((s) => !g2.S.gear.slots[s].broken), '★11~14는 하락 방지로 — 떨어지지 않는다');
+  const g3 = mk(16, 0), r3 = g3.autoGrow(off);
+  ok(!r3.star && lo(g3) === 16, '★15부터는 주문서가 없으면 손대지 않는다(파괴 위험)');
+  const g4 = mk(16, 40), r4 = g4.autoGrow(off);
+  ok(r4.star > 0 && SL8.every((s) => !g4.S.gear.slots[s].broken && g4.S.gear.slots[s].star >= 16) && g4.S.wallet['item:restore'] < 40, '주문서가 있으면 보호로 올린다(파괴 · 하락 없음)', `${r4.star}`);
+  const g5 = mk(0), r5 = g5.autoGrow({ ...off, enh: false }); ok(!r5.star && lo(g5) === 0, '은자 쓰기를 끄면 성혼도 하지 않는다');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');
