@@ -2949,6 +2949,25 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(!errs.length, 'v665 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p668')) {
+    console.log('— v668 사냥터 끝에서도 무인은 화면 가운데쯤');
+    for (const [VW, VH] of [[667, 375], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(800);
+      const at = async (boss, end) => { await page.evaluate(([boss, end]) => { const g = window.__s2.g; if (boss && !g.bossFight) { g.stage().kills = 99; g.challenge(); } g.setAuto(false);
+          const F = boss ? g.bossFight : g.fight, H = F.hero, x = end ? F.def.map.w - 50 : 50; H.x = x; H.px = x; H.y = 0; H.plat = -1; if (!boss) F.mobs.length = 0; }, [boss, end]);
+        await page.waitForTimeout(1500); return +(await page.evaluate(() => window.__s2.heroScr())).toFixed(2); };
+      const r = [await at(false, true), await at(false, false), await at(true, true), await at(true, false)];
+      ok(r.every((v) => v >= 0.35 && v <= 0.65), `v668 ${VW} 사냥터 · 두목 자리 양 끝에서 무인 화면 가로 35~65%(왼쪽 아래 카드 · 오른쪽 아래 무공 단추 뒤로 숨지 않음)`, JSON.stringify(r));
+      ok(!errs.length, `v668 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
