@@ -3740,6 +3740,21 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(['gear:1', 'grow:3', 'grow:4'].every((k) => r[k + 0] === '1100' && r[k + 1] === '1001') && !errs.length, 'v719 뽑기 · 경지 · 강호행 — 모자라면 재료 창, 넉넉하면 그대로 된다', JSON.stringify([r, errs]));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p720')) {
+    console.log('— v720 30번 뽑기 세 줄이 다 보인다');
+    for (const [w, h, rot] of [[740, 360], [667, 375], [844, 390], [360, 740, 1]]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(rot ? { hasTouch: true, isMobile: true } : {}) }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.evaluate(() => document.querySelector('#modal .jobcard[data-job="sword"]').click()); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)); g.stage().auto = false; g.S.hero.lv = 130; g.dirtyStats = true; g.S.wallet['ticket:gear'] = 30; S.openKey('gear:1'); await Z(200); document.querySelectorAll('.gch-tile .btn')[2].click(); await Z(200); document.querySelector('.gx .skip').click(); await Z(500);
+        for (const e of document.querySelectorAll('.gx .gq-dp')) e.textContent = '▼ −113만';
+        const G = document.querySelector('.gxg'), B = document.querySelector('.gxb').getBoundingClientRect(), T = document.querySelector('.gxt').getBoundingClientRect(), R = document.documentElement.classList.contains('rot');
+        const dp = [...document.querySelectorAll('.gx .gq-dp')].map((e) => e.offsetWidth - e.closest('.face').clientWidth);
+        return { n: G.children.length, over: G.scrollHeight - G.clientHeight, btn: R ? Math.round(B.left) : Math.round(innerHeight - B.bottom), top: R ? Math.round(innerWidth - T.right) : Math.round(T.top), dp: Math.max(...dp) }; });
+      ok(r.n === 30 && r.over <= 1 && r.btn >= 0 && r.top >= 0 && r.dp <= 0 && !errs.length, `v720 ${w}×${h} 서른 장이 밀지 않아도 다 보이고 단추 · 제목이 화면 안`, JSON.stringify([r, errs]));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

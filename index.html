@@ -1692,7 +1692,8 @@
     html.h420:not(.w640up) #panel .gch-tile .name { font-size: 13.5px; } html.h420:not(.w640up) #panel .gch-tile.main .name { font-size: 15px; } html.h420:not(.w640up) #panel .gch-tile .desc { font-size: 10.5px; }
     /* 뽑기 결과: 좁은 폭에서 30장 열 줄이 화면을 넘지 않게 · 키 낮으면 격자 높이를 화면에 맞춤 */
     html.w720 .gxg.many { grid-template-columns: repeat(10, 46px); gap: 4px; } html.w720 .gxg.many .gc { width: 46px; height: 62px; }
-    html.h420 .gx { padding: 10px; gap: 8px; } html.h420:not(.rot) .gxg { max-height: calc(100vh - 140px); } html.h420 .gxs span { font-size: 11px; line-height: 16px; padding: 1px 8px; }
+    html.h420 .gx { padding: 10px; gap: 8px; } html.h420:not(.rot) .gxg { max-height: calc(100vh - 110px); flex: none; } html.h420 .gxg.many .gc { height: 66px; } html.h420.w720 .gxg.many .gc { height: 62px; }   /* v720 안쪽 여백 28px을 빼먹어 셋째 줄이 잘렸다 */
+    .gxg.many .gc .face .gq-dp { font-size: 9px; letter-spacing: -.45px; } html.h420 .gxs span { font-size: 11px; line-height: 16px; padding: 1px 8px; }
     /* 창(모달): 키 낮은 화면 — 아래 단추 줄은 늘 보이게 붙여 두고, 안쪽 목록 높이를 화면에 맞춤 */
     html.h420 #modal { padding-top: 8px; padding-bottom: 8px; }
     html.h500 #modal .sheet > .btn-row:last-child { position: sticky; bottom: -2px; z-index: 2; padding: 6px 0 2px; margin-bottom: -2px; background: linear-gradient(rgba(23,19,14,0), #17130e 7px); }

@@ -945,7 +945,7 @@ export class Game {
     // v589 하루 일도 — 출석 · 수련동 모두 소탕 · 원정 받고 다시 보내기(12시간) · 하루 상자(다 했으면)
     if (o.daily !== false) {
       if (this.canAttend() && this.attend()) out.daily.push('출석');
-      const sw = this.sweepAll(); if (sw) out.daily.push(`소탕 ${sw.n}`);
+      const sw = this.sweepAll(true); if (sw?.n) out.daily.push(`소탕 ${sw.n}`);
       if (S.dungeons.best?.field) { const fs = this.fieldSweep(); if (fs) out.daily.push(`성혼 필드 ${fs.n}`); }   // v653
       const E = S.exped; if (E.run && this.now >= E.run.endMs && this.claimExped()) out.daily.push('원정 받음');
       if (!E.run && this.startExped(12)) out.daily.push('원정 보냄');
@@ -1121,16 +1121,19 @@ export class Game {
   // ── 콘텐츠 ──
   dailyDungeon(kind) { return this.runNow('daily', kind); }
   // v581 모두 소탕 — 한 번 깬(소탕 열린) 수련동을 입장권이 되는 만큼 차례로 · 보상 합
-  sweepAll() {
-    const sum = { n: 0, gold: 0, exp: 0, tix: 0, stones: 0, heart: 0, fail: 0 };
+  // v721 못 깬 것은 입장권 · 오늘 횟수를 돌려주고 이번 소탕에서는 건너뛴다(전엔 보상 없이 사라졌다 — 단련동은 깬 뒤에도 가끔 못 버틴다)
+  //   auto(자동 성장)면 그날은 다시 해 보지 않는다 · fails = 못 깬 던전들
+  sweepAll(auto = false) {
+    const sum = { n: 0, gold: 0, exp: 0, tix: 0, stones: 0, heart: 0, fail: 0, fails: [] }, dk = dayKey(this.now), no = new Set(auto && this.swNo?.dk === dk ? this.swNo.k : []);
     for (let guard = 0; guard < 40; guard++) {
-      const k = Object.keys(DAILY_DUNGEONS).find((kk) => this.S.dungeons.best?.[kk] && !this.canDungeon('daily', kk));
+      const k = Object.keys(DAILY_DUNGEONS).find((kk) => !no.has(kk) && this.S.dungeons.best?.[kk] && !this.canDungeon('daily', kk));
       if (!k) break;
-      const r = this.dailyDungeon(k); if (!r) break;
-      sum.n++; if (!r.cleared) sum.fail++;
+      const D = this.S.dungeons, st = { ...this.S.stamina.daily }, run = D.runs[k] || 0, r = this.dailyDungeon(k); if (!r) break;
+      if (!r.cleared) { Object.assign(this.S.stamina.daily, st); D.runs[k] = run; no.add(k); sum.fail++; sum.fails.push(k); if (auto) this.swNo = { dk, k: [...no] }; continue; }
+      sum.n++;
       for (const x of ['gold', 'exp', 'tix', 'stones', 'heart']) sum[x] += r[x] || 0;
     }
-    return sum.n ? sum : null;
+    return sum.n || sum.fail ? sum : null;
   }
   // v653 만렙 뒤 할 일(한 장) — 초월 · 초월 강화 · 성혼 ★20 · 무한 탑 · 성혼 필드 · 수집
   endgame() {

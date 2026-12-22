@@ -1305,9 +1305,17 @@ console.log('\n=== v581 수련동 모두 소탕 ===');
 {
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 27), T0); g.addExp(EX.cumExp(60)); g.tick(T0);
   ok(g.sweepAll() === null, '깬 던전이 없으면 못 함');
+  {   // v721 못 깬 소탕은 입장권 · 횟수를 돌려준다
+    const h = new Game(newGame('sword', T0, 28), T0); h.addExp(EX.cumExp(60)); h.tick(T0); h.S.dungeons.best = { gold: true, stone: true }; const real = h.dailyDungeon.bind(h); let tries = 0;
+    h.dailyDungeon = (k) => { const r = real(k); if (k === 'stone') { tries++; return { ...r, cleared: false, stones: 0 }; } return { ...r, cleared: true }; };
+    const n0 = ID.staminaNow(h.S.stamina.daily, h.now), r1 = h.sweepAll(), used = n0 - ID.staminaNow(h.S.stamina.daily, h.now);
+    ok(r1.fail === 1 && r1.fails[0] === 'stone' && r1.n === used && (h.S.dungeons.runs.stone || 0) === 0 && h.S.dungeons.runs.gold === r1.n && tries === 1, 'v721 소탕 — 못 깬 것은 입장권 · 횟수가 그대로', JSON.stringify([r1, used, h.S.dungeons.runs]));
+    h.sweepAll(true); const t1 = tries; h.sweepAll(true); ok(t1 === 2 && tries === 2, 'v721 자동 성장은 그날 못 깬 던전을 거듭 해 보지 않는다', String(tries)); h.sweepAll(); ok(tries === 3, 'v721 직접 누르면 다시 해 본다', String(tries));
+  }
+  { const R = new Rng(7); g.obtain(Object.keys(g.S.gear.slots).map((sl) => GR.makeGear(R, sl, 5))); for (const sl of Object.keys(g.S.gear.slots)) g.S.gear.slots[sl].enh = 20; g.dirtyStats = true; }   // v721 못 깬 소탕은 세지 않는다 — 깰 수 있는 무인으로
   g.S.dungeons.best = { gold: true, stone: true };
   const r = g.sweepAll();
-  ok(r && r.n >= 1 && Object.keys(g.S.dungeons.runs).every((k) => ['gold', 'stone'].includes(k)) && g.sweepAll() === null, '깬 던전만 · 입장권 · 횟수가 되는 만큼', JSON.stringify({ n: r?.n, runs: g.S.dungeons.runs }));
+  ok(r && r.n >= 1 && Object.keys(g.S.dungeons.runs).every((k) => ['gold', 'stone'].includes(k)) && !g.sweepAll()?.n, '깬 던전만 · 입장권 · 횟수가 되는 만큼', JSON.stringify({ n: r?.n, runs: g.S.dungeons.runs }));
   g.tick(T0 + 86400000); ok(g.S.dungeons.best?.gold && g.S.dungeons.best?.stone && Object.keys(g.S.dungeons.runs).length === 0, '날이 바뀌어도 소탕 열림은 남고 횟수만 새로');
 }
 
@@ -1393,7 +1401,8 @@ console.log('\n=== 스탯 배분 — 레벨마다 1점 ===');
 console.log('\n=== v589 자동 성장 — 하루 일 ===');
 {
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 32), T0); g.addExp(EX.cumExp(60)); g.tick(T0);
-  g.S.dungeons.best = { gold: true };
+  { const R = new Rng(7); g.obtain(Object.keys(g.S.gear.slots).map((sl) => GR.makeGear(R, sl, 5))); for (const sl of Object.keys(g.S.gear.slots)) g.S.gear.slots[sl].enh = 20; g.dirtyStats = true; }   // v721 못 깬 소탕은 세지 않는다 — 깰 수 있는 무인으로
+  g.S.dungeons.best = { stone: true };
   const r = g.autoGrow();
   ok(r.daily.includes('출석') && !g.canAttend() && r.daily.some((x) => /^소탕/.test(x)) && r.daily.includes('원정 보냄') && g.S.exped.run, '출석 · 소탕 · 원정 보내기', JSON.stringify(r.daily));
   g.tick(T0 + 13 * 3600e3); const r2 = g.autoGrow(); ok(r2.daily.includes('원정 받음') && r2.daily.includes('원정 보냄'), '원정이 끝나면 받고 다시 보냄', JSON.stringify(r2.daily));
