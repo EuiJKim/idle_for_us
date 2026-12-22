@@ -1230,7 +1230,7 @@ setInterval(() => { const d = dayKey(now()); if (!g || d === dayAt || dayKey(g.n
 const BF_KEYS = new Set(['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0', 'rival:2', 'fest:0']);
 let bfIv = null;
 function bfNote(B, key) {
-  clearInterval(bfIv); bfIv = null; if (!g.bossFight || !BF_KEYS.has(key)) return;
+  clearInterval(bfIv); bfIv = null; if (!g.bossFight || !BF_KEYS.has(key) || (key === 'fest:0' && g.festBossWhy()) || (key === 'rival:2' && !guildState.g)) return;   // v706 쉬는 주 · 오늘 다 한 축제엔 도전할 것이 없다
   const el = document.createElement('div'); el.className = 'bf-note'; el.setAttribute('role', 'status');
   const tx = () => { const F = g.bossFight, l = Math.max(0, Math.ceil(((F.limitMs || 0) - F.t) / 1000)); return `들판 두목과 싸우는 중 — ${l ? `길어도 ${l}초 뒤` : '곧'} 도전이 열려요`; };
   el.textContent = tx(); B.prepend(el);
@@ -1296,6 +1296,8 @@ function paintWin() {
         if (ts - last > (low ? 500 : 66)) { last = ts; const x = cv.getContext('2d'); x.clearRect(0, 0, 132, 156); const gr = x.createRadialGradient(66, 104, 6, 66, 104, 72); gr.addColorStop(0, '#e8c26a44'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 132, 156); drawHero(x, 66, 150, H0.job, H0.lv, { t: low ? 0 : now() / 1000, scale: 1.1, eq: g.lookEq() }); cv.dataset.n = String((+cv.dataset.n || 0) + 1); }
         requestAnimationFrame(paint);
       }; requestAnimationFrame(paint); }
+    { const n1 = g.statPts(), n2 = g.stat2Pts();   // v706 남은 점수가 있으면 맨 위에서 바로 — 배분 칸은 두 화면 아래라 모르고 지나쳤다
+      if (n1 || n2) { const q = R('남은 점수', [n1 ? `스탯 ${n1}점` : '', n2 ? `내공 특수점 ${n2}점` : ''].filter(Boolean).join(' · ') + ' — 하나씩은 아래에서', [['고르게 찍기', act(() => { const a = g.statAuto(), b = g.stat2Auto(); if (a || b) toast([a ? `스탯 ${a}점` : '', b ? `특수점 ${b}점` : ''].filter(Boolean).join(' · ') + ' 찍음'); return a + b; })]], '均'); q.classList.add('st-quick'); c1(q); } }
     pulseCard(card);   // v634 강함 진맥
     const stIc = (n) => `<span class="ico pic st-ic"><img src="art/s2/ui/${n}.webp" alt="" decoding="async" onerror="this.parentNode.classList.remove('pic');this.remove()"></span>`;
     add(outfitBar());   // v634 차림
@@ -1341,7 +1343,7 @@ function paintWin() {
     ['가', '나'].forEach((nm, i) => {
       const sg = document.createElement('div'); sg.className = 'sk-seg'; sg.title = PR[i] ? PR[i].slots.map((id) => skillById(id)?.name || id).join(' · ') || '(빈 칸)' : '비어 있음';
       sg.innerHTML = `<span>묶음 ${nm}</span>`;
-      for (const [lb, fn, dis] of [['불러오기', () => g.kitPresetLoad(i), !PR[i]], ['적기', () => g.kitPresetSave(i), false]]) { const bt = document.createElement('button'); bt.textContent = lb; bt.disabled = dis; bt.onclick = act(fn); sg.append(bt); }
+      for (const [lb, fn, dis] of [['불러오기', () => { const ok = g.kitPresetLoad(i); if (ok) toast(`묶음 ${nm} 불러옴`); return ok; }, !PR[i]], ['적기', () => { const ok = g.kitPresetSave(i); if (ok) toast(`지금 칸을 묶음 ${nm}에 적음`); return ok; }, false]]) { const bt = document.createElement('button'); bt.textContent = lb; bt.disabled = dis; bt.onclick = act(fn); sg.append(bt); }
       pre.append(sg);
     });
     // 낀 칸 — 빈 칸은 다음 전직에 열리는 차수(필드 무공 줄과 같은 셈)
@@ -1636,7 +1638,8 @@ function paintWin() {
   } else if (key === 'grow:0' || key === 'grow:1' || key === 'grow:2') {
     const sys = COLLECTS[+key.slice(5)], C = g.S.colls[sys], D = COLLECT[sys];
     // v558 병기 · 동료 · 영물 뽑기도 카드 뒤집기(높은 등급은 두근 · 번쩍) — 처음 얻은 것은 「새로」
-    const pullFx = (n) => { const before = new Set(Object.keys(C.own)); const r = g.pullCollect(sys, n); if (r) showGacha({ items: r, got: [] }, { title: `${D.name} 뽑기`, again: act(() => pullFx(n)), can: () => (g.S.wallet[`ticket:${sys}`] || 0) >= n, fresh: (it) => !before.has(String(it.k)), done: (b) => `가장 좋은 것: ${GRADES[b]} · 새로 ${new Set(r.filter((x) => !before.has(String(x.k))).map((x) => x.k)).size}종`, face: (it) => `<img class="gx-coll" src="art/s2/coll/${sys}-${it.k}.webp" alt=""><b class="g${it.g}t">${GRADES[it.g]}</b><small>${esc(collName(sys, it.k))}</small>${before.has(String(it.k)) ? '' : '<i>새로</i>'}` }); return r; };
+    const pullFx = (n) => { const lack = n - (g.S.wallet[`ticket:${sys}`] || 0); if (lack > 0) { toast(`${D.name} 뽑기권이 ${lack}장 모자라요`); return; }   // v707 전엔 눌러도 아무 말이 없었다
+      const before = new Set(Object.keys(C.own)); const r = g.pullCollect(sys, n); if (r) showGacha({ items: r, got: [] }, { title: `${D.name} 뽑기`, again: act(() => pullFx(n)), can: () => (g.S.wallet[`ticket:${sys}`] || 0) >= n, fresh: (it) => !before.has(String(it.k)), done: (b) => `가장 좋은 것: ${GRADES[b]} · 새로 ${new Set(r.filter((x) => !before.has(String(x.k))).map((x) => x.k)).size}종`, face: (it) => `<img class="gx-coll" src="art/s2/coll/${sys}-${it.k}.webp" alt=""><b class="g${it.g}t">${GRADES[it.g]}</b><small>${esc(collName(sys, it.k))}</small>${before.has(String(it.k)) ? '' : '<i>새로</i>'}` }); return r; };
     // v6xx 뽑기 깃발(cg-) — 맨 위 등급 그림 셋(0~2번) · 뽑기권 · 모음 효과 합 · 천장 막대 · 등급 확률 · 1번 / 10번 칸(칸 어디를 눌러도 뽑기)
     const tix = W[`ticket:${sys}`] || 0, TOP = PULL_P.length - 1, show = [1, 0, 2].map((k) => [k, kindGrade(sys, k)]);
     const ownSum = Object.entries(C.own).reduce((a, [k, o]) => a + D.own[kindGrade(sys, +k)] * (1 + (o.awk * AWAKE_STEP_P) / 1000), 0) * clMul(C);   // 자세히 창 「보유」 값의 합
@@ -6332,7 +6335,7 @@ function pulseCard(card) {
   box.innerHTML = (P.low ? `<div class="pz-top">가장 뒤처진 것 <b>${esc(P.low.name)}</b> · 기준의 ${pulsePct(P.low.pct)}</div>` : '<div class="pz-top ok">모든 층이 기준 이상이에요</div>')
     + P.rows.map((r) => { const low = P.low && r.k === P.low.k, w = Math.min(150, r.pct) / 1.5;
       return `<div class="pz-row${low ? ' low' : ''}${r.pct >= 100 ? ' over' : ''}" data-k="${r.k}"><span class="pz-n">${esc(r.name)}${low ? '<em class="pz-tag">여기부터</em>' : ''}</span><span class="pz-bar"><i style="width:${w.toFixed(1)}%"></i></span><b class="pz-p">${pulsePct(r.pct)}</b><small class="pz-d">${esc(r.desc)}</small>${low ? '<button class="btn primary pz-go">가기</button>' : ''}</div>`; }).join('');
-  const go = box.querySelector('.pz-go'); if (go) go.onclick = () => { play('click'); openKey(P.low.go); };
+  const go = box.querySelector('.pz-go'); if (go) go.onclick = () => { play('click'); if (P.low.go === 'hero:0' && box.isConnected && $('panel-body').contains(box)) { [...document.querySelectorAll('#wb > .card')].find((x) => /^스탯 배분/.test(x.querySelector('h3')?.textContent || ''))?.scrollIntoView({ block: 'center' }); return; } openKey(P.low.go); };   // v706 이미 이 창 — 배분 칸으로 내려간다(전엔 눌러도 그대로였다)
   c(box); box.parentNode.classList.add('pz-card');
 }
 // 두목에게 졌을 때 결과 창 한 줄 — 가장 뒤처진 것 · 「가기」(없으면 옛 문구)

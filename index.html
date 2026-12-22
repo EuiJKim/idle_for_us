@@ -524,7 +524,7 @@
     .gd-tile { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px 9px; border-radius: 12px; cursor: pointer; background: linear-gradient(160deg, rgba(212,166,74,.18), rgba(0,0,0,.2)); border: 1px solid rgba(232,200,122,.35); min-width: 0; }
     .gd-tile i { width: 40px; height: 40px; } .gd-tile i img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
     .gd-tile b { display: block; font-size: 13px; line-height: 1.25; color: #fff; word-break: keep-all; } .gd-tile small { display: block; font-size: 10px; line-height: 1.3; color: rgba(255,255,255,.6); }
-    #panel-body .gd-tile .btn { min-height: 38px; padding: 5px 10px; min-width: 64px; } html.w720 .gd-tile { grid-template-columns: 34px minmax(0, 1fr); } html.w720 .gd-tile i { width: 34px; height: 34px; } html.w720 #panel-body .gd-tile .btn { grid-column: 1 / -1; width: 100%; min-height: 34px; }
+    #panel-body .gd-tile .btn { min-height: 38px; padding: 5px 10px; min-width: 64px; } html.w800 .gd-tile { grid-template-columns: 34px minmax(0, 1fr); } html.w800 .gd-tile i { width: 34px; height: 34px; } html.w800 #panel-body .gd-tile .btn { grid-column: 1 / -1; width: 100%; min-height: 34px; }
     .gd-tile.off { cursor: default; background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.1); } .gd-tile.off i { filter: grayscale(.7); opacity: .7; }
     /* 있을 때 — 머리 */
     #panel #wb.gd-wb > .gd-head { padding: 9px 11px; background: linear-gradient(100deg, rgba(212,166,74,.2), rgba(255,255,255,.03) 55%); border-color: rgba(232,200,122,.3); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: center; }
@@ -1334,6 +1334,7 @@
     #mb { z-index: 49; }
     body.winopen #mb { display: none; }   /* v522 창이 열리면 아래 메뉴는 숨긴다 — 창 왼쪽 목록이 같은 일을 하고, 키 낮은 화면에서 창 내용을 가렸다 */
     #panel, #panel.full, body.land #panel, body.land #panel.full { bottom: var(--sb); }
+    #panel, #modal { word-break: keep-all; overflow-wrap: anywhere; } #panel .btn, #modal .btn { overflow-wrap: normal; }   /* v708 우리말은 낱말 사이에서만 줄을 바꾼다(「바/람조차」 「받/기」처럼 끊기지 않게) */
     #panel-body { padding-bottom: 16px; }
     #panel-grip { display: none; }
     #panel-head, #panel.full #panel-head, body.land #panel-head { grid-area: head; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border: 0; border-bottom: 1px solid rgba(255,255,255,.08); border-radius: 16px 16px 0 0; background: rgba(255,255,255,.03); }
