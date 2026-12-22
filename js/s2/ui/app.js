@@ -1596,8 +1596,10 @@ function paintWin() {
     c0(note('재료를 누르면 어디서 얻는지 나와요.'));
     // v543 모두 강화 — 낮은 칸부터 고르게 · 재료가 되는 만큼 · 결과 창(칸마다 전 → 후 · 성공/실패 · 쓴 재료 · 전투력)
     const lo = SLOTS.reduce((a, b) => (G.slots[b].enh < G.slots[a].enh ? b : a)), loE = G.slots[lo].enh, loMax = loE >= enhMax(L), loCost = loMax ? [] : enhCost(loE, L);
-    const ra = R('모두 강화', loMax ? (loE >= ENH_MAX && L < ENH_TR_LV ? `모든 칸 +${loE} — 초월 강화(+21~+30)는 Lv ${ENH_TR_LV}부터` : `모든 칸 강화 끝(+${loE})`) : have(loCost) ? `가장 낮은 칸부터 고르게 · 재료가 되는 만큼<br>다음: ${SLOT_NAME[lo]} +${G.slots[lo].enh} — ${costTxt(loCost)}` : `재료가 모자라요 — ${SLOT_NAME[lo]} +${G.slots[lo].enh}에 ${costTxt(loCost)}`,
-      [['모두 강화', act(() => { const r = g.enhanceAll(); if (r) enhAllPop(r); return r; }), loMax || !have(loCost)]], '鍊');
+    // v772 강화석만 모자라고 가방에 안 쓰는 장비가 있으면 — 몇 개를 분해하면 얼마인지 알려 주고 가방으로(새 무인은 뽑기 150번 뒤 장비가 140개인데 강화석 0개라 「강화 3번」 앞에서 막혔다)
+    const dsJ = !loMax && !have(loCost) && have(loCost.filter((c) => c.k === 'gold')) && G.bag.length ? g.gearJunk(bagJunkG, gqDp) : [], dsN = dsJ.reduce((a, it) => a + dismantleYield(it.g).reduce((x, c) => x + (c.k === 'item:stone' ? c.n : 0), 0), 0);
+    const ra = R('모두 강화', loMax ? (loE >= ENH_MAX && L < ENH_TR_LV ? `모든 칸 +${loE} — 초월 강화(+21~+30)는 Lv ${ENH_TR_LV}부터` : `모든 칸 강화 끝(+${loE})`) : have(loCost) ? `가장 낮은 칸부터 고르게 · 재료가 되는 만큼<br>다음: ${SLOT_NAME[lo]} +${G.slots[lo].enh} — ${costTxt(loCost)}` : `재료가 모자라요 — ${SLOT_NAME[lo]} +${G.slots[lo].enh}에 ${costTxt(loCost)}${dsN ? `<br>가방의 안 쓰는 장비 ${dsJ.length}개를 분해하면 강화석 +${unit(dsN)}` : ''}`,
+      dsN ? [['분해하러', () => { play('click'); openKey('gear:3'); }]] : [['모두 강화', act(() => { const r = g.enhanceAll(); if (r) enhAllPop(r); return r; }), loMax || !have(loCost)]], '鍊');
     ra.classList.add('en-all'); c0(ra);
     // v651 복구 주문서 — 파괴된 칸 모두 복구 · 남는 것은 강화석으로(RESTORE_TRADE.keep장은 남김)
     { const nR = W['item:restore'] || 0, nB = SLOTS.filter((s) => G.slots[s].broken).length, tn = g.restoreTradeN();

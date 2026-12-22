@@ -7,10 +7,11 @@
 // 길잡이 보상은 은자(huntMin = 사냥 n분 상당 은자) · 물건 — 경험치는 주지 않는다: 첫 30분 레벨은 사냥이 정한다(곡선 J1) 강조할 화면(ui)과 바로가기(go)를 같이 적는다
 export const GUIDE = [
   { id: 'g1', ev: 'kill', add: 'n', need: 5, ui: 'hunt', go: 'hunt', huntMin: 0.3 },
-  { id: 'g2', ev: 'level', cond: 'lv >= 3', need: 1, ui: 'exp', huntMin: 0.3 },
-  { id: 'g3', ev: 'equip', need: 1, ui: 'gearPanel', go: 'gear', huntMin: 0.3 },
+  // v771 뽑기권 150장을 들고 시작한다 — 12초에 1단계를 끝내면 Lv 3까지 100초를 기다리게 했다 → 뽑기 · 끼기 · 정예부터
   { id: 'g4', ev: 'gacha', add: 'n', need: 10, ui: 'gachaPanel', go: 'gacha', huntMin: 0.5, items: { 'ticket:gear': 10 } },
+  { id: 'g3', ev: 'equip', need: 1, ui: 'gearPanel', go: 'gear', huntMin: 0.3 },
   { id: 'g5', ev: 'kill', cond: 'elite', need: 1, ui: 'elite', huntMin: 0.5 },
+  { id: 'g2', ev: 'level', cond: 'lv >= 3', need: 1, ui: 'exp', huntMin: 0.3 },
   { id: 'g6', ev: 'skill', need: 1, ui: 'skill', go: 'skill', huntMin: 0.5 },
   { id: 'g7', ev: 'level', cond: 'lv >= 10', need: 1, huntMin: 0.5 },
   { id: 'g8', ev: 'enhance', need: 3, ui: 'enhance', go: 'slot', huntMin: 0.5 },

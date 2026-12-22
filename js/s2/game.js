@@ -470,6 +470,8 @@ export class Game {
   // v696 길잡이 — 그 순간의 사건만 보면 이미 지나온 단계는 다시 일어나지 않아 영영 막힌다(2차 전직 뒤의 「1차 전직」 · 끝까지 올린 경지). 한 번 더 하면 되는 것(강화 · 성혼 …)은 그대로 둔다 — 미리 끝내 주면 첫날 성장이 빨라진다
   //   v766 경지는 다르다 — 높을수록 한 단이 비싸 85단이면 사냥 28시간치 은자를 모아야 「한 번 더」가 된다. 20단이면 이미 익힌 것으로 본다(첫날 200분에 7단이라 새 판 속도는 그대로)
   guideHave(id) {
+    // v771 뽑으면 바로 끼워지는데 그때 길잡이는 아직 「뽑기」라 끼기 · 정예가 안 세졌다(낄 것 · 잡을 것이 없어 멈춤)
+    if (id === 'g4') return (this.S.gacha.pulls || 0) >= 10; if (id === 'g3') return Object.values(this.S.gear.eq).some(Boolean); if (id === 'g5') return (this.S.eliteN || 0) > 0;
     return id === 'g9' ? this.S.hero.adv >= 1 : id === 'g18' ? this.S.realm.lv >= 20 : id === 'g15' ? this.S.offline.weekUsedMs > 0 && !this.S.offline.pending : false;   // v753
   }
   // v698 길잡이가 오기 전에 뽑은 것도 센다 — 시작 뽑기권(동료 30 · 병기 20 · 영물 10)을 먼저 써 버리면 열 장을 새로 모을 때까지 하루 넘게 막혔다. 옛 세이브는 가진 장수 · 천장으로 적어도 이만큼
@@ -720,7 +722,7 @@ export class Game {
       const gp = (this.fighter().st.goldP || 0) + this.festGoldP();   // v636 주말 대란 은자
       S.wallet.gold += Math.round(goldPerMob(L) * (kind === 'boss' ? 20 : kind === 'elite' ? 5 : 1) * (1000 + gp) / 1000);
       this.festKill(kind);   // v636 축제 물건
-      if (kind === 'elite') { S.gacha.eliteQ = Math.max(0, S.gacha.eliteQ - 1); this.obtain(GC.eliteDrop(S.gacha, this.rng)); this.emit('kill', { n: 1, elite: 1 }); if (this.starHigh()) this.books.daily.on('star', {}); }
+      if (kind === 'elite') { S.gacha.eliteQ = Math.max(0, S.gacha.eliteQ - 1); this.obtain(GC.eliteDrop(S.gacha, this.rng)); S.eliteN = (S.eliteN || 0) + 1; this.emit('kill', { n: 1, elite: 1 }); if (this.starHigh()) this.books.daily.on('star', {}); }
       else if (kind === 'boss') { if (!F.def.boss) S.killsSinceBoss = 0; this.emit('kill', { n: 1, boss: 1 }); if (!F.def.boss) this.feed.push({ k: 'boss' }); }
       else { S.killsSinceBoss++; if (!F.def.raid) T.kills = Math.min(STAGE_KILLS, T.kills + 1); this.emit('kill', { n: 1 }); }
       const r = ID.suddenProgress(S.sudden, 1, this.now);

@@ -4210,6 +4210,33 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       for (let i = 0; i < GUIDE.length; i++) { for (const q of GUIDE) g.S.q.guide[q.id] = { p: 0, done: false, got: GUIDE.indexOf(q) < i }; document.getElementById('panel-body').textContent = ''; document.getElementById('qc').click(); await Z(20); if (!document.getElementById('panel-body').textContent.trim() && document.getElementById('modal').classList.contains('hidden')) out.push(GUIDE[i].id); } return out; });
     ok(!bad.length && !errs.length, 'v770 스물여덟 단계 모두 — 카드를 누르면 창이 열린다', JSON.stringify([bad, errs])); await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p772')) {
+    console.log('— v772 강화석은 가방에');
+    for (const [VW, VH] of [[568, 320], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), B = () => { const e = document.querySelector('#panel-body .en-all'), b = e.querySelector('.btn'); return [e.textContent, b.textContent, b.disabled, b.scrollWidth <= b.clientWidth + 2]; }, o = {}; g.stage().auto = false; g.S.gear.autoDis = -1; g.S.wallet.gold = 1e6;
+        S.openKey('gear:2'); await Z(80); o.empty = B(); for (let i = 0; i < 15; i++) g.pullGear(10, true); S.openKey('hero:0'); await Z(60); S.openKey('gear:2'); await Z(80); o.junk = B(); document.querySelector('#panel-body .en-all .btn').click(); await Z(150); o.bag = !!document.querySelector('#panel-body .gr-dis-go:not(:disabled)');
+        document.querySelector('.gr-dis-go').click(); await Z(80); document.querySelector('.gr-dis-ok').click(); await Z(80); o.stone = g.S.wallet['item:stone']; S.openKey('gear:2'); await Z(80); o.after = B(); return o; });
+      const n = +(/강화석 \+(\d+)/.exec(v.junk[0]) || [])[1];
+      ok(v.empty[1] === '모두 강화' && v.empty[2] && !/분해하면/.test(v.empty[0]) && v.junk[1] === '분해하러' && !v.junk[2] && v.junk[3] && v.bag && v.stone === n && n > 100 && v.after[1] === '모두 강화' && !v.after[2] && !errs.length, `v772 ${VW} 강화석이 모자라면 가방으로 데려가고 · 적힌 만큼 들어온다`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p773')) {
+    console.log('— v773 전직 창 겹침');
+    for (const [VW, VH] of [[568, 320], [667, 375], [740, 360], [844, 390], [932, 430], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), o = []; g.stage().auto = false; for (const [lv, adv] of [[30, 0], [55, 2], [130, 5]]) { g.S.hero.lv = lv; g.S.hero.adv = adv; g.dirtyStats = true; S.openKey('hero:0'); await Z(60); S.openKey('hero:3'); await Z(500);
+          const B = document.getElementById('wb'), K = [...B.children].filter((e) => e.offsetWidth); for (const a of K) { const q = a.getBoundingClientRect(); for (const e of a.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > q.right + 2 || r.left < q.left - 2)) { o.push(`${lv}:${e.className}`); break; } } }
+          for (const e of B.querySelectorAll('.jb-tx h4, .jb-tx p, .jb-me b')) if (e.scrollWidth > e.clientWidth + 2) o.push(`${lv}:잘림 ${e.textContent.slice(0, 12)}`); } return o; });
+      const rs = await page.evaluate(async () => { const S = window.__s2; S.openKey('grow:2'); await new Promise((r) => setTimeout(r, 400)); const o = []; for (const e of document.querySelectorAll('#wb .rs-card')) { const c = e.closest('#wb > *').getBoundingClientRect(), r = e.getBoundingClientRect(); if (r.right > c.right + 2) o.push(Math.round(r.right - c.right)); } return [document.querySelectorAll('#wb .rs-card').length, o.length]; });
+      ok(rs[0] > 0 && !rs[1], `v773 ${VW} 영물 공명 카드가 칸 안`, JSON.stringify(rs));
+      ok(!v.length && !errs.length, `v773 ${VW} 전직 목록이 옆 카드를 덮지 않는다`, JSON.stringify([v.slice(0, 5), errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
