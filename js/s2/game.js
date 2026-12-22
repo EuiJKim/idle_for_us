@@ -720,7 +720,7 @@ export class Game {
       const gp = (this.fighter().st.goldP || 0) + this.festGoldP();   // v636 주말 대란 은자
       S.wallet.gold += Math.round(goldPerMob(L) * (kind === 'boss' ? 20 : kind === 'elite' ? 5 : 1) * (1000 + gp) / 1000);
       this.festKill(kind);   // v636 축제 물건
-      if (kind === 'elite') { S.gacha.eliteQ = Math.max(0, S.gacha.eliteQ - 1); this.obtain(GC.eliteDrop(S.gacha, this.rng)); this.emit('kill', { n: 1, elite: 1 }); }
+      if (kind === 'elite') { S.gacha.eliteQ = Math.max(0, S.gacha.eliteQ - 1); this.obtain(GC.eliteDrop(S.gacha, this.rng)); this.emit('kill', { n: 1, elite: 1 }); if (this.starHigh()) this.books.daily.on('star', {}); }
       else if (kind === 'boss') { if (!F.def.boss) S.killsSinceBoss = 0; this.emit('kill', { n: 1, boss: 1 }); if (!F.def.boss) this.feed.push({ k: 'boss' }); }
       else { S.killsSinceBoss++; if (!F.def.raid) T.kills = Math.min(STAGE_KILLS, T.kills + 1); this.emit('kill', { n: 1 }); }
       const r = ID.suddenProgress(S.sudden, 1, this.now);
@@ -1095,6 +1095,8 @@ export class Game {
   // v651 남는 복구 주문서 → 강화석(RESTORE_TRADE.keep장은 남김) — 바꿀 수 있는 장 수 · 바꾸기
   restoreTradeN() { return Math.max(0, (this.S.wallet['item:restore'] || 0) - RESTORE_TRADE.keep); }
   // v667 모든 칸 ★30(파괴 없음) — 주문서를 쓸 곳이 없다
+  // v768 모든 칸이 ★20을 넘으면 성혼 한 번이 사냥 5~8시간치고 ★30이면 아예 할 수 없다 — 일일 「성혼 3번」을 정예 처치로도 채운다(뽑기 10번에 정예 하나 · 업적 성혼 수에는 안 셈)
+  starHigh() { return SLOTS.every((s) => { const x = this.S.gear.slots[s]; return x && x.star >= 20; }); }
   starAllMax() { return SLOTS.every((s) => { const x = this.S.gear.slots[s]; return x && !x.broken && x.star >= STAR_MAX; }); }
   restoreTrade(n = Infinity) {
     const k = Math.min(Math.floor(n), this.restoreTradeN()); if (!(k > 0)) return null;

@@ -1782,6 +1782,13 @@ console.log('\n=== v767 닿을 수 있는 강화 업적 ===');
   ok(tries.every((n) => n >= last), '모든 칸을 끝까지 강화하면 마지막 단까지 닿는다', `${tries.join(' · ')} / ${last}`);
   const g = new Game(newGame('sword', T0, 5), T0); g.tick(T0); const st = g.books.ach.st; for (const i of [0, 1, 2]) st[`a_enhance_${i}`] = { p: i ? 439 : 100, done: !i, got: !i }; g.achSync(); g.achSync();
   ok(st.a_enhance_1.done && !st.a_enhance_1.got && !st.a_enhance_2.done && st.a_enhance_2.p === 439 && g.feed.filter((f) => f.id === 'a_enhance_1').length === 1, '이미 넘은 단은 바로 받을 수 있다(한 번만 알림)'); }
+console.log('\n=== v768 성혼을 못 하는 고레벨의 일일 임무 ===');
+{ const T0 = 1.7999e12, run = (star, one) => { const g = new Game(newGame('sword', T0, 5), T0); g.tick(T0); g.stage().auto = false; for (const x of Object.values(g.S.gear.slots)) x.star = star; if (one != null) g.S.gear.slots.weapon.star = one; const a0 = g.books.ach.get('a_star_0').p; g.S.gacha.eliteQ = 3; let T = T0; for (let i = 0; i < 400 && g.S.gacha.eliteQ > 0; i++) { T += 1000; g.tick(T); g.hunt(1000); } return [g.S.gacha.eliteQ, g.books.daily.get('d_star').p, g.books.ach.get('a_star_0').p - a0].join(); };
+  ok(run(30) === '0,3,0' && run(20) === '0,3,0', '★20부터는 정예 셋이면 「성혼 3번」이 찬다(업적은 그대로)', [run(30), run(20)].join(' | ')); ok(run(30, 19) === '0,0,0', '한 칸이라도 ★20 아래면 성혼으로만', run(30, 19)); }
+console.log('\n=== v769 Lv 15 ~ 20 사이의 길잡이 ===');
+{ const ix = (id) => MS.GUIDE.findIndex((x) => x.id === id); ok(['g11', 'g18', 'g22', 'g23', 'g24', 'g16'].every((id, i, A) => !i || ix(id) === ix(A[i - 1]) + 1), 'Lv 15 → 경지 → 스탯 → 기연 → 상점 덤 → Lv 20'); ok(['g15', 'g25', 'g26', 'g27', 'g21', 'g28'].every((id, i, A) => !i || ix(id) === ix(A[i - 1]) + 1) && ix('g28') === MS.GUIDE.length - 1, 'Lv 30 뒤: 조각 → 동행 → 패스 → Lv 50 → 모음');
+  const T0 = 1.7999e12, g = new Game(newGame('sword', T0, 5), T0); g.tick(T0); for (const x of MS.GUIDE) if (!['g22', 'g23', 'g24', 'g25', 'g26', 'g27', 'g28'].includes(x.id)) g.S.q.guide[x.id] = { p: x.need, done: true, got: true };
+  g.addExp(EX.cumExp(60)); g.statAuto(); g.S.fate = { n: 3 }; g.shopBuy('free'); g.achSync(); let n = 0; while (g.claimGuide() && n < 9) n++; ok(n === 3 && MS.guideCurrent(g.S.q.guide)?.id === 'g25', '이미 지나온 무인은 해 둔 만큼 바로 받고 이어 간다', `${n} · ${MS.guideCurrent(g.S.q.guide)?.id}`); }
 console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
 {
   const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);
@@ -1876,7 +1883,7 @@ console.log('\n=== v612 새 기능 업적 · 길잡이(스탯 · 기연 · 모�
   ok(mx(NA, (a) => a.huntMin) <= mx(OLD, (a) => a.huntMin) / 2 && mx(NA, (a) => a.items['ticket:gear']) <= 13 && mx(NA, (a) => a.items['item:stone']) <= 75, '새 업적 보상은 옛 것의 절반(한 단계 최대 사냥 25분 · 뽑기권 13 · 강화석 75)', `${mx(NA, (a) => a.huntMin)}분`);
   ok(OLD.every((a) => a.huntMin === 10 * (a.step + 1) && a.items['ticket:gear'] === 5 * (a.step + 1)), '옛 업적 보상은 그대로');
   // 길잡이 — g21 뒤에 일곱 · 모두 바로가기 · 바로가기 열쇠가 창에 있다
-  const gi = MS.GUIDE.findIndex((q) => q.id === 'g21'), NG = MS.GUIDE.slice(gi + 1);
+  const gNew = (id) => /^g2[2-8]$/.test(id), NG = MS.GUIDE.filter((q) => gNew(q.id));   // v769 g22 ~ g24는 앞으로 옮겨 자리로 나눌 수 없다
   ok(NG.map((q) => q.id).join() === 'g22,g23,g24,g25,g26,g27,g28' && NG.map((q) => q.ev).join() === 'stat,fate,shop,shard,party,pass,coll', '길잡이 g22~g28: 스탯 → 기연 → 덤 → 조각 → 동행 → 패스 → 모음', NG.map((q) => q.ev).join());
   const app = fs.readFileSync(new URL('../js/s2/ui/app.js', import.meta.url), 'utf8');
   const gk = Object.fromEntries([...app.match(/const goKey = \(go\) => \(\{([^}]*)\}/)[1].matchAll(/(\w+): '([a-z]+:\d)'/g)].map((m) => [m[1], m[2]]));
@@ -1919,11 +1926,11 @@ console.log('\n=== v612 새 기능 업적 · 길잡이(스탯 · 기연 · 모�
     g.S.wallet['item:shard'] = GS.SHARD_PER_TICKET * 3; g.shardExchange(); ok(dn(g, 'a_shard_0') && B(g).get('a_shard_1').p === 12, '12장 → 첫 단계'); }
   // 길잡이 g22 ~ g28을 실제로 해 보기
   { const g = mk(5, 60); g.fighter = () => refPlayer(60, 'sword');
-    for (const q of MS.GUIDE.slice(0, gi + 1)) g.S.q.guide[q.id] = { p: q.need, done: true, got: true };
+    for (const q of MS.GUIDE.filter((x) => !gNew(x.id))) g.S.q.guide[q.id] = { p: q.need, done: true, got: true };
     const cur = () => MS.guideCurrent(g.S.q.guide)?.id, done = () => !!g.S.q.guide[cur()]?.done, steps = [];
     const step = (want, fn) => { const c = cur(), d0 = done(); fn(); const d1 = done(); steps.push(`${c}:${d0 ? 1 : 0}${d1 ? 1 : 0}`); return c === want && !d0 && d1 && !!g.claimGuide(); };
     g.minute();
-    ok(cur() === 'g22' && !done(), '길잡이 g21 다음은 g22(스탯) · 안 했으면 기다림');
+    ok(cur() === 'g22' && !done(), '앞 단계를 다 했으면 g22(스탯) · 안 했으면 기다림');
     ok(step('g22', () => g.statUp('atk', 1)), 'g22 스탯 찍기');
     ok(step('g23', () => { g.fateKill(GM.FATE_NEED); g.fateOpen(); g.fatePick(0); }), 'g23 기연 고르기');
     ok(step('g24', () => g.shopBuy('free')), 'g24 상점 덤');
@@ -1935,8 +1942,8 @@ console.log('\n=== v612 새 기능 업적 · 길잡이(스탯 · 기연 · 모�
     ok(cur() === undefined, '길잡이 끝', steps.join(' ')); }
   // 이미 해 둔 무인 — 길잡이를 받자마자 상태로 끝난 다음 단계가 끝나고 자동 성장이 줄줄이 받는다
   { const g = mk(6, 60); g.statAuto(); g.S.fate = { n: 12 }; g.S.party = { day: GM.dayKey(T0), runs: 0, best: 9 }; g.passSt().pts = 1000; g.passClaim(1); g.shopBuy('free');
-    for (const q of MS.GUIDE.slice(0, gi + 1)) g.S.q.guide[q.id] = { p: q.need, done: true, got: true };
-    g.S.q.guide.g21 = { p: 1, done: true, got: false };
+    for (const q of MS.GUIDE.filter((x) => !gNew(x.id))) g.S.q.guide[q.id] = { p: q.need, done: true, got: true };
+    g.S.q.guide.g18 = { p: 1, done: true, got: false };
     g.claimGuide(); ok(MS.guideCurrent(g.S.q.guide)?.id === 'g22' && g.S.q.guide.g22?.done, '길잡이를 받으면 상태로 이미 한 다음 단계가 바로 끝남');
     const ag = g.autoGrow({ daily: false, pull: false, coll: false, kit: false, enh: false, train: false });
     ok(['g22', 'g23', 'g24'].every((id) => g.S.q.guide[id]?.got) && MS.guideCurrent(g.S.q.guide)?.id === 'g25', '자동 성장: g22 · g23 · g24를 받고 g25(조각 — 바꿔야 끝)에서 기다림', `지금 ${MS.guideCurrent(g.S.q.guide)?.id}`);

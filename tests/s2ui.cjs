@@ -4185,6 +4185,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(a === false && box.h >= 40 && box.apart && box.in && !v.bf && !v.note && (await go()) === true && !errs.length, `v765 ${VW} 두목을 미루면 도전이 바로 열린다`, JSON.stringify([a, box, v, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p768')) {
+    console.log('— v768 성혼 또는 정예');
+    const ctx = await b.newContext({ viewport: { width: 667, height: 375 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), T = () => { S.openKey('mission:1'); return document.getElementById('panel-body').textContent; }; const a = T(); for (const x of Object.values(g.S.gear.slots)) x.star = 20; S.openKey('hero:0'); await Z(80); return [/성혼 3번/.test(a), /성혼 또는 정예/.test(a), /성혼 또는 정예 3번/.test(T())]; });
+    ok(v.join() === 'true,false,true' && !errs.length, 'v768 모든 칸 ★20부터 임무 이름이 「성혼 또는 정예 3번」', JSON.stringify([v, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p769')) {
+    console.log('— v769 길잡이 번호');
+    const ctx = await b.newContext({ viewport: { width: 667, height: 375 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), { GUIDE } = await import(new URL('js/s2/tables/missions.js', location.href).href); S.openKey('mission:0'); await Z(120); const nos = [...document.querySelectorAll('#panel-body .quest-row')].map((e) => parseInt(e.textContent.replace(/^\D*/, ''), 10)); for (const q of GUIDE.slice(0, 14)) g.S.q.guide[q.id] = { p: q.need, done: true, got: true }; S.openKey('hero:0'); S.openKey('mission:0'); await Z(500); return { nos, n: GUIDE.length, qc: document.querySelector('#qc .qh').textContent, head: /지금 15 \/ 28/.test(document.getElementById('panel-body').textContent) }; });
+    ok(v.nos.length === v.n && v.nos.every((x, i) => x === i + 1) && /길잡이 15$/.test(v.qc) && v.head && !errs.length, 'v769 번호가 1부터 차례대로 · 들판 카드와 창이 같은 번호', JSON.stringify([v, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p770')) {
+    console.log('— v770 길잡이 카드는 늘 열린다');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const bad = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), { GUIDE } = await import(new URL('js/s2/tables/missions.js', location.href).href), out = []; g.stage().auto = false; g.S.hero.lv = 1;
+      for (let i = 0; i < GUIDE.length; i++) { for (const q of GUIDE) g.S.q.guide[q.id] = { p: 0, done: false, got: GUIDE.indexOf(q) < i }; document.getElementById('panel-body').textContent = ''; document.getElementById('qc').click(); await Z(20); if (!document.getElementById('panel-body').textContent.trim() && document.getElementById('modal').classList.contains('hidden')) out.push(GUIDE[i].id); } return out; });
+    ok(!bad.length && !errs.length, 'v770 스물여덟 단계 모두 — 카드를 누르면 창이 열린다', JSON.stringify([bad, errs])); await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
