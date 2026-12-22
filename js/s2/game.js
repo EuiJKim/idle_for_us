@@ -57,7 +57,7 @@ export const graidHp0 = (lv) => Math.round(WB.refTryDmg(Math.max(10, lv)) * GRAI
 //   단계 n: 두목 Lv 10 + 5n(만렙 뒤로는 체력만 ×1.15씩) · 체력 = 그 레벨 두목 × hpX(기준 무인 혼자서는 시간 안에 못 깨고 셋이면 깬다)
 //   동행 한 명의 피해는 내 무인이 넣은 피해를 넘지 못한다(content/dungeon.js runParty)
 //   보상: 단계를 처음 깨면 first · 깬 단계를 다시 깨면 again · 지면 없음. 경험치 · 은자는 주지 않는다(레벨 곡선 그대로)
-export const PARTY = { openLv: 28, runsPerDay: 2, allies: 2, timeMs: 60000, hpX: 3, overX: 1.15,
+export const PARTY = { openLv: 28, runsPerDay: 2, allies: 2, timeMs: 60000, hpX: 3, overX: 1.15, jump: 5, jumpLv: 20,
   rew: { first: { tix: 4, stones: 30, pal: 1 }, again: { tix: 2, stones: 15, pal: 0 } } };
 export const partyLv = (tier) => Math.min(LEVEL_MAX, 10 + 5 * Math.max(1, tier));
 export const partyHpX = (tier) => PARTY.hpX * Math.pow(PARTY.overX, Math.max(0, 10 + 5 * tier - LEVEL_MAX) / 5);
@@ -149,6 +149,7 @@ export function newGame(job = 'sword', nowMs = 0, seed = 1) {
 }
 
 const STEP_DAYS = 28;   // v777
+export const BAG = { max: 400, keep: 360 };   // v781
 const BOSS_HOLD = 30000;   // v765
 export class Game {
   constructor(S, nowMs = S.created) {
@@ -849,7 +850,17 @@ export class Game {
     for (const x of got) if (x.equipped) { x.dp = Math.round(dps.get(x.it) ?? (this.gearPw(x.it) - this.gearPw(null, x.it.slot))); this.gearNewMark(x.it.slot, x.it, x.from, x.dp, src); }
     // v534 좋은 장비를 주우면 알림(뽑기는 제 연출이 있다) — 진품(3) 이상 · 낀 것인지
     if (src !== 'gacha') for (const it of items) if (it.g >= 3) this.feed.push({ k: 'loot', g: it.g, up: it.up, slot: it.slot, equipped: got.some((x) => x.it === it && x.equipped) });
+    this.bagTrim();
     return got;
+  }
+  // v781 가방 한도 — 자동 분해를 끈 채 몇 주면 수천 개가 쌓여 창이 느려지고 서버 저장 한도(900KB)에 걸린다.
+  //   400개를 넘으면 안 쓰는 것(낀 것보다 약함 · 잠금 · 차림 · 지킬 옵션은 빼고)을 낮은 등급 · 오래된 것부터 360개까지 분해. 쓸 것뿐이면 그대로 둔다
+  bagTrim() {
+    const G = this.S.gear; if (G.bag.length <= BAG.max) return 0;
+    const at = new Map(G.bag.map((it, i) => [it.uid, i])), pre = new Set(G.presets.flatMap((p) => (p ? Object.values(p) : [])));
+    const L = this.gearJunk().filter((it) => !pre.has(it.uid)).sort((a, b) => a.g - b.g || (a.up ? 1 : 0) - (b.up ? 1 : 0) || at.get(a.uid) - at.get(b.uid)).slice(0, G.bag.length - BAG.keep);
+    if (!L.length) return 0;
+    GR.dismantleMany(G, L.map((it) => it.uid), this.S.wallet); this.feed.push({ k: 'bag-trim', n: L.length }); return L.length;
   }
   pullGear(n, ticket = (this.S.wallet['ticket:gear'] || 0) >= n) {
     const items = GC.pull(this.S.gacha, n, this.rng, this.S.wallet, this.S.hero.lv, { ticket });
@@ -1673,7 +1684,9 @@ export class Game {
   }
   // ── 동행 토벌 ── 오늘 남은 횟수 · 깬 최고 단계 · 다음 단계
   partyRec() { const S = this.S, dk = dayKey(this.now), P = (S.party ??= { day: dk, runs: 0, best: 0 }); if (P.day !== dk) { P.day = dk; P.runs = 0; } return P; }
-  partyState() { const P = this.partyRec(); return { left: Math.max(0, PARTY.runsPerDay - P.runs), best: P.best, tier: P.best + 1 }; }
+  partyState() { const P = this.partyRec(); return { left: Math.max(0, PARTY.runsPerDay - P.runs), best: P.best, tier: P.best + 1, top: this.partyTop() }; }
+  // v780 갈 수 있는 가장 높은 단계 — 보통은 최고 + 1. 두목이 나보다 20레벨 넘게 낮은 동안은 한 번에 다섯 단계까지(늦게 시작한 Lv 136이 Lv 15 두목부터 하루 두 단계씩 올랐다)
+  partyTop() { const b = this.partyRec().best; let t = b + 1; while (t < b + PARTY.jump && 10 + 5 * (t + 1) <= this.S.hero.lv - PARTY.jumpLv) t++; return t; }
   deckPower(d) { return d && d.f ? power(d.f, 'pve') : 0; }   // 덱의 사냥 전투력(화면에 보이는 값)
   // 연습 동행 셋(서버 없이 · 내 레벨 근처 기준 무인) — 날마다 직업이 돈다
   partyBots() {
@@ -1690,8 +1703,8 @@ export class Game {
     const me = this.fighter(), fs = team.map((a) => ({ ...refPlayer(a.f.lv, a.f.job), st: a.f.st })), out = { n: 0, up: 0 };
     const sure = (t) => [1, 2, 3].every((s) => runParty({ mobLv: partyLv(t), hpX: partyHpX(t), timeMs: PARTY.timeMs }, me, fs, s * 7919 + t).cleared);
     while (this.partyState().left) {
-      const P = this.partyState(), t = sure(P.tier) ? P.tier : P.best && sure(P.best) ? P.best : 0; if (!t) break;
-      const r = this.partyFight(t, team); if (!r) break; out.n++; if (r.rewards?.first) out.up++;
+      const P = this.partyState(), t = Array.from({ length: P.top - P.best }, (_, i) => P.top - i).find(sure) || (P.best && sure(P.best) ? P.best : 0); if (!t) break;
+      const r = this.partyFight(t, team); if (!r) break; out.n++; if (r.rewards?.first) out.up += r.rewards.n;
     }
     return out.n ? out : null;
   }
@@ -1700,7 +1713,7 @@ export class Game {
   //   → { cleared, timeMs, share: [나 %, 동행1 %, 동행2 %], rewards: { tix, stones, pal, first } | null, ... }
   partyFight(tier, allies = []) {
     const P = this.partyRec(); tier = tier | 0;
-    if (P.runs >= PARTY.runsPerDay || tier < 1 || tier > P.best + 1 || this.dg || this.bossFight) return null;
+    if (P.runs >= PARTY.runsPerDay || tier < 1 || tier > this.partyTop() || this.dg || this.bossFight) return null;
     const team = (Array.isArray(allies) ? allies : []).slice(0, PARTY.allies).map((x) => this.deckClean(x)).filter(Boolean)
       .filter((a, i, T) => T.findIndex((b) => b.uid === a.uid) === i);   // 같은 무인을 두 번 데려갈 수는 없다
     // 동행은 그 레벨 표준 무공 세트로 친다(덱에는 능력치만 있다)
@@ -1710,11 +1723,11 @@ export class Game {
     const sum = r.dmg.reduce((a, b) => a + b, 0) || 1, share = r.dmg.map((d) => Math.round((d * 1000) / sum) / 10);
     let rewards = null;
     if (r.cleared) {
-      const first = tier > P.best, RW = first ? PARTY.rew.first : PARTY.rew.again, W = this.S.wallet;
+      const first = tier > P.best, n = first ? tier - P.best : 1, R0 = first ? PARTY.rew.first : PARTY.rew.again, RW = { tix: R0.tix * n, stones: R0.stones * n, pal: R0.pal * n }, W = this.S.wallet;   // v780 건너뛴 단계의 처음 보상도 모두
       if (first) P.best = tier;
       W['ticket:gear'] = (W['ticket:gear'] || 0) + RW.tix; W['item:stone'] = (W['item:stone'] || 0) + RW.stones;
       if (RW.pal) W['ticket:pal'] = (W['ticket:pal'] || 0) + RW.pal;
-      rewards = { tix: RW.tix, stones: RW.stones, pal: RW.pal, first };
+      rewards = { ...RW, first, n };
       this.emit('party', { n: P.best });   // v612 업적 · 길잡이
     }
     return { cleared: r.cleared, timeMs: r.timeMs, share, rewards, tier, lv, dmg: r.dmg, hp0: r.hp0, deaths: r.deaths, left: PARTY.runsPerDay - P.runs,

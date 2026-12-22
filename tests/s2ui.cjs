@@ -4318,6 +4318,38 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(h[0] < 110 && h[1] && !h[2] && v[0] === 5 && v[1] && v[2] && v[3] && !errs.length, `v779 ${VW} 짧은 설명 · 「하는 일 모두」 · 스위치는 안 눌림`, JSON.stringify([h, v, errs])); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/op${VW}.png` }); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p780')) {
+    console.log('— v780 동행 건너뛰기');
+    for (const [VW, VH] of [[568, 320], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), o = {}; g.stage().auto = false; g.S.hero.lv = 136; for (let k = 0; k < 3; k++) { g.S.wallet['ticket:gear'] = 30; g.pullGear(30); } g.dirtyStats = true; S.openKey('party:0'); await Z(300); const T = () => document.querySelector('.pt-tier b').textContent, nav = () => [...document.querySelectorAll('.pt-nav .btn')]; o.top = T(); o.rew = document.querySelector('.pt-rew').textContent; o.end = nav()[1].disabled; const e = document.querySelector('.pt-rew'); o.fit = e.scrollWidth <= e.clientWidth + 1; nav()[0].click(); await Z(120); o.down = T(); nav()[1].click(); await Z(120);
+        for (const b of [...document.querySelectorAll('.pt-list .btn')].slice(0, 2)) b.click(); await Z(200); for (const b of document.querySelectorAll('.pt-list .btn')) if (b.textContent === '고르기' && !b.disabled) { b.click(); break; } document.querySelector('.pt-go').click(); await Z(500); o.res = document.querySelector('#modal .pty-got')?.textContent; o.best = g.S.party.best; return o; });
+      ok(v.top === '5' && /5단계 한꺼번에뽑기권 20강화석 150동료 뽑기권 5/.test(v.rew) && v.end && v.fit && v.down === '4' && v.best === 5 && /^5단계뽑기권 20/.test(v.res || '') && !errs.length, `v780 ${VW} 다섯 단계를 한꺼번에 · 보상도 다섯 몫`, JSON.stringify([v, errs])); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/pt${VW}.png` }); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p781')) {
+    console.log('— v781 가방 한도');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)); g.stage().auto = false; g.S.hero.lv = 60; g.S.gear.autoDis = -1; g.dirtyStats = true; for (let i = 0; i < 16; i++) { g.S.wallet['ticket:gear'] = 30; g.pullGear(30); } S.openKey('gear:3'); await Z(700); return { n: g.S.gear.bag.length, log: document.getElementById('toast').textContent, d: document.getElementById('wb').textContent.includes('400개를 넘을 때만') }; });
+    ok(v.n <= 400 && v.n >= 300 && /가득 차 안 쓰는 장비 \d+개를 분해했어요/.test(v.log) && v.d && !errs.length, 'v781 넘치면 안 쓰는 것부터 분해하고 알린다', JSON.stringify([v, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p782')) {
+    console.log('— v782 무인 그림');
+    for (const [VW, VH] of [[568, 320], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', acceptDownloads: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(async () => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 88; g.S.hero.adv = 3; g.S.kills = 123456; g.stage().top = 87; g.setNick('청운객'); g.dirtyStats = true; await new Promise((r) => setTimeout(r, 1500)); S.openKey('rec:0'); });
+      await page.click('#wb .row:has-text("무인 그림") .btn'); await page.waitForSelector('#modal:not(.hidden) .hc-img', { timeout: 9000 }); await page.waitForTimeout(500);
+      const v = await page.evaluate(() => { const im = document.querySelector('.hc-img'), sh = document.querySelector('#modal .sheet'), r = sh.getBoundingClientRect(); return { w: im.naturalWidth, h: im.naturalHeight, inV: r.top >= 0 && r.bottom <= innerHeight + 1 && sh.scrollHeight <= sh.clientHeight + 2, alt: im.alt }; });
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), page.click('#modal .btn:has-text("저장")')]); const f = dl && await dl.path(), size = f ? require('fs').statSync(f).size : 0; if (f && process.env.SHOT) require('fs').copyFileSync(f, `${process.env.SHOT}/hc${VW}.png`);
+      ok(v.w === 1200 && v.h === 630 && v.inV && /청운객 — Lv 88/.test(v.alt) && size > 60000 && !errs.length, `v782 ${VW} 그림 한 장 · 화면 안 · 저장`, JSON.stringify([v, size, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

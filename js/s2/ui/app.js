@@ -1,6 +1,6 @@
 // 새 시즌 화면 — v524부터 첫 화면(index.html). 옛 게임은 classic.html(세이브는 따로 · ifu.s2.*가 새 시즌).
 // 화면은 엔진(js/s2/game.js)만 본다. 시계는 화면 쪽에서만 읽어 엔진에 넘긴다(엔진은 결정론).
-import { Game, newGame, COLLECTS, dayKey, weekKey, STAGE_KILLS, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
+import { Game, newGame, BAG, COLLECTS, dayKey, weekKey, STAGE_KILLS, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
 import { raidPhase } from '../online/guild.js';
 import { GRES, GRES_DAY, gresNeed, resTarget, resCan, resStats, helpCut, GWAR, rival, rivalNow, GLEAGUE, leagueTable } from '../online/guild.js';   // v635 연공실 · 품앗이 · 겨루기
 import { GUILD, TOGETHER } from '../tables/online.js';
@@ -571,6 +571,28 @@ function pop(title, html, acts = [['확인', null]]) {
 // v613 두목 도감 — 별(그림) · 날짜 · 자세히 창(장 배경 위 큰 그림 · 수치 · 패턴 · 별 · 토벌 바로 가기)
 const DEX_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3 6.1 20.5l1.3-6.5L2.5 9.4l6.6-.8z"/></svg>';
 const dexStars = (n) => `<span class="dex-st" aria-label="토벌 별 ${n} / 3">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">${DEX_STAR}</i>`).join('')}</span>`;
+// v782 무인 그림 — 지금 사냥터를 배경으로 내 모습 · 이름 · 숫자 넷을 1200×630 한 장으로. 기기 안에서만 그린다(서버에 올리지 않음)
+async function heroCard() {
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), H = g.S.hero, T = g.stage(), W = 1200, HH = 630; cv.width = W; cv.height = HH;
+  const bg = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = `art/s2/bg/c${Math.max(1, Math.min(CHAPTERS.length, chapterOf(g.zoneLv())))}.webp`; });
+  const FF = getComputedStyle(document.body).fontFamily, SF = getComputedStyle(document.documentElement).getPropertyValue('--serif') || FF; try { await document.fonts?.ready; } catch { /* 글꼴 없이 */ }
+  const paint = () => {
+    x.fillStyle = '#17130e'; x.fillRect(0, 0, W, HH); if (bg) { const k = Math.max(W / bg.width, HH / bg.height); x.drawImage(bg, (W - bg.width * k) / 2, (HH - bg.height * k) * 0.7, bg.width * k, bg.height * k); }
+    const gr = x.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(12,10,8,.12)'); gr.addColorStop(0.36, 'rgba(12,10,8,.35)'); gr.addColorStop(0.5, 'rgba(12,10,8,.86)'); gr.addColorStop(1, 'rgba(12,10,8,.92)'); x.fillStyle = gr; x.fillRect(0, 0, W, HH);
+    x.save(); drawHero(x, 290, 566, H.job, H.lv, { t: 0.4, scale: 5, eq: g.lookEq() }); x.restore();
+    const tx = (s, px, py, font, col, max) => { x.font = font; x.fillStyle = col; x.fillText(s, px, py, max); }; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    const nm = g.S.nick || JOBS[H.job].name, L = 590; if (g.S.titleOn) tx(`「${g.S.titleOn}」`, L, 92, `700 26px ${FF}`, titleByName(g.S.titleOn)?.col || '#f0cf7c', 540);
+    tx(nm, L - 2, 160, `900 60px ${SF}`, '#fff', 540); tx(`${JOBS[H.job].name}${H.adv ? ` · ${H.adv}차 ${jbTitle(H.job, H.adv)}` : ''}`, L, 204, `600 27px ${FF}`, 'rgba(255,255,255,.78)', 540);
+    const V = [['레벨', `Lv ${H.lv}`], ['전투력', unit(g.power())], ['가장 멀리', `${Math.ceil(T.top / 10)}장 ${((T.top - 1) % 10) + 1}칸`], ['잡은 몹', unit(g.S.kills || 0)]];
+    V.forEach(([k, v], i) => { const px = L + (i % 2) * 272, py = 242 + Math.floor(i / 2) * 128; x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.roundRect ? x.roundRect(px, py, 256, 112, 14) : x.rect(px, py, 256, 112); x.fill(); tx(k, px + 20, py + 38, `600 21px ${FF}`, 'rgba(255,255,255,.66)', 216); tx(v, px + 20, py + 86, `900 40px ${FF}`, '#f6d98c', 216); });
+    const day = g.S.created > 1e12 ? `${Math.max(1, Math.floor((now() - g.S.created) / 86400000) + 1)}일째 강호` : ''; x.fillStyle = 'rgba(232,194,106,.5)'; x.fillRect(L, 524, 528, 2); tx(document.title, L, 570, `900 28px ${SF}`, '#e8c26a', 330); if (day) { x.textAlign = 'right'; tx(day, L + 528, 568, `600 23px ${FF}`, 'rgba(255,255,255,.75)', 190); }
+  };
+  paint(); await new Promise((r) => setTimeout(r, 500)); paint();   // 입은 것 그림이 늦게 오면 한 번 더
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) { toast('그림을 만들지 못했어요'); return; }
+  const url = URL.createObjectURL(blob), file = typeof File === 'function' ? new File([blob], 'hero.png', { type: 'image/png' }) : null, can = !!(file && navigator.canShare?.({ files: [file] }));
+  pop('무인 그림', `<img class="hc-img" src="${url}" alt="${esc(g.S.nick || JOBS[H.job].name)} — Lv ${H.lv} · 전투력 ${unit(g.power())}"><p class="note">길게 눌러 저장할 수도 있어요</p>`, [['닫기', null], ...(can ? [['보내기', () => navigator.share({ files: [file], title: document.title }).catch(() => {})]] : []), ['저장', () => { const a = document.createElement('a'); a.href = url; a.download = `무인_${dexDate(now())}.png`; document.body.append(a); a.click(); a.remove(); toast('그림을 저장했어요'); }]]);
+  setTimeout(() => URL.revokeObjectURL(url), 300000);
+}
 // v777 요즘 걸음 — 날마다의 전투력 막대(한 가지 값 · 0부터) · 누르면 그날의 레벨 · 칸 · 처치
 function stepsCard(card, note) {
   const D = g.steps(14), R = D.rows, max = Math.max(1, ...R.map((x) => x.pw)), stg = (t) => `${Math.ceil(t / 10)}장 ${((t - 1) % 10) + 1}칸`, dt = (d) => { const x = new Date(d * 86400000); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}`; };
@@ -1651,7 +1673,7 @@ function paintWin() {
     bagMark(G);
     const c0 = card(`가방 ${G.bag.length}개`, `누르면 비교 · 장착 · 잠금 · 분해 · ▲▼ 끼면 종합(전투력 × 보스 피해) 차이${bagNew.size ? ` · <span class="gr-newtx">NEW ${bagNew.size}</span>` : ''}`);
     const rows = document.createElement('div'); rows.className = 'gr-rows'; c0(rows);   // 넓으면 두 줄 나란히
-    rows.append(R('자동 분해', G.autoDis < 0 ? '끔' : `${GRADES[G.autoDis]}품 이하는 주우면 바로 분해`, [['바꾸기', act(() => { G.autoDis = G.autoDis >= 3 ? -1 : G.autoDis + 1; return true; })]], '分'));
+    rows.append(R('자동 분해', G.autoDis < 0 ? `끔 · 가방이 ${BAG.max}개를 넘을 때만 안 쓰는 낮은 것부터` : `${GRADES[G.autoDis]}품 이하는 주우면 바로 분해`, [['바꾸기', act(() => { G.autoDis = G.autoDis >= 3 ? -1 : G.autoDis + 1; return true; })]], '分'));
     { const sh = W['item:shard'] || 0;
       rows.append(R(`뽑기 조각 ${sh}개`, `${SHARD_PER_TICKET}개마다 장비 뽑기권 1장 · 분해하면 모여요`, [['바꾸기', act(() => { const r = g.shardExchange(); if (r) setTimeout(() => toast(`장비 뽑기권 +${r.tickets} · 조각 ${r.left}개 남음`), 0); return !!r; }), sh < SHARD_PER_TICKET]], '片')); }
     // v521 부위 고르기 · 정렬(gr- 칩 셋: 등급순 · 부위순 · 새로 얻은 순) · 일괄 분해(아래 붙은 띠)
@@ -1817,9 +1839,9 @@ function paintWin() {
     if (done.length) c0(grid);
   } else if (key === 'party:0') {
     // 동행 토벌 — 다른 무인의 덱(문파원 · 대결에서 만난 무인 · 즐겨찾기 · 연습 동행) 둘까지 골라 두목 하나
-    const ps = g.partyState(); partyTier = Math.max(1, Math.min(ps.tier, partyTier || ps.tier));
+    const ps = g.partyState(); partyTier = Math.max(1, Math.min(ps.top, partyTier || ps.top));
     partySel = partySel.filter((u) => partyDecks[u]);
-    const RW = partyTier > ps.best ? PARTY.rew.first : PARTY.rew.again;
+    const pN = Math.max(1, partyTier - ps.best), R0 = partyTier > ps.best ? PARTY.rew.first : PARTY.rew.again, RW = { tix: R0.tix * pN, stones: R0.stones * pN, pal: R0.pal * pN };   // v780
     const c0 = card('동행 토벌', `오늘 ${ps.left} / ${PARTY.runsPerDay}번 남음 · 자정에 다시`);
     // v6xx 그림 카드 — 위: 그 단계 두목(두목 Lv에 맞는 장 두목 그림) · 단계 큰 숫자 · 오늘 횟수 점 둘 · 최고 단계 / 가운데: 나 + 동료 자리 둘 / 아래: 큰 「출발」
     const bLv = partyLv(partyTier), bCh = Math.max(1, Math.min(CHBOSS.length - 1, Math.ceil(bLv / 10))), BD = CHBOSS[bCh];
@@ -1827,9 +1849,9 @@ function paintWin() {
     hd.innerHTML = `<div class="pt-boss" style="--bc:${BD.col}"><img src="art/s2/chb/chb${bCh}.webp" alt="${esc(BD.name)}" loading="lazy" decoding="async"><span>두목 Lv ${bLv}</span></div>`
       + `<div class="pt-info"><div class="pt-tier"><b>${partyTier}</b><em>단계</em>${partyTier > ps.best ? '' : '<span class="pill">깬 단계</span>'}</div>`
       + `<div class="pt-runs"><span class="pt-pips" aria-label="오늘 ${ps.left}번 남음">${Array.from({ length: PARTY.runsPerDay }, (_, i) => `<i class="${i < ps.left ? 'on' : ''}"></i>`).join('')}</span><span>최고 <b>${ps.best}</b>단계 · ${PARTY.timeMs / 1000}초</span></div>`
-      + `<div class="pt-rew"><small>${partyTier > ps.best ? '처음 깨면' : '다시 깨면'}</small><span>뽑기권 <b>${RW.tix}</b></span><span>강화석 <b>${RW.stones}</b></span>${RW.pal ? `<span>동료 뽑기권 <b>${RW.pal}</b></span>` : ''}</div></div>`;
+      + `<div class="pt-rew"><small>${partyTier > ps.best ? (pN > 1 ? `${pN}단계 한꺼번에` : '처음 깨면') : '다시 깨면'}</small><span>뽑기권 <b>${RW.tix}</b></span><span>강화석 <b>${RW.stones}</b></span>${RW.pal ? `<span>동료 뽑기권 <b>${RW.pal}</b></span>` : ''}</div></div>`;
     const nav = document.createElement('div'); nav.className = 'pt-nav';
-    for (const [t, d, off] of [['◀', -1, partyTier <= 1], ['▶', 1, partyTier >= ps.tier]]) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.disabled = off; b.onclick = () => { play('click'); partyTier += d; paintWin(); }; nav.append(b); }
+    for (const [t, d, off] of [['◀', -1, partyTier <= 1], ['▶', 1, partyTier >= ps.top]]) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.disabled = off; b.onclick = () => { play('click'); partyTier += d; paintWin(); }; nav.append(b); }
     hd.append(nav); c0(hd);
     const slots = document.createElement('div'); slots.className = 'pt-slots';
     const team = [{ me: true, name: '나', job: g.S.hero.job, lv: g.S.hero.lv, eq: g.lookEq() }, ...Array.from({ length: PARTY.allies }, (_, i) => { const u = partySel[i], d = u && partyDecks[u]; return d ? { uid: u, name: d.name, job: d.f.job, lv: d.f.lv, eq: lookOf(d.lk || d.f.lk, d.f.lv) } : null; })];
@@ -2040,6 +2062,7 @@ function paintWin() {
     for (const [i, [title, list]] of GRP.entries()) {
       const c0 = card(title, i ? `${list.length}칸` : '처음부터 이제까지'), grid = document.createElement('div'); grid.className = 'rc-grid';
       if (!i && since) { const d = document.createElement('div'); d.className = 'rc-since'; d.textContent = since; c0(d); }
+      if (!i) c0(R('무인 그림', '지금 모습과 기록을 그림 한 장으로 — 저장하거나 보낼 수 있어요', [['만들기', () => { play('click'); heroCard(); }]], 'i:job:畵'));   // v782
       grid.innerHTML = list.map(([ic, k, v, sub = '']) => `<div class="rc-t" data-k="${ic}"><span class="ico pic rc-ic"><img src="art/s2/ui/${ic}.webp" alt="" decoding="async" onerror="this.parentNode.classList.remove('pic');this.remove()"></span><span class="rc-lb">${k}</span><b>${v}${sub && sub.length <= 4 ? ` <small>${sub}</small>` : ''}</b>${sub.length > 4 ? `<small class="rc-s">${sub}</small>` : ''}</div>`).join('');
       c0(grid); grid.parentNode.classList.add('rc-card');
       if (!i) stepsCard(card, note);   // v777
@@ -2711,7 +2734,7 @@ function partyShow(r) {
   const RW = r.rewards, left = Math.max(0, 100 - Math.round((r.dmg.reduce((a, b) => a + b, 0) * 100) / r.hp0));
   const html = `<div class="pty-res"><canvas class="pty-cv" width="${who.length * 150}" height="190" style="aspect-ratio:${who.length * 150}/190"></canvas><div class="pty-side">
     <div class="pty-t ${r.cleared ? 'win' : 'lose'}">${r.cleared ? '토벌 성공' : '토벌 실패'} <small>${r.cleared ? `${(r.timeMs / 1000).toFixed(1)}초` : `두목 체력 ${left}% 남음`}</small></div>${bars}
-    ${RW ? `<div class="td-got pty-got">${RW.first ? '<span class="pill pv-real">처음</span>' : ''}<span>뽑기권 <b>${RW.tix}</b></span><span>강화석 <b>${RW.stones}</b></span>${RW.pal ? `<span>동료 뽑기권 <b>${RW.pal}</b></span>` : ''}</div>` : `<p class="note">${r.allies.length < PARTY.allies ? '동행을 더 데려가거나 ' : ''}전투력을 올려 다시 가요 · 오늘 ${r.left}번 남음</p>`}</div></div>`;
+    ${RW ? `<div class="td-got pty-got">${RW.first ? `<span class="pill pv-real">${RW.n > 1 ? `${RW.n}단계` : '처음'}</span>` : ''}<span>뽑기권 <b>${RW.tix}</b></span><span>강화석 <b>${RW.stones}</b></span>${RW.pal ? `<span>동료 뽑기권 <b>${RW.pal}</b></span>` : ''}</div>` : `<p class="note">${r.allies.length < PARTY.allies ? '동행을 더 데려가거나 ' : ''}전투력을 올려 다시 가요 · 오늘 ${r.left}번 남음</p>`}</div></div>`;
   pop(`동행 토벌 · ${r.tier}단계`, html);
   const sh = $('modal').querySelector('.sheet'); sh.classList.add('wide');
   const cv = sh.querySelector('.pty-cv'); if (!cv) return;
@@ -5838,6 +5861,7 @@ function frameDo() {
     else if (f.k === 'fate') { if (!opt.autoGrow) toast('기연이 찾아왔어요 — 왼쪽 위 「기연」을 눌러요'); addLog('기연이 찾아왔어요'); }
     else if (f.k === 'sudden') toast(`돌발 미션: 10분 안에 ${f.need}마리`);
     else if (f.k === 'realm') addLog(`경지 ${f.lv}`);
+    else if (f.k === 'bag-trim') { addLog(`가방이 가득 차 안 쓰는 장비 ${f.n}개를 분해`); toast(`가방이 가득 차 안 쓰는 장비 ${f.n}개를 분해했어요`); }   // v781
     else if (f.k === 'gacha-lv') addLog(`뽑기 레벨 ${f.lv}`);
     else if (f.k === 'tree') { const sk = skillById(f.id); toast(`${sk?.name} 강화 완료`); }
     else if (f.k === 'challenge') { play('boss'); addLog(f.practice ? `연습 — ${CHBOSS[f.chb].name}` : f.raid ? `토벌 — ${CHBOSS[f.chb].name} · Lv ${f.idx}` : `${Math.ceil(f.idx / 10)}장 ${((f.idx - 1) % 10) + 1}칸 ${f.chb ? '장 두목' : '두목'} 도전`); if (f.chb) chbIntro(f.chb); }

@@ -1804,6 +1804,26 @@ console.log('\n=== v777 요즘 걸음 ===');
   const o = JSON.parse(JSON.stringify(g.S)); delete o.steps; const h = new Game(o, T0 + 40 * D); h.tick(T0 + 40 * D + 9000); h.tick(T0 + 41 * D);
   ok(h.S.steps.length === 2 && h.steps().days === 1, '옛 세이브는 오늘 사진부터 쌓인다', JSON.stringify(h.S.steps.map((x) => x.day)));
 }
+console.log('\n=== v780 동행 — 늦게 시작해도 제 단계까지 금방 ===');
+{
+  const T0 = 1.7999e12, g = new Game(newGame('sword', T0), T0); g.tick(T0); g.S.hero.lv = 136; g.dirtyStats = true;
+  const tops = [0, 5, 20, 21, 22, 30].map((b) => { g.partyRec().best = b; return g.partyState().top - b; });
+  ok(tops.join() === '5,5,1,1,1,1', '두목이 20레벨 넘게 낮을 때만 다섯 단계까지', tops.join());
+  for (let i = 0; i < 10; i++) { g.S.wallet['ticket:gear'] = 30; g.pullGear(30); } g.statAuto(); g.dirtyStats = true; g.partyRec().best = 0; const w = { ...g.S.wallet }, d = (k) => (g.S.wallet[k] || 0) - (w[k] || 0); ok(g.partyFight(6, g.partyBots()) === null, '여섯 단계는 못 건너뜀');
+  const r = g.partyFight(5, g.partyBots().slice(0, 2)); ok(r.cleared && r.rewards.n === 5 && g.S.party.best === 5 && d('ticket:gear') === 20 && d('item:stone') === 150 && d('ticket:pal') === 5, '건너뛴 단계의 처음 보상도 모두', JSON.stringify(r.rewards));
+  g.S.hero.lv = 30; g.partyRec().best = 0; ok(g.partyState().top === 1, '갓 열린 Lv 30은 1단계부터');
+}
+console.log('\n=== v781 가방 한도 ===');
+{
+  const T0 = 1.7999e12, g = new Game(newGame('sword', T0, 9), T0); g.tick(T0); g.S.hero.lv = 60; g.dirtyStats = true; const B = g.S.gear, big = [];
+  const pull = () => { g.S.wallet['ticket:gear'] = 30; g.pullGear(30); };
+  for (let i = 0; i < 10; i++) pull(); const lock = B.bag.slice(0, 5); for (const it of lock) it.lock = true;
+  let maxN = 0, trim = 0; for (let i = 0; i < 60; i++) { pull(); maxN = Math.max(maxN, B.bag.length); trim += g.feed.filter((f) => f.k === 'bag-trim').reduce((a, f) => a + f.n, 0); g.feed.length = 0; }
+  ok(maxN <= 400 && trim > 1000 && (g.S.wallet['item:stone'] || 0) > 1000, `2,100번 뽑아도 400개까지 (${maxN} · 분해 ${trim})`);
+  ok(lock.every((it) => B.bag.includes(it) || Object.values(B.eq).includes(it)), '잠근 것은 그대로');
+  const g0 = B.bag.filter((it) => it.g === 0).length; ok(B.bag.some((it) => it.g >= 2) && g0 < 200, '낮은 등급부터 사라진다', String(g0));
+  for (const it of B.bag) it.lock = true; const n0 = B.bag.length; B.bag.push(...Array.from({ length: 60 }, (_, i) => ({ ...B.bag[0], uid: `z${i}` }))); ok(g.bagTrim() === 0 && B.bag.length === n0 + 60, '모두 잠갔으면 넘어도 그대로 둔다');
+}
 console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
 {
   const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);
@@ -1836,7 +1856,7 @@ console.log('\n=== v751 지난주 문파 · 공동 토벌 보상 ===');
 console.log('\n=== v732 자동 성장 — 동행 토벌 ===');
 {
   const T0 = Date.UTC(2026, 10, 19, 3), mk = (lv) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); return g; };
-  const a = mk(60), w0 = { ...a.S.wallet }, r = a.partyAuto(); ok(r.n === 2 && r.up === 2 && a.partyRec().best === 2 && a.partyState().left === 0 && (a.S.wallet['ticket:pal'] || 0) - (w0['ticket:pal'] || 0) === 2 && a.partyAuto() === null, 'v732 남은 두 번 — 새 단계 둘 · 보상 그대로 · 더는 없다', JSON.stringify(r));
+  const a = mk(60), w0 = { ...a.S.wallet }, r = a.partyAuto(); ok(r.n === 2 && r.up === a.partyRec().best && a.partyRec().best >= 2 && a.partyState().left === 0 && (a.S.wallet['ticket:pal'] || 0) - (w0['ticket:pal'] || 0) === a.partyRec().best && a.partyAuto() === null, 'v732 남은 두 번 — 새 단계 둘 · 보상 그대로 · 더는 없다', JSON.stringify(r));
   const b = mk(20); ok(b.partyAuto() === null && b.partyState().left === 2, 'v732 열리는 레벨 앞에서는 가지 않는다');
   const c = mk(60); c.partyRec().best = 60; const c1 = c.partyAuto(); ok(c1 === null && c.partyState().left === 2, 'v732 못 깰 단계면 횟수를 쓰지 않는다');
   c.autoGrow({}); const pw = c.S.party.autoPw; let n = 0; const f = c.partyAuto; c.partyAuto = function () { n++; return f.call(this); }; c.autoGrow({}); ok(pw > 0 && n <= 1, 'v732 못 깨면 세질 때까지 다시 재지 않는다', `${pw} ${n}`);
