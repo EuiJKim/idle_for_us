@@ -1801,8 +1801,8 @@ function paintWin() {
     const slots = document.createElement('div'); slots.className = 'pt-slots';
     const team = [{ me: true, name: '나', job: g.S.hero.job, lv: g.S.hero.lv, eq: g.lookEq() }, ...Array.from({ length: PARTY.allies }, (_, i) => { const u = partySel[i], d = u && partyDecks[u]; return d ? { uid: u, name: d.name, job: d.f.job, lv: d.f.lv, eq: lookOf(d.lk || d.f.lk, d.f.lv) } : null; })];
     for (const w of team) {
-      const sl = document.createElement(w && !w.me ? 'button' : 'div');
-      if (!w) { sl.className = 'pt-slot pt-empty'; sl.innerHTML = '<i>+</i><span>동료 자리</span>'; slots.append(sl); continue; }
+      const sl = document.createElement(w?.me ? 'div' : 'button');
+      if (!w) { sl.className = 'pt-slot pt-empty'; sl.type = 'button'; sl.title = '가장 센 동료 넣기'; sl.innerHTML = '<i>+</i><span>동료 자리</span>'; sl.onclick = () => { const b = list.filter((x) => partyDecks[x.uid] && !partySel.includes(x.uid)).sort((x, y) => partyPw(partyDecks[y.uid]) - partyPw(partyDecks[x.uid]))[0]; if (b) pick(b.uid); }; slots.append(sl); continue; }
       sl.className = `pt-slot${w.me ? ' pt-me' : ''}`; sl.innerHTML = `<canvas width="84" height="96" aria-hidden="true"></canvas><b>${esc(w.name)}</b><small>${esc(JOBS[w.job]?.name || '')} Lv ${w.lv}</small>`;
       if (!w.me) { sl.type = 'button'; sl.title = '빼기'; sl.onclick = () => pick(w.uid); }
       sl.querySelector('canvas')._d = w; slots.append(sl);
@@ -1812,7 +1812,7 @@ function paintWin() {
     go.onclick = () => { play('click'); const r = g.partyFight(partyTier, partySel.map((u) => partyDecks[u])); if (!r) { toast(g.partyState().left ? '지금은 갈 수 없어요' : '오늘은 다 했어요'); return; } save(); partyTier = 0; partyShow(r); paintWin(); paintHud(); };
     c0(go);
     ptRun(slots);
-    c0(note('동행은 내가 넣은 피해만큼까지만 거들어요 · 싸우면 이기든 지든 한 번이에요'));
+    c0(note('빈 자리를 누르면 가장 센 동료가 들어와요 · 동행은 내가 넣은 피해만큼까지만 거들어요 · 싸우면 이기든 지든 한 번이에요'));
     const c1 = card('함께 갈 무인', `${partySel.length} / ${PARTY.allies}명 골랐어요`); B.lastChild.classList.add('pt-list');
     if (net.online) { pvpFetch(); if (g.S.guildId) guildLoad(); }
     const seen = new Set([net.uid]), list = [];
@@ -2152,7 +2152,7 @@ function paintWin() {
       <div class="wb-info"><small class="wb-tag">WORLD BOSS · ${WBOSS.fightMs / 1000}초</small><h3 class="wb-nm">${esc(WBF.name)}<em>${esc(WBF.title)}</em></h3>
         <div class="wb-tries" data-left="${left}">${Array.from({ length: WBOSS.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span>오늘 남은 도전 <b>${left}</b>/${WBOSS.tries}</span></div>
         <div class="wb-nums"><div><small>이번 주 점수 합</small><b>${fmt(wkTot)}</b></div><div><small>한 번 최고</small><b>${fmt(wkBest)}</b></div></div></div>`;
-    const go = rowEl('', `오늘 ${used}/${WBOSS.tries}번 · 약점이 드러난 10초에 무공을 몰아 쓰세요`, [['도전', () => { play('click'); if (!g.enterDungeon('wboss')) toast(g.canDungeon('wboss') || '들어갈 수 없어요'); }, used >= WBOSS.tries || !!g.canDungeon('wboss')]]);
+    const go = rowEl('', g.wbSweepCan() ? `소탕 — 오늘 가장 좋은 점수(${unit(Wb.td.score)})로 바로` : `오늘 ${used}/${WBOSS.tries}번 · 약점이 드러난 10초에 무공을 몰아 쓰세요`, [['도전', () => { play('click'); if (!g.enterDungeon('wboss')) toast(g.canDungeon('wboss') || '들어갈 수 없어요'); }, used >= WBOSS.tries || !!g.canDungeon('wboss')], ...(g.wbSweepCan() ? [[`소탕 ${g.wbSweepCan()}번`, act(() => { const r = g.wbSweep(); if (r) { for (let i = 0; i < r.n; i++) wbPush(r.score); toast(`월드보스 ${r.n}번 소탕 — 점수 +${unit(r.score * r.n)}${r.blood ? ` · 혈전패 ${r.blood}` : ''}`); addLog(`월드보스 소탕 ${r.n}번 · 점수 +${unit(r.score * r.n)}`); } return r; })]] : [])]);
     go.classList.add('wb-go'); hero.querySelector('.wb-info').append(go); B.append(hero);
     // v576 무림 공동 토벌 — 이번 주 모든 무인의 점수 합 · 단계 보상(길 위의 표지 · 받을 수 있으면 빛남)
     { const cc = card('무림 공동 토벌', '단계마다 각자 한 번');
@@ -2262,7 +2262,7 @@ function paintWin() {
       const rk = Object.entries(RD.dmg || {}).sort((a, b) => b[1] - a[1]), myD = RD.dmg?.[net.uid] || 0, myR = rk.findIndex(([id]) => id === net.uid) + 1, left = Math.max(0, ph.hp - ph.done);
       const cR = card(`문파 토벌 <small>${ch}장 · ${esc(D.name)}</small>`, `${ph.phase}단계 깸 · 토벌 Lv ${lvR}`); B.lastElementChild.classList.add('gd-raid');
       const top = document.createElement('div'); top.className = 'gr-top gd-boss'; top.innerHTML = `<img src="art/s2/chb/chb${ch}.webp" alt="${esc(D.name)}"><div><div class="gd-ph"><b>${ph.phase + 1}단계</b><small>단계마다 체력 ×1.4 · 월요일에 새 두목</small></div><div class="achbar gd-hp"><i style="width:${Math.min(100, (left / ph.hp) * 100)}%"></i><span>${unit(left)} / ${unit(ph.hp)}</span></div><div class="gd-my">내 몫 <b>${unit(myD)}</b>${myD ? ` · ${myR}위 · ${Math.round((myD / Math.max(1, tot)) * 100)}%` : ' · 아직 안 쳤어요'}</div></div>`; cR(top);
-      cR(R('도전', `${GRAID.fightMs / 1000}초 · 이번 주 ${GS2.used}/${GRAID.weekTries}번`, [['도전', () => { play('click'); if (!g.enterDungeon('graid')) toast(g.canDungeon('graid') || '들어갈 수 없어요'); }, !!why]], '討'));
+      cR(R('도전', `${GRAID.fightMs / 1000}초 · 이번 주 ${GS2.used}/${GRAID.weekTries}번${g.graidSweepCan() ? ` · 소탕 = 이번 주 가장 큰 피해(${unit(GS2.td)})로 바로` : ''}`, [['도전', () => { play('click'); if (!g.enterDungeon('graid')) toast(g.canDungeon('graid') || '들어갈 수 없어요'); }, !!why], ...(g.graidSweepCan() ? [['소탕', act(() => { const r = g.graidSweep(); if (r) { sendAdd({ k: 'graid', gid: g.S.guildId, v: r.dmg, lv: g.S.hero.lv }); addLog(`문파 토벌 소탕 — 피해 ${unit(r.dmg)}`); } return r; })]] : [])], '討'));
       const can = ph.phase - GS2.claimed;
       cR(R('단계 보상', can > 0 ? `${can}단계 받을 수 있어요` : `받은 단계 ${GS2.claimed} · 단계마다 뽑기권 ${GRAID.rew.tix}`, [['받기', act(() => { const r = g.graidClaim(tot, lvR); if (r) { play('coin'); toast(`문파 토벌 ${r.n}단계 — 뽑기권 ${r.tix} · 은자 ${unit(r.gold)}${r.merit ? ` · 공적 ${r.merit}` : ''}`); } return r; }), can <= 0]], '賞'));
       if (rk.length) { const bx = document.createElement('div'); bx.className = 'rk-list gd-rk'; bx.innerHTML = rk.map(([id, v], i) => `<div class="rk-r ${id === net.uid ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}" data-uid="${esc(id)}"><b>${i + 1}</b><span>${esc(RD.names?.[id] || '무인')}</span><em>${unit(v)}</em></div>`).join(''); bx.onclick = (e) => { const row = e.target.closest('.rk-r[data-uid]'); if (row) { play('click'); playerCard(row.dataset.uid); } }; cR(bx); }   // v568
@@ -2555,7 +2555,7 @@ function paintWin() {
     const sw = (r, on) => { const b = r.querySelector('.btn'); b.classList.add('op-sw'); b.classList.toggle('on', on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); const t = b.textContent; b.innerHTML = `<i class="op-kn" aria-hidden="true"></i><span class="op-st">${t}</span>`; r.classList.add('op-tg'); return r; };
     const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
     const cI = sec('방치 · 절전', '', 'idle');
-    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공(강화 점수까지) · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 전직 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
+    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 동행 토벌 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공(강화 점수까지) · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 전직 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
     if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전 · 무한 탑만)', '銀'));
     if (opt.autoGrow) cI(tg('자동 성장 — 쌓인 재화 쓰기', 'agSpend', '교환소(명성 · 공적 · 혈전패) · 축제 교환 · 우편 · 남는 원정권 · 시간 티켓(사냥 몫) · 심법 구슬(경지 · 강호행 줄 — 나아질 때만 바꿈 · 잠근 줄은 그대로)도 저절로 써요 — 끄면 모아 둬요', '兌'));   // v682
@@ -6318,7 +6318,7 @@ const FEAT = [
   { id: 'mastery', lv: Math.max(21, Math.min(...MASTERY.map((m) => m.lv))), name: '마스터리',   // v644 Lv 20에 띠 셋(1차 전직 · 수련동 · 마스터리)이 몰려 — 한 레벨 뒤로
     t: '은자로 익히면 최종 피해가 붙어요', key: 'hero:2', tab: 'char' },   // 열린 때(Lv 20)가 아니라 「이제 가 볼 곳」으로
   { id: 'realm', lv: 22, name: '경지', t: '은자로 올리는 영구 공격 · 체력', key: 'grow:3', tab: 'char' },
-  { id: 'party', lv: 28, name: '동행 토벌', t: '다른 무인 둘과 함께 두목 하나', key: 'party:0', tab: 'dgn' },
+  { id: 'party', lv: PARTY.openLv, name: '동행 토벌', t: '다른 무인 둘과 함께 두목 하나', key: 'party:0', tab: 'dgn' },
   { id: 'pvp', lv: 32, name: '대결', t: '다른 무인의 덱과 겨뤄 점수를 올려요', key: 'rival:1', tab: 'social' },
   // v644 v634~v642에 새로 생긴 것 — 소개가 없어 창 깊숙이 묻혀 있었다(at: 열고 나서 그 카드까지 내려 줌)
   { id: 'sp2', lv: 14, name: '내공 단계', t: `스탯을 ${SP2_EVERY}점 찍을 때마다 1단 — 특수점으로 두목 · 치명 피해 · 무공`, key: 'hero:0', tab: 'char', at: '.sp2-row' },

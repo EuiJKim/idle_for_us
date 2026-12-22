@@ -57,7 +57,7 @@ export const graidHp0 = (lv) => Math.round(WB.refTryDmg(Math.max(10, lv)) * GRAI
 //   단계 n: 두목 Lv 10 + 5n(만렙 뒤로는 체력만 ×1.15씩) · 체력 = 그 레벨 두목 × hpX(기준 무인 혼자서는 시간 안에 못 깨고 셋이면 깬다)
 //   동행 한 명의 피해는 내 무인이 넣은 피해를 넘지 못한다(content/dungeon.js runParty)
 //   보상: 단계를 처음 깨면 first · 깬 단계를 다시 깨면 again · 지면 없음. 경험치 · 은자는 주지 않는다(레벨 곡선 그대로)
-export const PARTY = { runsPerDay: 2, allies: 2, timeMs: 60000, hpX: 3, overX: 1.15,
+export const PARTY = { openLv: 28, runsPerDay: 2, allies: 2, timeMs: 60000, hpX: 3, overX: 1.15,
   rew: { first: { tix: 4, stones: 30, pal: 1 }, again: { tix: 2, stones: 15, pal: 0 } } };
 export const partyLv = (tier) => Math.min(LEVEL_MAX, 10 + 5 * Math.max(1, tier));
 export const partyHpX = (tier) => PARTY.hpX * Math.pow(PARTY.overX, Math.max(0, 10 + 5 * tier - LEVEL_MAX) / 5);
@@ -230,7 +230,7 @@ export class Game {
     return { gold, tix, merit: this.exEarn('merit', EX_EARN.merit.checkin) };
   }
   // v550 문파 토벌 — 이번 주 내 도전 수 · 받은 단계 · 이번 주 두목(장 두목 15명 차례)
-  graidState() { const S = this.S, wk = weekKey(this.now), R = (S.graid ??= { week: wk, used: 0, claimed: 0 }); if (R.week !== wk) Object.assign(R, { week: wk, used: 0, claimed: 0 }); return R; }
+  graidState() { const S = this.S, wk = weekKey(this.now), R = (S.graid ??= { week: wk, used: 0, claimed: 0 }); if (R.week !== wk) Object.assign(R, { week: wk, used: 0, claimed: 0, td: 0 }); return R; }
   // v660 문파 토벌 두목 — 2026-12-21 주(weekKey 20808)부터 20명 돌아가며(16~20장 두목도) · 그 전 주는 예전처럼 15명(주 가운데 두목이 바뀌지 않게)
   graidBoss() { const wk = weekKey(this.now); return wk >= GRAID_20_FROM ? 1 + (wk % (CHBOSS.length - 1)) : 1 + (wk % 15); }
   // v555 두목 도감 — 두목마다 깸 · 토벌 별 · 최고 기록 · 손으로 깸 / ★3 수 단계 보상
@@ -970,6 +970,7 @@ export class Game {
       if (!E.run && this.startExped(12)) out.daily.push('원정 보냄');
       if (this.shopFreeCan() && this.shopBuy(SHOP_FREE)) out.daily.push('상점 덤');   // 덤만 — 은자로는 사지 않는다
     }
+    if (o.daily !== false && this.partyState().left && this.power() > (S.party.autoPw || 0) * 1.01) { const pt = this.partyAuto(); if (pt) out.daily.push(`동행 토벌 ${pt.n}`); if (this.partyState().left) S.party.autoPw = this.power(); else delete S.party.autoPw; }   // v732 못 깨면 1% 넘게 세질 때까지 다시 재지 않는다
     // v729 전직 — 레벨이 닿은 전직 던전(공짜 · 고를 것 없음) · 한 번에 하나 · 지면 전투력이 1% 넘게 오를 때까지 쉼
     if (o.job !== false && !this.dg && !this.bossFight && !this.canDungeon('job')) {
       const pw = this.power();
@@ -1515,11 +1516,11 @@ export class Game {
     else if (d.type === 'wboss') {   // 나가도 넣은 만큼은 점수
       const W = S.wb, dmg = Math.round(F.dmgOut * WBF.sideX), score = WB.bossScore(dmg, L);
       W.total += score; W.best = Math.max(W.best, score); out.dmg = dmg; out.score = score; out.best = W.best; out.total = W.total;
+      if (score > 0 && !(W.td?.day === W.day && W.td.score >= score)) W.td = { day: W.day, score, dmg };   // v733 오늘 가장 잘한 한 번 — 소탕의 기준
       out.blood = this.exEarn('blood', EX_EARN.blood.try);   // v635 혈전패
       this.emit('wboss');
     }
-    else if (d.type === 'graid') { out.dmg = Math.round(F.dmgOut * WBF.sideX); out.ch = d.ch; out.merit = this.exEarn('merit', EX_EARN.merit.graidTry); this.emit('graid'); }   // v550 나가도 넣은 만큼
-    else if (d.type === 'graid') { out.dmg = Math.round(F.dmgOut * WBF.sideX); out.ch = d.ch; this.emit('graid'); }   // v550 나가도 넣은 만큼
+    else if (d.type === 'graid') { out.dmg = Math.round(F.dmgOut * WBF.sideX); out.ch = d.ch; const R = this.graidState(); if (out.dmg > (R.td || 0)) R.td = out.dmg; out.merit = this.exEarn('merit', EX_EARN.merit.graidTry); this.emit('graid'); }   // v550 나가도 넣은 만큼
     else if (d.type === 'fest') Object.assign(out, this.festBossEnd(F, L));   // v636 나가도 넣은 만큼
     else if (cleared && d.type === 'job') { this.hero.clearDungeon(JOB_ADV[d.n].dungeon); this.hero.advance(); this.emit('dungeon', { job: d.n }); this.feed.push({ k: 'advance', n: d.n }); }
     const res = { k: 'dungeon-end', type: d.type, kind: d.kind, title: d.title, cleared, gaveUp, ms: F.t, kills: F.kills, deaths: F.deaths, floor: d.floor, n: d.n, ...out };
@@ -1581,6 +1582,21 @@ export class Game {
   claimExped() { const r = ID.claimExpedition(this.S.exped, this.now); if (r) this.giveHuntMin(r.huntMin); return r; }
   // ── 경쟁(미리보기: 서버 없이 같은 엔진으로) ──
   // 월드보스 한 번(90초) — 넣은 피해 → 보스 점수 · 하루 3번 · 주간 합계
+  // v734 문파 토벌 소탕 — 이번 주 한 번 직접 쳤으면, 이번 주 가장 큰 피해로 한 번(몇 번이고 — 세지면 다시 직접)
+  graidSweepCan() { const R = this.graidState(); return R.td > 0 && !this.canDungeon('graid') ? GRAID.weekTries - R.used : 0; }
+  graidSweep() {
+    if (!this.graidSweepCan()) return null;
+    const R = this.graidState(); R.used++; const merit = this.exEarn('merit', EX_EARN.merit.graidTry) || 0; this.emit('graid');
+    return { dmg: R.td, merit, left: GRAID.weekTries - R.used };
+  }
+  // v733 월드보스 소탕 — 오늘 한 번 직접 쳤으면 남은 번은 싸움 없이 오늘 가장 좋은 점수로(혈전패 · 패스 · 임무는 번마다 그대로)
+  wbSweepCan() { const W = this.S.wb, dk = String(dayKey(this.now)); return !this.dg && !this.bossFight && W && W.day === dk && W.week === this.S.qWeek && W.td?.day === dk && W.td.score > 0 ? Math.max(0, WBOSS.tries - W.used) : 0; }
+  wbSweep() {
+    const n = this.wbSweepCan(); if (!n) return null;
+    const W = this.S.wb, out = { n, score: W.td.score, blood: 0 };
+    for (let i = 0; i < n; i++) { WB.useTry(W, W.day); W.total += out.score; out.blood += this.exEarn('blood', EX_EARN.blood.try) || 0; this.emit('wboss'); }
+    return { ...out, total: W.total };
+  }
   wbossFight() { const r = this.runNow('wboss'); return r ? { dmg: r.dmg, score: r.score, deaths: r.deaths } : null; }
   // 대결 상대 셋(미리보기: 내 레벨 근처 기준 무인 — 서버가 붙으면 다른 무인의 방어 덱)
   // v548 진짜 상대 — 서버에서 받은 방어 덱(점수가 가까운 무인) · 있을 수 없는 덱(레벨 · 직업 · 전투력이 표준의 6배 넘음)은 뺀다
@@ -1607,6 +1623,18 @@ export class Game {
       const f = refPlayer(Math.max(1, Math.min(LEVEL_MAX, Math.round(L * (0.95 + 0.05 * i)))), ['sword', 'spear', 'fist', 'bow', 'mage'][(seed + i * 2) % 5] || 'sword');
       return { uid: `bot${i}`, name, f: { lv: f.lv, job: f.job, kind: 'hero', st: f.st }, pw: power(f, 'pve'), bot: true };
     });
+  }
+  // v732 동행 토벌 알아서 — 가장 센 동행 둘과 남은 횟수만큼. 지면 횟수가 그냥 사라지므로 먼저 다른 씨앗으로 세 번 가늠해 다 깨는 단계로만(새 단계 → 안 되면 깬 단계 · 둘 다 안 되면 남겨 둔다)
+  partyAuto() {
+    if (this.S.hero.lv < PARTY.openLv || this.dg || this.bossFight || !this.partyState().left) return null;
+    const team = [...(this.pvpReal || []), ...this.partyBots()].map((x) => this.deckClean(x)).filter(Boolean).sort((a, b) => this.deckPower(b) - this.deckPower(a)).slice(0, PARTY.allies);
+    const me = this.fighter(), fs = team.map((a) => ({ ...refPlayer(a.f.lv, a.f.job), st: a.f.st })), out = { n: 0, up: 0 };
+    const sure = (t) => [1, 2, 3].every((s) => runParty({ mobLv: partyLv(t), hpX: partyHpX(t), timeMs: PARTY.timeMs }, me, fs, s * 7919 + t).cleared);
+    while (this.partyState().left) {
+      const P = this.partyState(), t = sure(P.tier) ? P.tier : P.best && sure(P.best) ? P.best : 0; if (!t) break;
+      const r = this.partyFight(t, team); if (!r) break; out.n++; if (r.rewards?.first) out.up++;
+    }
+    return out.n ? out : null;
   }
   // 한 번 싸우기 — tier: 1 ~ 최고 + 1 · allies: 덱 0~2개(대결 덱과 같은 모양 { uid, name, f: { lv, job, st, lk } })
   //   싸우면 이기든 지든 오늘 횟수 하나(문파 토벌처럼 — 져도 얼마나 모자랐는지 보이므로 공짜로 되풀이하지 못하게)

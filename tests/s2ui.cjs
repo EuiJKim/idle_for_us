@@ -2078,6 +2078,9 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const v0 = await view();
       ok(h0.seg === '본당,연공실,품앗이,겨루기' && h0.on === 'home' && h0.raid && h0.chat && h0.dots === 'help,war' && h0.seg44 >= 34 && !v0.wide && !v0.txt, `v635 guild ${W} — 갈래 넷 · 본당은 전 화면 그대로 · 품앗이 · 겨루기에 빨간 점`, JSON.stringify(h0));
       ok(h0.lv.gold === 2 && h0.lv.exp === 1 && h0.lv.idle === 1, `v635 guild ${W} — 서버 연구 레벨이 내 몸에 붙음`, JSON.stringify(h0.lv));
+      { const q = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), hit = [], wk = S.wkStr(Date.now()); S.net.graidHit = async (gid, wk, n, v) => { hit.push(v); return { week: wk, lv: 40, dmg: { me: v }, names: {} }; }; const bt = () => [...document.querySelectorAll('#wb .gd-raid .btn')].map((x) => x.textContent).filter((x) => /도전|소탕/.test(x)).join(); const o = { a: bt() };
+        const keep = JSON.stringify(g.S.graid || null); g.graidState().used = 1; g.graidState().td = 12345; S.openKey('rival:1'); S.openKey('rival:2'); await Z(200); o.b = bt(); const pb = document.getElementById('panel-body'); o.wide = pb.scrollWidth > pb.clientWidth + 1; [...document.querySelectorAll('#wb .gd-raid .btn')].find((x) => x.textContent === '소탕')?.click(); await Z(300); o.used = g.graidState().used; o.hit = hit.join(); g.S.graid = JSON.parse(keep) || undefined; S.openKey('rival:1'); S.openKey('rival:2'); await Z(200); return o; });
+        ok(q.a === '도전' && q.b === '도전,소탕' && !q.wide && q.used === 2 && q.hit === '12345', `v734 guild ${W} — 한 번 친 뒤에만 「소탕」 · 그 피해가 서버로`, JSON.stringify(q)); }
       // 연공실 — 넷 · 지금 붙는 것 · 바치기(은자 · 서버 막대 +1 · 오늘 2번 남음)
       await page.click('#wb .gd-seg button[data-gd="res"]'); await page.waitForSelector('#wb .gd-rs');
       const r0 = await page.evaluate(() => ({ n: document.querySelectorAll('#wb .gd-rs').length, on: [...document.querySelectorAll('#wb .gd-rs-on span')].map((x) => x.textContent).join('|'), run: document.querySelector('#wb .gd-rs-run b')?.textContent, gold: window.__s2.g.S.wallet.gold, cost: window.__s2.g.gresCost() }));
@@ -3838,6 +3841,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const b = document.querySelector('.duel-all'), R = b.getBoundingClientRect(), H = document.querySelector('.duel-head').getBoundingClientRect(), w = document.querySelector('.duel-tp').getBoundingClientRect().width; o.fit = R.right <= H.right + 1 && R.height >= 34 && b.scrollWidth <= b.clientWidth + 1 && w > 60 && H.height < 50; b.click(); await Z(300);
         const sh = document.querySelector('#modal:not(.hidden) .sheet'), k = sh?.querySelector('.btn-row .btn').getBoundingClientRect(); o.rows = sh?.querySelectorAll('.duel-sum > div').length; o.h = sh?.querySelector('h2').textContent; o.in = !!k && k.bottom <= innerHeight && sh.scrollHeight <= sh.clientHeight + 1; sh?.querySelector('.btn-row .btn').click(); await Z(300); o.off = document.querySelector('.duel-all').disabled; return o; });
       ok(r.fit && r.rows === 5 && /대결 5번 — \d승 \d패/.test(r.h) && r.in && r.off && !errs.length, `v731 ${VW} 남은 대결을 한꺼번에 · 결과가 화면 안 · 다 쓰면 꺼짐`, JSON.stringify([r, errs]));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p732')) {
+    console.log('— v732 동행 빈 자리');
+    for (const [VW, VH] of [[740, 360], [667, 375], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; S.openKey('party:0'); await Z(300);
+        const names = () => [...document.querySelectorAll('.pt-slot:not(.pt-empty) b')].map((x) => x.textContent), best = g.partyBots().sort((x, y) => y.pw - x.pw).map((x) => x.name), e = document.querySelector('.pt-empty'), m = document.querySelector('.pt-me').getBoundingClientRect(), R = e.getBoundingClientRect();
+        o.same = Math.abs(R.height - m.height) < 2 && Math.abs(R.width - m.width) < 2; o.tag = e.tagName; e.click(); await Z(200); document.querySelector('.pt-empty').click(); await Z(200); o.names = names().slice(1).join(); o.best = best.slice(0, 2).join(); o.left = document.querySelectorAll('.pt-empty').length; return o; });
+      ok(r.same && r.tag === 'BUTTON' && r.names === r.best && r.left === 0 && !errs.length, `v732 ${VW} 빈 자리를 누르면 가장 센 동료부터`, JSON.stringify([r, errs]));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p733')) {
+    console.log('— v733 월드보스 소탕');
+    for (const [VW, VH] of [[740, 360], [667, 375], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; S.freeze?.(); g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; S.openKey('rival:0'); await Z(200); const bs = () => [...document.querySelectorAll('#wb .wb-go .btn')]; o.b0 = bs().map((x) => x.textContent).join();
+        g.wbossFight(); g.feed.length = 0; S.openKey('rival:1'); S.openKey('rival:0'); await Z(200); o.b1 = bs().map((x) => x.textContent).join(); const H = document.querySelector('.wb-hero').getBoundingClientRect(); o.fit = bs().every((x) => { const R = x.getBoundingClientRect(); return R.height >= 44 && R.right <= H.right && R.bottom <= H.bottom + 1 && x.scrollWidth <= x.clientWidth + 1; }); const t = g.S.wb.total; bs()[1].click(); await Z(200); o.x = g.S.wb.total / t; o.b2 = bs().map((x) => x.textContent).join(); o.left = document.querySelector('.wb-tries').dataset.left; return o; });
+      ok(r.b0 === '도전' && r.b1 === '도전,소탕 2번' && r.fit && r.x === 3 && r.b2 === '도전' && r.left === '0' && !errs.length, `v733 ${VW} 한 번 친 뒤에만 「소탕」 · 누르면 남은 번이 끝`, JSON.stringify([r, errs]));
       await ctx.close();
     }
   }

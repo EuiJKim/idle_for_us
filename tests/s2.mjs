@@ -1606,7 +1606,7 @@ console.log('\n=== 새 기능 점검 — 기연 · 동행 · 옛 세이브 · �
     const S = JSON.parse(JSON.stringify(g.S)); delete S.hero.sp; delete S.fate; delete S.shop; delete S.party; delete S.wallet['item:shard'];
     const o = new Game(S, T0); let err = '';
     try { o.tick(T0 + 1000); o.hunt(2000); o.autoGrow(); o.statReset(); o.statAuto(); o.fateOpen(); o.fatePick(0); o.shopState(); o.shopBuy('gear'); o.shardExchange(); o.partyBots(); o.partyFight(1, []); Game.load(o.save(), T0 + 2000).autoGrow(); } catch (e) { err = e.message; }
-    ok(!err && o.statPts() === 0 && o.partyState().left === 1 && Number.isFinite(o.power()) && Object.values(o.S.wallet).every((v) => Number.isFinite(v)), '옛 세이브: 새 기능이 모두 돈다 · 지갑에 이상한 값 없음', err); }
+    ok(!err && o.statPts() === 0 && o.partyState().left === 0 && o.partyState().best >= 1 && Number.isFinite(o.power()) && Object.values(o.S.wallet).every((v) => Number.isFinite(v)), '옛 세이브: 새 기능이 모두 돈다 · 지갑에 이상한 값 없음', err); }
   // 스탯: 치명(0.2‰씩)이 소수여도 전투력 · 서열 칸은 정수 · 되돌렸다 다시 찍어도 레벨 − 1점
   { const g = mk(21); g.statUp('crit', 3); const p = g.rankProfile();
     ok(Number.isInteger(g.power()) && Number.isInteger(g.power('pvp')) && Number.isInteger(p.power) && Number.isInteger(p.pvpPower), '스탯: 치명이 소수여도 전투력은 정수');
@@ -1701,6 +1701,32 @@ console.log('\n=== 강호 패스 — 4주 시즌 · 놀면 점수 · 서른 단 
     const t0 = g.S.wallet['ticket:gear'] || 0, on = g.autoGrow({ daily: false, pull: false, coll: false, kit: false, enh: false, train: false, stat: false });
     ok(on.claim >= 1 && g.passCan() === 0 && g.S.wallet['ticket:gear'] === t0 + 2 && g.passState().rewards[0].state === 'got', '자동 성장: 패스 단을 받는다', JSON.stringify(on)); }
   ok(mk().today().length === 9, '오늘 할 일 목록은 그대로(패스는 넣지 않음)');
+}
+
+console.log('\n=== v734 문파 토벌 소탕 ===');
+{
+  const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(40)); g.tick(T0); ok(g.graidSweepCan() === 0, 'v734 문파가 없으면 없음'); g.setGuild('AAAAAA');
+  ok(g.graidSweepCan() === 0 && g.graidSweep() === null, 'v734 한 번도 안 쳤으면 없음'); g.enterDungeon('graid'); for (let i = 0; i < 200 && g.dg; i++) g.hunt(1000);
+  const d = g.lastDg.dmg, m0 = g.S.wallet['coin:merit'] || 0, r = g.graidSweep(); ok(d > 0 && r.dmg === d && r.left === 5 && r.merit > 0 && (g.S.wallet['coin:merit'] || 0) === m0 + r.merit, 'v734 그 피해로 한 번 · 공적도', JSON.stringify(r));
+  let n = 0; while (g.graidSweep()) n++; ok(n === 5 && g.graidState().used === 7, 'v734 한 주 일곱 번까지'); g.tick(T0 + 7 * 86400e3); ok(g.graidSweepCan() === 0, 'v734 다음 주는 다시 직접');
+}
+
+console.log('\n=== v733 월드보스 소탕 ===');
+{
+  const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(60)); g.tick(T0);
+  ok(g.wbSweepCan() === 0 && g.wbSweep() === null, 'v733 오늘 한 번도 안 쳤으면 소탕 없음');
+  const f = g.wbossFight(), t0 = g.S.wb.total, b0 = g.S.wallet['coin:blood'] || 0, r = g.wbSweep(); ok(f.score > 0 && r.n === 2 && r.score === f.score && g.S.wb.total === t0 + f.score * 2 && g.S.wb.used === 3 && g.S.wb.best === f.score && (g.S.wallet['coin:blood'] || 0) - b0 === r.blood && r.blood > 0 && g.wbSweep() === null, 'v733 한 번 치면 남은 두 번을 그 점수로 · 혈전패도 · 더는 없다', JSON.stringify(r));
+  const h = Game.load(g.save(), T0); h.tick(T0 + 86400e3); ok(h.wbSweepCan() === 0, 'v733 날이 바뀌면 다시 한 번은 직접'); h.wbossFight(); ok(h.wbSweepCan() === 2, 'v733 새 날 — 치고 나면 두 번');
+}
+
+console.log('\n=== v732 자동 성장 — 동행 토벌 ===');
+{
+  const T0 = Date.UTC(2026, 10, 19, 3), mk = (lv) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); return g; };
+  const a = mk(60), w0 = { ...a.S.wallet }, r = a.partyAuto(); ok(r.n === 2 && r.up === 2 && a.partyRec().best === 2 && a.partyState().left === 0 && (a.S.wallet['ticket:pal'] || 0) - (w0['ticket:pal'] || 0) === 2 && a.partyAuto() === null, 'v732 남은 두 번 — 새 단계 둘 · 보상 그대로 · 더는 없다', JSON.stringify(r));
+  const b = mk(20); ok(b.partyAuto() === null && b.partyState().left === 2, 'v732 열리는 레벨 앞에서는 가지 않는다');
+  const c = mk(60); c.partyRec().best = 60; const c1 = c.partyAuto(); ok(c1 === null && c.partyState().left === 2, 'v732 못 깰 단계면 횟수를 쓰지 않는다');
+  c.autoGrow({}); const pw = c.S.party.autoPw; let n = 0; const f = c.partyAuto; c.partyAuto = function () { n++; return f.call(this); }; c.autoGrow({}); ok(pw > 0 && n <= 1, 'v732 못 깨면 세질 때까지 다시 재지 않는다', `${pw} ${n}`);
+  const d = mk(60), dr = d.autoGrow({}); ok(dr.daily.includes('동행 토벌 2') && !mk(60).autoGrow({ daily: false }).daily.length, 'v732 자동 성장이 다녀온다 · 하루 일을 끄면 안 간다', dr.daily.join());
 }
 
 console.log('\n=== v731 모두 대결 ===');
