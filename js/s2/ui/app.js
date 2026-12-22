@@ -2430,8 +2430,8 @@ function paintWin() {
     c(note('값은 무인 레벨을 따라 올라요. 다 사도 사냥 두 시간 몫쯤이에요.'));
     shopClockOn();
   } else if (key === 'mail:0') {
-    // v635 전서구 함(ml-) — 놓친 임무 · 현상수배 · 대결 주간 · 선물 · 14일 지나면 사라진다
-    const ML = g.mailList(), DAYM = 86400000, c = card('우편함', `받을 우편 ${ML.length} · 14일 지나면 사라져요`);
+    // v635 전서구 함(ml-) — 놓친 임무 · 현상수배 · 대결 주간 · 선물 · 14일 지나면 저절로 받는다(v748)
+    const ML = g.mailList(), DAYM = 86400000, c = card('우편함', `받을 우편 ${ML.length} · 14일 지나면 저절로 받아요`);
     const take = (fn, what) => { const w0 = { ...g.S.wallet }, r = fn(); if (!r) return false; play('coin');
       const t = [msGot(w0, g.S.wallet), r.rew.exp ? `경험치 +${unit(r.rew.exp)}` : ''].filter(Boolean).join(' · '); setTimeout(() => toast(`${what(r)} 받음${t ? ` — ${t}` : ''}`), 0); return true; };
     if (ML.length) {
@@ -3115,7 +3115,10 @@ function rivalDue() {
 }
 const rivalClaim = () => rivalDue().reduce((n, x) => n + (x[2]() ? 1 : 0), 0);
 function rcList() {
+  const gc = guideCurrent(g.S.q.guide);
   return [
+    ['길잡이', gc && g.S.q.guide[gc.id]?.done ? 1 : 0, 'mission:0'],   // v747 길잡이 · 두목 도감이 빠져 있었다
+    ['두목 도감', g.dex().can ? 1 : 0, 'dex:0'],
     ['일일 임무', g.books.daily.claimable().length, 'mission:1'],
     ['주간 임무', g.books.weekly.claimable().length, 'mission:2'],
     ['업적', g.books.ach.claimable().length, 'ach:0'],
@@ -3140,11 +3143,14 @@ function paintRc(force) {
   el.classList.toggle('hidden', n <= 0);
   if (el.dataset.n !== String(n)) { el.dataset.n = String(n); $('rc-n').textContent = n > 99 ? '99+' : String(n); }
 }
-function rcClaimAll() {
-  const w0 = { ...g.S.wallet }; let n = 0;
+// 받을 수 있는 것을 모두 받고 수를 돌려준다 — 「모두 받기」 · 「모두 하기」(v747)가 함께 쓴다
+function rcTake() {
+  let n = 0;
   if (g.S.offline.pending && g.claimOffline(g.idleState().adLeft > 0)) n++;   // v740 두 배가 남았으면 두 배로
   n += rivalClaim();   // v743
+  for (let i = 0; i < 20 && g.claimDex(); i++) n++;   // v747
   for (let pass = 0; pass < 2; pass++) {   // 받은 것이 다른 임무를 채울 수 있어 한 번 더
+    for (let i = 0; i < 30 && g.claimGuide(); i++) n++;
     for (const b of ['daily', 'weekly', 'ach']) for (const id of g.books[b].claimable()) if (g.claimMission(b, id)) n++;
     n += g.passClaimAll().length;
     const bl = g.bountyState().list.length; for (let i = 0; i < bl; i++) if (g.bountyClaim(i)) n++;
@@ -3157,6 +3163,11 @@ function rcClaimAll() {
     if (g.todayChest().can && g.claimToday()) n++;
     n += g.mailClaimAll()?.n || 0;   // v635 우편도(자동 성장은 받지 않는다)
   }
+  for (let i = 0; i < 30 && g.claimGuide(); i++) n++;   // 방금 받은 것으로 끝난 길잡이
+  return n;
+}
+function rcClaimAll() {
+  const w0 = { ...g.S.wallet }, n = rcTake();
   if (n) { play('coin'); const t = msGot(w0, g.S.wallet); toast(`보상 ${n}개 받음${t ? ` — ${t}` : ''}`); } else toast('받을 보상이 없어요');
   save(); paintHud(); paintRc(true); paintWin(); return n;
 }
@@ -5923,7 +5934,8 @@ function duelGo(i) {
 // v735 오늘 할 일 한 번에 — 무엇을 했고 무엇이 남았는지 한 장으로
 function todayDo(wait = false) {
   if (g.dg || g.bossFight) { if (!wait) { if ('today' in freeQ) return undefined; toast('싸움이 끝나면 바로 할게요'); } whenFree('today', () => { if (todayDo(true)) { save(); paintWin(); paintHud(); } }, 600); return undefined; }   // v739 기다렸다가
-  const G = net.online && g.S.guildId && guildState.g, r = g.todayAll({ guildLv: G ? Game.guildLvOf(G.exp) : 0 }); if (!r) { toast('지금 한 번에 할 것이 없어요 — 남은 것은 「가기」로'); return undefined; }
+  const G = net.online && g.S.guildId && guildState.g, r0 = g.todayAll({ guildLv: G ? Game.guildLvOf(G.exp) : 0 }), more = rcTake(), r = r0 || (more ? { done: [] } : null); if (r && more) { r.done.push(['받을 보상', `${more}개`]); r.left = g.today().filter((x) => x.open && !x.done).map((x) => x.name); }   // v747 패스 · 축제 · 우편 · 도감도
+  if (!r) { toast('지금 한 번에 할 것이 없어요 — 남은 것은 「가기」로'); return undefined; }
   if (r.duel) duelSend(r.duel);
   if (r.guild) sendAdd({ k: 'gchk', gid: g.S.guildId, v: 1, day: S2Net.kstDay() });
   if (r.wb) for (let i = 0; i < r.wb.n; i++) wbPush(r.wb.score);

@@ -1683,7 +1683,7 @@ console.log('\n=== 강호 패스 — 4주 시즌 · 놀면 점수 · 서른 단 
     const W = g.S.wallet, w0 = { ...W }, all = g.passClaimAll();
     ok(all.length === 30 && W['ticket:gear'] - (w0['ticket:gear'] || 0) === passTotal()['ticket:gear'] && W['ticket:time'] - (w0['ticket:time'] || 0) === 2 && W['ticket:relic'] - (w0['ticket:relic'] || 0) === 3 && Object.values(W).every((v) => Number.isFinite(v)), '서른 단 모두 받기 = 표의 합', JSON.stringify(passTotal())); }
   // v726 안 받은 단은 시즌이 바뀔 때 우편으로 — 직접 받은 것과 같은 양 · 한 번만
-  { const run = (mail) => { const g = fresh(); g.mailClaimAll(); let t = T0; for (let d = 0; d < 8; d++) { g.tick(t); g.passAdd(150); t += DAYMS; } g.passClaim(1); g.passClaim(4);
+  { const run = (mail) => { const g = fresh(); g.mailClaimAll(); let t = T0; for (let d = 0; d < 8; d++) { g.tick(t); g.passAdd(150); t += DAYMS; } g.passClaim(1); g.passClaim(4); g.mailClaimAll();   // v748 시즌 끝으로 건너뛰는 사이 14일이 지난 다른 우편이 저절로 들어오지 않게 비워 둔다
       const W = g.S.wallet, w0 = { ...W }, end = g.now + g.passState().endsInMs; let L = null; if (mail) { g.now = end; g.passState(); g.passState(); L = g.mailList().filter((m) => /강호 패스/.test(m.title)); if (L[0]) g.mailClaim(L[0].id); } else g.passClaimAll();
       return { L, d: Object.fromEntries(Object.keys(W).filter((k) => W[k] !== (w0[k] || 0)).sort().map((k) => [k, W[k] - (w0[k] || 0)])) }; };
     const a = run(true), b = run(false); ok(a.L.length === 1 && /보상 10개/.test(a.L[0].title) && a.d.gold > 0 && JSON.stringify(a.d) === JSON.stringify(b.d), 'v726 지난 시즌에 안 받은 열 단이 우편으로 — 직접 받은 것과 같은 양 · 한 통', JSON.stringify([a.L.map((m) => m.title), a.d, b.d]));
@@ -3432,9 +3432,10 @@ console.log('\n=== v635 전서구 함(우편) — 선물 · 놓친 임무 · 현
   // 기한 · 개수 · 자동 성장
   { const g = mk(); const id = g.mailList()[0].id;
     g.now = T0 + 14 * DAYMS; ok(g.mailCan() === 1, '우편: 14일째까지는 남는다');
-    g.now = T0 + 14 * DAYMS + 1; ok(g.mailCan() === 0 && g.mailClaim(id) === null, '우편: 14일이 지나면 사라진다(보상도)');
-    g.now = T0; for (let i = 0; i < 70; i++) g.mailPush('gift', `t${i}`, { gold: 1 });
-    const L = g.mailList(); ok(L.length === ML.MAIL_MAX && L[0].title === 't69' && L[L.length - 1].title === 't10', '우편: 60통까지 — 오래된 것부터 버린다', `${L.length} · ${L[L.length - 1].title}`);
+    const rw = g.mailList()[0].rew, w0 = { ...g.S.wallet };
+    g.now = T0 + 14 * DAYMS + 1; ok(g.mailCan() === 0 && g.mailCan() === 0 && g.mailClaim(id) === null && Object.entries(rw).every(([k, n]) => k === 'exp' || (g.S.wallet[k] || 0) - (w0[k] || 0) === n), 'v748 우편: 14일이 지나면 저절로 받는다(한 번)', JSON.stringify(rw));
+    g.now = T0; const gd0 = g.S.wallet.gold; for (let i = 0; i < 70; i++) g.mailPush('gift', `t${i}`, { gold: 1 }); ok(g.S.wallet.gold - gd0 === 10, 'v748 우편: 넘친 열 통도 저절로 받는다', String(g.S.wallet.gold - gd0));
+    const L = g.mailList(); ok(L.length === ML.MAIL_MAX && L[0].title === 't69' && L[L.length - 1].title === 't10', '우편: 60통까지 — 오래된 것부터 빠진다', `${L.length} · ${L[L.length - 1].title}`);
     ok(g.mailPush('gift', '빈', { gold: 0 }) === null && g.mailCan() === 60, '우편: 빈 보상은 보내지 않는다');
     const h = mk(); h.S.wallet['ticket:gear'] = 0; const n0 = h.mailCan(); h.autoGrow(); ok(n0 === 1 && h.mailCan() === 1, '우편: 자동 성장은 우편을 받지 않는다'); }
   // 결정론 — 우편은 난수를 쓰지 않는다 · 같은 세이브는 같은 우편

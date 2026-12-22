@@ -2032,27 +2032,27 @@ export class Game {
   }
   powerIf(fn, mode = 'pve') { const G2 = new Game(structuredClone(this.S), this.now); G2.emit = () => {}; G2.rng = new Rng(this.rng.state()); let ok; try { ok = fn(G2); } catch { return null; } if (ok === false) return null; const p0 = Math.round(this.power(mode)), p1 = Math.round(G2.power(mode)); return { p0, p1, d: p1 - p0 }; }
   // ── v635 전서구 함(우편 · tables/mail.js) ── { id, at, kind, title, rew: { 지갑 키 | exp: n }, exp: 사라지는 때 }
-  //   옛 세이브도 여기서 생긴다 · 선물은 id마다 한 번 · 기한 지난 것은 볼 때 지운다(보상도 사라진다)
+  //   옛 세이브도 여기서 생긴다 · 선물은 id마다 한 번 · 기한 지난 것 · 넘친 것은 버리지 않고 넣어 준다(v748 — 방치만 하는 사람이 잃지 않게)
   mailSt() {
     const M = (this.S.mail ??= { list: [], n: 0, gifts: {} }); M.list ??= []; M.gifts ??= {}; M.n ||= 0;
     for (const G of MAIL_GIFTS) if (!M.gifts[G.id]) { M.gifts[G.id] = 1; this.mailAdd(M, 'gift', G.title, G.rew); }
-    if (M.list.some((m) => this.now > m.exp)) M.list = M.list.filter((m) => this.now <= m.exp);
+    if (M.list.some((m) => this.now > m.exp)) { const old = M.list.filter((m) => this.now > m.exp); M.list = M.list.filter((m) => this.now <= m.exp); for (const m of old) this.mailGive(m); }
     return M;
   }
   mailAdd(M, kind, title, rew) {
     const r = {}; for (const [k, n] of Object.entries(rew || {})) { const v = Math.floor(n) || 0; if (v > 0) r[k] = v; }
     if (!Object.keys(r).length) return null;
     const m = { id: ++M.n, at: this.now, kind, title, rew: r, exp: this.now + MAIL_KEEP };
-    M.list.push(m); if (M.list.length > MAIL_MAX) M.list.splice(0, M.list.length - MAIL_MAX);   // 오래된 것부터
+    M.list.push(m); if (M.list.length > MAIL_MAX) for (const x of M.list.splice(0, M.list.length - MAIL_MAX)) this.mailGive(x);   // 오래된 것부터 저절로
     return m;
   }
   mailPush(kind, title, rew) { return this.mailAdd(this.mailSt(), kind, title, rew); }
   mailList() { return this.mailSt().list.slice().reverse(); }   // 새것부터
   mailCan() { return this.mailSt().list.length; }
+  mailGive(m) { const W = this.S.wallet; for (const [k, n] of Object.entries(m.rew)) if (k === 'exp') this.addExp(n); else W[k] = (W[k] || 0) + n; }
   mailClaim(id) {
     const M = this.mailSt(), i = M.list.findIndex((m) => m.id === id); if (i < 0) return null;
-    const [m] = M.list.splice(i, 1), W = this.S.wallet;
-    for (const [k, n] of Object.entries(m.rew)) if (k === 'exp') this.addExp(n); else W[k] = (W[k] || 0) + n;
+    const [m] = M.list.splice(i, 1); this.mailGive(m);
     return { rew: { ...m.rew } };
   }
   mailClaimAll() {

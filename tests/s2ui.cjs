@@ -102,12 +102,13 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const z = await page.evaluate(() => { const g = window.__s2.g; return { n: g.books.daily.claimable().length + g.books.weekly.claimable().length + g.books.ach.claimable().length + g.bountyCan() + g.passCan() + g.towerMsCan() + (g.shopFreeCan() ? 1 : 0) + (g.todayChest().can ? 1 : 0) }; });
       ok(z.n === 0 && !(await rcVis()), 'v6xx 받을 보상 칸 — 받을 것이 없으면 숨김', `남은 ${z.n}`);
       const tw = await page.evaluate(() => { const g = window.__s2.g, T = g.towerSt(), f0 = g.towerMsState()[0].floor; g.S.shop.bought = {}; T.ms = T.ms.filter((f) => f !== f0); T.best = Math.max(T.best || 0, f0); return { tw: g.towerMsCan(), sh: g.shopFreeCan() }; });
-      const c2 = await until(() => page.evaluate(() => ({ vis: !document.getElementById('rc').classList.contains('hidden'), n: document.getElementById('rc-n').textContent })), (v) => v.vis && v.n === '2', 2500);
+      // v747 길잡이도 목록에 든다 — 그 사이 다음 길잡이가 끝나면 하나 더 셀 수 있어 받아 두고, 그 줄은 빼고 본다
+      const c2 = await until(() => page.evaluate(() => { while (window.__s2.g.claimGuide()); return { vis: !document.getElementById('rc').classList.contains('hidden'), n: document.getElementById('rc-n').textContent }; }), (v) => v.vis && v.n === '2', 4000);
       ok(tw.tw === 1 && tw.sh && c2.vis && c2.n === '2', 'v6xx 받을 보상 칸 — 탑 이정표 · 상점 덤 둘이면 「받을 보상 2」', JSON.stringify(c2));
       const R = await page.evaluate(() => { const r = (s) => { const e = document.querySelector(s); if (!e || e.classList.contains('hidden') || !e.offsetHeight) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }; return { rc: r('#rc'), o: ['#qc', '#fc', '#nx', '#me', '#tr', '#sk', '#mb', '#tl', '#tc'].map(r).filter(Boolean), W: innerWidth, H: innerHeight }; });
       const hit2 = (a, c) => a[0] < c[2] - 1 && c[0] < a[2] - 1 && a[1] < c[3] - 1 && c[1] < a[3] - 1;
       ok(R.rc && !R.o.some((o) => hit2(R.rc, o)) && R.rc[0] >= 0 && R.rc[3] <= Math.max(R.W, R.H), 'v6xx 받을 보상 칸 — 길잡이 · 기연 · 다음 · 위 · 아래 HUD와 안 겹침', JSON.stringify(R.rc?.map(Math.round)));
-      await page.click('#rc'); const rows = await page.$$eval('#modal .rc-r', (a) => a.map((e) => e.textContent));
+      await page.click('#rc'); const rows = (await page.$$eval('#modal .rc-r', (a) => a.map((e) => e.textContent))).filter((t) => !/^길잡이/.test(t));
       ok(rows.length === 2 && rows.some((t) => /무한 탑/.test(t)) && rows.some((t) => /상점 덤/.test(t)), 'v6xx 받을 보상 창 — 받을 곳마다 한 줄 · 가기', rows.join(' / '));
       const w0 = await page.evaluate(() => ({ gold: window.__s2.g.S.wallet.gold, tix: window.__s2.g.S.wallet['ticket:gear'] || 0 }));
       await page.click('#modal .btn:has-text("모두 받기")'); await page.waitForTimeout(150);
@@ -3955,6 +3956,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
     await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; window.__chk = 0; Object.defineProperty(S.net, 'online', { get: () => true, configurable: true }); S.net.uid = 'me'; const G = { id: 'K7Q2MX', name: '청운검문', owner: 'me', exp: 0, members: { me: '나' }, memberIds: ['me'] }; S.net.guildGet = async () => G; S.net.guildCheckin = async () => { window.__chk++; }; g.setGuild(G.id); S.guildState.g = G; S.openKey('today:0'); });
     await page.waitForTimeout(300); await page.click('.td-all .btn'); await page.waitForSelector('.td-sum'); await page.waitForTimeout(1500);
+    const lf = await page.evaluate(() => { const g = window.__s2.g; return [/받을 보상/.test(document.querySelector('.td-sum').textContent), g.mailCan(), g.passCan(), g.festCan(), g.lvBoxCan(), +g.dex().can]; }); ok(lf[0] && lf.slice(1).every((x) => x === 0), 'v747 「모두 하기」 뒤엔 받을 것이 남지 않는다 — 우편 · 패스 · 축제 · 봇짐 · 도감', JSON.stringify(lf));
     const v = await page.evaluate(() => [/문파 출석/.test(document.querySelector('.td-sum').textContent), !/문파 출석/.test(document.querySelector('#modal .note').textContent), window.__chk]); ok(v[0] && v[1] && v[2] === 1 && !errs.length, 'v742 결과 창에 문파 출석 · 서버로 한 번', JSON.stringify([v, errs])); await ctx.close();
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p743')) {
@@ -3996,6 +3998,16 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const v = await page.evaluate(() => { const g = window.__s2.g; return [g.festSt().fc, [...document.querySelectorAll('#wb .btn')].some((x) => x.textContent === '모두 바꾸기')]; });
     const t = await page.evaluate(async () => { const S = window.__s2; let seen = ''; new MutationObserver(() => { const m = /지난 축제에서 남은 물건[^<]*/.exec(document.body.textContent); if (m) seen = m[0]; }).observe(document.body, { childList: true, subtree: true, characterData: true }); const F = S.g.festSt(); F.fc = 90; F.slot = -5; F.buy = {}; S.g.festSt(); await new Promise((r) => setTimeout(r, 1500)); return seen.slice(0, 60); });
     ok(none && v[0] === 10 && !v[1], 'v746 살 것이 있을 때만 · 한 번에', JSON.stringify([none, v])); ok(/90개를 바꿨어요 — .+ 2/.test(t) && !errs.length, 'v746 축제가 바뀌면 바꾼 것을 알린다', JSON.stringify([t, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p747')) {
+    console.log('— v747 모두 받기에 길잡이 · 두목 도감');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const can = await page.evaluate(async () => { const { guideCurrent } = await import(new URL('js/s2/tables/missions.js', location.href).href); const g = window.__s2.g; g.stage().auto = false; const R = (g.S.raid ??= { star: {}, best: {} }); g.S.chb ??= {}; for (let c = 1; c <= 20; c++) { R.star[c] = 3; g.S.chb[c] = 1; } const id = guideCurrent(g.S.q.guide)?.id; g.S.q.guide[id] = { ...(g.S.q.guide[id] || {}), done: true }; return [g.dex().can, id]; });
+    await page.waitForTimeout(1300); await page.click('#rc'); const t = await page.evaluate(() => document.querySelector('.rc-l')?.textContent || ''); await page.click('#modal .btn:text-is("모두 받기")'); await page.waitForTimeout(200);
+    const v = await page.evaluate((id) => { const g = window.__s2.g; return [g.dex().can, !!g.S.q.guide[id]?.got, g.S.dexGot]; }, can[1]);
+    ok(can[0] && can[1] && /길잡이/.test(t) && /두목 도감/.test(t) && !v[0] && v[1] && v[2] > 1 && !errs.length, 'v747 목록에 보이고 한 번에 받는다', JSON.stringify([can, v, errs])); await ctx.close();
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
