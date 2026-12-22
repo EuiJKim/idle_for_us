@@ -1121,6 +1121,12 @@ export class Game {
   // ── 콘텐츠 ──
   dailyDungeon(kind) { return this.runNow('daily', kind); }
   // v581 모두 소탕 — 한 번 깬(소탕 열린) 수련동을 입장권이 되는 만큼 차례로 · 보상 합
+  // v722 한 번 소탕 — 못 깨면 입장권 · 오늘 횟수를 돌려준다(던전 카드의 「소탕」 · 모두 소탕이 함께 쓴다)
+  sweepOne(k) {
+    const D = this.S.dungeons, st = { ...this.S.stamina.daily }, run = D.runs[k] || 0, r = this.dailyDungeon(k);
+    if (r && !r.cleared) { Object.assign(this.S.stamina.daily, st); D.runs[k] = run; }
+    return r;
+  }
   // v721 못 깬 것은 입장권 · 오늘 횟수를 돌려주고 이번 소탕에서는 건너뛴다(전엔 보상 없이 사라졌다 — 단련동은 깬 뒤에도 가끔 못 버틴다)
   //   auto(자동 성장)면 그날은 다시 해 보지 않는다 · fails = 못 깬 던전들
   sweepAll(auto = false) {
@@ -1128,8 +1134,8 @@ export class Game {
     for (let guard = 0; guard < 40; guard++) {
       const k = Object.keys(DAILY_DUNGEONS).find((kk) => !no.has(kk) && this.S.dungeons.best?.[kk] && !this.canDungeon('daily', kk));
       if (!k) break;
-      const D = this.S.dungeons, st = { ...this.S.stamina.daily }, run = D.runs[k] || 0, r = this.dailyDungeon(k); if (!r) break;
-      if (!r.cleared) { Object.assign(this.S.stamina.daily, st); D.runs[k] = run; no.add(k); sum.fail++; sum.fails.push(k); if (auto) this.swNo = { dk, k: [...no] }; continue; }
+      const r = this.sweepOne(k); if (!r) break;
+      if (!r.cleared) { no.add(k); sum.fail++; sum.fails.push(k); if (auto) this.swNo = { dk, k: [...no] }; continue; }
       sum.n++;
       for (const x of ['gold', 'exp', 'tix', 'stones', 'heart']) sum[x] += r[x] || 0;
     }

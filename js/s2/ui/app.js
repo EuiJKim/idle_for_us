@@ -1859,7 +1859,7 @@ function paintWin() {
       const acts = el.querySelector('.dg-acts');
       const btn = (label, fn, dis, pri) => { const b = document.createElement('button'); b.className = `btn${pri ? ' primary' : ''}`; b.textContent = label; b.disabled = !!dis; b.onclick = fn; acts.append(b); };
       btn('입장', () => { play('click'); if (!g.enterDungeon('daily', k)) toast(g.canDungeon('daily', k) || '들어갈 수 없어요'); }, !!why, true);
-      if (swept) btn('소탕', act(() => { const r2 = g.dailyDungeon(k); if (r2) toast(r2.cleared ? `소탕 — ${D.name} 클리어` : '소탕 실패'); return r2; }), !!why);
+      if (swept) btn('소탕', act(() => { const r2 = g.sweepOne(k); if (r2) toast(r2.cleared ? `소탕 — ${D.name} 클리어` : `이번엔 못 깼어요 — 입장권과 오늘 횟수는 돌려받았어요`); return r2; }), !!why);
       grid.append(el);
     }
     // v653 성혼 필드 — 칸 별 합 · 레벨로 열리는 여섯 단계 · 입장권(4시간마다 1 · 6장) · 90초 사냥 · 경험치 = 처치 × 필드 배율 × 처치 수 구간
@@ -3187,7 +3187,7 @@ function idlPop() {
   const bar = (p, cls = '') => `<b class="idl-pb${cls}"><u style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)}%"></u></b>`;
   const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unit(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
     : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 보내면 몇 시간 뒤 사냥 몫을 들고 와요 · 12시간이면 사냥 ${gain(12).min}분 몫` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
-  const off = `<div class="idl-r"><div><b>자리 비움</b><small>자리를 비우면 사냥의 ${Math.round(I.rate * 100)}%가 쌓여요 · 한 번에 최대 ${I.capH}시간 · 지금 떠나면 ${idlClock(I.capMs)}에 가득<br>이번 주 남은 ${Math.floor(I.weekLeftMs / H)}시간 / ${I.weekH}시간 · 광고 ×2 오늘 ${I.adLeft}번</small></div>${bar(I.capMs / (I.capH * H))}</div>`;
+  const off = `<div class="idl-r"><div><b>자리 비움</b><small>자리를 비우면 사냥의 ${Math.round(I.rate * 100)}%가 쌓여요 · 한 번에 최대 ${I.capH}시간 · 지금 떠나면 ${idlClock(I.capMs)}에 가득<br>이번 주 남은 ${Math.floor(I.weekLeftMs / H)}시간 / ${I.weekH}시간 · 두 배로 받기 오늘 ${I.adLeft}번</small></div>${bar(I.capMs / (I.capH * H))}</div>`;
   const note = `<p class="bf-note">${opt.autoGrow ? '자동 성장이 켜져 있어 원정은 저절로 받고 12시간으로 다시 보내요' : '자동 성장을 켜면 원정을 저절로 받고 다시 보내요'}</p>`;
   const acts = [['닫기', null]];
   if (R?.done) acts.push(['받기', idlClaim]);
@@ -6491,10 +6491,11 @@ function returnQueue() {
     if (openRet) { if (retShown === p2) continue; closeModal(); }   // 카드가 열린 채 또 비웠다 — 새 몫으로 다시(앞 몫은 엔진이 이미 넣음)
     if (p2.prev) toast(`앞서 안 받은 방치 보상도 넣었어요 · 은자 +${unit(p2.prev.gold)}`);
     whenFree('ret', () => { if (g.S.offline.pending !== p2) return; retShown = p2;
+    const adL = g.idleState().adLeft;   // v723 광고는 없다 — 있는 그대로 「두 배로 받기」
     retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
       rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
-      ag, agAsk: agAskNow(), note: '광고를 보면 두 배(하루 정해진 횟수)' },
-    [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ['광고 보고 ×2', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '×2 받음' : '오늘 광고 ×2는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]]); });
+      ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
+    [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ...(adL ? [['두 배로 받기', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '두 배로 받았어요' : '오늘 두 배로 받기는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]] : [])]); });
     retAg = { ...agSum };
   }
 }

@@ -1310,6 +1310,8 @@ console.log('\n=== v581 수련동 모두 소탕 ===');
     h.dailyDungeon = (k) => { const r = real(k); if (k === 'stone') { tries++; return { ...r, cleared: false, stones: 0 }; } return { ...r, cleared: true }; };
     const n0 = ID.staminaNow(h.S.stamina.daily, h.now), r1 = h.sweepAll(), used = n0 - ID.staminaNow(h.S.stamina.daily, h.now);
     ok(r1.fail === 1 && r1.fails[0] === 'stone' && r1.n === used && (h.S.dungeons.runs.stone || 0) === 0 && h.S.dungeons.runs.gold === r1.n && tries === 1, 'v721 소탕 — 못 깬 것은 입장권 · 횟수가 그대로', JSON.stringify([r1, used, h.S.dungeons.runs]));
+    { const q = new Game(newGame('sword', T0, 28), T0); q.addExp(EX.cumExp(60)); q.tick(T0); const re = q.dailyDungeon.bind(q); let win = false; q.dailyDungeon = (k) => ({ ...re(k), cleared: win }); const L = () => [ID.staminaNow(q.S.stamina.daily, q.now), q.S.dungeons.runs.stone || 0], a0 = L(), f1 = q.sweepOne('stone'), a1 = L(); win = true; const f2 = q.sweepOne('stone'), a2 = L();
+      ok(!f1.cleared && a1.join() === a0.join() && f2.cleared && a2[0] === a0[0] - 1 && a2[1] === a0[1] + 1, 'v722 한 번 소탕 — 못 깨면 그대로 · 깨면 한 장', JSON.stringify([a0, a1, a2])); }
     h.sweepAll(true); const t1 = tries; h.sweepAll(true); ok(t1 === 2 && tries === 2, 'v721 자동 성장은 그날 못 깬 던전을 거듭 해 보지 않는다', String(tries)); h.sweepAll(); ok(tries === 3, 'v721 직접 누르면 다시 해 본다', String(tries));
   }
   { const R = new Rng(7); g.obtain(Object.keys(g.S.gear.slots).map((sl) => GR.makeGear(R, sl, 5))); for (const sl of Object.keys(g.S.gear.slots)) g.S.gear.slots[sl].enh = 20; g.dirtyStats = true; }   // v721 못 깬 소탕은 세지 않는다 — 깰 수 있는 무인으로
