@@ -3766,6 +3766,18 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(a.b.join() === '받기,두 배로 받기' && /오늘 3번 남았어요/.test(a.t) && x2 >= 2 && x2 < 2.2 && !/광고/.test(a.t + c.t), 'v723 두 배로 받기 — 남은 횟수 · 광고라는 말 없음', JSON.stringify([a.b, x2])); ok(c.b.join() === '받기' && /다 썼어요/.test(c.t) && !errs.length, 'v723 다 쓰면 단추가 없다', JSON.stringify([c.b, errs]));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p724')) {
+    console.log('— v724 요괴록 짐승 그림');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = []; g.stage().auto = false; g.bossFight = null; g.stage().top = 200;
+      for (let ch = 1; ch <= 20; ch++) { g.stage().idx = ch * 10 - 5; S.openKey('hero:0'); await Z(30); S.openKey('mx:0'); await Z(90); const pick = [...document.querySelectorAll('#wb button')].find((x) => x.textContent.trim().startsWith(`${ch}장`)); pick?.click(); await Z(90);
+        for (const cv of document.querySelectorAll('.mx-art.cr canvas')) { const W = cv.width, d = cv.getContext('2d').getImageData(0, 0, W, W).data, A = (x, y) => d[(y * W + x) * 4 + 3] > 90; let n = 0, e = 0; for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (A(x, y)) { n++; if (x < 3 || y < 3 || x > W - 4 || y > W - 4) e++; } o.push([Number(cv.dataset.ch), Number(cv.dataset.slot), n, e]); } }
+      return o; });
+    const seen = new Set(r.map((x) => `${x[0]}-${x[1]}`)); ok(seen.size >= 10 && r.every((x) => x[2] > 700 && x[3] === 0) && !errs.length, 'v724 짐승 그림이 칸 밖으로 넘치지 않는다', JSON.stringify([seen.size, r.filter((x) => x[2] <= 700 || x[3]), errs]));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

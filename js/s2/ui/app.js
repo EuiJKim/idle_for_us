@@ -3075,7 +3075,16 @@ function mxWin(B, card, R) {
   const tl = X.title, has = (g.S.titles || []).includes(tl), n3 = X.cells.filter((c) => c.got >= 3).length;
   c1(R(`칭호 「${esc(tl)}」`, has ? '얻었어요 — 캐릭터 › 칭호에서 달 수 있어요' : `여섯 칸 모두 ★3을 새기면(지금 ${n3} / 6) · 칭호 하나마다 공격 · 보스 피해 +1%`, [], 'i:title:稱'));
   // 짐승 그림(선 그림)은 작은 판에 한 번 그린다
-  requestAnimationFrame(() => { for (const cv of B.querySelectorAll('.mx-art.cr canvas')) { const x = cv.getContext('2d'), slot = Number(cv.dataset.slot); x.clearRect(0, 0, 128, 128); x.save(); x.scale(2, 2); drawMob(x, 32, 54, { kind: slot === 4 ? 'elite' : slot === 5 ? 'boss' : 'mob', id: (3 - slot + 4) % 4 }, null, { ch: Number(cv.dataset.ch), scale: 1.15 }); x.restore(); } });
+  requestAnimationFrame(() => { for (const cv of B.querySelectorAll('.mx-art.cr canvas')) { const slot = Number(cv.dataset.slot); crFit(cv, { kind: slot === 4 ? 'elite' : slot === 5 ? 'boss' : 'mob', id: (3 - slot + 4) % 4 }, Number(cv.dataset.ch)); } });
+}
+// v724 짐승 그림을 칸에 맞게 — 넓은 판에 그려 그림이 놓인 네모를 재고 줄이거나 키워 옮긴다(전엔 말 · 기린이 넘쳐 다리만 보였다)
+function crFit(cv, m, ch) {
+  const N = 420, o = document.createElement('canvas'); o.width = o.height = N;
+  const c = o.getContext('2d', { willReadFrequently: true }); drawMob(c, N / 2, N * 0.72, m, null, { ch, scale: 1.4 });
+  const d = c.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = 0, y1 = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 90) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.clearRect(0, 0, W, H); if (x1 < x0) return;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min((W - 12) / w, (H - 12) / h); x.drawImage(o, x0, y0, w, h, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k);
 }
 const mxEntryName = (r) => g.mxList()[r.ch - 1]?.cells[r.slot]?.name || '';
 // 받을 보상 칸 — 여러 창에 흩어진 「받기」를 들판에서 한눈에(두목전 · 던전엔 숨김). 은자는 쓰지 않고 뽑지도 않는다
