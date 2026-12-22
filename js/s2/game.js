@@ -7,7 +7,7 @@ import { QuestBook } from './core/quest.js';
 import { Hero, newHero, trNeed, TR_EACH } from './hero/hero.js';
 import { SideFight, makeSideMap } from './battle/side.js';
 import { makeMob } from './battle/ref.js';
-import { mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
+import { youngX, mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV, STAGE_MAX } from './tables/progress.js';
 import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
@@ -710,7 +710,7 @@ export class Game {
       n++; S.kills++; this.fateKill(1);
       if (mxc) { const id = mxc.base + mxSlot(mxc.ch, kind, e[2]); mxc.k[id] = (mxc.k[id] || 0) + 1; }
       if (!F.def.boss) this.bountyHit(kind, L);   // 현상수배 — 사냥터에서만(두목전 · 토벌 안은 빼고)
-      this.addExp(mobExp(L, kind, S.hero.lv));
+      this.addExp(mobExp(L, kind, S.hero.lv) * youngX(S.hero.lv));   // v763
       const gp = (this.fighter().st.goldP || 0) + this.festGoldP();   // v636 주말 대란 은자
       S.wallet.gold += Math.round(goldPerMob(L) * (kind === 'boss' ? 20 : kind === 'elite' ? 5 : 1) * (1000 + gp) / 1000);
       this.festKill(kind);   // v636 축제 물건

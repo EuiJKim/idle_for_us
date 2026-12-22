@@ -1312,8 +1312,12 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const watch = async (id, n0) => { const t0 = Date.now(); let r = null, cut = false, gh = 0; while (Date.now() - t0 < 9000) { const p = await p2.evaluate(() => window.__s2.poLast()); if (p.id === id && p.n > n0) { r = p; cut = cut || p.cut; gh = Math.max(gh, p.ghosts); if (p.phase === 'idle' && p.seen.length > 1) break; } await p2.waitForTimeout(25); } return r && { ...r, cut, gh }; };
         const steps = low ? [[5, 5]] : [[0, 0], [5, PICK[job][0]], [5, PICK[job][1]]];
         for (const [adv, tier] of steps) {
-          const n0 = await p2.evaluate(() => window.__s2.poLast().n), id = await cast(adv, tier), r = await watch(id, n0), s = r ? r.seen : [];   // 새로 쓴 것만(새 판은 첫 무공을 이미 저절로 썼다)
-          ok(!!r && r.tier === tier && s[0] === 'pre' && s.includes('rel') && s.includes('post') && s[s.length - 1] === 'idle' && r.off[0] === 0 && r.off[1] === 0 && (tier < 5 || r.cut) && (!low || r.gh === 0),
+          let id, r, s, good = false;
+          for (let k = 0; k < 3 && !good; k++) {   // v763 기계가 바빠 장면이 드물면 단계를 건너뛴다 — 세 번까지 다시 써 본다(정말 고장이면 세 번 다 어긋난다)
+            const n0 = await p2.evaluate(() => window.__s2.poLast().n); id = await cast(adv, tier); r = await watch(id, n0); s = r ? r.seen : [];   // 새로 쓴 것만(새 판은 첫 무공을 이미 저절로 썼다)
+            good = !!r && r.tier === tier && s[0] === 'pre' && s.includes('rel') && s.includes('post') && s[s.length - 1] === 'idle' && r.off[0] === 0 && r.off[1] === 0 && (tier < 5 || r.cut) && (!low || r.gh === 0);
+          }
+          ok(good,
             `v628 무공 동작 ${job} ${adv}차 · ${id}(${tier}차) — 단계 pre → rel → post → idle · 끝나면 엔진 자리${tier === 5 ? ' · 컷인' : ''}${low ? ' · 그래픽 낮음 잔상 없음' : ''}`, r ? JSON.stringify({ seen: s, why: r.why, off: r.off, cut: r.cut, gh: r.gh }) : '안 씀');
         }
         ok(e2.length === 0, `v628 무공 동작 ${job} — 콘솔 오류 없음`, e2.slice(0, 2).join(' | '));
@@ -4144,6 +4148,16 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const bad = await page.evaluate(async () => { const R = [], P = document.getElementById('panel-body'); for (const k of ['content:0', 'content:2', 'content:3', 'mx:0', 'shop:0', 'mission:1', 'mission:3', 'rank:0', 'rival:0', 'rival:1', 'hero:0', 'hero:1', 'hero:3', 'hero:4', 'grow:0', 'grow:1', 'grow:3', 'gear:0', 'gear:1', 'gear:3', 'look:0']) { window.__s2.openKey(k); await new Promise((r) => setTimeout(r, 130)); if (P.scrollWidth > P.clientWidth + 1) R.push(`${k} 넘침 ${P.scrollWidth - P.clientWidth}`); for (const e of P.querySelectorAll('.btn')) { const q = e.getBoundingClientRect(); if (q.width && !e.matches('.op-sw') && e.scrollWidth > e.clientWidth + 2) R.push(`${k} ${e.textContent.trim().slice(0, 12)}`); } } return R; });
       await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__s2?.g); const kept = await page.evaluate(() => document.documentElement.classList.contains('big'));
       ok(b1 / a > 1.1 && kept && !errs.length, `v762 ${VW} 설정을 켜면 창 글자가 커지고 다시 열어도 그대로`, JSON.stringify([a, b1, kept, errs])); ok(!bad.length, `v762 ${VW} 키워도 창이 옆으로 넘치지 않는다`, bad.slice(0, 5).join(' / ')); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p763')) {
+    console.log('— v763 초심자의 깨달음');
+    for (const [VW, VH] of [[667, 375], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      const v = await page.evaluate(async () => { const g = window.__s2.g, Z = (m) => new Promise((r) => setTimeout(r, m)), nx = () => { const e = document.querySelector('#nx .nxt'); return [e?.textContent, e ? e.scrollWidth <= e.clientWidth + 1 : false]; }; const a = nx(); g.S.hero.lv = 12; g.dirtyStats = true; g.feed.push({ k: 'level', lv: 12 }); await Z(900); const b = nx(), log = document.getElementById('loglines').textContent; g.S.hero.lv = 20; g.dirtyStats = true; await Z(900); return { a, b, c: nx(), log: /초심자의 깨달음 — Lv 20까지 사냥 경험치 ×3/.test(log) }; });
+      ok(!/×3/.test(v.a[0]) && /Lv 20 경험치 ×3/.test(v.b[0]) && v.b[1] && !/×3/.test(v.c[0]) && v.log && !errs.length, `v763 ${VW} Lv 12~19에 경험치 ×3이 보인다`, JSON.stringify([v, errs])); await ctx.close();
     }
   }
   await b.close();

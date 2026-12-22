@@ -29,7 +29,7 @@ import { COLLECT_LAST, COLLECT, AWAKE_NEED, AWAKE_MAX, AWAKE_STEP_P, TOTAL_AWAKE
 import { DAILY_DUNGEONS, DAILY_RUNS, EXPEDITION, TOWER_MAX, TOWER_BONUS, STAMINA, SURGE, STAR_FIELDS, FIELD } from '../tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, guideCurrent, achievements, ACHIEVE } from '../tables/missions.js';
 const ACH = achievements(), achById = new Map(ACH.map((a) => [a.id, a]));
-import { expToNext, mobExp, KILLS_PER_MIN } from '../tables/exp.js';
+import { youngX, YOUNG, expToNext, mobExp, KILLS_PER_MIN } from '../tables/exp.js';
 import { staminaNow, nextRegenMs, towerLv } from '../content/idle.js';
 import { buildQueue } from '../content/offline.js';
 import { kindGrade, totalAwake, traitVal, isManual, resoActive } from '../grow/collect.js';
@@ -2961,7 +2961,7 @@ function paintUnlock() {
   nx.classList.remove('wk');
   const same = UNLOCKS.filter((u) => u.lv === next.lv), prev = n ? UNLOCKS[n - 1].lv : 1;
   nx.dataset.go = next.key;
-  nx.innerHTML = `<span class="nxt"><em>다음</em>${esc(next.short)}${same.length > 1 ? ` 외 ${same.length - 1}` : ''} · Lv ${next.lv} <small>(지금 Lv ${L})</small></span><i class="nxb"><i style="width:${Math.max(0, Math.min(1, (L - prev) / Math.max(1, next.lv - prev))) * 100}%"></i></i>`;
+  nx.innerHTML = `<span class="nxt"><em>다음</em>${esc(next.short)}${same.length > 1 ? ` 외 ${same.length - 1}` : ''} · Lv ${next.lv} <small>${youngX(L) > 1 ? `경험치 ×${youngX(L)}` : `(지금 Lv ${L})`}</small></span><i class="nxb"><i style="width:${Math.max(0, Math.min(1, (L - prev) / Math.max(1, next.lv - prev))) * 100}%"></i></i>`;
   nx.title = `${same.map((u) => u.name).join(' · ')} — Lv ${next.lv}에 열려요`;
   }
   const qc = $('qc'), qh = qc.classList.contains('hidden'); nx.style.top = qh ? '' : `${qc.offsetTop + qc.offsetHeight + 5}px`;   // 길잡이 카드 바로 아래(카드가 두 줄 · 세 줄이어도)
@@ -5790,7 +5790,7 @@ function frameDo() {
   }
   if (t - lastMin >= 60000) { lastMin = t; g.minute(); }
   for (const f of g.feed.splice(0)) {
-    if (f.k === 'level') { play('level'); levelAt = now(); addLog(`레벨 업 — Lv ${f.lv}`); }   // v520 알림 대신 무인 위 LEVEL UP(v519)
+    if (f.k === 'level') { play('level'); levelAt = now(); addLog(`레벨 업 — Lv ${f.lv}`); if (f.lv === YOUNG.from) { addLog(`초심자의 깨달음 — Lv ${YOUNG.to + 1}까지 사냥 경험치 ×${YOUNG.x}`); toast(`초심자의 깨달음 — Lv ${YOUNG.to + 1}까지 사냥 경험치 ×${YOUNG.x}`); } }   // v520 알림 대신 무인 위 LEVEL UP(v519)
     else if (f.k === 'guide') addLog('길잡이 완료 — 왼쪽 위에서 받기');
     else if (f.k === 'advance') { auAdvance(f.n); addLog(`${f.n}차 전직 — ${jbTitle(g.S.hero.job, f.n)}`); }
     else if (f.k === 'boss') addLog('사냥터 두목 처치!');

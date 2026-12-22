@@ -24,3 +24,7 @@ export const STD_ROOM = { n: 12, coolMs: 2000 };
 //   실제 엔진 효율 = 접속 1분 경험치 ÷ (27 × 그 레벨 몹) — tools/s2sim/play.mjs로 잰 값(칸 두목전 · 칸이 레벨보다 앞섬 · 이동을 다 넣은 것)
 export const ACTIVE_MIN = 1200, OFFLINE_H = 4, ACTIVE_EFF = 0.75;
 export const DAY1_MIN = Math.round(ACTIVE_MIN * ACTIVE_EFF + OFFLINE_H * 60 * 0.7), DAY_MIN = DAY1_MIN + 138;
+// v763 초심자의 깨달음 — 처음 20분은 Lv 14까지 쑥 오르다 전직 · 수련동이 열리는 Lv 20까지 두 시간 넘게 아무 일이 없었다. 이 사이 사냥(몹 처치) 경험치만 ×3
+//   아낀 만큼(처치 6,700마리 몫)은 Lv 20~29에서 나눠 갚는다(×0.88) — Lv 30에 닿는 때와 하루 목표(1일 Lv 30±3)는 그대로, 첫 전직만 앞당긴다
+export const YOUNG = { from: 12, to: 19, x: 3, payTo: 29, pay: 0.88 };
+export const youngX = (lv) => (lv < YOUNG.from || lv > YOUNG.payTo ? 1 : lv <= YOUNG.to ? YOUNG.x : YOUNG.pay);
