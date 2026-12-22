@@ -3111,6 +3111,7 @@ function rivalDue() {
   if (wbComState && WB_COMMUNITY.filter((x) => (wbComState.sum || 0) >= x.at).length > g.wbCommunityGot()) out.push(['공동 토벌 단계', 'rival:0', () => g.wbCommunityClaim(wbComState.sum || 0)]);
   const RD = G && guildState.raid; if (RD) { const tot = sum(RD.dmg), lvR = RD.lv || Math.max(10, Math.floor(g.S.hero.lv / 10) * 10); if (raidPhase(tot, graidHp0(lvR)).phase > g.graidState().claimed) out.push(['문파 토벌 단계', 'rival:2', () => g.graidClaim(tot, lvR)]); }
   const TR = G && guildState.train; if (TR && !g.gtrainState().got && sum(TR.pts) >= GTRAIN.perMember * G.memberIds.length) out.push(['문파 수련', 'rival:2', () => g.gtrainClaim(sum(TR.pts), G.memberIds.length)]);
+  if (gdWarCan()) out.push(['문파 겨루기', 'rival:2', () => { const L = guildState.war.last, a = g.gwarClaim(L, net.uid), b = g.gleagueClaim(L, net.uid); return a || b; }]);   // v744 칠파 회전도
   return out;
 }
 const rivalClaim = () => rivalDue().reduce((n, x) => n + (x[2]() ? 1 : 0), 0);
@@ -6492,10 +6493,10 @@ function lvGain(exp) {   // 받으면 오를 레벨(경험치 덤까지 — 엔�
   return ups;
 }
 // rows: [[그림, 이름, 수, 앞글자]] — 0인 것은 빼고 보인다
-// v680 자동 성장이 꺼져 있으면 돌아왔을 때 카드에서 한 번에 켜게 — Lv 20부터 · 세 번까지만 묻는다
+// v680 자동 성장이 꺼져 있으면 돌아왔을 때 카드에서 한 번에 켜게 — Lv 10부터 · 세 번까지만 묻는다
 const AG_ASK = 'ifu-s2-agAsk';
 function agAskNow() {
-  if (opt.autoGrow || g.S.hero.lv < 20) return false;
+  if (opt.autoGrow || g.S.hero.lv < 10) return false;   // v744 20 → 10 — 손을 안 댄 무인은 두 시간에 Lv 13이라 정작 필요한 사람이 못 봤다
   let n = 0; try { n = +(localStorage.getItem(AG_ASK) || 0); } catch { /* 못 읽음 */ }
   if (n >= 3) return false;
   try { localStorage.setItem(AG_ASK, String(n + 1)); } catch { /* 못 씀 */ }

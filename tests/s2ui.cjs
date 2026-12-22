@@ -3092,8 +3092,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       if (r.ask) { await page.click('#ret-agon'); await page.waitForTimeout(200); Object.assign(r, await page.evaluate(() => ({ on: window.__s2.opt.autoGrow, gone: !document.querySelector('#ret-agon'), open: !document.getElementById('modal').classList.contains('hidden'), n: localStorage.getItem('ifu-s2-agAsk') }))); }
       r.errs = errs.length; await ctx.close(); return r;
     };
-    const low = await one(667, 375, { lv: 5 }), a = await one(667, 375, { lv: 30 }), a2 = await one(844, 390, { lv: 30 }), a3 = await one(740, 360, { lv: 30 }), a4 = await one(568, 320, { lv: 30 }), capped = await one(667, 375, { lv: 30, asked: 3 });
-    ok(!low.ask && a.ask && a.fit && a.on && a.gone && a.open && a.n === '1' && a2.ask && a2.fit && a3.ask && a3.fit && a4.ask && a4.fit && !capped.ask, 'v680 Lv 20부터 「켜기」 · 누르면 켜지고 카드는 그대로 · 세 번 뒤엔 안 물음 · 넘침 없음(667 · 844 · 740 · 568)', JSON.stringify({ low, a, a2, a3, a4, capped }));
+    const low = await one(667, 375, { lv: 5 }), ten = await one(667, 375, { lv: 10 }), a = await one(667, 375, { lv: 30 }), a2 = await one(844, 390, { lv: 30 }), a3 = await one(740, 360, { lv: 30 }), a4 = await one(568, 320, { lv: 30 }), capped = await one(667, 375, { lv: 30, asked: 3 });
+    ok(!low.ask && ten.ask && ten.fit && a.ask && a.fit && a.on && a.gone && a.open && a.n === '1' && a2.ask && a2.fit && a3.ask && a3.fit && a4.ask && a4.fit && !capped.ask, 'v680 Lv 10부터(v744) 「켜기」 · 누르면 켜지고 카드는 그대로 · 세 번 뒤엔 안 물음 · 넘침 없음(667 · 844 · 740 · 568)', JSON.stringify({ low, a, a2, a3, a4, capped }));
     ok(!low.errs && !a.errs && !a2.errs && !capped.errs, 'v680 오류 없음');
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p681')) {
@@ -3767,6 +3767,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
     const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    await page.evaluate(() => localStorage.setItem('ifu-s2-agAsk', '3'));   // 자동 성장 권유(v744 Lv 10부터)가 뜨면 안내 글 자리를 대신 쓴다 — 여기는 안내 글을 본다
     const see = async () => { await page.evaluate(() => window.__s2.retTest(2 * 3600e3)); await page.waitForSelector('#modal:not(.hidden) .ret'); return page.evaluate(() => ({ b: [...document.querySelectorAll('#modal .btn-row .btn')].map((x) => x.textContent), t: document.querySelector('#modal .sheet').textContent })); };
     const a = await see(), x2 = await page.evaluate(() => { const g = window.__s2.g, p = g.S.offline.pending.gold, w = g.S.wallet.gold; [...document.querySelectorAll('#modal .btn-row .btn')].find((x) => x.textContent === '두 배로 받기').click(); return (g.S.wallet.gold - w) / p; }); await page.waitForTimeout(500);
     await page.evaluate(() => { const g = window.__s2.g; g.S.offline.adUsed = 3; document.getElementById('modal').classList.add('hidden'); }); const c = await see();
@@ -3965,6 +3966,9 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await due(); await page.waitForTimeout(1300); await page.click('#rc'); const t = await page.evaluate(() => document.querySelector('.rc-l')?.textContent || ''), w0 = await page.evaluate(() => window.__s2.g.S.wallet['ticket:gear'] || 0);
     await page.click('#modal .btn:text-is("모두 받기")'); await page.waitForTimeout(200); const v = await page.evaluate(() => { const S = window.__s2, g = S.g; return [g.S.wallet['ticket:gear'] || 0, !g.pvpWeekReward(), Object.values(g.S.wbGot || {}).includes(3)]; });
     ok(/지난주 대결/.test(t) && /지난주 월드보스/.test(t) && v[0] > w0 && v[1] && v[2], 'v743 「받을 보상」에 지난주 대결 · 월드보스 — 모두 받기', JSON.stringify([w0, v]));
+    const gw = await page.evaluate(() => { const S = window.__s2, g = S.g; Object.defineProperty(S.net, 'online', { get: () => true, configurable: true }); S.net.uid = 'me'; g.setGuild('K7Q2MX'); const G = { id: 'K7Q2MX', name: '청운검문', owner: 'me', exp: 0, members: { me: '나' }, memberIds: ['me'] }; S.net.guildGet = async () => G; S.guildState.g = G; S.guildState.war = { last: { week: '2900', n: 1, us: 500, res: 'win', pts: { me: 500 } } }; return true; });
+    await page.waitForTimeout(1300); await page.evaluate(() => { document.getElementById('rc').click(); }); const t2 = await page.evaluate(() => document.querySelector('.rc-l')?.textContent || ''); await page.click('#modal .btn:text-is("모두 받기")'); const gg = await page.evaluate(() => { const W = window.__s2.g.S.gwar; return [W.got, W.lgot]; });
+    ok(gw && /문파 겨루기/.test(t2) && gg.every((x) => x === '2900'), 'v744 문파 겨루기 · 칠파 회전도 모두 받기', JSON.stringify([t2, gg]));
     await due(); const a = await page.evaluate(() => { const S = window.__s2; S.agRun(Date.now()); return [!S.g.pvpWeekReward(), Object.values(S.g.S.wbGot || {}).includes(3)]; });
     ok(a[0] && a[1] && !errs.length, 'v743 자동 성장도 받는다', JSON.stringify([a, errs])); await ctx.close();
   }
