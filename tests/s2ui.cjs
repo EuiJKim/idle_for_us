@@ -4066,6 +4066,18 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       for (const [k, q] of [['grow:1', '.coll-tile.no b, .coll-tile.no small, .coll-tile.no .tr-t'], ['grow:2', '.coll-tile.no b, .rs-m i'], ['grow:3', '.rl2-ln.none b, .rl2-ln.none em'], ['look:0', '.lk-t.no small'], ['today:0', '.td-row .desc']]) { S.openKey(k); await new Promise((r) => setTimeout(r, 650)); for (const e of document.querySelectorAll('#wb :is(' + q + ')')) { if (!e.offsetWidth || !e.textContent.trim()) continue; n++; let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity; const f = P(getComputedStyle(e).color), a = (f[3] ?? 1) * op, bg = [32, 28, 23], c = bg.map((b, i) => b * (1 - a) + f[i] * a), r = (lum(c) + 0.05) / (lum(bg) + 0.05); if (r < 3) out.push([k, e.className || e.tagName, +r.toFixed(1)]); } } return { n, out: out.slice(0, 6) }; });
     ok(v.n > 20 && !v.out.length && !errs.length, 'v754 안 가진 것 · 빈 줄 · 끝낸 줄의 글자도 읽힌다(대비 3 이상)', JSON.stringify([v, errs])); await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p755')) {
+    console.log('— v755 불러오는 화면');
+    for (const [VW, VH] of [[740, 360], [390, 844]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); let mode = 'slow';
+      await ctx.route(/js\/s2\/game\.js/, async (r) => { if (mode === 'fail') return r.abort(); if (mode === 'slow') await new Promise((f) => setTimeout(f, 1500)); return r.continue(); });
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'commit' }); await page.waitForSelector('#boot'); await page.waitForTimeout(900);
+      const look = () => page.evaluate(() => { const B = document.getElementById('boot'); if (!B) return null; const r = B.getBoundingClientRect(), q = B.querySelector('button').getBoundingClientRect(); return { full: r.width >= innerWidth && r.height >= innerHeight, top: document.elementFromPoint(innerWidth / 2, innerHeight - 20)?.closest('#boot') === B, bar: parseFloat(B.querySelector('em').style.width) || 0, bt: q.width > 0 && q.bottom <= innerHeight && q.height >= 44, t: B.querySelector('small').textContent }; });
+      const a = await look(); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(500); const gone = await page.evaluate(() => !document.getElementById('boot'));
+      mode = 'fail'; await page.goto(BASE, { waitUntil: 'commit' }); await page.waitForSelector('#boot button:not([hidden])', { timeout: 6000 }).catch(() => {}); const f = await look(); mode = 'ok'; if (f?.bt) await page.click('#boot button'); const back = await page.waitForSelector('#modal:not(.hidden) .jobcard', { timeout: 9000 }).then(() => true, () => false);
+      ok(a?.full && a.top && a.bar > 20 && !a.bt && gone, `v755 ${VW} 받는 동안 빈 화면 대신 막대 · 다 받으면 걷힌다`, JSON.stringify([a, gone])); ok(f?.bt && /불러오지 못했어요/.test(f.t) && back && !errs.length, `v755 ${VW} 못 받으면 「다시 열기」 → 이어진다`, JSON.stringify([f, back, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

@@ -435,5 +435,9 @@ console.log('=== 11. 큰 수를 보통 셈으로 다루는 곳 ===');
   src.forEach((ln, i) => { if (/\bW\.(COLS|ROWS|MAP_W|MAP_H)\b/.test(ln) && !/\|\| W\.(COLS|ROWS)\b/.test(ln) && !/^\s*\/\//.test(ln)) bad.push(i + 1); });
   ok(bad.length === 0, '엔진은 칸 지도 크기를 맵에서 읽는다(W.COLS·ROWS 직접 읽기 없음)', bad.length ? `wgame.js:${bad.join(',')}` : '');
 }
+{   // v755 첫 화면 모듈 미리 받기 목록 = 실제로 부르는 모듈
+  const { graph, listed } = await import('../tools/preload.mjs'), G = graph(), L = listed(read('index.html')), miss = G.filter((x) => !L.includes(x)), old = L.filter((x) => !G.includes(x));
+  ok(G.length > 50 && !miss.length && !old.length, 'index.html 미리 받기 목록이 실제 모듈과 같다(다르면 node tools/preload.mjs)', [...miss.map((x) => `+${x}`), ...old.map((x) => `-${x}`)].join(' '));
+}
 console.log(`\n${fail === 0 ? '짝이 전부 맞는다' : `짝이 안 맞는 것 ${fail}건`}\n`);
 process.exit(fail === 0 ? 0 : 1);
