@@ -4078,6 +4078,15 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(a?.full && a.top && a.bar > 20 && !a.bt && gone, `v755 ${VW} 받는 동안 빈 화면 대신 막대 · 다 받으면 걷힌다`, JSON.stringify([a, gone])); ok(f?.bt && /불러오지 못했어요/.test(f.t) && back && !errs.length, `v755 ${VW} 못 받으면 「다시 열기」 → 이어진다`, JSON.stringify([f, back, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p756')) {
+    console.log('— v756 첫 접속에 받는 그림');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = [], got = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('response', (r) => { if (/\/art\//.test(r.url())) got.push(decodeURIComponent(r.url().split('/art/')[1].split('?')[0]) + (r.status() >= 400 ? '!' : '')); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(1500); const first = got.filter((x) => /^(jfx|fx)\//.test(x));
+    await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(3500);
+    const later = got.filter((x) => /^(jfx|fx)\//.test(x)), hero = await page.evaluate(() => window.__s2.g.S.hero.job);
+    ok(first.length <= 3 && later.length <= 16 && !got.some((x) => x.endsWith('!')) && hero === 'sword' && !errs.length, 'v756 옛 게임의 연출 그림 서른세 장을 미리 받지 않는다', JSON.stringify([first.length, later, errs])); await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

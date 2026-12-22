@@ -173,6 +173,7 @@ let tried2 = false;
 // v703 새 시즌은 이 그림을 거의 안 쓴다 — 켜 두면 미리 받지 않고, 누가 그 그림을 찾는 순간에 받는다(첫 화면이 90장 · 7.8MB를 덜 받는다). 옛 게임은 전처럼 미리
 let lazy2 = false; const art2Hooks = [], pend2 = new Set();
 export function lazyArt2() { lazy2 = true; }
+export const artLazy = () => lazy2;   // v756 새 시즌이면 옛 들판의 연출 · 직업 그림도 미리 받지 않는다(battle.js)
 export function onArt2(fn) { art2Hooks.push(fn); }   // 늦게 온 그림 — 구워 둔 무인 그림을 다시 굽게
 export function artPending(key) { if (!lazy2) return false; void img[key]; return pend2.has(key); }   // 아직 오는 중(찾으면 받기 시작)
 export function loadArt2(onEach) {

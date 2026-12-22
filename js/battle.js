@@ -1,7 +1,7 @@
 // 전투 화면 캔버스 렌더러 (수묵화 무협풍). 게임 이벤트를 받아 연출만 담당한다.
 import { drawObstacle, drawLowObstacle } from './obstacles.js';
 import { zoneOf, RANKS, GRADES, FIELD_SQUASH, JOB_TRAITS, QI, jobOf, critTierName } from './data.js';
-import { onArt2, artReady, putArt, putArtBand, putArtEdge, putArtTint, loadArt, FIT, ART_SHOULDER, ART_BAND, headKey, bodyKey, weaponKey, artHeight, hasBodyArt, putWeapon, weaponBare, putHat, hatRect, headGeom, headMasked, bodyNeckDy, robeTinted, bodyColors, hasArt, HEAD_FIT, registerArt, artImg, mergedArt, putMerged, putMergedEdge, putMergedTint, mergeGen } from './art.js';
+import { artLazy, onArt2, artReady, putArt, putArtBand, putArtEdge, putArtTint, loadArt, FIT, ART_SHOULDER, ART_BAND, headKey, bodyKey, weaponKey, artHeight, hasBodyArt, putWeapon, weaponBare, putHat, hatRect, headGeom, headMasked, bodyNeckDy, robeTinted, bodyColors, hasArt, HEAD_FIT, registerArt, artImg, mergedArt, putMerged, putMergedEdge, putMergedTint, mergeGen } from './art.js';
 import { drawFemaleHead, drawBackHair, FHEAD_W, FHEAD_H, FHEAD_FIT } from './femhead.js';
 import { drawCreature, saddleY, mountTilt, mountGait, CREATURES } from './creatures.js';
 import { drawMountAura } from './mountfx.js';
@@ -246,8 +246,7 @@ const sprCache = new Map();
 // 그림이 늦게 도착하면 벡터로 구워 둔 것을 버려야 한다
 loadArt(() => sprCache.clear());
 onArt2(() => sprCache.clear());   // v703
-loadFx(() => {});
-loadJobArt();
+setTimeout(() => { if (!artLazy()) { loadFx(() => {}); loadJobArt(); } }, 0);   // v756 새 시즌(js/s2)은 무인 그리기만 빌려 쓴다 — 33장 · 2.3MB를 덜 받는다(쓰는 몇 장은 look.js가 그때 받는다)
 // 바닥 소품 그림 (v136, art/prop/) — 지역의 prop마다 한 장. 오면 바닥 장을 다시 굽는다(decalGen).
 const PROP_KINDS = ['bamboo', 'dock', 'temple', 'lantern', 'cliff', 'vine', 'tomb', 'shore', 'void', 'grave', 'banner', 'pavilion', 'village', 'rock', 'snowpine', 'dune'];
 export const PROP_FILES = PROP_KINDS.map((k) => `art/prop/${k}.png`);
