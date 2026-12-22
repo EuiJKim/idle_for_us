@@ -451,7 +451,7 @@
     .dex-c.unk .dex-art { background: radial-gradient(circle at 50% 45%, rgba(147,197,253,.22), rgba(0,0,0,.3) 65%); }
     .dex-c.unk .dex-art img { filter: brightness(0) drop-shadow(0 0 4px rgba(191,219,254,.55)); object-fit: contain; }
     .dex-c.unk { cursor: default; } .dex-c.unk b { color: rgba(255,255,255,.6); }
-    .dex-t { min-width: 0; flex: 1; } .dex-t > * { overflow-wrap: anywhere; } .dex-t > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dex-t { min-width: 0; flex: 1; } .dex-t > * { overflow-wrap: anywhere; } .dex-t > small { line-height: 1.35; word-break: keep-all; } .dex-t > small span { white-space: nowrap; }   /* v749 별명 · 기록이 「…」로 잘렸다 → 줄을 바꾼다 */
     .dex-c b { display: block; font-size: 13px; } .dex-c small { display: block; font-size: 10.5px; color: rgba(255,255,255,.6); } .dex-c em { display: block; font-style: normal; font-size: 10.5px; color: #fca5a5; }
     .dex-lore { margin: 2px 0; font-size: 10.5px; line-height: 1.35; color: rgba(255,248,220,.82); font-style: italic; }
     .dex-st { display: inline-flex; gap: 1px; vertical-align: middle; } .dex-st i { width: 13px; height: 13px; display: block; } .dex-st svg { width: 100%; height: 100%; fill: rgba(255,255,255,.18); display: block; }
@@ -791,6 +791,7 @@
     .duel-opp { position: relative; display: grid; grid-template-columns: 72px 1fr; grid-template-rows: 1fr auto; gap: 2px 8px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); }
     .duel-opp.easy { border-color: rgba(124,196,122,.35); } .duel-opp.hard { border-color: rgba(224,106,90,.45); }
     .duel-cv { grid-row: 1 / span 2; width: 72px; height: 80px; align-self: center; border-radius: 10px; background: radial-gradient(ellipse at 50% 85%, rgba(253,230,138,.16), rgba(0,0,0,0) 70%); }
+    .duel-who.pill { position: absolute; left: 10px; top: 8px; margin: 0; z-index: 1; font-size: 10px; padding: 1px 6px; }   /* v749 좁은 카드에서 이름에 밀려 안 보였다 → 초상 위 모서리 */
     .duel-oi { min-width: 0; display: flex; flex-direction: column; gap: 2px; } .duel-oi b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .duel-oi small { font-size: 11px; color: var(--muted); }
     .duel-tags { display: flex; gap: 4px; flex-wrap: wrap; } .duel-chip { font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; border: 1px solid; }
     .duel-chip.easy { color: #bbf7d0; border-color: #4ade80; background: rgba(20,83,45,.55); } .duel-chip.even { color: #fef3c7; border-color: #fbbf24; background: rgba(120,53,15,.5); } .duel-chip.hard { color: #fecaca; border-color: #f87171; background: rgba(127,29,29,.55); }

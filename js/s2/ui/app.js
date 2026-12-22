@@ -2079,7 +2079,7 @@ function paintWin() {
     grid.innerHTML = D.list.map((x) => {
       const ch = x.ch, art = `<div class="dex-art"><img src="art/s2/chb/chb${ch}.webp" alt="${x.seen || x.beat ? esc(x.name) : `${ch}장 두목 그림자`}" loading="lazy" decoding="async"></div>`;
       if (!(x.seen || x.beat)) return `<button class="dex-c unk" data-ch="${ch}">${art}<div class="dex-t"><b>${ch}장 · ???</b><small>${esc(CHAPTERS[ch - 1])} · ${ch * 10}칸에서 만나요</small></div></button>`;
-      return `<button class="dex-c ${x.beat ? 'beat' : 'seen'}" data-ch="${ch}" style="--bc:${CHBOSS[ch].col}">${art}<div class="dex-t"><b>${esc(x.name)}</b><small>${ch}장 ${esc(CHAPTERS[ch - 1])} · ${esc(x.title)}</small>${dexStars(x.star)}<p class="dex-lore">${esc(BOSS_LORE[ch] || '')}</p><em>${x.pats.map((p2) => CB_PATS[p2]?.name).join(' · ')} · 필살</em><small>${x.beat ? `${x.at ? `첫 처치 ${dexDate(x.at)}` : '깸'}${x.best ? ` · 최고 ${(x.best / 1000).toFixed(1)}초` : ''}` : '아직 못 깸'}</small></div></button>`;
+      return `<button class="dex-c ${x.beat ? 'beat' : 'seen'}" data-ch="${ch}" style="--bc:${CHBOSS[ch].col}">${art}<div class="dex-t"><b>${esc(x.name)}</b><small>${ch}장 ${esc(CHAPTERS[ch - 1])} · ${esc(x.title)}</small>${dexStars(x.star)}<p class="dex-lore">${esc(BOSS_LORE[ch] || '')}</p><em>${x.pats.map((p2) => CB_PATS[p2]?.name).join(' · ')} · 필살</em><small>${x.beat ? `<span>${x.at ? `첫 처치 ${dexDate(x.at)}` : '깸'}</span>${x.best ? ` · <span>최고 ${(x.best / 1000).toFixed(1)}초</span>` : ''}` : '아직 못 깸'}</small></div></button>`;
     }).join('');
     for (const b of grid.querySelectorAll('.dex-c')) b.onclick = () => { const x = D.list[Number(b.dataset.ch) - 1]; play('click'); if (x.seen || x.beat) dexPop(x); else toast(`${x.ch * 10}칸(${CHAPTERS[x.ch - 1]})에서 만나요`); };
     c0(grid);
@@ -2192,8 +2192,8 @@ function paintWin() {
     g.pvpOpponents().forEach((o, i) => {
       const edge = pvpEdge(g.S.hero.job, o.f.job), odds = Math.round(g.pvpOdds(o) * 100), [hard, hc] = duelHard(odds), sw = pvpDelta(true, myPw, o.pw).atk, sl = pvpDelta(false, myPw, o.pw).atk;
       const el = document.createElement('div'); el.className = `duel-opp ${hc}`;
-      el.innerHTML = `<canvas class="duel-cv" width="180" height="200"></canvas><div class="duel-oi"><b>${esc(o.name)}${o.real ? '' : ' <span class="pill">연습</span>'}</b><small>${esc(JOBS[o.f.job].name)} · Lv ${o.f.lv}</small>
-        <div class="duel-tags">${o.real ? '<span class="pill pv-real">무인</span>' : ''}<span class="duel-chip ${hc}">${hard}</span>${edge ? `<span class="duel-chip ${edge > 0 ? 'easy' : 'hard'} duel-edge">상성 ${edge > 0 ? '유리' : '불리'}</span>` : ''}</div>
+      el.innerHTML = `<canvas class="duel-cv" width="180" height="200"></canvas><span class="pill duel-who${o.real ? ' pv-real' : ''}">${o.real ? '무인' : '연습'}</span><div class="duel-oi"><b title="${esc(o.name)}">${esc(o.name)}</b><small>${esc(JOBS[o.f.job].name)} · Lv ${o.f.lv}</small>
+        <div class="duel-tags"><span class="duel-chip ${hc}">${hard}</span>${edge ? `<span class="duel-chip ${edge > 0 ? 'easy' : 'hard'} duel-edge">상성 ${edge > 0 ? '유리' : '불리'}</span>` : ''}</div>
         <div class="duel-pw">⚔ ${duelPw(o.pw)}${o.real ? ` <em>${o.score}점</em>` : ''}</div><div class="duel-sd"><span class="w">승 +${sw}</span><span class="l">패 ${sl}</span></div></div>`;
       const cv = el.querySelector('canvas'); cv._d = { job: o.f.job, lv: o.f.lv, eq: lookEqOf(o.lk, o.f.lv), ph: i * 0.7 };
       const bt = document.createElement('div'); bt.className = 'duel-bt';

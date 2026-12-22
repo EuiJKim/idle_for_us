@@ -4009,6 +4009,18 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const v = await page.evaluate((id) => { const g = window.__s2.g; return [g.dex().can, !!g.S.q.guide[id]?.got, g.S.dexGot]; }, can[1]);
     ok(can[0] && can[1] && /길잡이/.test(t) && /두목 도감/.test(t) && !v[0] && v[1] && v[2] > 1 && !errs.length, 'v747 목록에 보이고 한 번에 받는다', JSON.stringify([can, v, errs])); await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p749')) {
+    console.log('— v749 잘리던 글자');
+    for (const [VW, VH] of [[667, 375], [844, 390], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (n) => new Promise((r) => setTimeout(r, n)), cut = (q) => [...document.querySelectorAll(q)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 30)); g.stage().auto = false; g.S.hero.lv = 130; g.dirtyStats = true; g.S.chb ??= {}; const R = (g.S.raid ??= { star: {}, best: {} }); R.best ??= {}; g.stage().top = 200; for (let c = 1; c <= 20; c++) { g.S.chb[c] = 1; R.star[c] = 3; R.best[c] = 37600; (g.S.chbAt ??= {})[c] = Date.UTC(2026, 11, 28); }
+        S.openKey('dex:0'); await Z(200); const a = cut('.dex-t > small'); g.pvpFight(0); S.openKey('rival:1'); await Z(250);
+        const W = [...document.querySelectorAll('.duel-opp')].map((o) => { const p = o.querySelector('.duel-who').getBoundingClientRect(), c = o.getBoundingClientRect(), n = o.querySelector('.duel-oi').getBoundingClientRect(); return p.width > 20 && p.left >= c.left && p.top >= c.top && p.right <= n.left + 1; }); return { a, n: cut('.duel-oi b'), W }; });
+      ok(!v.a.length && !v.n.length && v.W.length === 3 && v.W.every(Boolean) && !errs.length, `v749 ${VW} 도감 기록 · 대결 상대 이름이 안 잘린다 · 「연습」이 초상 위에`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
