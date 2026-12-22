@@ -113,17 +113,16 @@ const guideLabel = (q) => {
   return `${GUIDE_TEXT[q.ev] || q.ev}${q.need > 1 ? ` ${q.need}번` : ''}`;
 };
 // 임무 창(길잡이 · 일일 · 주간 · 업적 · 오늘) 보상 칩 — 그림 + 수. hunt = 사냥 n분 몫(은자 · 경험치)
-const MS_PIC = { 'ticket:gear': 'pull', 'ticket:weapon': 'pullw', 'ticket:pal': 'pullp', 'ticket:relic': 'pullr', 'item:stone': 'stone', 'ticket:time': 'time', 'ticket:exped': 'exped', hunt: 'silver', gold: 'silver' };
-const MS_GLY = { 'item:restore': '卷', 'item:heart': '心', exp: '經' };
+const MS_PIC = { 'ticket:gear': 'pull', 'ticket:weapon': 'pullw', 'ticket:pal': 'pullp', 'ticket:relic': 'pullr', 'item:stone': 'stone', 'ticket:time': 'time', 'ticket:exped': 'exped', 'item:restore': 'reset', 'item:heart': 'realm', 'item:shard': 'shard', exp: 'training', hunt: 'silver', gold: 'silver' };   // v784 주문서 · 구슬 · 경험치도 그림(전엔 한자)
 const msName = (k) => ({ hunt: '사냥', gold: '은자', exp: '경험치', 'ticket:exped': '원정권', 'item:heart': '심법 구슬' }[k] || ATTEND_NAME[k] || k);
 const msGold = (min) => Math.round(min * KILLS_PER_MIN * goldPerMob(g?.S.hero.lv || 1));   // 은자만 주는 n분 몫(길잡이 · 하루 상자) → 지금 레벨 은자
 // v677 은자 n이 사냥으로 얼마나 걸리나(평균 처치 속도 · 대략) — 「약 3시간」 · 「약 2일」
 const huntFor = (n) => { const m = Math.ceil(n / Math.max(1, msGold(1))); return m < 60 ? `약 ${m}분` : m < 1440 ? `약 ${Math.round(m / 60)}시간` : `약 ${Math.round(m / 1440)}일`; };
 const msRew = (d, huntKey = 'hunt') => { const o = {}; if (d.huntMin) o[huntKey] = d.huntMin; for (const [k, n] of Object.entries(d.items || {})) o[k] = n; return o; };
-const msChips = (rw, raw = false) => `<span class="ms-rw">${Object.entries(rw).map(([k, n]) => `<span class="ms-chip" data-k="${esc(k)}" title="${esc(k === 'hunt' ? `사냥 ${n}분 몫(은자 · 경험치)` : msName(k))}">${MS_PIC[k] ? `<img alt="${esc(msName(k))}" loading="lazy" src="art/s2/ui/${MS_PIC[k]}.webp">` : `<i>${MS_GLY[k] || '·'}</i>`}<b>${k === 'hunt' ? `${n}분` : k === 'gold' ? unit(raw ? n : msGold(n)) : k === 'exp' ? unit(n) : `×${unit(n)}`}</b></span>`).join('')}</span>`;
+const msChips = (rw, raw = false) => `<span class="ms-rw">${Object.entries(rw).map(([k, n]) => `<span class="ms-chip" data-k="${esc(k)}" title="${esc(k === 'hunt' ? `사냥 ${n}분 몫(은자 · 경험치)` : msName(k))}">${MS_PIC[k] ? `<img alt="${esc(msName(k))}" loading="lazy" src="art/s2/ui/${MS_PIC[k]}.webp">` : '<i>·</i>'}<b>${k === 'hunt' ? `${n}분` : k === 'gold' ? unit(raw ? n : msGold(n)) : k === 'exp' ? unit(n) : `×${unit(n)}`}</b></span>`).join('')}</span>`;
 const msBar = (r, txt) => `<div class="achbar ms-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, r)) * 100)}%"></i><span>${txt}</span></div>`;
 // 받기 전후 지갑을 견줘 받은 것을 종류마다 한 줄로(모두 받기 알림)
-const msGot = (w0, w1) => Object.keys(w1).filter((k) => (k === 'gold' || MS_PIC[k] || MS_GLY[k]) && (w1[k] || 0) > (w0[k] || 0)).sort((a, b) => (a === 'gold' ? -1 : b === 'gold' ? 1 : 0))
+const msGot = (w0, w1) => Object.keys(w1).filter((k) => MS_PIC[k] && (w1[k] || 0) > (w0[k] || 0)).sort((a, b) => (a === 'gold' ? -1 : b === 'gold' ? 1 : 0))
   .map((k) => `${msName(k)} +${unit(Math.round((w1[k] || 0) - (w0[k] || 0)))}`).join(' · ');
 
 // ── 불러오기 / 새로 시작 ──
@@ -1577,8 +1576,9 @@ function paintWin() {
     wrap.append(col(SLOTS.slice(0, 5)), mid, col(SLOTS.slice(5)));
     const c0 = card('끼고 있는 것', `전투력 ${unit(g.power())}`); c0(wrap);
     const nb = SLOTS.filter((s) => bestFor(s)).length;
-    c0(R('최고 장비 모두 끼기', nb ? `${nb}칸을 더 좋은 것으로 · ▲ 칸을 누르면 비교` : '모두 가장 좋은 것을 끼고 있어요', [['모두 끼기', act(() => { const p0 = g.power(), n = g.equipBest('best'); eqCand = null; if (n) setTimeout(() => toast(`${n}칸 바꿈 · 전투력 ${unit(p0)} → ${unit(g.power())}`), 0); return n > 0; }), !nb]], '裝'));
-    gqNewCard(c0);   // v631 새로 낀 것(전 → 새 · 전투력) — 이 창을 떠나면 사라짐
+    const cB = card('갈아 끼우기', nb ? `더 좋은 것 ${nb}칸` : '');   // v785 넓으면 오른쪽 위 — 전엔 무인 아래라 휴대폰에서 스크롤해야 보였다
+    cB(R('최고 장비 모두 끼기', nb ? `${nb}칸을 더 좋은 것으로 · ▲ 칸을 누르면 비교` : '모두 가장 좋은 것을 끼고 있어요', [['모두 끼기', act(() => { const p0 = g.power(), n = g.equipBest('best'); eqCand = null; if (n) setTimeout(() => toast(`${n}칸 바꿈 · 전투력 ${unit(p0)} → ${unit(g.power())}`), 0); return n > 0; }), !nb]], '裝'));
+    gqNewCard(cB);   // v631 새로 낀 것(전 → 새 · 전투력) — 이 창을 떠나면 사라짐
     add(outfitBar());   // v634 차림
     // v585 장비 창 무인 — 한 번만 그리면 머리 · 옷 그림이 아직 안 받아졌을 때 대신 그린 얼굴이 남았다(얼굴이 깨져 보임) → 창이 열려 있는 동안 계속 그린다(초당 20번) · 외형대로
     // 뒤 빛: 낀 장비 평균 등급 빛깔 · 천천히 숨 쉬듯(높은 등급일수록 조금 진하게)
@@ -2012,7 +2012,7 @@ function paintWin() {
     { const tt = document.createElement('div'); tt.className = 'dg-tt'; tt.innerHTML = `<img src="art/s2/ui/time.webp" alt="" loading="lazy"><b>${nT}</b><small>장</small>`; ct.append(tt);
       const use = (n) => act(() => { const r = g.timeHunt(n); if (r) { play('coin'); toast(`시간 티켓 ${r.n}장 — 사냥 ${r.min}분 몫 · 은자 +${unit(r.gold)}${r.lv ? ` · Lv +${r.lv}` : ''}`); } return r; });
       ct.append(R('바로 사냥 보상', '사냥 15분 몫 경험치 · 은자(원정 시간 줄이기에도 써요)', [['1장', use(1), nT < 1], ['모두', use(nT), nT < 1]]));
-      const xN = g.expedTradeN(); if (xN) { const xr = R('남는 원정권 바꾸기', `원정권 ${W['ticket:exped']}장 — 5장은 남기고 2장마다 시간 티켓 1장`, [[`${xN}장 받기`, act(() => { const r = g.expedTrade(); if (r) { play('coin'); toast(`원정권 ${r.paid}장 → 시간 티켓 ${r.n}장`); } return r; })]], 'i:exped:征'); xr.classList.add('dg-xt'); ct.append(xr); } }   // v686 · v750 좁은 칸에서 단추가 15px로 짓눌렸다 → 아래 줄로
+      const xN = g.expedTradeN(); if (xN) { const xr = R('남는 원정권 바꾸기', `원정권 ${W['ticket:exped']}장 — 5장은 남기고 2장마다 시간 티켓 1장`, [[`${xN}장 받기`, act(() => { const r = g.expedTrade(); if (r) { play('coin'); toast(`원정권 ${r.paid}장 → 시간 티켓 ${r.n}장`); } return r; })]], 'i:exped:征'); xr.classList.add('dg-xt'); ce.append(xr); } }   // v783 넓은 원정 카드로   // v686 · v750 좁은 칸에서 단추가 15px로 짓눌렸다 → 아래 줄로
   } else if (key === 'content:3') {
     // v6xx 지도 — 위: 지금 장의 칸 길(10칸 · 10칸째 두목 · 지금 칸 빛남 · 깬 칸 밝음) · 아래: 장 카드 20장(옆으로 넘김 · 지금 장으로 저절로)
     const T = g.stage(), cur = Math.ceil(T.idx / 10), topCh = Math.ceil(T.top / 10), st = ((T.idx - 1) % 10) + 1;
@@ -2261,10 +2261,14 @@ function paintWin() {
     const log = g.S.pvp?.log || [];
     if (log.length) {
       const c1 = card('지난 대결', '방어 = 남이 내 덱에 도전한 것 · 진 방어는 「복수」');
+      // v786 내가 건 대결은 같은 상대 · 같은 결과가 잇달으면 한 줄로(「모두 대결」이면 같은 줄이 열 개 쌓였다) · 방어는 하나씩(복수)
+      const same = (a, b) => a && b && !a.def && !b.def && a.name === b.name && !!a.win === !!b.win;
       log.forEach((l, li) => {
+        if (same(log[li - 1], l)) return;
+        let n = 1, sum = l.d; while (same(l, log[li + n])) sum += log[li + n++].d;
         const canRev = l.def && !l.win && l.by && !l.rev && net.online;
-        c1(R(`${l.def ? '방어 ' : ''}${l.win ? '승' : '패'} · ${esc(l.name)}${l.rev === 1 ? ' <span class="pill pv-real">복수함</span>' : l.rev === 2 ? ' <span class="pill">복수 실패</span>' : ''}`, `${l.d >= 0 ? '+' : ''}${l.d}`,
-          canRev ? [['복수', () => { play('click'); if (used >= 5) { toast('오늘 대결을 다 했어요'); return; } net.pvpDeckOf(l.by).then((opp) => { const r = opp && g.pvpRevenge(li, opp); if (!r) { toast('복수할 수 없어요(상대 덱 없음)'); return; } net.pvpLog(r.oppUid, { name: g.S.nick, win: r.win, d: r.defD, seed: r.d }).catch(() => {}); save(); rankPush(); pvpAt = 0; closeWin(); duelShow(r); }).catch(() => toast('불러오지 못했어요')); }, used >= 5]] : [], l.def ? '防' : l.win ? '勝' : '敗'));
+        c1(R(`${l.def ? '방어 ' : ''}${l.win ? '승' : '패'} · ${esc(l.name)}${n > 1 ? ` ×${n}` : ''}${l.rev === 1 ? ' <span class="pill pv-real">복수함</span>' : l.rev === 2 ? ' <span class="pill">복수 실패</span>' : ''}`, `${sum >= 0 ? '+' : ''}${sum}`,
+          canRev ? [['복수', () => { play('click'); if (used >= 5) { toast('오늘 대결을 다 했어요'); return; } net.pvpDeckOf(l.by).then((opp) => { const r = opp && g.pvpRevenge(li, opp); if (!r) { toast('복수할 수 없어요(상대 덱 없음)'); return; } net.pvpLog(r.oppUid, { name: g.S.nick, win: r.win, d: r.defD, seed: r.d }).catch(() => {}); save(); rankPush(); pvpAt = 0; closeWin(); duelShow(r); }).catch(() => toast('불러오지 못했어요')); }, used >= 5]] : [], l.win ? '승' : '패'));
       });
     }
   } else if (key === 'rival:2') {
@@ -3130,6 +3134,9 @@ function mxWin(B, card, R) {
   const c0 = card('요괴록', `별 ${got} / ${all} · ${eff}`);
   const r0 = R('별 새기기', can ? `새길 별 ${can}개 — 별마다 일반 몹 피해 · 은자 +0.1%` : '사냥터에서 몹을 잡으면 처치 수가 쌓여요(방치 보상 · 던전은 빼고)', [['모두 새기기', act(() => { const rs = g.mxClaimAll(); if (!rs.length) return null; const n = rs.reduce((a, x) => a + x.add, 0), t = rs.filter((x) => x.title).map((x) => x.title); play('rare', 4); buzz(40); toast(`요괴록 — 별 ${n}개 새김${t.length ? ` · 칭호 「${t.join('」 「')}」` : ''}`); return rs; }), !can]], 'i:dex:鑑');
   r0.classList.add('mx-all'); c0(r0);
+  // v787 가장 가까운 별 · 그 장으로 바로
+  const goCh = (ch) => act(() => { const n = g.mxCell(ch), r = goCell(n, `${ch}장 ${((n - 1) % 10) + 1}칸으로`); if (r) mxCh = ch; return r; }), nr = g.mxNear();
+  if (nr) { const here = nr.ch === cur, r1 = R('가장 가까운 별', `${esc(nr.name)} ${unit(nr.left)}마리 더 · ${nr.ch}장${here ? ' · 지금 사냥하는 장' : ''}`, [['가기', goCh(nr.ch), here]], 'i:map:地'); r1.classList.add('mx-near'); c0(r1); }
   const bar = document.createElement('div'); bar.className = 'mx-chs'; bar.setAttribute('role', 'tablist');
   bar.innerHTML = L.map((x) => { const dot = x.cells.some((c) => c.star > c.got); return `<button class="mx-ch${x.ch === mxCh ? ' on' : ''}${x.full ? ' full' : ''}${dot ? ' dot-on' : ''}" data-ch="${x.ch}" role="tab" aria-selected="${x.ch === mxCh}" ${x.seen ? '' : 'disabled'} aria-label="${x.ch}장 ${x.seen ? `${esc(CHAPTERS[x.ch - 1])} · 별 ${x.stars} / 18` : '· 아직 못 감'}"><b>${x.ch}장</b><small>${x.seen ? `★${x.stars}` : '?'}</small></button>`; }).join('');
   for (const b of bar.querySelectorAll('.mx-ch')) b.onclick = () => { play('click'); mxCh = Number(b.dataset.ch); paintWin(); };
@@ -3145,6 +3152,7 @@ function mxWin(B, card, R) {
   }).join('');
   for (const b of grid.querySelectorAll('.mx-b')) b.onclick = act(() => { const r = g.mxClaim(b.dataset.id); if (r) { play('rare', 3); buzz(30); toast(`${mxEntryName(r)} — 별 ${r.add}개 새김${r.title ? ` · 칭호 「${r.title}」` : ''}`); } return r; });
   c1(grid);
+  if (mxCh !== cur && g.stage().top > (mxCh - 1) * 10) c1(R('이 장에서 사냥', `${mxCh}장 ${((g.mxCell(mxCh) - 1) % 10) + 1}칸으로 가요`, [['가기', goCh(mxCh)]], 'i:map:地'));
   const tl = X.title, has = (g.S.titles || []).includes(tl), n3 = X.cells.filter((c) => c.got >= 3).length;
   c1(R(`칭호 「${esc(tl)}」`, has ? '얻었어요 — 캐릭터 › 칭호에서 달 수 있어요' : `여섯 칸 모두 ★3을 새기면(지금 ${n3} / 6) · 칭호 하나마다 공격 · 보스 피해 +1%`, [], 'i:title:稱'));
   // 짐승 그림(선 그림)은 작은 판에 한 번 그린다
@@ -3338,7 +3346,7 @@ const evLeft = (ms) => { const d = Math.floor(ms / 864e5), h = Math.floor((ms % 
 const evShort = (ms) => (ms >= 864e5 ? `${Math.floor(ms / 864e5)}일` : ms >= 36e5 ? `${Math.floor(ms / 36e5)}시간` : `${Math.max(1, Math.floor(ms / 6e4))}분`);
 const evDate = (dk) => { const d = new Date(dk * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };   // dayKey → 한국 날짜
 const evPic = (D, cls = 'ev-pic') => `<span class="${cls}" style="--ec:${D.col}"><img src="art/s2/ui/${D.pic}.webp" alt="" decoding="async" onerror="this.remove()"><i>${D.gly}</i></span>`;
-const evChips = (rw, D) => { const { fc, ...rest } = rw, more = Object.keys(rest).length ? msChips(rest).replace(/^<span class="ms-rw">|<\/span>$/g, '') : ''; return `<span class="ms-rw">${fc ? `<span class="ms-chip ev-fc" title="${esc(D.item)}" style="--ec:${D.col}"><i>${D.gly}</i><b>×${fc}</b></span>` : ''}${more}</span>`; };
+const evChips = (rw, D) => { const { fc, ...rest } = rw, more = Object.keys(rest).length ? msChips(rest).replace(/^<span class="ms-rw">|<\/span>$/g, '') : ''; return `<span class="ms-rw">${fc ? `<span class="ms-chip ev-fc" title="${esc(D.item)}" style="--ec:${D.col}"><img alt="${esc(D.item)}" loading="lazy" src="art/s2/ui/${D.pic}.webp"><b>×${fc}</b></span>` : ''}${more}</span>`; };
 function festPane(card, R, note) {
   const I = g.festInfo(), D = I.fest, B = g.festBk();
   const c = card(D.name, I.on ? `${evLeft(I.leftMs)} 남음` : `쉬는 주 · 다음 「${I.next.name}」 ${evLeft(I.nextMs)} 뒤`);

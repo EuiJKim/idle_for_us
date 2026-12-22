@@ -271,6 +271,13 @@ export class Game {
       return { ch, seen: top > (ch - 1) * 10 || cells.some((c) => c.n > 0), cells, full, title: mxTitle(ch), stars: cells.reduce((a, c) => a + c.got, 0) };
     });
   }
+  // v787 다음 별에 가장 가까운 몹(찬 만큼이 가장 큰 것 · 한 마리라도 잡은 일반 몹 · 정예만) · 그 장에서 사냥할 칸(두목 칸은 빼고 갈 수 있는 가장 먼 칸)
+  mxCell(ch) { return Math.max(1, Math.min(this.stage().top, (ch - 1) * 10 + 9)); }
+  mxNear() {
+    let best = null, bp = 0;
+    for (const x of this.mxList()) { if (!x.seen || this.stage().top <= (x.ch - 1) * 10) continue; for (const c of x.cells) { if (!c.n || !c.next || c.kind === 'boss') continue; const prev = c.star ? MX.steps[c.kind][c.star - 1] : 0, p = (c.n - prev) / (c.next - prev); if (p > bp) { bp = p; best = { ...c, p, left: c.next - c.n, cell: this.mxCell(x.ch) }; } } }
+    return best;
+  }
   mxGotStars() { return Object.values(this.mxSt().got).reduce((a, b) => a + (b || 0), 0); }
   mxCan() { const X = this.mxSt(); let c = 0; for (const [id, n] of Object.entries(X.k)) { const s = Game.mxStars(mxKind(id % 10), n); c += Math.max(0, s - (X.got[id] || 0)); } return c; }
   // 칸 하나의 닿은 별을 모두 새긴다 → 새긴 별 수(없으면 null) · 그 장이 모두 ★3이면 칭호

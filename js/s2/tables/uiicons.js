@@ -29,6 +29,8 @@ export const GLY_ICON = {
   '裝': 'equip', '强': 'enhance', '鍊': 'enhance', '魂': 'starsoul', '分': 'dismantle', '片': 'shard', '解': 'bag', '…': 'bag',
   // 설정
   '震': 'vib', '搖': 'shake', '測': 'meter', '避': 'dodge', '雲': 'cloud', '碼': 'key', '全': 'screen', '畵': 'screen', '眠': 'moon', '燈': 'lantern',
+  // v784 특수점 · 설정 · 축제 줄
+  '魁': 'raid', '武': 'skill', '息': 'time', '財': 'silver', '大': 'letter', '屏': 'screen', '鍵': 'key', '戰': 'duel', '亂': 'wboss', '心': 'realm',
   // v635 교환소 재화 — 명성 · 공적 · 혈전패
   '譽': 'fame', '勳': 'merit', '血': 'blood',
 };

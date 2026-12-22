@@ -1824,6 +1824,14 @@ console.log('\n=== v781 가방 한도 ===');
   const g0 = B.bag.filter((it) => it.g === 0).length; ok(B.bag.some((it) => it.g >= 2) && g0 < 200, '낮은 등급부터 사라진다', String(g0));
   for (const it of B.bag) it.lock = true; const n0 = B.bag.length; B.bag.push(...Array.from({ length: 60 }, (_, i) => ({ ...B.bag[0], uid: `z${i}` }))); ok(g.bagTrim() === 0 && B.bag.length === n0 + 60, '모두 잠갔으면 넘어도 그대로 둔다');
 }
+console.log('\n=== v787 요괴록 가장 가까운 별 ===');
+{
+  const T0 = 1.7999e12, g = new Game(newGame('sword', T0), T0); g.tick(T0); ok(g.mxNear() === null, '아무것도 안 잡았으면 없음');
+  g.stage().top = 25; const k = g.mxSt().k; k[10] = 9500; k[11] = 150; k[24] = 9; k[25] = 999; k[31] = 60;
+  const a = g.mxNear(); ok(a.id === 10 && a.left === 500 && a.cell === 9, '가장 많이 찬 것 — 두목 칸은 빼고 · 1장 9칸', JSON.stringify([a.id, a.left, a.cell]));
+  k[10] = 10000; const b = g.mxNear(); ok(b.id === 24, '다 모은 것은 빼고', String(b.id)); ok(g.mxCell(3) === 25 && g.mxCell(1) === 9 && g.mxCell(20) === 25, '갈 수 있는 칸까지만');
+  g.stage().top = 20; ok(g.mxNear().id === 24, '아직 못 가는 장은 빼고');
+}
 console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
 {
   const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);
