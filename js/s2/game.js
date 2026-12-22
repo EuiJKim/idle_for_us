@@ -11,7 +11,7 @@ import { mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV, STAGE_MAX } from './tables/progress.js';
 import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
-import { START_PULLS, COLLECT_LAST, JOURNEY_MAX, journeyBossLv } from './tables/s5.js';
+import { START_PULLS, COLLECT_LAST, JOURNEY_MAX, REALM_MAX, journeyBossLv } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP, STAR_FIELDS, FIELD, TOWER_MAX } from './tables/content.js';
@@ -459,7 +459,13 @@ export class Game {
   // v612 상태로 정해지는 업적 · 길잡이(스탯 · 기연 · 모음 · 동행 · 패스 · 오늘 덤) — 지금 값을 사건으로 실어 보낸다(분마다 · 길잡이 받을 때). 옛 세이브도 이미 한 만큼 바로 오른다
   collKinds() { return COLLECTS.reduce((a, s) => a + Object.keys(this.S.colls[s]?.own || {}).length, 0); }
   passTier() { return Math.min(PASS.tiers, Math.floor(this.passSt().pts / PASS.need)); }
+  // v696 길잡이 — 그 순간의 사건만 보면 이미 지나온 단계는 다시 일어나지 않아 영영 막힌다(2차 전직 뒤의 「1차 전직」 · 끝까지 올린 경지). 한 번 더 하면 되는 것(강화 · 성혼 …)은 그대로 둔다 — 미리 끝내 주면 첫날 성장이 빨라진다
+  guideHave(id) {
+    return id === 'g9' ? this.S.hero.adv >= 1 : id === 'g18' ? this.S.realm.lv >= REALM_MAX : false;
+  }
   achSync() {
+    const cg = guideCurrent(this.S.q.guide), cs = cg && (this.S.q.guide[cg.id] ??= { p: 0, done: false, got: false });
+    if (cg && !cs.done && this.guideHave(cg.id)) { cs.p = cg.need; cs.done = true; this.feed.push({ k: 'guide', id: cg.id }); }
     this.emit('stat', { n: this.hero.spUsed() });
     this.emit('fate', { n: this.fate().n });
     this.emit('coll', { n: this.collKinds() });
@@ -953,6 +959,8 @@ export class Game {
       out.claim += this.passClaimAll().length;   // 강호 패스 — 받을 수 있는 단 모두
       for (let i = 0; i < BOUNTY_SLOTS.length; i++) if (this.bountyClaim(i)) out.claim++;   // 현상수배 — 끝낸 것 · 상자
       if (this.bountyChest()) out.claim++;
+      for (let i = 0; i < 20 && this.claimDex(); i++) out.claim++;   // v691 두목 도감 · 지난주 대결 — 받을 수 있는데 빠져 있었다
+      if (this.claimPvpWeek()) out.claim++;
       out.claim += this.towerMsClaimAll().length;   // v616 탑 이정표 상자
       out.claim += this.lvBoxClaimAll().length;   // v634 성장 봇짐
       out.claim += this.mxClaimAll().length;   // v636 요괴록 별

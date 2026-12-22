@@ -3222,6 +3222,200 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p687')) {
+    console.log('— v687 그리다 실패해도 사냥 · 저장은 계속');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(1500);
+    const n0 = errs.length;
+    // 그리기만 1초쯤 망가뜨린다 → 처치 수는 늘고 저장도 된다
+    await page.evaluate(() => { const P = CanvasRenderingContext2D.prototype; window.__di = P.drawImage; P.drawImage = () => { throw new Error('v687 시험'); }; window.__k0 = window.__s2.g.S.kills || 0; localStorage.removeItem('ifu.s2.save'); });
+    const alive = await page.waitForFunction(() => window.__s2.frErr.n > 5 && (window.__s2.g.S.kills || 0) > window.__k0 && !!localStorage.getItem('ifu.s2.save'), null, { timeout: 25000 }).then(() => true, () => false);
+    const mid = await page.evaluate(() => window.__s2.frErr.n);
+    ok(alive, 'v687 그리기가 계속 실패해도 처치가 늘고 저장된다', `실패 ${mid}번`);
+    ok(errs.length > n0 && errs.slice(n0).every((m) => /v687 시험/.test(m)) && errs.length - n0 <= 4, 'v687 오류는 숨기지 않고 알린다(같은 것은 1분에 한 번)', `${errs.length - n0}번`);
+    await page.evaluate(() => { CanvasRenderingContext2D.prototype.drawImage = window.__di; }); await page.waitForTimeout(300);
+    const a = await page.evaluate(() => window.__s2.frErr.n); await page.waitForTimeout(700); const z = await page.evaluate(() => ({ n: window.__s2.frErr.n, run: window.__s2.frErr.run }));
+    ok(a === z.n && z.run === 0, 'v687 나아지면 다시 그린다', JSON.stringify(z));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p688')) {
+    console.log('— v688 새 판 알림');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    let ver = 1; await ctx.route(/\/sw\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: `const CACHE = 'ifu-v${ver}';` }));
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    await page.evaluate(() => { window.__s2.g.stage().auto = false; window.__s2.g.S.hero.lv = 21; });
+    await page.evaluate(() => window.__s2.updCheck(true)); await page.waitForTimeout(400);
+    const same = await page.isVisible('#modal .sheet'); ver = 99999;
+    await page.evaluate(() => { window.__s2.openKey('hero:0'); return window.__s2.updCheck(true); }); await page.waitForTimeout(400);
+    const busy = await page.isVisible('#modal .sheet'); await page.click('#panel-close');
+    await page.waitForSelector('#modal:not(.hidden) .btn:has-text("지금 받기")', { timeout: 15000 });
+    ok(!same && !busy, 'v688 같은 판이면 조용 · 창이 열려 있으면 기다렸다가 묻는다', `${same} ${busy}`);
+    await page.click('#modal .btn:has-text("나중에")'); await page.evaluate(() => window.__s2.updCheck(true)); await page.waitForTimeout(600);
+    const again = await page.isVisible('#modal .sheet'); await page.evaluate(() => window.__s2.openKey('mission:3'));
+    const row = await page.$('#wb .row:has-text("새 판이 나왔어요") .btn');
+    ok(!again && row, 'v688 나중에 → 또 묻지 않고 설정에 줄');
+    if (row) { await Promise.all([page.waitForNavigation({ timeout: 15000 }), row.click()]); await page.waitForFunction(() => window.__s2?.g); }
+    ok(await page.evaluate(() => window.__s2.g.S.hero.lv) === 21, 'v688 받으면 다시 열리고 진행은 그대로'); ok(!errs.length, 'v688 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p689')) {
+    console.log('— v689 보이는 채로 잠들었다 깨면 방치 보상');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.attend(); }); await page.waitForTimeout(500);
+    await page.evaluate(() => window.__s2.sleepTest(30000)); await page.waitForTimeout(500);
+    const short = await page.isVisible('#modal .ret');
+    await page.evaluate(() => window.__s2.sleepTest(4 * 3600e3)); await page.waitForSelector('#modal:not(.hidden) .ret', { timeout: 8000 }).catch(() => {});
+    const t = await page.evaluate(() => document.querySelector('#modal .ret-t b')?.textContent);
+    ok(!short && t === '4:00', 'v689 30초는 조용 · 4시간이면 돌아옴 카드', `${short} ${t}`); ok(!errs.length, 'v689 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p690')) {
+    console.log('— v690 잘리고 가리던 글자');
+    for (const [W, H] of [[844, 390], [740, 360], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage();
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(async () => { const g = window.__s2.g, GR = await import(new URL('js/s2/gear/gear.js', location.href).href); g.stage().auto = false; g.addExp(5e7); g.stage().top = 200; const it = GR.makeGear(g.rng, 'ring', 5); g.S.gear.slots.ring.enh = 28; g.S.gear.slots.ring.star = 26; (g.S.gearNew ??= {}).ring = { g: 5, fg: -1 }; g.S.gear.bag.push(it); GR.equip(g.S.gear, it.uid); g.dirtyStats = true; window.__s2.openKey('rec:0'); });
+      await page.waitForTimeout(300);
+      const cut = await page.evaluate(() => [...document.querySelectorAll('#wb .rc-t b')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
+      await page.evaluate(() => { window.__s2.g.S.gearNew = { ring: { g: 5, fg: -1 } }; window.__s2.openKey('gear:0'); }); await page.waitForTimeout(400);
+      const nw = await page.evaluate(() => { const c = document.querySelector('#wb .eqcell:has(.gq-new)'); if (!c) return null; const a = c.querySelector('.gq-new').getBoundingClientRect(), e = c.querySelector('.en').getBoundingClientRect(); return { hit: a.right > e.left + 0.5 && a.bottom > e.top, a: a.right, e: e.left, en: c.querySelector('.en').textContent }; });
+      ok(!cut.length, `v690 ${W} 기록 칸 값이 잘리지 않는다`, cut.join()); ok(nw && !nw.hit && nw.en === '+28', `v690 ${W} NEW가 강화 수치를 가리지 않는다`, JSON.stringify(nw));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p691')) {
+    console.log('— v691 도감 알림점 · 길잡이 순서 · 주간 보상 칩');
+    for (const [W, H] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(async () => { const { weekKey } = await import(new URL('js/s2/game.js', location.href).href), g = window.__s2.g; g.stage().auto = false; g.addExp(5e7); g.pvpWeekReward(); g.S.pvp.lastWk = weekKey(Date.now()) - 7; g.S.pvp.lastBest = 5616; g.S.pvp.lastGot = null; g.S.raid = { star: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 }, best: {} }; for (const id of ['g1', 'g2', 'g3']) g.S.q.guide[id] = { p: 1, done: true, got: true }; window.__s2.openKey('content:3'); });
+      await page.waitForTimeout(400); const dot = () => page.evaluate(() => [...document.querySelectorAll('#panel-body .seg.wide button')].find((x) => x.textContent === '두목 도감')?.classList.contains('dot-on'));
+      const d0 = await dot(); await page.evaluate(() => { const g = window.__s2.g; while (g.claimDex()); window.__s2.openKey('content:3'); }); await page.waitForTimeout(400); const d1 = await dot();
+      ok(d0 && !d1, `v691 ${W} 도감 보상이 있으면 점 · 받으면 꺼짐`, `${d0} ${d1}`);
+      await page.evaluate(() => window.__s2.openKey('mission:0')); await page.waitForSelector('#wb .quest-row');
+      const q = await page.evaluate(() => { const L = [...document.querySelectorAll('#wb .quest-row')]; return { first: L[0].classList.contains('now'), lastDone: L.at(-1).classList.contains('ms-done'), n: L.length }; });
+      ok(q.first && q.lastDone, `v691 ${W} 길잡이 — 지금 할 것이 맨 위 · 끝낸 것은 아래`, JSON.stringify(q));
+      await page.evaluate(() => window.__s2.openKey('rank:0')); await page.waitForSelector('#wb .rk-wk .rk-chip');
+      const c = await page.evaluate(() => [...document.querySelectorAll('#wb .rk-wk')].map((r) => { const a = r.querySelector('.rk-chip').getBoundingClientRect(), z = r.querySelector('.btn').getBoundingClientRect(); return +(z.left - a.right).toFixed(1); }));
+      ok(c.every((x) => x >= 0), `v691 ${W} 주간 보상 칩이 단추에 가리지 않는다`, c.join()); ok(!errs.length, `v691 ${W} 오류 없음`, errs.join('|').slice(0, 200));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p692')) {
+    console.log('— v692 통신이 끊겨도 문파에 남는다');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, net = S.net, g = S.g, P = Object.getPrototypeOf(net), Z = (ms) => new Promise((f) => setTimeout(f, ms)), out = {};
+      for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k !== 'constructor' && typeof d.value === 'function') net[k] = async () => null; }
+      const mk = (id) => ({ id, name: id, owner: 'me', memberIds: ['me'], members: { me: g.S.nick }, exp: 0, checkins: {} });
+      net.guildProfiles = async () => []; net.guildList = async () => []; net.guildInfoGet = async () => ({}); net.guildChatWatch = net.worldChatWatch = () => () => {}; net.top = net.guildTop = async () => ({ rows: [], me: 0 }); net.wbTotal = async () => ({});
+      net.status = 'online'; net.uid = 'me';
+      const idle = async () => { for (let i = 0; i < 100 && (S.guildState.busy || S.guildState.again); i++) await Z(30); };
+      await idle(); g.setGuild('AAAAAA'); net.guildGet = async () => { throw new Error('offline'); }; S.guildLoad(true); await idle(); out.err = g.S.guildId;
+      net.guildGet = async (id) => { await Z(150); return mk(id); }; S.guildLoad(true); g.setGuild('BBBBBB'); S.guildLoad(true); await idle(); out.sw = g.S.guildId; out.got = S.guildState.g?.id;
+      net.guildGet = async () => null; S.guildLoad(true); await idle(); out.gone = g.S.guildId;
+      return out;
+    });
+    ok(r.err === 'AAAAAA', 'v692 문파를 못 불러와도(통신 오류) 문파에서 나가지 않는다', JSON.stringify(r));
+    ok(r.sw === 'BBBBBB' && r.got === 'BBBBBB', 'v692 불러오는 사이 문파가 바뀌면 새 문파로 다시 불러온다'); ok(r.gone === null, 'v692 정말 사라진 문파면 나온다'); ok(!errs.length, 'v692 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p693')) {
+    console.log('— v693 서버 진행을 읽기 전에는 덮지 않는다');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, net = S.net, g = S.g, P = Object.getPrototypeOf(net), Z = (ms) => new Promise((f) => setTimeout(f, ms)), out = {}; let n = 0;
+      for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k !== 'constructor' && typeof d.value === 'function') net[k] = async () => null; }
+      net.push = async () => { n++; return Date.now(); }; net.top = net.guildTop = async () => ({ rows: [], me: 0 }); net.lastPush = 0; net.status = 'online'; net.uid = 'me';
+      net.fetch = async () => { throw new Error('unavailable'); }; await S.cloudT.check(); await S.cloudT.push(true); await Z(50); out.fail = n; out.ok0 = S.cloudT.ok();
+      let go; net.fetch = () => new Promise((f) => { go = f; }); const c = S.cloudT.check(); await S.cloudT.push(false); await S.cloudT.push(true); out.wait = n;
+      go({ at: Date.now() + 9e6, lv: 99, data: g.save() }); await c; await Z(100); await S.cloudT.push(true); out.newer = n; out.ask = document.getElementById('modal').textContent.includes('서버에 더 새 진행');
+      return out;
+    });
+    ok(r.fail === 0 && !r.ok0, 'v693 서버를 못 읽었으면 올리지 않는다', JSON.stringify(r)); ok(r.wait === 0, 'v693 읽는 중에도 올리지 않는다'); ok(r.newer === 0 && r.ask, 'v693 다시 읽어 더 새 진행이면 묻는다');
+    await page.click('#modal .btn:has-text("이 기기 것 쓰기")'); await page.waitForTimeout(200);
+    const e = await page.evaluate(async () => { const S = window.__s2; let n = 0; S.net.push = async () => { n++; return Date.now(); }; const x = await S.cloudT.push(true); return { x, n }; });
+    const a = await page.evaluate(async () => { const S = window.__s2, net = S.net; let n = 0; net.push = async () => { n++; return Date.now(); }; net.fetch = async () => ({ at: Date.now(), lv: 1, data: S.g.save() }); net.onChange('account'); await S.cloudT.push(true); await new Promise((f) => setTimeout(f, 100)); const link = n === 1 && document.getElementById('modal').classList.contains('hidden'); n = 0; net.uid = 'me2'; net.fetch = async () => { throw new Error('unavailable'); }; net.onChange('account'); await S.cloudT.push(true); const n0 = n; net.fetch = async () => ({ at: Date.now() - 9e6, lv: 80, data: S.g.save() }); await new Promise((f) => setTimeout(f, 100)); await S.cloudT.check(); await new Promise((f) => setTimeout(f, 100)); return { link, n0, n, ask: !document.getElementById('modal').classList.contains('hidden') && document.getElementById('modal').textContent.includes('서버에 더 새 진행') }; });
+    ok(a.link, 'v693 Google을 잇기만 하면(같은 계정) 헛물음 없이 그대로 올린다');
+    ok(a.n0 === 0 && a.n === 0 && a.ask, 'v693 계정을 바꾼 뒤 그 계정 진행을 못 읽었으면 덮지 않고 묻는다', JSON.stringify(a));
+    ok(e.x && e.n === 1, 'v693 고른 뒤에는 그대로 올린다', JSON.stringify(e)); ok(!errs.length, 'v693 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p694')) {
+    console.log('— v694 못 올린 기록은 두었다가 다시');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const off = await page.evaluate(() => { const S = window.__s2; S.sendT.add({ k: 'wboss', v: 1000 }); return S.sendT.q().length; });
+    await page.reload(); await page.waitForFunction(() => window.__s2?.g);
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, net = S.net, g = S.g, P = Object.getPrototypeOf(net), T = S.sendT, sent = [], out = { kept: T.q().length };
+      for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k !== 'constructor' && typeof d.value === 'function') net[k] = async () => null; }
+      const Z = () => new Promise((f) => setTimeout(f, 60)); net.fetch = async () => { throw new Error('x'); }; net.status = 'online'; net.uid = 'me'; g.setGuild('AAAAAA');
+      net.pushWboss = async () => { throw Object.assign(new Error('x'), { code: 'unavailable' }); }; await T.flush(); await Z(); out.fail = T.q().map((x) => x.n).join();
+      net.pushWboss = async (wk, n, v) => { sent.push(v); return true; }; net.graidHit = async (gid, wk, n, v) => { sent.push(gid + v); return { week: wk, dmg: {}, names: {} }; };
+      T.add({ k: 'graid', gid: 'AAAAAA', v: 77, lv: 30 }); await Z(); await T.flush(); await Z(); out.sent = sent.join(); out.left = T.q().length;
+      T.put([{ k: 'wboss', v: 5, id: 'a', wk: '2020-01-06', n: 0 }, { k: 'graid', gid: 'ZZZZZZ', v: 6, id: 'b', wk: S.wkStr(Date.now()), n: 0 }, { k: 'wboss', v: 7, id: 'c', wk: S.wkStr(Date.now()), uid: 'other', n: 0 }]); await T.flush(); out.old = sent.length; out.oldLeft = T.q().length;
+      net.pushWboss = async () => { throw Object.assign(new Error('x'), { code: 'permission-denied' }); }; T.gap(); T.add({ k: 'wboss', v: 9 }); await Z(); out.deny1 = T.q().length; for (let i = 0; i < 8; i++) await T.flush(); out.deny = T.q().length;
+      sent.length = 0; net.pushWboss = async (wk, n, v) => { sent.push(v); return true; }; T.gap(); T.add({ k: 'wboss', v: 11 }); await Z(); T.add({ k: 'wboss', v: 12 }); await Z(); T.add({ k: 'graid', gid: 'AAAAAA', v: 78, lv: 30 }); await Z(); out.gap = `${sent.join()}|${T.q().map((x) => x.v).join()}`; T.gap(); await T.flush(); out.gap2 = `${sent.join()}|${T.q().length}`;
+      return out;
+    });
+    ok(off === 1 && r.kept === 1, 'v694 오프라인으로 친 월드보스 점수가 새로고침 뒤에도 남는다', JSON.stringify(r)); ok(r.fail === '1', 'v694 못 올리면 버리지 않는다');
+    ok(r.sent === '1000,AAAAAA77' && r.left === 0, 'v694 연결되면 한 번씩만 올린다'); ok(r.old === 2 && r.oldLeft === 0, 'v694 지난주 · 옛 문파 · 다른 계정 것은 올리지 않고 버린다'); ok(r.deny1 === 1 && r.deny === 0, 'v694 규칙이 막는 것은 여덟 번까지만'); ok(r.gap === '11,AAAAAA78|12' && r.gap2 === '11,AAAAAA78,12|0', 'v694 월드보스는 65초씩 띄워 올리고 문파 토벌은 기다리지 않는다', `${r.gap} → ${r.gap2}`); ok(!errs.length, 'v694 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p695')) {
+    console.log('— v695 켜 둔 채 주가 바뀌면 서버 값도 새로');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, net = S.net, g = S.g, P = Object.getPrototypeOf(net), V = S.srvT, out = {}, Z = (ms = 80) => new Promise((f) => setTimeout(f, ms));
+      for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k !== 'constructor' && typeof d.value === 'function') net[k] = async () => null; }
+      const wk0 = S.wkStr(Date.now()), sums = { [wk0]: 9e9 }, asked = [];
+      net.guildProfiles = async () => []; net.guildList = async () => []; net.guildInfoGet = async () => ({}); net.guildChatWatch = net.worldChatWatch = () => () => {}; net.guildTop = async () => ({ rows: [], me: 0 });
+      net.guildGet = async (id) => ({ id, name: 'x', owner: 'me', memberIds: ['me'], members: { me: g.S.nick }, exp: 0, checkins: {} });
+      net.graidGet = async (id, wk) => (wk === wk0 ? { week: wk, lv: 10, dmg: { me: 1e15 }, names: {} } : { week: wk, lv: 10, dmg: {}, names: {} }); net.gtrainSet = async (id, wk) => ({ week: wk, pts: { me: wk === wk0 ? 9999 : 0 }, names: {} });
+      net.wbTotal = async (wk) => ({ sum: sums[wk] || 0, n: 1 }); let bad = true; net.top = async (m, wk) => { asked.push(wk); if (bad) throw new Error('x'); return { rows: [], me: 3 }; };
+      net.fetch = async () => { throw new Error('x'); }; net.status = 'online'; net.uid = 'me'; g.setGuild('AAAAAA'); V.week(); S.guildLoad(true); V.comLoad(); await Z();
+      V.re(); S.guildState.wbLast = undefined; V.lastLoad(); await Z(); out.fail = V.last() === undefined; bad = false; V.re(); V.lastLoad(); await Z(); out.me = V.last()?.me; out.sum = V.com()?.sum;
+      net.wbTotal = async () => { throw new Error('x'); }; V.comLoad(); await Z(); out.keep = V.com()?.sum; net.wbTotal = async (wk) => ({ sum: sums[wk] || 0, n: 1 });
+      out.raid0 = S.guildState.raid?.week === wk0; const D = Date.now; Date.now = () => D() + 7 * 864e5; asked.length = 0; V.week(); await Z(200); const wk1 = S.wkStr(Date.now());
+      out.sum1 = V.com()?.sum; out.raid1 = S.guildState.raid?.week === wk1 && !Object.keys(S.guildState.raid.dmg).length; out.train1 = S.guildState.train?.pts.me; out.asked = asked.at(-1) === wk0; Date.now = D;
+      return out;
+    });
+    ok(r.fail && r.me === 3, 'v695 지난주 순위를 못 읽으면 「치지 않음」으로 굳지 않고 다시 읽는다', JSON.stringify(r)); ok(r.sum === 9e9 && r.keep === 9e9, 'v695 합계를 못 읽어도 알던 값을 0으로 지우지 않는다');
+    ok(r.raid0 && r.sum1 === 0 && r.raid1 && r.train1 === 0 && r.asked, 'v695 주가 바뀌면 공동 토벌 · 문파 토벌 · 수련 · 지난주 순위를 새로 받는다'); ok(!errs.length, 'v695 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

@@ -109,7 +109,7 @@ async function device(b) {
   const gcode = await A.page.evaluate(async () => { const c = await window.__s2.net.guildCreate('시험문파', '시험무인'); window.__s2.g.setGuild(c); return c; });
   assert(/^[A-Z2-9]{6}$/.test(gcode), `A: 문파 만들기 → 코드 ${gcode}`);
   // v554 무림 빨간 점 — 문파에 들었는데 오늘 문파 출석 전
-  await A.page.evaluate(() => window.__s2.guildLoad(true)); await sleep(1500);
+  await A.page.evaluate(() => window.__s2.guildLoad(true)); await A.page.waitForFunction(() => window.__s2.guildState.g && !window.__s2.guildState.busy, null, { timeout: 20000 }); await sleep(1500);   // v692 다 불러온 뒤에 본다(기계가 바쁘면 1.5초로 모자랐다)
   assert(await A.page.evaluate(() => document.querySelector('.nb[data-tab="social"]').classList.contains('dot-on')), 'A: 문파 출석 전 → 무림에 빨간 점');
   const listed = await D.page.evaluate(async (c) => (await window.__s2.net.guildList()).some((x) => x.id === c), gcode);
   // v573 문주 설정 — 소개 · 가입 레벨(문주만) · 모집 닫으면 찾기 목록에서 빠짐

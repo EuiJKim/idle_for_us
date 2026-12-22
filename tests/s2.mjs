@@ -3132,6 +3132,28 @@ console.log('\n=== v675 자동 성장 — 오른 층의 탑 상자도 바로 ===
   ok(r2.tower === 10 && !T.ms.length, '보상 받기를 끄면 상자는 그대로', JSON.stringify(T.ms));
 }
 
+console.log('\n=== v696 길잡이 — 이미 지나온 단계에서 막히지 않는다 ===');
+{
+  const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), at = (id, f) => {
+    const g = new Game(newGame('sword', T0, 31), T0); g.tick(T0); for (const x of GD) { if (x.id === id) break; g.S.q.guide[x.id] = { p: x.need, done: true, got: true }; }
+    const before = (g.achSync(), !!g.S.q.guide[id]?.done); f(g); g.achSync(); return { before, done: !!g.S.q.guide[id].done, g };
+  };
+  const r = at('g9', (g) => { g.S.hero.adv = 2; }); ok(!r.before && r.done, '2차 전직까지 한 뒤에도 「1차 전직」이 끝난다');
+  ok(r.g.claimGuide()?.id === 'g9' && !r.g.S.q.guide.g17?.done && r.g.claimGuide() === null, '받으면 다음 단계(수련동)로 — 안 한 것은 그대로');
+  { const x = at('g18', (g) => { g.S.realm.lv = 150; }); ok(!x.before && x.done, '끝까지 올린 경지도 막히지 않는다'); }
+  for (const [id, f] of [['g8', (g) => { g.S.gear.slots.weapon.enh = 5; }], ['g14', (g) => { g.S.gear.slots.weapon.star = 5; }]]) ok(!at(id, f).done, `${id} — 한 번 더 할 수 있는 것은 미리 끝내 주지 않는다(첫날 곡선)`);
+  const y = at('g6', () => {}); ok(!y.before && !y.done, 'g6 — 새 무인은 그대로 해야 끝난다');
+}
+
+console.log('\n=== v691 자동 성장이 두목 도감 · 지난주 대결 보상도 받는다 ===');
+{
+  const T0 = 1.8e12, { weekKey: wk } = await import('../js/s2/game.js'), g = new Game(newGame('sword', T0, 29), T0); g.tick(T0);
+  g.S.raid = { star: Object.fromEntries(Array.from({ length: 18 }, (_, i) => [i + 1, 3])), best: {} }; g.pvpWeekReward(); g.S.pvp.lastWk = wk(T0) - 7; g.S.pvp.lastBest = 1500; g.S.pvp.lastGot = null;
+  ok(g.dex().can && !!g.pvpWeekReward(), '받을 것이 있다');
+  g.autoGrow({ claim: false, daily: false, pull: false }); ok(g.dex().can && !!g.pvpWeekReward(), '보상 받기를 끄면 그대로');
+  const t0 = g.S.wallet['ticket:gear'] || 0, r = g.autoGrow({ daily: false, pull: false }); ok(!g.dex().can && !g.pvpWeekReward() && r.claim >= 2 && g.S.wallet['ticket:gear'] > t0, '모두 받는다', `뽑기권 +${g.S.wallet['ticket:gear'] - t0}`);
+}
+
 console.log('\n=== v686 남는 원정권 → 시간 티켓 ===');
 {
   const g = new Game(newGame('sword', 1.8e12, 28), 1.8e12), W = g.S.wallet; g.tick(1.8e12);
