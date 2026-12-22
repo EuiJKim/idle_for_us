@@ -923,6 +923,8 @@ function dotSubs() {
   { const P = g.pathState?.(); if (P && P.open && !P.cur) put('hero:3', 'gold', 'path'); }   // v642 갈래를 아직 안 골랐다
   // 장비 — 뽑기권 10장↑(할 수 있는 것) · 저절로 새로 낀 장비(새 것)
   const tix = W['ticket:gear'] || 0; if (tix >= 10) put('gear:1', 'gold', `${Math.floor(tix / 10)}`);
+  // v725 병기 · 동료 · 영물 뽑기권도 10장이면 — 처음 받는 30장씩을 모르고 지나쳤다
+  ['weapon', 'pal', 'relic'].forEach((k, i) => { const n = Math.floor((W[`ticket:${k}`] || 0) / 10); if (n) put(`grow:${i}`, 'gold', `${n}`); });
   if (Object.keys(S.gearNew || {}).length) put('gear:0', 'new');
   // 던전 — 탑 이정표 상자 · 도착한 원정(받을 것) · 들어갈 수 있는 수련동 · 보낼 수 있는 원정(할 수 있는 것)
   if (g.towerMsCan() > 0) put('content:1', 'red');

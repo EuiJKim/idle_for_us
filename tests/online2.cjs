@@ -108,7 +108,8 @@ const tryWrite = (page, fn, v = {}) => G(page, async ([src, v]) => {
     const k2 = await G(A.page, ([x, m]) => window.__net.commitWraid(x, m, true), [id, maxHp]);
     assert(k2 === true, '마무리 일격 → 쓰러짐');
     // v645 서버에서 읽는다 — 앱이 같은 문서를 듣고 있어 getDoc이 거래가 닿기 전 캐시를 돌려줄 때가 있었다(2/60번)
-    const after = await G(A.page, async (x) => { const s = await window.__net.fs.getDocFromServer(window.__net.ref('wraid', x)); const d = s.data(); return { ...d, killedAt: d.killedAt ? String(d.killedAt.toMillis?.() ?? d.killedAt) : null }; }, id);
+    // v725 getDocFromServer도 듣고 있는 문서면 옛 값을 준다(1/300번) → 거래로 읽는다(0/300번)
+    const after = await G(A.page, async (x) => { const n = window.__net, d = await n.fs.runTransaction(n.db, async (t) => (await t.get(n.ref('wraid', x))).data()); return { ...d, killedAt: d.killedAt ? String(d.killedAt.toMillis?.() ?? d.killedAt) : null }; }, id);
     assert(after.total === after.maxHp && after.killer === A.uid && after.killedAt, `합계 = 체력 · 마무리한 사람 · 쓰러진 시각 (${after.total}/${after.maxHp} · ${after.killer === A.uid ? '갑돌' : after.killer} · ${after.killedAt})`);
 
     console.log('— 늦은 한 몫: 표시가 있는 을순만');

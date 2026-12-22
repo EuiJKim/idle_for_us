@@ -2190,7 +2190,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
       const dot = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return e ? (e.classList.contains('dot-on') ? e.dataset.dot || 'red?' : '') : 'none'; }, sel);
       // 점 셋 — 출석(받을 것) 빨강 · 뽑기권 10장(할 수 있는 것) 금빛 · 새로 낀 장비(새 것) 파랑
-      await page.evaluate(() => { const g = window.__s2.g; g.S.wallet['ticket:gear'] = 30; g.S.gearNew = { ring: { g: 2, up: 0, fg: -1, fup: 0, dp: 5 } }; g.S.wallet['ticket:exped'] = 0; window.__s2.navDots(); });
+      await page.evaluate(() => { const g = window.__s2.g; g.S.wallet['ticket:gear'] = 30; g.S.gearNew = { ring: { g: 2, up: 0, fg: -1, fup: 0, dp: 5 } }; g.S.wallet['ticket:exped'] = 0; for (const k of ['weapon', 'pal', 'relic']) g.S.wallet[`ticket:${k}`] = 9; window.__s2.navDots(); });   // v725 10장부터 점 — 아홉 장이면 없음
       const d0 = { town: await dot('.nb[data-tab="town"]'), bag: await dot('.nb[data-tab="bag"]'), comp: await dot('.nb[data-tab="comp"]') };
       ok(d0.town === 'red' && d0.bag === 'gold' && d0.comp === '', `v636 ${VW} 창 단추 점 — 임무 빨강(출석) · 장비 금빛(금빛 > 파랑) · 동료 없음`, JSON.stringify(d0));
       await page.evaluate(() => { window.__s2.g.S.wallet['ticket:gear'] = 3; window.__s2.navDots(); });
@@ -3776,6 +3776,17 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         for (const cv of document.querySelectorAll('.mx-art.cr canvas')) { const W = cv.width, d = cv.getContext('2d').getImageData(0, 0, W, W).data, A = (x, y) => d[(y * W + x) * 4 + 3] > 90; let n = 0, e = 0; for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (A(x, y)) { n++; if (x < 3 || y < 3 || x > W - 4 || y > W - 4) e++; } o.push([Number(cv.dataset.ch), Number(cv.dataset.slot), n, e]); } }
       return o; });
     const seen = new Set(r.map((x) => `${x[0]}-${x[1]}`)); ok(seen.size >= 10 && r.every((x) => x[2] > 700 && x[3] === 0) && !errs.length, 'v724 짐승 그림이 칸 밖으로 넘치지 않는다', JSON.stringify([seen.size, r.filter((x) => x[2] <= 700 || x[3]), errs]));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p725')) {
+    console.log('— v725 병기 · 동료 · 영물 뽑기권 알림점');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, W = g.S.wallet, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}, sub = (nm) => [...document.querySelectorAll('#panel-body .subtabs button')].find((x) => x.textContent.trim() === nm), dot = (e) => (e?.classList.contains('dot-on') ? e.dataset.dot : ''); g.stage().auto = false;
+      W['ticket:weapon'] = 9; W['ticket:pal'] = 30; W['ticket:relic'] = 0; S.openKey('hero:0'); await Z(1300); const side = () => dot(document.querySelector('#ptabs button[data-tab="grow"]')) || dot([...document.querySelectorAll('#ptabs button')].find((x) => x.textContent.trim() === '동료')); o.side = side();
+      S.openKey('grow:0'); await Z(1300); o.sub = ['병기', '동료', '영물'].map((n) => dot(sub(n))); S.openKey('grow:1'); await Z(1300); S.openKey('hero:0'); await Z(1300); o.seen = side(); W['ticket:pal'] = 45; await Z(200); S.openKey('hero:1'); await Z(1300); o.again = side(); return o; });
+    ok(r.side === 'gold' && r.sub.join() === ',gold,' && r.seen === '' && r.again === 'gold' && !errs.length, 'v725 10장이면 금빛 점 · 보면 꺼지고 · 10장 더 모이면 다시', JSON.stringify([r, errs]));
     await ctx.close();
   }
   await b.close();
