@@ -843,7 +843,7 @@ console.log('\n=== v527 성장 곡선 — 실제 엔진 2일(봇: 접속 20시�
   const days = [1, 2], r = play({ days: 2, active: 1200, job: 'sword', seed: 3, marks: days.map((d) => d * 1440) }).out;
   const at = (d) => r[days.indexOf(d)];
   ok(Math.abs(at(1).lv - 30) <= 3, 'v527 1일 Lv30(±3) — 진행 목표 J1', at(1).lv);
-  ok(Math.abs(at(2).lv - PS.levelAtDay(2)) <= 4, '2일: 곡선 모델 ±4', `${at(2).lv} / ${PS.levelAtDay(2).toFixed(1)}`);
+  ok(Math.abs(at(2).lv - PS.levelAtDay(2)) <= 5, '2일: 곡선 모델 ±5(v698 — 씨앗 여섯 평균 45.0 → 45.7 · 씨앗마다 44~48)', `${at(2).lv} / ${PS.levelAtDay(2).toFixed(1)}`);
   ok(at(2).adv >= 1, '1차 전직(Lv20)을 했다', `${at(2).adv}차`);
   ok(at(2).bossFail <= 60, '칸 두목 자동 재도전은 더 강해진 뒤 — 이틀에 진 횟수 60번 아래', `${at(2).bossWin}승 ${at(2).bossFail}패`);
 }
@@ -3130,6 +3130,18 @@ console.log('\n=== v675 자동 성장 — 오른 층의 탑 상자도 바로 ===
   ok(r.tower === 10 && T.ms.includes(10), '열 층을 오른 그 자동 성장에서 10층 상자도 받는다', JSON.stringify({ t: r.tower, ms: T.ms }));
   T.best = 0; T.ms = []; delete T.failPw; const r2 = g.autoGrow({ ...off, claim: false });
   ok(r2.tower === 10 && !T.ms.length, '보상 받기를 끄면 상자는 그대로', JSON.stringify(T.ms));
+}
+
+console.log('\n=== v698 길잡이가 오기 전에 뽑은 것도 센다 ===');
+{
+  const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js');
+  for (const [id, sys] of [['g10', 'pal'], ['g13', 'weapon'], ['g20', 'relic']]) {
+    const g = new Game(newGame('sword', T0, 33), T0); g.tick(T0); g.S.wallet[`ticket:${sys}`] = 10; for (let i = 0; i < 4; i++) g.pullCollect(sys, 1);
+    for (const x of GD) { if (x.id === id) break; g.S.q.guide[x.id] = { p: x.need, done: true, got: true }; }
+    g.achSync(); const p0 = g.S.q.guide[id].p, d0 = g.S.q.guide[id].done; for (let i = 0; i < 6; i++) g.pullCollect(sys, 1);
+    ok(p0 === 4 && !d0 && g.S.q.guide[id].done, `${id} — 먼저 뽑은 4번 + 6번 = 끝`, `${p0} · ${g.S.q.guide[id].p}`);
+    delete g.S.colls[sys].tot; g.S.q.guide[id] = { p: 0, done: false, got: false }; g.achSync(); ok(g.S.q.guide[id].p > 0, `${id} — 옛 세이브도 가진 만큼`, g.S.q.guide[id].p);
+  }
 }
 
 console.log('\n=== v696 길잡이 — 이미 지나온 단계에서 막히지 않는다 ===');

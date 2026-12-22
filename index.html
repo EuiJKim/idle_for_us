@@ -89,6 +89,7 @@
     @keyframes gxf { from { opacity: .85 } to { opacity: 0 } }
     .gxt { font-weight: 800; color: var(--gold); font-size: 16px; text-align: center; }
     .gxg { display: grid; grid-template-columns: repeat(5, 64px); gap: 8px; max-height: 70vh; overflow: auto; }
+    .gxg.few { display: flex; justify-content: center; }   /* v697 다섯 장보다 적으면 가운데로 */
     .gxg.many { grid-template-columns: repeat(10, 52px); gap: 5px; }
     .gc { position: relative; width: 64px; height: 84px; perspective: 400px; }
     .gxg.many .gc { width: 52px; height: 70px; }

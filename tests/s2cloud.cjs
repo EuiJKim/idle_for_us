@@ -95,7 +95,7 @@ async function device(b) {
   const fight = await D.page.evaluate(async (i) => { const r = window.__s2.g.pvpFight(i); await window.__s2.net.pvpLog(r.oppUid, { name: 'D무인', win: r.win, d: r.defD, seed: 1 }); return { win: r.win, defD: r.defD }; }, fr.i);
   const sA0 = await A.page.evaluate(() => window.__s2.g.S.pvp?.score ?? 1000);
   await A.page.evaluate(() => { window.__s2.resetNetTimers(); window.__s2.pvpInbox(); });
-  await sleep(1500);
+  await A.page.waitForFunction(() => window.__s2.g.S.pvp?.log?.[0]?.name === 'D무인', null, { timeout: 20000 }).catch(() => {});   // v697 받을 때까지(안 오면 아래에서 떨어진다)
   const sA1 = await A.page.evaluate(() => ({ s: window.__s2.g.S.pvp?.score, l: window.__s2.g.S.pvp?.log?.[0] }));
   assert(sA1.s === Math.max(0, sA0 + fight.defD) && sA1.l?.def === 1 && sA1.l?.name === 'D무인', `A: 받은 공격이 점수에(${sA0} → ${sA1.s}) · 지난 대결에 방어`);
   // v563 복수 — A의 방어 기록(D가 이겼다면)에서 D 덱을 받아 겨룸
@@ -120,7 +120,8 @@ async function device(b) {
   assert(listed, 'D: 문파 찾기 목록에 보임');
   const gd = await D.page.evaluate(async (c) => { const n = window.__s2.net; await n.guildJoin(c, 'D무인'); window.__s2.g.setGuild(c); const G = await n.guildGet(c); const ok = await n.guildCheckin(G); const r = window.__s2.g.guildCheckin(); const G2 = await n.guildGet(c); return { n: G2.memberIds.length, exp: G2.exp, chk: G2.checkins[n.uid], ok, r: !!r }; }, gcode);
   assert(gd.n === 2 && gd.exp === 20 && gd.chk && gd.ok && gd.r, 'D: 코드로 들어가 출석 → 문파 경험치 +20 · 보상');
-  await D.page.click('[data-tab="social"] >> nth=0'); await D.page.click('#panel-body .subtabs button:has-text("문파")'); await sleep(2000);
+  await D.page.click('[data-tab="social"] >> nth=0'); await D.page.click('#panel-body .subtabs button:has-text("문파")');
+  { const t0 = Date.now(); await D.page.waitForFunction(() => /시험문파/.test(document.getElementById('panel-body').textContent) && [...document.querySelectorAll('#wb .row')].filter((x) => x.textContent.includes('전투력')).length === 2, null, { timeout: 20000 }).catch(() => {}); console.log(`    문파 화면까지 ${Date.now() - t0}ms`); await sleep(500); }   // v697 다 그려진 뒤에 본다(기계가 바쁘면 2초로 모자랐다)
   { const tx = await D.page.textContent('#panel-body'); assert(/시험문파/.test(tx) && (await D.page.$$('#wb .row:has-text("전투력")')).length === 2, 'D: 무림 → 문파 화면(이름 · 문파원 둘) ' + tx.slice(0, 120)); }
   await D.page.click('#wb .row.pc-open >> nth=0'); await sleep(1500);   // v568 문파원을 누르면 무인 정보
   assert(/무인 정보/.test(await D.page.textContent('#modal')) && await D.page.isVisible('#modal .pc canvas'), 'D: 문파원 줄 → 무인 정보');

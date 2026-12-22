@@ -309,7 +309,7 @@ export function drawPaintedBack(cx, W, H, ch, camPx, z, camPy = 0) {
   if (!im) { drawSideBack(cx, W, H, z, camPx, 0); return; }
   // 화면보다 조금 크게 깔고 위아래로도 아주 조금 흐른다(층을 오르면 배경이 살짝 내려감)
   const h = H * 1.12, w = h * im.width / im.height, oy = -H * 0.12 + Math.min(H * 0.12, camPy * 0.08);
-  let x = -((camPx * 0.25) % (w * 2));
+  const x = -((((camPx * 0.25) % (w * 2)) + w * 2) % (w * 2));   // 지도 왼쪽 끝을 넘으면 camPx가 음수 — 그대로 나누면 왼쪽이 비어 지난 그림이 줄무늬로 번졌다
   for (let i = 0; x + i * w < W; i++) {
     const dx = x + i * w;
     if (dx + w < 0) continue;

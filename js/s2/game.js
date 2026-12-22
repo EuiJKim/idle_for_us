@@ -463,8 +463,11 @@ export class Game {
   guideHave(id) {
     return id === 'g9' ? this.S.hero.adv >= 1 : id === 'g18' ? this.S.realm.lv >= REALM_MAX : false;
   }
+  // v698 길잡이가 오기 전에 뽑은 것도 센다 — 시작 뽑기권(동료 30 · 병기 20 · 영물 10)을 먼저 써 버리면 열 장을 새로 모을 때까지 하루 넘게 막혔다. 옛 세이브는 가진 장수 · 천장으로 적어도 이만큼
+  collPulled(sys) { const C = this.S.colls[sys]; return C ? Math.max(C.tot || 0, C.pity || 0, Object.values(C.own || {}).reduce((a, o) => a + (o.n || 0), 0)) : 0; }
   achSync() {
     const cg = guideCurrent(this.S.q.guide), cs = cg && (this.S.q.guide[cg.id] ??= { p: 0, done: false, got: false });
+    if (cg?.ev === 'pull' && !cs.done) { cs.p = Math.max(cs.p, Math.min(cg.need, this.collPulled(COLLECTS[+cg.cond.slice(-1) - 1]))); if (cs.p >= cg.need) { cs.done = true; this.feed.push({ k: 'guide', id: cg.id }); } }   // v698
     if (cg && !cs.done && this.guideHave(cg.id)) { cs.p = cg.need; cs.done = true; this.feed.push({ k: 'guide', id: cg.id }); }
     this.emit('stat', { n: this.hero.spUsed() });
     this.emit('fate', { n: this.fate().n });
@@ -1079,6 +1082,7 @@ export class Game {
   pullCollect(sys, n) {
     const C = this.S.colls[sys], got = CL.pullCollect(C, n, this.rng, this.S.wallet, { last: COLLECT_LAST });   // v652 마지막 몇 개는 없는 것 먼저
     if (!got) return null;
+    C.tot = (C.tot || 0) + n;   // v698 뽑은 횟수(길잡이)
     CL.autoAwaken(C); if (!CL.isManual(C)) CL.autoEquipBest(C); this.dirtyStats = true;   // v635 직접 고름이면 낀 것 그대로
     this.emit('pull', { sys: COLLECTS.indexOf(sys) + 1, n });
     this.emit('coll', { n: this.collKinds() });

@@ -3416,6 +3416,25 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(r.raid0 && r.sum1 === 0 && r.raid1 && r.train1 === 0 && r.asked, 'v695 주가 바뀌면 공동 토벌 · 문파 토벌 · 수련 · 지난주 순위를 새로 받는다'); ok(!errs.length, 'v695 오류 없음', errs.join('|').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p697')) {
+    console.log('— v697 지도 왼쪽 끝 배경 · 얼굴 칸');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(2500);
+    const r = await page.evaluate(async () => {
+      const L = await import(new URL('js/s2/ui/look.js', location.href).href), c = document.createElement('canvas'); c.width = 740; c.height = 360; const x = c.getContext('2d', { willReadFrequently: true }), out = [];
+      for (const cam of [-4000, -400, -1, 0, 900, 9000]) { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, 740, 360); L.drawPaintedBack(x, 740, 360, 1, cam, 1, 0); const d = x.getImageData(0, 180, 740, 1).data; let n = 0; for (let i = 0; i < 740; i++) if (d[i * 4] > 240 && d[i * 4 + 1] < 15 && d[i * 4 + 2] > 240) n++; out.push(n); }
+      return out;
+    });
+    ok(r.every((n) => n === 0), 'v697 지도 왼쪽 끝을 넘어도 배경이 비지 않는다(줄무늬 없음)', r.join());
+    const f = await page.evaluate(() => { const c = document.getElementById('face'), d = c.getContext('2d').getImageData(0, 0, 104, 104).data; let sum = 0, cnt = 0; for (let y = 0; y < 104; y++) for (let k = 30; k < 80; k++) { const i = (y * 104 + k) * 4, R = d[i], G = d[i + 1], B = d[i + 2]; if (d[i + 3] > 250 && R > 190 && G > 120 && G < R - 15 && B > 70 && B < G - 10) { sum += y; cnt++; } } const top = cnt > 40 ? Math.round(sum / cnt) : -1; return { top, at: window.__s2.faceTop?.() }; });
+    ok(f.top >= 22 && f.top <= 60, 'v697 새 무인의 얼굴(살색 가운데)이 칸 가운데에 온다', JSON.stringify(f)); await page.evaluate(() => { window.__s2.g.stage().auto = false; window.__s2.g.S.wallet['ticket:gear'] = 5; window.__s2.openKey('gear:1'); }); await page.waitForTimeout(300); await page.evaluate(() => [...document.querySelectorAll('#wb .btn')].find((x) => x.textContent.trim() === '뽑기' && !x.disabled).click()); await page.waitForSelector('.gx .gc');
+    const m = await page.evaluate(() => { const L = [...document.querySelectorAll('.gx .gc')], b = L[0].getBoundingClientRect(); return { n: L.length, off: Math.round(b.left + b.width / 2 - innerWidth / 2) }; }); ok(m.n === 1 && Math.abs(m.off) <= 2, 'v697 한 장 뽑기 카드가 가운데에 온다', JSON.stringify(m));
+    ok(!errs.length, 'v697 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
