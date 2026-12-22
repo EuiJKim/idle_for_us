@@ -4699,10 +4699,9 @@ export function drawFighter(ctx, x, y, look = {}, o = {}) {
     ctx.beginPath(); ctx.rect(-90, -400, 180, 400 + RIDE_CUT); ctx.clip();
   } else {
   // v325 발밑 문양(기믹) — 그림자 아래 땅에 납작하게 돈다
-  if (look.gRing) drawFootRing(ctx, look.gRing, t);
-  // 그림자
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.beginPath(); ctx.ellipse(0, 2, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+  if (look.gRing && !o.air) drawFootRing(ctx, look.gRing, t);
+  // 그림자 — v796 o.air: 공중에 떠 있으면 부르는 쪽이 아래 땅에 그린다
+  if (!o.air) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 2, 24, 6, 0, 0, Math.PI * 2); ctx.fill(); }
   }
   // v325 여협 — 어깨·몸을 조금 가늘게
   if (look.female) ctx.scale(artImg('f-body-red') ? 0.97 : 0.92, 0.985);   // v346 여협 도포가 이미 날씬하면 조금만

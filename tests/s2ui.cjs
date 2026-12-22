@@ -4404,6 +4404,50 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(/\d+마리 더 · 1장/.test(t[0]) && t[1] <= 1 && t[2] >= 30 && v.idx === 9 && v.on === '1' && v.dis && i2 === 19 && !errs.length, `v787 ${VW} 가기 → 그 장 9칸 · 고른 장으로도`, JSON.stringify([t, v, i2, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p791')) {
+    console.log('— v791~v798 풍경 · 땅 · 예고 · 칸 전환 · 무공 빛깔 · 먼지 · 글자 · 창 움직임');
+    for (const [VW, VH] of [[568, 320], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(() => { window.__s2.g.stage().auto = false; });
+      if (VW === 844) {
+        const sc = await page.evaluate(async () => {
+          const M = await import(new URL('js/s2/ui/scene.js', location.href).href), c = document.createElement('canvas'); c.width = 844; c.height = 390; const x = c.getContext('2d', { willReadFrequently: true }), px = () => x.getImageData(0, 0, 844, 390).data;
+          const paint = (ch, t, q, cam = 300) => { x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#405060'; x.fillRect(0, 0, 844, 390); M.sceneBack(x, 844, 390, 310, ch, t, cam, 1, q); M.sceneFront(x, 844, 390, 310, ch, t, cam, 1, q); return px(); };
+          const base = paint(1, 7, 0), n0 = base.reduce((a, v, i) => a + (i % 4 < 3 && v !== base[i % 4] ? 1 : 0), 0), out = [], same = [];
+          for (let ch = 1; ch <= 20; ch++) { const d = paint(ch, 7, 1); let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 64) + Math.abs(d[i + 1] - 80) + Math.abs(d[i + 2] - 96) > 24) n++; out.push(+(n / (844 * 390) * 100).toFixed(1)); const e = paint(ch, 7, 1); let q = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - e[i]) > 2) q++; same.push(q); if (x.globalAlpha !== 1 || x.globalCompositeOperation !== 'source-over') out.push('상태'); }
+          const D = M.dimFor; x.clearRect(0, 0, 844, 390); M.puff(x, 400, 200, 0.4, 1, 3, true, 5); let pf = 0; const d = px(); for (let i = 3; i < d.length; i += 4) if (d[i] > 20) pf++;
+          return { n0, out, same: Math.max(...same), dim: [D(1, 15), D(3, 15) > 0, D(5, 15) > D(3, 15), D(5, 15) > D(5, 14), D(9, 1) <= 0.44], pf };
+        });
+        ok(sc.n0 === 0 && sc.out.length === 20 && sc.out.every((v) => v > 2) && sc.same === 0, 'v791 스무 장 모두 풍경이 그려지고 · 같은 때엔 같은 그림 · 0이면 안 그림', JSON.stringify([sc.n0, sc.out, sc.same]));
+        ok(sc.dim[0] === 0 && sc.dim.slice(1).every(Boolean) && sc.pf > 60, 'v795 큰 무공만 · 밝은 장일수록 어둡게 · v796 흙먼지', JSON.stringify([sc.dim, sc.pf]));
+        const gr = await page.evaluate(async () => {
+          const L = await import(new URL('js/s2/ui/look.js', location.href).href); L.preloadChapter(3); const c = document.createElement('canvas'); c.width = 600; c.height = 80; const x = c.getContext('2d', { willReadFrequently: true });
+          const row = (off) => { x.clearRect(0, 0, 600, 80); L.drawPaintedLedge(x, -500 - off, 2600 - off, 30, 3, L.zoneFor(20), 62, true, 600); return x.getImageData(0, 40, 600, 1).data; }, diff = (a, b, s) => { let e = 0, n = 0; for (let i = 60; i < 540; i++) { e += Math.abs(a[(i + s) * 4] - b[i * 4]) + Math.abs(a[(i + s) * 4 + 1] - b[i * 4 + 1]); n += 2; } return e / n; };
+          for (let i = 0; i < 40; i++) { const r = row(0); if (diff(r, r, 30) > 4) break; await new Promise((q) => setTimeout(q, 150)); }
+          const a = row(0), bb = row(25); return [diff(a, bb, 25), diff(a, bb, 0)].map((v) => +v.toFixed(2));
+        });
+        ok(gr[0] < 1.5 && gr[1] > 4, 'v792 바닥 그림이 카메라가 간 만큼 똑같이 흐른다', JSON.stringify(gr));
+        const rn = await page.evaluate(() => { const K = '氣力心剛武道金火', f = window.__s2.runeT, bad = []; for (let d = 0; d < 80; d++) for (let j = 0; j < 6; j++) { const c = f(Date.now() + d * 86400000 + d * 137, j); if (!c || !K.includes(c)) bad.push([d, j, c]); } return bad.length; });
+        ok(rn === 0, 'v797 버프 무공 글자는 언제 써도 여덟 글자 가운데 하나(「undefined」가 뜨지 않는다)', String(rn));
+        const q = await page.evaluate(async () => { const S = window.__s2.scSt, w = () => new Promise((r) => setTimeout(r, 200)); S.force = null; S.lv = 2; S.at = 0; S.ema = 400; await w(); const slow = S.lv; S.force = 1; await w(); const on = S.q; S.force = null; return { slow, on }; });
+        ok(q.slow < 2 && q.on === 1, 'v791 느린 기기면 풍경을 저절로 덜 그린다', JSON.stringify(q));
+      }
+      const mv = await page.evaluate(async ([VW]) => {
+        const S = window.__s2, g = S.g, w = (ms) => new Promise((r) => setTimeout(r, ms)), cv = document.querySelector('#battle canvas'), red = () => { const x = cv.getContext('2d'), W = cv.width, H = cv.height, d = x.getImageData(0, Math.round(H * 0.4), W, Math.round(H * 0.2)).data; let n = 0; for (let i = 0; i < d.length; i += 16) n += d[i] + d[i + 1] + d[i + 2]; return n / (d.length / 16); };
+        const F = g.ensureFight(); let m = null; for (let i = 0; i < 40 && !(m = F.mobs[0]); i++) await w(100);
+        if (m) { S.tellT(m.id, { pat: 'eye', x: m.x, y: 0, w: 4600, dur: 1500 }); await w(250); S.tellT(m.id, { pat: 'eye', x: m.x, y: 0, w: 4600, dur: 1500, safe: [m.x - 900, m.x + 900] }); await w(250); }
+        S.wipeT('Stage 4/10', '10. 사천 절벽'); await w(450); const mid = red(); await w(1300); const end = red(); S.wipeT('두목전', '당문주', 1); await w(300);
+        return { m: !!m, mid: Math.round(mid), end: Math.round(end) };
+      }, [VW]);
+      ok(mv.m && mv.mid !== mv.end && !errs.length, `v793 · v794 ${VW} 두목 예고 · 칸 전환이 그려지고 끝난다`, JSON.stringify([mv, errs]));
+      const wn = await page.evaluate(async () => { const S = window.__s2, w = (ms) => new Promise((r) => setTimeout(r, ms)), wb = () => document.getElementById('wb'); S.openKey('mx:0'); const a = wb().classList.contains('wi'), an = getComputedStyle(wb().children[0]).animationName; await w(800); const z = wb().classList.contains('wi'), op = [...wb().children].every((c) => getComputedStyle(c).opacity === '1'); document.querySelector('#modal').classList.remove('hidden'); const md = getComputedStyle(document.querySelector('#modal .sheet')).animationName; document.querySelector('#modal').classList.add('hidden'); return { a, an, z, op, md }; });
+      ok(wn.a && wn.an === 'wi' && !wn.z && wn.op && wn.md === 'mdin' && !errs.length, `v798 ${VW} 창 카드가 차례로 떠오르고 끝나면 그대로 · 팝업도`, JSON.stringify([wn, errs])); await ctx.close();
+    }
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block', reducedMotion: 'reduce' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); const page = await ctx.newPage(); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForTimeout(700);
+    const rm = await page.evaluate(() => { window.__s2.openKey('mx:0'); return [window.__s2.scSt.q, getComputedStyle(document.getElementById('wb').children[0]).animationName]; }); ok(rm[0] === 0 && rm[1] === 'none', '움직임 줄이기를 켠 사람에겐 풍경 · 창 움직임을 넣지 않는다', JSON.stringify(rm)); await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

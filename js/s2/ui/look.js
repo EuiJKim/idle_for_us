@@ -122,7 +122,7 @@ export function gearLook(lv, eq, job) {
 }
 export function drawHero(cx, x, y, job, lv, o = {}) {
   const GL = gearLook(lv, o.eq, job);
-  drawFighter(cx, x, y, GL.look, { ...GL.o,  t: o.t || 0, weapon: WEAPON[job] || 'sword', run: !!o.run && !o.pose, flip: !!o.flip, turn: o.turn, lunge: o.lunge || 0, scale: o.scale || 1, pose: o.pose || null, wfx: o.wfx || null });   // v628 wfx: 무기를 그린 자리에서 부르는 덧그림(전직 무기 빛)
+  drawFighter(cx, x, y, GL.look, { ...GL.o,  t: o.t || 0, weapon: WEAPON[job] || 'sword', run: !!o.run && !o.pose, flip: !!o.flip, turn: o.turn, lunge: o.lunge || 0, scale: o.scale || 1, pose: o.pose || null, wfx: o.wfx || null, air: !!o.air });   // v628 wfx: 무기를 그린 자리에서 부르는 덧그림(전직 무기 빛)
 }
 // 몹 — 엔진 몹 하나 → 그 지역 몹 그림 하나(id로 고정)
 // ── 몹 그리기(v501) — 장마다 몹 표(tables/mobs.js)의 그림. 한 장짜리 그림을 몸짓으로 살린다
@@ -247,7 +247,7 @@ function earthColor(im) {
   } catch { return [70, 55, 40]; }
 }
 // 바닥(맨 아래 발판) 밑 흙 — 허공이 아니라 땅이 화면 아래까지 이어지게. 발판 그림을 어둡게 겹쳐 바위 결도 깐다
-export function drawEarth(cx, W, y, Hb, ch, h) {
+export function drawEarth(cx, W, y, Hb, ch, h, camPx = 0) {   // v792 camPx — 땅속 바위 결도 카메라를 따라 흐른다
   const im = sideImg('ledge', ch), [r, g, b] = im?.earth || [70, 55, 40];
   const top = y + h * 0.25, col = (m, a = 1) => `rgba(${Math.round(r * m)},${Math.round(g * m)},${Math.round(b * m)},${a})`;
   // v614 그라디언트는 높이가 바뀔 때만 새로(카메라가 위아래로 움직이지 않으면 같은 것)
@@ -257,7 +257,7 @@ export function drawEarth(cx, W, y, Hb, ch, h) {
     const dk = darkImg(im);
     cx.save(); cx.globalAlpha = 0.35; if (!dk) cx.filter = 'brightness(0.45)';
     const k = h / im.height, sy = im.height * Math.min(0.8, (im.surf ?? 0.1) + 0.25), sh = im.height * 0.35, tw = im.width * k, th = sh * k, src = dk || im;
-    for (let yy = top + h * 0.35, row = 0; yy < Hb && row < 6; yy += th * 0.9, row++) for (let xx = -((row * tw) / 3) % tw; xx < W; xx += tw - 1) cx.drawImage(src, 0, sy, im.width, sh, xx, yy, tw, th);
+    for (let yy = top + h * 0.35, row = 0; yy < Hb && row < 6; yy += th * 0.9, row++) for (let xx = -((((row * tw) / 3 + camPx) % (tw - 1)) + tw - 1) % (tw - 1); xx < W; xx += tw - 1) cx.drawImage(src, 0, sy, im.width, sh, xx, yy, tw, th);
     cx.restore();
   }
 }
@@ -303,7 +303,7 @@ function sideImg(kind, ch) {
   }
   return sideArt[key];
 }
-export function preloadChapter(ch) { sideImg('bg', ch); sideImg('ledge', ch); if (ch < 15) { sideImg('bg', ch + 1); sideImg('ledge', ch + 1); } }
+export function preloadChapter(ch) { sideImg('bg', ch); sideImg('ledge', ch); if (ch < 20) { sideImg('bg', ch + 1); sideImg('ledge', ch + 1); } }
 // 배경: 화면 높이에 맞추고 천천히 흐른다(넘어가면 좌우를 뒤집어 이어 붙여 이음매가 없다)
 export function drawPaintedBack(cx, W, H, ch, camPx, z, camPy = 0) {
   const im = sideImg('bg', ch);
@@ -321,18 +321,19 @@ export function drawPaintedBack(cx, W, H, ch, camPx, z, camPy = 0) {
   }
 }
 // 발판: 그림의 왼쪽 끝 · 가운데(되풀이) · 오른쪽 끝 세 조각으로 길이를 맞춘다. 그림 위 가장자리 = 발 딛는 면
-export function drawPaintedLedge(cx, x0, x1, y, ch, z, h = 34, ground = false) {
-  const im = sideImg('ledge', ch);
-  if (!im) { drawLedge(cx, x0, x1, y, ground ? 200 : 26, z, ground); return; }
-  const k = h / im.height, capW = Math.min((x1 - x0) / 2, im.width * 0.22 * k), sw = im.width * 0.22;
+//   v792 x0 · x1은 화면에 잘리지 않은 진짜 자리 — 전에는 화면 왼쪽 끝에서 잘라 넘겨, 카메라가 움직여도 바닥 그림이 제자리에 있었다(무인이 미끄러져 보임).
+//   가운데는 한 장씩 좌우로 뒤집어 이어 이음매가 없다(짝수 장이면 오른쪽 끝은 왼쪽 끝을 뒤집은 것). vw: 화면 너비 — 안 보이는 장은 건너뛴다
+const flipCache = new WeakMap();
+function flipImg(im) { let c = flipCache.get(im); if (!c) { c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.translate(im.width, 0); x.scale(-1, 1); x.drawImage(im, 0, 0); flipCache.set(im, c); } return c; }
+export function drawPaintedLedge(cx, x0, x1, y, ch, z, h = 34, ground = false, vw = 0) {
+  const im = sideImg('ledge', ch), lo = vw ? -40 : x0, hi = vw ? vw + 40 : x1;
+  if (!im) { drawLedge(cx, Math.max(lo, x0), Math.min(hi, x1), y, ground ? 200 : 26, z, ground); return; }
+  const k = h / im.height, iw = im.width, cs = 0.22, cap = Math.min((x1 - x0) / 2, iw * cs * k), fl = flipImg(im);
   const top = y - h * (im.surf ?? 0.1) - h * 0.03;   // 밟는 면이 발 높이(발이 풀에 살짝 묻히게)
-  cx.drawImage(im, 0, 0, sw, im.height, x0, top, capW, h);
-  cx.drawImage(im, im.width - sw, 0, sw, im.height, x1 - capW, top, capW, h);
-  const midSrcX = im.width * 0.3, midSrcW = im.width * 0.4, midW = midSrcW * k;
-  for (let x = x0 + capW; x < x1 - capW; x += midW - 1) {
-    const w = Math.min(midW, x1 - capW - x);
-    cx.drawImage(im, midSrcX, 0, midSrcW * (w / midW), im.height, x, top, w, h);
-  }
+  const mid = x1 - x0 - cap * 2, n = mid > 1 ? Math.max(1, Math.round(mid / (iw * (1 - cs * 2) * k))) : 0, mw = n ? mid / n : 0, put = (src, sx, sw, x, w) => { if (x < hi && x + w > lo) cx.drawImage(src, sx, 0, sw, im.height, x, top, w, h); };
+  for (let i = n ? Math.max(0, Math.floor((lo - x0 - cap) / mw)) : n; i < n && x0 + cap + i * mw < hi; i++) put(i % 2 ? fl : im, iw * cs, iw * (1 - cs * 2), x0 + cap + i * mw - 0.5, mw + 1);
+  put(im, 0, iw * cs, x0, cap);
+  if (n && n % 2 === 0) put(fl, iw * (1 - cs), iw * cs, x1 - cap, cap); else put(im, iw * (1 - cs), iw * cs, x1 - cap, cap);
 }
 
 // ── 무공 효과 그림(직업 × 모양) — art/s2/fx/{직업}_{모양}.webp · 검은 바탕이라 'lighter'로 빛만 더한다 ──
