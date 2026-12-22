@@ -1703,6 +1703,26 @@ console.log('\n=== 강호 패스 — 4주 시즌 · 놀면 점수 · 서른 단 
   ok(mk().today().length === 9, '오늘 할 일 목록은 그대로(패스는 넣지 않음)');
 }
 
+console.log('\n=== v730 토벌 소탕 ===');
+{
+  const T0 = Date.UTC(2026, 10, 19, 3), mk = () => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(60)); g.tick(T0); g.S.chb = { 1: 1, 2: 1 }; g.raidState().star = { 1: 3, 2: 2 }; return g; };
+  const g = mk(), W = g.S.wallet, w0 = { ...W }, rng = JSON.stringify(g.rng.state()); ok(g.raidSweep(2) === null && g.raidSweep(3) === null && g.raidLeft() === 2, 'v730 ★3이 아니면 소탕할 수 없다(횟수도 그대로)');
+  const r = g.raidSweep(1); ok(r && W['ticket:gear'] - (w0['ticket:gear'] || 0) === 2 && W['item:stone'] - (w0['item:stone'] || 0) === 10 && W.gold - w0.gold === r.gold && r.gold > 0 && r.exp > 0 && g.raidLeft() === 1 && !g.bossFight, 'v730 ★3 소탕 — 뽑기권 2 · 강화석 10 · 은자 · 경험치 · 횟수 하나', JSON.stringify(r));
+  g.raidSweep(1); ok(g.raidSweep(1) === null && g.raidLeft() === 0 && JSON.stringify(g.raidState().star) === '{"1":3,"2":2}', 'v730 하루 두 번을 함께 쓴다 · 별은 그대로'); void rng;
+  const a = mk(); ok(a.raidSweepAuto() === 0 && a.raidLeft() === 2, 'v730 별이 남은 두목이 있으면 자동은 횟수를 남겨 둔다'); a.raidState().star[2] = 3; ok(a.autoGrow({ claim: false, pull: false, coll: false, kit: false, enh: false, train: false, tower: false, journey: false, stat: false, job: false }).daily.includes('토벌 소탕 2') && a.raidLeft() === 0, 'v730 모두 ★3이면 자동 성장이 소탕');
+}
+
+console.log('\n=== v729 자동 성장의 전직 ===');
+{
+  const T0 = Date.UTC(2026, 10, 19, 3), off = { daily: false, claim: false, pull: false, coll: false, kit: false, enh: false, train: false, tower: false, journey: false, stat: false };
+  const mk = (L) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(L)); g.tick(T0); return g; };
+  const a = mk(110), p0 = a.power(), r1 = a.autoGrow(off), r2 = a.autoGrow(off), r3 = a.autoGrow(off); ok(r1.job === 1 && r2.job === 2 && r3.job === undefined && a.S.hero.adv === 2 && a.S.jobFail > 0 && a.power() > p0, 'v729 레벨이 닿은 전직을 한 번에 하나씩 · 3차는 약해서 짐 → 쉰다', JSON.stringify([r1.job, r2.job, r3.job]));
+  ok(a.feed.filter((f) => f.k === 'advance').length === 2, 'v729 전직 순간은 그대로 알린다');
+  const b = mk(15); ok(b.autoGrow(off).job === undefined && b.S.hero.adv === 0, 'v729 레벨이 모자라면 그대로');
+  const c = mk(60); ok(c.autoGrow({ ...off, job: false }).job === undefined && c.S.hero.adv === 0, 'v729 끄면 그대로');
+  const d = mk(60); let n = 0; d.jobDungeon = () => { n++; return { cleared: false }; }; d.autoGrow(off); d.autoGrow(off); ok(n === 1 && d.S.jobFail > 0, 'v729 지면 전투력이 오를 때까지 다시 하지 않는다');
+}
+
 console.log('\n=== v727 무공 강화 점수 알아서 ===');
 {
   const KT = await import('../js/s2/tables/kit.js'), T0 = Date.UTC(2026, 10, 19, 3), cp = (x) => JSON.parse(JSON.stringify(x));

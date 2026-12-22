@@ -576,6 +576,23 @@ export class Game {
     this.feed.push({ k: 'challenge', idx: L, chb: ch, raid: 1 });
     return true;
   }
+  // v730 토벌 소탕 — ★3으로 깬 두목은 싸움 없이(횟수는 같이 씀) · 깰 때마다의 보상 + 두목 처치 은자 · 경험치(졸개 몫은 없음). 새 기록 · 별은 없다
+  canRaidSweep(ch) { return this.canRaid(ch) && (this.S.raid?.star?.[ch] || 0) >= 3; }
+  raidSweep(ch) {
+    if (!this.canRaidSweep(ch)) return null;
+    const S = this.S, W = S.wallet, L = this.raidLv(ch); this.raidState().n++;
+    const exp = mobExp(L, 'boss', S.hero.lv), gold = Math.round(goldPerMob(L) * 20 * (1000 + (this.fighter().st.goldP || 0) + this.festGoldP()) / 1000);
+    this.addExp(exp); W.gold += gold; S.kills++; this.emit('kill', { n: 1, boss: 1 });
+    W['ticket:gear'] = (W['ticket:gear'] || 0) + CB_RAID.tix; W['item:stone'] = (W['item:stone'] || 0) + CB_RAID.stones;
+    this.emit('raid');
+    return { ch, exp, gold, tix: CB_RAID.tix, stones: CB_RAID.stones, left: this.raidLeft() };
+  }
+  // 자동 성장 — 깬 두목이 모두 ★3일 때만 가장 높은 장을(별이 남았으면 횟수를 사람 몫으로 둔다)
+  raidSweepAuto() {
+    const chs = Object.keys(this.S.chb || {}).map(Number).filter((c) => CHBOSS[c]).sort((a, b) => b - a); let n = 0;
+    if (chs.length && chs.every((c) => (this.S.raid?.star?.[c] || 0) >= 3)) while (this.raidSweep(chs[0])) n++;
+    return n;
+  }
   // v583 두목 연습 — 깬 장 두목을 횟수 · 보상 없이(손으로 피하기 연습). 그 장 레벨로
   practice(ch) {
     if (!this.S.chb?.[ch] || this.bossFight || this.dg) return false;
@@ -948,9 +965,15 @@ export class Game {
       if (this.canAttend() && this.attend()) out.daily.push('출석');
       const sw = this.sweepAll(true); if (sw?.n) out.daily.push(`소탕 ${sw.n}`);
       if (S.dungeons.best?.field) { const fs = this.fieldSweep(); if (fs) out.daily.push(`성혼 필드 ${fs.n}`); }   // v653
+      const rs = this.raidSweepAuto(); if (rs) out.daily.push(`토벌 소탕 ${rs}`);   // v730
       const E = S.exped; if (E.run && this.now >= E.run.endMs && this.claimExped()) out.daily.push('원정 받음');
       if (!E.run && this.startExped(12)) out.daily.push('원정 보냄');
       if (this.shopFreeCan() && this.shopBuy(SHOP_FREE)) out.daily.push('상점 덤');   // 덤만 — 은자로는 사지 않는다
+    }
+    // v729 전직 — 레벨이 닿은 전직 던전(공짜 · 고를 것 없음) · 한 번에 하나 · 지면 전투력이 1% 넘게 오를 때까지 쉼
+    if (o.job !== false && !this.dg && !this.bossFight && !this.canDungeon('job')) {
+      const pw = this.power();
+      if (pw > (S.jobFail || 0) * 1.01) { const r = this.jobDungeon(); if (r?.cleared) { out.job = S.hero.adv; delete S.jobFail; } else if (r) S.jobFail = pw; }
     }
     // v672 무한 탑 — 공짜 · v675 보상 받기 앞으로(오른 층의 이정표 상자 · 그 뽑기권까지 이번에) · 이기는 동안 열 층까지 · 지면 그때 전투력을 적고 1% 넘게 오를 때까지 쉼(던전이 열려 있거나 두목전 중이면 안 함)
     if (o.tower !== false && !this.dg && !this.bossFight) {

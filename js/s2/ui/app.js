@@ -1756,7 +1756,7 @@ function paintWin() {
     const hd = document.createElement('div'); hd.className = 'rd-hd';
     hd.innerHTML = `<div class="rd-left"><span class="rd-pips" aria-label="오늘 ${left}번 남음">${Array.from({ length: CB_RAID.perDay }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span><small>오늘 남은 토벌</small></div>`
       + `<div class="rd-rules" aria-label="별 받기">${[['깸', 1], [`${CB_RAID.starMs[0] / 1000}초 안`, 2], [`${CB_RAID.starMs[1] / 1000}초 안 · 안 쓰러짐`, 3]].map(([t, n]) => `<div class="rd-chip"><b>${'★'.repeat(n)}</b><span>${t}</span><em>${rwTx(CB_RAID.starRew[n - 1])}</em></div>`).join('')}</div>`
-      + `<p class="rd-note">별 받기: 두목마다 별 보상은 처음 한 번 · 깰 때마다 뽑기권 ${CB_RAID.tix} · 강화석 ${CB_RAID.stones} · 처치 은자 · 경험치</p>`;
+      + `<p class="rd-note">별 받기: 두목마다 별 보상은 처음 한 번 · 깰 때마다 뽑기권 ${CB_RAID.tix} · 강화석 ${CB_RAID.stones} · 처치 은자 · 경험치 · ★3이면 「소탕」으로 바로</p>`;
     c0(hd);
     if (!done.length) {
       const em = document.createElement('div'); em.className = 'rd-empty';
@@ -1771,7 +1771,11 @@ function paintWin() {
         + `<div class="rd-info"><b>${esc(D.name)}</b><span class="rd-st" aria-label="별 ${st}개">${[0, 1, 2].map((i) => `<i class="${i < st ? 'on' : ''}">★</i>`).join('')}</span>`
         + `<small>${best ? `최고 ${(best / 1000).toFixed(1)}초` : '아직 기록 없음'}</small><small class="rd-next">${st < 3 ? `다음 별 ${esc(rwTx(CB_RAID.starRew[st]))}` : '별 다 받음'}</small></div>`;
       const bs = document.createElement('div'); bs.className = 'rd-btns';
-      for (const [t, fn, off, cls] of [['토벌', () => g.raid(ch), !g.canRaid(ch), 'btn primary'], ['연습', () => g.practice(ch), !!(g.bossFight || g.dg), 'btn']]) {   // v583 연습(횟수 · 보상 없음)
+      if (st >= 3) {   // v730 ★3이면 싸움 없이
+        const sb = document.createElement('button'); sb.className = 'btn primary rd-sw'; sb.textContent = '소탕'; sb.disabled = !g.canRaidSweep(ch);
+        sb.onclick = act(() => { const r = g.raidSweep(ch); if (r) setTimeout(() => toast(`${D.name} 소탕 — 뽑기권 ${r.tix} · 강화석 ${r.stones} · 은자 +${unit(r.gold)} · 경험치 +${unit(r.exp)}`), 0); return r; }); bs.append(sb);
+      }
+      for (const [t, fn, off, cls] of [['토벌', () => g.raid(ch), !g.canRaid(ch), st >= 3 ? 'btn' : 'btn primary'], ['연습', () => g.practice(ch), !!(g.bossFight || g.dg), 'btn']]) {   // v583 연습(횟수 · 보상 없음)
         const bt = document.createElement('button'); bt.className = cls; bt.textContent = t; bt.disabled = off;
         bt.onclick = act(() => { const ok2 = fn(); if (ok2) closeWin(); return ok2; }); bs.append(bt);
       }
@@ -2550,7 +2554,7 @@ function paintWin() {
     const sw = (r, on) => { const b = r.querySelector('.btn'); b.classList.add('op-sw'); b.classList.toggle('on', on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); const t = b.textContent; b.innerHTML = `<i class="op-kn" aria-hidden="true"></i><span class="op-st">${t}</span>`; r.classList.add('op-tg'); return r; };
     const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
     const cI = sec('방치 · 절전', '', 'idle');
-    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공(강화 점수까지) · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
+    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공(강화 점수까지) · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 전직 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
     if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전 · 무한 탑만)', '銀'));
     if (opt.autoGrow) cI(tg('자동 성장 — 쌓인 재화 쓰기', 'agSpend', '교환소(명성 · 공적 · 혈전패) · 축제 교환 · 우편 · 남는 원정권 · 시간 티켓(사냥 몫) · 심법 구슬(경지 · 강호행 줄 — 나아질 때만 바꿈 · 잠근 줄은 그대로)도 저절로 써요 — 끄면 모아 둬요', '兌'));   // v682
@@ -3614,7 +3618,7 @@ function drawShocks(cx, P, k, t) {
 let slowUntil = 0;         // v532 느린 화면
 // v578 절전
 const SAVER_MS = 120000, SAVER_TICK = 250;
-const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0, train: 0, star: 0, tower: 0, journey: 0, ex: 0, time: 0, wish: 0, tree: 0 };   // v674 수련 · 성혼 · 탑 · 강호행도   // v588 자동 성장 합(절전 화면에)
+const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0, train: 0, star: 0, tower: 0, journey: 0, ex: 0, time: 0, wish: 0, tree: 0, job: 0 };   // v674 수련 · 성혼 · 탑 · 강호행도   // v588 자동 성장 합(절전 화면에)
 let lastInput = Date.now(), saverOn = false, saverFrame = 0, saverFrom = null, saverForce = false, saverAuto = false;   // saverAuto: 시험에서 진짜 손전화처럼 저절로 켜지기를 살림   // 자동 시험(webdriver)에서는 저절로 켜지지 않게(시험이 부를 때만)
 const wake = () => { lastInput = Date.now(); if (saverOn) saverOff(); };   // v587 고침: 프레임 시각(now = Date.now)과 같은 시계로 — 전엔 performance.now라 깨우자마자 「2분 지남」으로 다시 절전
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, wake, { capture: true, passive: true });
@@ -5793,9 +5797,9 @@ function agRun(t) {
   if (net.online && g.S.guildId && guildState.war?.last) { const wr = g.gwarClaim(guildState.war.last, net.uid); if (wr) r.daily.push(`겨루기 보상 뽑기권 ${wr.tix}`); const lr = g.gleagueClaim(guildState.war.last, net.uid); if (lr) r.daily.push(`칠파 회전 ${lr.rank}위 뽑기권 ${lr.tix}`); }   // v635
   if (net.online && g.S.guildId && guildState.g && g.S.gChk !== dayKey(now())) { const G = guildState.g, gr = g.guildCheckin(Game.guildLvOf(G.exp)); if (gr) { r.daily.push('문파 출석'); sendAdd({ k: 'gchk', gid: g.S.guildId, v: 1, day: S2Net.kstDay() }); } }
   if (r.daily.length) agSum.daily += r.daily.length;
-  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.star || r.tower || r.ex || r.time || r.wish || r.tree || r.daily.length) {
-    agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; agSum.train += r.train || 0; agSum.star += r.star || 0; agSum.tower += r.tower || 0; agSum.journey += r.journey || 0; agSum.ex += r.ex || 0; agSum.time += r.time || 0; agSum.wish += r.wish || 0; agSum.tree += r.tree || 0; save();
-    addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.tree && `무공 강화 ${r.tree}점`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`, r.trade && `복구 주문서 ${r.trade}장 → 강화석`, r.journey && `강호행 ${g.S.journey.step}단계`, r.star && `성혼 +${r.star}`, r.tower && `무한 탑 ${g.towerSt().best}층`, r.ex && `교환 ${r.ex}`, r.time && `시간 티켓 ${r.time}장`, r.wish && `심법 · 강호행 줄 ${r.wish}번 나아짐`].filter(Boolean).join(' · ')}`);
+  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.star || r.tower || r.ex || r.time || r.wish || r.tree || r.job || r.daily.length) {
+    agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; agSum.train += r.train || 0; agSum.star += r.star || 0; agSum.tower += r.tower || 0; agSum.journey += r.journey || 0; agSum.ex += r.ex || 0; agSum.time += r.time || 0; agSum.wish += r.wish || 0; agSum.tree += r.tree || 0; agSum.job += r.job ? 1 : 0; save();
+    addLog(`자동 성장 — ${[r.job && `${r.job}차 전직`, r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.tree && `무공 강화 ${r.tree}점`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`, r.trade && `복구 주문서 ${r.trade}장 → 강화석`, r.journey && `강호행 ${g.S.journey.step}단계`, r.star && `성혼 +${r.star}`, r.tower && `무한 탑 ${g.towerSt().best}층`, r.ex && `교환 ${r.ex}`, r.time && `시간 티켓 ${r.time}장`, r.wish && `심법 · 강호행 줄 ${r.wish}번 나아짐`].filter(Boolean).join(' · ')}`);
   }
 }
 // v513 두목전 결과 — 이기면 「STAGE CLEAR」 + 실제 보상 · 걸린 시간 · 다음 칸, 3초 막대가 차면 저절로 다음으로(설정에서 끔)
@@ -6432,7 +6436,7 @@ const hmm = (ms) => { const m = Math.floor(ms / 60000); return `${Math.floor(m /
 function agLine(base) {
   if (!opt.autoGrow) return '';
   const d = (k) => Math.max(0, (agSum[k] || 0) - (base?.[k] || 0));
-  return [d('pull') && `뽑기 ${d('pull')}`, d('enh') && `강화 +${d('enh')}`, d('star') && `성혼 +${d('star')}`, d('kit') && `무공 +${d('kit')}`, d('tree') && `무공 강화 ${d('tree')}점`, d('train') && `수련 +${d('train')}`, d('tower') && `탑 ${d('tower')}층`, d('journey') && `강호행 ${d('journey')}단계`, d('wish') && `줄 굴림 ${d('wish')}`, d('time') && `시간 티켓 ${d('time')}장`, d('ex') && `교환 ${d('ex')}`, d('claim') && `보상 ${d('claim')}`, d('daily') && `하루 일 ${d('daily')}`].filter(Boolean).join(' · ');
+  return [d('job') && `${g.S.hero.adv}차 전직`, d('pull') && `뽑기 ${d('pull')}`, d('enh') && `강화 +${d('enh')}`, d('star') && `성혼 +${d('star')}`, d('kit') && `무공 +${d('kit')}`, d('tree') && `무공 강화 ${d('tree')}점`, d('train') && `수련 +${d('train')}`, d('tower') && `탑 ${d('tower')}층`, d('journey') && `강호행 ${d('journey')}단계`, d('wish') && `줄 굴림 ${d('wish')}`, d('time') && `시간 티켓 ${d('time')}장`, d('ex') && `교환 ${d('ex')}`, d('claim') && `보상 ${d('claim')}`, d('daily') && `하루 일 ${d('daily')}`].filter(Boolean).join(' · ');
 }
 function lvGain(exp) {   // 받으면 오를 레벨(경험치 덤까지 — 엔진 addExp와 같은 셈)
   const st = g.fighter(false).st, n = Math.floor(Math.round(exp * (1000 + (st.expP || 0)) / 1000));

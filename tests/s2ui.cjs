@@ -208,7 +208,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const rd = await page.evaluate(() => { const g = window.__s2.g, q = (s) => document.querySelectorAll(s); const g1 = document.querySelector('#wb .rd-card.rd-gold');
         return { pips: q('#wb .rd-pips i').length, on: q('#wb .rd-pips i.on').length, left: g.raidLeft(), chips: q('#wb .rd-chip').length, cards: q('#wb .rd-card').length, beat: Object.keys(g.S.chb || {}).filter((c) => +c >= 1 && +c <= 15).length,
           gold: q('#wb .rd-gold').length, goldSt: g1 ? g1.querySelectorAll('.rd-st i.on').length : 0, btns: q('#wb .rd-card .rd-btns .btn').length, empty: q('#wb .rd-empty').length, over: document.querySelector('#wb').scrollWidth - document.querySelector('#wb').clientWidth }; });
-      ok(rd.pips === 2 && rd.on === rd.left && rd.chips === 3 && rd.cards === rd.beat && rd.cards >= 1 && im.every(Boolean) && rd.gold === 1 && rd.goldSt === 3 && rd.btns === rd.cards * 2 && !rd.empty && rd.over <= 0, '토벌 화면: 횟수 점 · 별 칩 셋 · 깬 두목 카드(그림) · 별 셋 금테', JSON.stringify(rd));
+      ok(rd.pips === 2 && rd.on === rd.left && rd.chips === 3 && rd.cards === rd.beat && rd.cards >= 1 && im.every(Boolean) && rd.gold === 1 && rd.goldSt === 3 && rd.btns === rd.cards * 2 + rd.gold && !rd.empty && rd.over <= 0, '토벌 화면: 횟수 점 · 별 칩 셋 · 깬 두목 카드(그림) · 별 셋 금테', JSON.stringify(rd));
       await page.evaluate((s) => { const g = window.__s2.g, v = JSON.parse(s); if (v) g.S.raid = v; else delete g.S.raid; }, r0);
       await page.click('#panel-body .subtabs button:has-text("수련동")'); await page.waitForTimeout(150);
       await page.click('#panel-body .subtabs button:has-text("토벌")'); await page.waitForTimeout(200); }
@@ -3800,6 +3800,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const p0 = g.power(); b.click(); await Z(250); o.used = g.treePts().used; o.up = g.power() > p0; o.t = [...document.querySelectorAll('.toast, #toast, [class*=toast]')].map((x) => x.textContent).join(' ');
         g.hero.kitState().tree = {}; g.S.hero.lv = 1; g.dirtyStats = true; S.openKey('hero:0'); await Z(100); S.openKey('hero:4'); await Z(200); o.off = document.querySelector('.sk-auto').disabled; g.S.hero.lv = 45; g.dirtyStats = true; const K = g.hero.kitState(), sl = K.slots.slice(); g.treeUp(sl[0], 'pow'); K.slots = sl.slice(1); S.openKey('hero:0'); await Z(100); S.openKey('hero:4'); await Z(200); document.querySelector('.sk-reset').click(); await Z(200); o.idle = /안 낀 무공에 1점/.test(document.querySelector('#modal .sheet').textContent); K.slots = sl; return o; });
       ok(r.fit && r.used > 10 && r.up && r.idle && /낀 무공에 \d+점 · 전투력 \+/.test(r.t) && r.off && !errs.length, `v727 ${VW} 모두 올리기 — 점수를 쓰고 세진다 · 점수가 없으면 꺼짐`, JSON.stringify([r, errs]));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p729')) {
+    console.log('— v729 돌아오면 자동 성장이 전직까지');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 60; g.dirtyStats = true; g.S.offline.lastSeen -= 3 * 3600e3; g.S.offline.clockMax -= 3 * 3600e3; localStorage.setItem('ifu.s2.save', g.save()); localStorage.setItem('ifu.s2.opt', JSON.stringify({ autoGrow: true })); localStorage.setItem('ifu.s2.coach', 'done'); window.__s2.freeze(); });
+    await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .ret', { timeout: 15000 });
+    const r = await page.evaluate(() => ({ adv: window.__s2.g.S.hero.adv, t: document.querySelector('#modal .ret').textContent })); const dark = await page.evaluate(() => { const d = document.querySelector('.jb-ban'); return d ? getComputedStyle(d).backgroundColor : 'gone'; }); await page.waitForFunction(() => !document.querySelector('.jb-ban'), null, { timeout: 8000 });
+    await page.click('#modal .btn-row .btn >> nth=0'); await page.waitForTimeout(200);
+    ok((dark === 'gone' || /0\.94/.test(dark)) && r.adv === 1 && /1차 전직/.test(r.t) && (await page.evaluate(() => window.__s2.g.S.offline.pending)) === null && !errs.length, 'v729 비운 사이 레벨이 닿은 전직 — 카드에 「1차 전직」 · 연출 뒤 받기가 눌린다', JSON.stringify([dark, r.adv, errs]));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p730')) {
+    console.log('— v730 토벌 소탕');
+    for (const [VW, VH] of [[740, 360], [667, 375], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; g.S.chb = { 1: 1, 2: 1, 3: 1 }; g.raidState().star = { 1: 3, 2: 2, 3: 3 }; S.openKey('raid:0'); await Z(300);
+        const cs = [...document.querySelectorAll('.rd-card')]; o.sw = cs.map((c) => !!c.querySelector('.rd-sw')); o.fit = [...document.querySelectorAll('.rd-btns .btn')].every((b) => { const R = b.getBoundingClientRect(), C = b.closest('.rd-card').getBoundingClientRect(); return R.right <= C.right + 1 && R.left >= C.left && b.scrollWidth <= b.clientWidth + 1 && R.height >= 34; });
+        for (let i = 0; i < 2; i++) { document.querySelector('.rd-sw').click(); await Z(200); } o.left = g.raidLeft(); o.off = document.querySelector('.rd-sw').disabled; o.open = document.getElementById('panel').classList.contains('open'); o.t = /소탕 — 뽑기권 2 · 강화석 10/.test(document.body.textContent); return o; });
+      ok(r.sw.join() === 'true,false,true' && r.fit && r.left === 0 && r.off && r.open && r.t && !errs.length, `v730 ${VW} ★3 두목에만 소탕 · 단추가 칸 안 · 두 번이면 끝`, JSON.stringify([r, errs]));
       await ctx.close();
     }
   }
