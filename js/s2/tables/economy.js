@@ -15,6 +15,7 @@ export const GOLD_SINK_SHARE = { gearGacha: 0.5, starEnhance: 0.3, skill: 0.1, r
 // 오프라인
 export const OFFLINE_CAP_H = 12;
 export const OFFLINE_WEEK_CAP_H = 84;
+export const OFFLINE_OVER_X = 0.5;   // v761 주 84시간을 다 채운 뒤에는 0이 아니라 절반
 export const OFFLINE_AD_X = 2, OFFLINE_AD_PER_DAY = 3;
 
 // 대기 시간(분)

@@ -552,7 +552,9 @@ console.log('\n=== S7 방치 · 대기열 · 시간 티켓 · 길잡이 · 미�
   // 주간 84시간
   const O3 = OF.newOffline(); let u = 1; OF.checkReturn(O3, u, 'w1', 30); let sum = 0;
   for (let i = 0; i < 10; i++) { u += 12 * H; const q = OF.checkReturn(O3, u, 'w1', 30); sum += q ? q.ms : 0; OF.claimOffline(O3, 'd'); }
-  ok(sum === EC.OFFLINE_WEEK_CAP_H * H, '일주일 84시간까지', sum / H);
+  ok(O3.weekUsedMs === EC.OFFLINE_WEEK_CAP_H * H && sum === 120 * H, '일주일 84시간까지 온전히', sum / H);
+  { const M = (x) => x * 60 * 0.7, near = (a, b) => Math.abs(a - b) < 1e-6; const Q = OF.newOffline(); OF.checkReturn(Q, 1, 'w1', 30); Q.weekUsedMs = 80 * H; Q.week = 'w1'; const a = OF.checkReturn(Q, 1 + 10 * H, 'w1', 30), b = OF.checkReturn(Q, 1 + 14 * H, 'w1', 30), c = OF.checkReturn(Q, 1 + 24 * H, 'w2', 30);
+    ok(near(a.huntMin, M(4 + 3)) && a.over === 6 * H && near(b.huntMin, M(2)) && b.over === b.ms && near(c.huntMin, M(10)) && c.over === undefined && Q.weekUsedMs === 10 * H, 'v761 84시간을 채운 뒤는 절반 · 걸친 몫은 나눠 셈 · 다음 주는 온전히', JSON.stringify([a.huntMin, b.huntMin, c.huntMin])); }
   u += 12 * H; ok(OF.checkReturn(O3, u, 'w2', 30).ms === 12 * H, '다음 주는 다시');
   // 대기열
   const q = OF.buildQueue([{ kind: 'sudden', at: 1 }, { kind: 'timer', at: 5 }, { kind: 'offline' }, { kind: 'timer', at: 2 }, { kind: 'attendance' }]);

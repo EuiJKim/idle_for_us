@@ -4121,6 +4121,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(v.a.filter((x) => /에서 사냥해요/.test(x)).length === 1 && /^17장 10칸에서 사냥해요 — 더 빨리/.test(v.a[0]) && /^몹이 세서 17장 9칸으로/.test(v.b[0]), `v759 ${VW} 잇따라 옮기면 한 줄 · 까닭대로`, JSON.stringify([v.a, v.b])); ok(/전투력 [\d,.만]+이면 다시 나아가요/.test(v.t) && v.fit && !errs.length, `v759 ${VW} 지도가 언제 다시 나아가는지 알려 준다`, JSON.stringify([v.t, v.fit, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p761')) {
+    console.log('— v761 주 84시간을 채운 뒤');
+    for (const [VW, VH] of [[667, 375], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
+      await page.evaluate(async () => { const { weekKey } = await import(new URL('js/s2/game.js', location.href).href), g = window.__s2.g, o = g.S.offline, T = Date.now(); g.S.hero.lv = 30; o.week = String(weekKey(T)); o.weekUsedMs = 84 * 3600e3; o.lastSeen = o.clockMax = T - 5 * 3600e3; localStorage.setItem('ifu.s2.save', g.save()); window.__s2.freeze(); });
+      await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .ret'); await page.waitForTimeout(300);
+      const v = await page.evaluate(() => { const s = document.querySelector('#modal .ret-t span'), b = document.querySelector('#modal .sheet').getBoundingClientRect(); return { t: s.textContent, fit: s.scrollWidth <= s.clientWidth + 1 && b.bottom <= innerHeight && b.top >= 0, n: [...document.querySelectorAll('#modal .ret-n')].map((e) => +e.dataset.n) }; });
+      ok(/주 84시간을 채워 절반/.test(v.t) && v.fit && v.n[0] > 0 && !errs.length, `v761 ${VW} 한도를 다 써도 절반은 받고 까닭이 보인다`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p762')) {
+    console.log('— v762 글자 크게');
+    for (const [VW, VH] of [[667, 375], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const h = () => page.evaluate(() => document.querySelector('#panel-body .row .name').getBoundingClientRect().height);
+      await page.evaluate(async () => { const g = window.__s2.g; g.stage().auto = false; g.S.hero.lv = 150; g.S.hero.adv = 5; g.dirtyStats = true; window.__s2.openKey('mission:3'); await new Promise((r) => setTimeout(r, 300)); }); const a = await h(); await page.evaluate(() => [...document.querySelectorAll('#panel-body .row')].find((r) => /글자 크게/.test(r.textContent)).querySelector('.btn').click()); await page.waitForTimeout(250); const b1 = await h();
+      const bad = await page.evaluate(async () => { const R = [], P = document.getElementById('panel-body'); for (const k of ['content:0', 'content:2', 'content:3', 'mx:0', 'shop:0', 'mission:1', 'mission:3', 'rank:0', 'rival:0', 'rival:1', 'hero:0', 'hero:1', 'hero:3', 'hero:4', 'grow:0', 'grow:1', 'grow:3', 'gear:0', 'gear:1', 'gear:3', 'look:0']) { window.__s2.openKey(k); await new Promise((r) => setTimeout(r, 130)); if (P.scrollWidth > P.clientWidth + 1) R.push(`${k} 넘침 ${P.scrollWidth - P.clientWidth}`); for (const e of P.querySelectorAll('.btn')) { const q = e.getBoundingClientRect(); if (q.width && !e.matches('.op-sw') && e.scrollWidth > e.clientWidth + 2) R.push(`${k} ${e.textContent.trim().slice(0, 12)}`); } } return R; });
+      await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__s2?.g); const kept = await page.evaluate(() => document.documentElement.classList.contains('big'));
+      ok(b1 / a > 1.1 && kept && !errs.length, `v762 ${VW} 설정을 켜면 창 글자가 커지고 다시 열어도 그대로`, JSON.stringify([a, b1, kept, errs])); ok(!bad.length, `v762 ${VW} 키워도 창이 옆으로 넘치지 않는다`, bad.slice(0, 5).join(' / ')); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

@@ -2557,7 +2557,7 @@ function paintWin() {
     // 설정 정리(op-) — 묶음 다섯(방치 · 절전 → 화면 → 진동 → 계정 · 저장 → 알림 · 소식) · 켜고 끄는 줄은 알약 스위치(켜짐 = 금빛, 글 「켜짐/꺼짐」은 그대로) · 맨 아래 판 번호
     const sec = (title, sub, id) => { const c = card(title, sub); const el = B.lastElementChild; el.classList.add('op-sec'); el.dataset.op = id; return c; };
     const sw = (r, on) => { const b = r.querySelector('.btn'); b.classList.add('op-sw'); b.classList.toggle('on', on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); const t = b.textContent; b.innerHTML = `<i class="op-kn" aria-hidden="true"></i><span class="op-st">${t}</span>`; r.classList.add('op-tg'); return r; };
-    const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
+    const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); if (k === 'big') bigSync(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
     const cI = sec('방치 · 절전', '', 'idle');
     cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 동행 토벌 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공(강화 점수까지) · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 전직 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
@@ -2568,6 +2568,7 @@ function paintWin() {
     cI(sw(R('두목 패턴 자동 피하기', dOn ? '자동 전투 때 붉은 범위 밖으로 비켜요' : '붉은 범위는 회피 단추(점프 위 · Shift)로 직접 · 터지기 직전에 피하면 완벽 회피(피해 ×1.3) · 장 두목을 처음 깨면 강화석 +50', [[dOn ? '켜짐' : '꺼짐', () => { g.setDodge(g.S.dodge === false); play('click'); save(); paintWin(); }]], '避'), dOn));
     const c1 = sec('화면', '', 'screen');
     c1(R('그래픽', opt.gfx === 'low' ? '낮음(배터리 아낌 · 흙먼지 · 은자 연출 끔)' : '높음', [['바꾸기', () => { opt.gfx = opt.gfx === 'low' ? 'high' : 'low'; saveOpt(); paintWin(); }]], '畵'));
+    c1(tg('글자 크게', 'big', '창 글자와 단추를 15% 크게(들판은 그대로)', '大'));   // v762
     c1(R('피해 숫자', { all: '전부', crit: '치명만', off: '끄기' }[opt.nums], [['바꾸기', () => { opt.nums = { all: 'crit', crit: 'off', off: 'all' }[opt.nums]; saveOpt(); paintWin(); }]], '數'));
     c1(tg('화면 흔들림', 'shake', '큰 무공 · 두목 패턴 · 당겨짐', '搖'), tg('피해 측정기', 'dps', '들판 왼쪽 위에 초당 피해 · 분당 처치', '測'), tg('두목전 결과 자동 진행', 'autoNext', '결과 창이 3초 뒤 저절로 닫히고 다음으로', '進'));
     if (document.documentElement.requestFullscreen) c1(R('전체 화면', fsEl() ? '켜짐' : '주소창 없이 화면을 다 쓴다(안드로이드 · 컴퓨터)', [[fsEl() ? '끄기' : '켜기', () => { play('click'); goFull(!fsEl()); setTimeout(paintWin, 300); }]], '全'));
@@ -3221,8 +3222,8 @@ function paintIdl(force) {
   const I = g.idleState(), R = I.run, busy = !!(g.bossFight || g.dg);
   el.classList.toggle('hidden', busy);
   const st = R ? (R.done ? 'red' : 'run') : I.canSend ? 'can' : 'off';
-  const tx = st === 'red' ? '원정 도착 · 받기' : st === 'run' ? `원정 ${idlHm(R.leftMs)}` : st === 'can' ? '원정 보내기' : `방치 최대 ${Math.floor(I.capMs / 3600e3)}시간`;
-  const p = st === 'red' ? 1 : st === 'run' ? R.p : st === 'can' ? 0 : I.capMs / (I.capH * 3600e3);
+  const tx = st === 'red' ? '원정 도착 · 받기' : st === 'run' ? `원정 ${idlHm(R.leftMs)}` : st === 'can' ? '원정 보내기' : I.weekLeftMs > 0 ? `방치 최대 ${I.capH}시간` : '방치 — 이번 주는 절반';
+  const p = st === 'red' ? 1 : st === 'run' ? R.p : st === 'can' ? 0 : Math.min(1, I.weekLeftMs / (I.capH * 3600e3));
   if (el.dataset.st !== st) { el.dataset.st = st; el.classList.toggle('red', st === 'red'); el.classList.toggle('can', st === 'can'); $('idl-i').textContent = st === 'off' ? '休' : '征'; }
   if ($('idl-t').textContent !== tx) $('idl-t').textContent = tx;
   $('idl-f').style.width = `${(p * 100).toFixed(1)}%`;
@@ -3242,7 +3243,7 @@ function idlPop() {
   const bar = (p, cls = '') => `<b class="idl-pb${cls}"><u style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)}%"></u></b>`;
   const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unit(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
     : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 보내면 몇 시간 뒤 사냥 몫을 들고 와요 · 12시간이면 사냥 ${gain(12).min}분 몫` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
-  const off = `<div class="idl-r"><div><b>자리 비움</b><small>자리를 비우면 사냥의 ${Math.round(I.rate * 100)}%가 쌓여요 · 한 번에 최대 ${I.capH}시간 · 지금 떠나면 ${idlClock(I.capMs)}에 가득<br>이번 주 남은 ${Math.floor(I.weekLeftMs / H)}시간 / ${I.weekH}시간 · 두 배로 받기 오늘 ${I.adLeft}번</small></div>${bar(I.capMs / (I.capH * H))}</div>`;
+  const off = `<div class="idl-r"><div><b>자리 비움</b><small>자리를 비우면 사냥의 ${Math.round(I.rate * 100)}%가 쌓여요 · 한 번에 최대 ${I.capH}시간 · 지금 떠나면 ${idlClock(I.capH * H)}에 가득<br>${I.weekLeftMs > 0 ? `이번 주 남은 ${Math.floor(I.weekLeftMs / H)}시간 / ${I.weekH}시간(그 뒤는 절반)` : `이번 주 ${I.weekH}시간을 다 채워 월요일까지 절반`} · 두 배로 받기 오늘 ${I.adLeft}번</small></div>${bar(I.capMs / (I.capH * H))}</div>`;
   const note = `<p class="bf-note">${opt.autoGrow ? '자동 성장이 켜져 있어 원정은 저절로 받고 12시간으로 다시 보내요' : '자동 성장을 켜면 원정을 저절로 받고 다시 보내요'}</p>`;
   const acts = [['닫기', null]];
   if (R?.done) acts.push(['받기', idlClaim]);
@@ -6569,7 +6570,7 @@ function retHero(cv, small) {
 function retOpen(p2, ag = '') {
     if (!p2 || g.S.offline.pending !== p2) return; retShown = p2;
     const adL = g.idleState().adLeft;   // v723 광고는 없다 — 있는 그대로 「두 배로 받기」
-    retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
+    retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}${p2.over ? ` · 주 84시간을 채워 ${p2.over >= p2.ms ? '' : `${hmm(p2.over)}은 `}절반` : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
       rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
       back: p2.back, ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
     [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ...(adL ? [['두 배로 받기', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '두 배로 받았어요' : '오늘 두 배로 받기는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]] : [])]);
@@ -6664,6 +6665,7 @@ document.addEventListener('pointerdown', () => { unlock(); bgm(chapterOf(g?.zone
 document.addEventListener('keyup', (e) => { if (g && keyDir[e.key]) g.hold(0); });
 
 // v514 가로 전용 — 늘 가로 배치(body.land). 손전화를 세로로 들면 body를 90° 돌려 가로로 보이게(세로 배치는 없앴다)
+const bigSync = () => document.documentElement.classList.toggle('big', !!opt.big);   // v762
 function fitLand() {
   const W = innerWidth, H = innerHeight, rot = H > W && matchMedia('(pointer: coarse)').matches, B = document.body;
   B.classList.add('land');
@@ -6674,7 +6676,7 @@ function fitLand() {
   D.toggle('w800', ew <= 800); D.toggle('w720', ew <= 720); D.toggle('w640up', ew >= 640); D.toggle('h500', eh <= 500); D.toggle('h420', eh <= 420); D.toggle('h340', eh <= 340);
 }
 addEventListener('resize', fitLand); addEventListener('orientationchange', () => setTimeout(fitLand, 120));
-fitLand();
+fitLand(); bigSync();
 // v519 전체 화면 — 손전화는 첫 터치에 저절로(주소창이 사라져 가로 화면이 더 넓다) · 가로 잠금은 전체 화면이어야 되는 브라우저가 많다
 function goFull(on) {
   try {

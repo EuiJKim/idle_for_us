@@ -2088,6 +2088,11 @@
     html.w720 body.winopen #lootbox { display: none; }
     body.winopen:not(.pc-wide):has(#panel.open) #toast, html.w720 body.winopen:not(.pc-wide):has(#panel.open) #toast, html.h340 body.winopen:not(.pc-wide):has(#panel.open) #toast { top: auto; bottom: calc(var(--sb) + 12px); left: 50%; }
     .sk-ch small { font-size: 10px; }
+    /* v762 글자 크게(설정) — 창 몸통을 1.15배로. 폭이 줄어드는 셈이라 짜임은 좁은 화면과 같다 */
+    html.big #panel-body { zoom: 1.15; } html.big #toast, html.big #loglines { font-size: 13px; }
+    html.big.w800 #panel-body .dg-grid { grid-template-columns: repeat(3, 1fr); } html.big #panel-body .dg .row .desc { white-space: normal; }
+    html.big #panel-body .sk-slot small, html.big #panel-body .mx-t b, html.big #panel-body .st-pw small, html.big #panel-body .st-l { white-space: normal; overflow: visible; text-overflow: clip; }
+    html.big #panel-body .st-pw b { white-space: nowrap; font-size: 26px; } html.big #panel-body .sk-rw { flex-wrap: wrap; } html.big #panel-body .tv-tx > div { flex-wrap: wrap; min-width: 0; } html.big #panel-body .lk-acts .btn { padding-left: 4px; padding-right: 4px; }
     #loglines div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #loglines div:first-child { white-space: normal; word-break: keep-all; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }   /* v757 가장 새 소식은 두 줄까지 — 「자동 성장 — …」 · 바꾼 물건이 끝에서 잘렸다 */
     html.h340 #loglines div:first-child { display: block; white-space: nowrap; }
