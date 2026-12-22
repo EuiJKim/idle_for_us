@@ -1769,6 +1769,19 @@ console.log('\n=== v763 초심자의 깨달음 ===');
   { let a = 0, b = 0; for (let L = 12; L < 30; L++) { const k = EX.expToNext(L) / EX.mobExp(L); a += k; b += k / EX.youngX(L); } ok(Math.abs(b / a - 1) < 0.01, 'Lv 12 → 30에 드는 처치 수는 전과 같다(1% 안)', `${Math.round(a)} → ${Math.round(b)}`); }
   const g = new Game(newGame('sword', T0, 5), T0); g.addExp(EX.cumExp(15)); const r = g.huntRew(10); ok(r.exp === Math.round(10 * EX.KILLS_PER_MIN * EX.mobExp(g.S.hero.lv)), '사냥 n분 몫 · 방치 보상은 그대로');
   const at = (job) => { const T1 = T0; let T = T1; const q = new Game(newGame(job, T1, 11), T1); q.tick(T); for (let m = 0; m < 100; m++) { for (let k = 0; k < 60; k++) { T += 1000; q.tick(T); q.hunt(1000); q.feed.length = 0; } q.autoGrow(); if (q.S.hero.lv >= 20) return m + 1; } return 999; }; const M = ['sword', 'fist', 'mage'].map(at); ok(M.every((m) => m <= 100), '켜 두면 100분 안에 Lv 20(1차 전직 · 수련동)', M.join(' · ')); }
+console.log('\n=== v765 들판 두목 미루기 ===');
+{ const T0 = 1.7999e12; let T = T0; const g = new Game(newGame('sword', T0, 5), T0); g.tick(T); const st = g.stage(); st.auto = true; st.kills = STAGE_KILLS; g.hunt(100); const on = !!g.bossFight, k0 = st.kills;
+  ok(on && g.shelveBoss() && !g.bossFight && st.kills === k0 && !st.failIdx, '미뤄도 진 것이 아니다 — 처치 · 재도전 조건 그대로');
+  T += 20000; g.tick(T); g.hunt(100); const early = !!g.bossFight; T += 11000; g.tick(T); g.hunt(100); ok(!early && !!g.bossFight, '자동 도전은 30초 쉬었다 다시');
+  g.shelveBoss(); ok(g.challenge() === true, '손으로 누른 도전은 바로'); g.bossFight.def.raid = 1; ok(!g.shelveBoss() && !!g.bossFight, '토벌은 미룰 수 없다(횟수를 이미 썼다)'); }
+console.log('\n=== v766 경지 길잡이가 고레벨을 막지 않는다 ===');
+{ const T0 = 1.7999e12, at = (lv) => { const g = new Game(newGame('sword', T0, 5), T0); g.tick(T0); for (const q of MS.GUIDE) { if (q.id === 'g18') break; g.S.q.guide[q.id] = { p: q.need, done: true, got: true }; } g.S.realm.lv = lv; g.achSync(); return !!g.S.q.guide.g18?.done; };
+  ok(!at(0) && !at(19) && at(20) && at(85), '20단부터는 「경지 올리기」가 바로 끝난다 · 그 아래는 한 번 올려야', [0, 19, 20, 85].map(at).join()); }
+console.log('\n=== v767 닿을 수 있는 강화 업적 ===');
+{ const T0 = 1.7999e12, last = MS.ACHIEVE.enhance.steps.at(-1), tries = [1, 2, 3, 4].map((sd) => { const g = new Game(newGame('sword', T0, sd), T0), W = g.S.wallet; g.addExp(EX.cumExp(150)); g.tick(T0); let n = 0; const e = g.emit.bind(g); g.emit = (k, v) => { if (k === 'enhance') n++; return e(k, v); }; for (const sl of Object.keys(g.S.gear.slots)) for (let i = 0; i < 3000; i++) { W.gold = 1e18; W['item:stone'] = 1e9; if (g.enhance(sl) === null) break; } return n; });
+  ok(tries.every((n) => n >= last), '모든 칸을 끝까지 강화하면 마지막 단까지 닿는다', `${tries.join(' · ')} / ${last}`);
+  const g = new Game(newGame('sword', T0, 5), T0); g.tick(T0); const st = g.books.ach.st; for (const i of [0, 1, 2]) st[`a_enhance_${i}`] = { p: i ? 439 : 100, done: !i, got: !i }; g.achSync(); g.achSync();
+  ok(st.a_enhance_1.done && !st.a_enhance_1.got && !st.a_enhance_2.done && st.a_enhance_2.p === 439 && g.feed.filter((f) => f.id === 'a_enhance_1').length === 1, '이미 넘은 단은 바로 받을 수 있다(한 번만 알림)'); }
 console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
 {
   const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);

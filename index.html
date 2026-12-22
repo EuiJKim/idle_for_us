@@ -1194,6 +1194,7 @@
     html.w800 #qc { width: 196px; }
     html.w800 .ib { width: 38px; } html.w720 .ib { width: 37px; } html.w800 #tr { gap: 3px; } html.w720 .ib span { font-size: 9.5px; }   /* v587 위 아이콘 여섯(절전) — 진행 줄과 겹치지 않게 */
     /* 창: 가로면 가운데에 크게 뜬다 · 카드 두 줄 */
+    .bfw-note:has(.bfw-off) { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 4px 3px 12px; } .bfw-note .bfw-off { flex: none; min-height: 40px; padding: 0 14px; font-size: 12px; }
     body.land #wb > .bfw-note { column-span: all; grid-column: 1 / -1; }   /* v738 띠는 늘 한 줄 전체 */
     html.w640up:not(.w800) body.land #wb:has(> .card:nth-of-type(2)) { column-count: 2; column-gap: 10px; }   /* v522 카드가 하나뿐이면 한 줄 전체 · v570 실제 가로 640 넘을 때만(좁은 세로 폰에서 두 줄이면 글이 한 자씩 꺾였다) · 두 줄은 가로 800 넘을 때만(그 아래에선 줄 글이 단추 옆에서 꺾였다) */
     body.land #wb > * { break-inside: avoid; }
@@ -2092,6 +2093,9 @@
     html.big #panel-body { zoom: 1.15; } html.big #toast, html.big #loglines { font-size: 13px; }
     html.big.w800 #panel-body .dg-grid { grid-template-columns: repeat(3, 1fr); } html.big #panel-body .dg .row .desc { white-space: normal; }
     html.big #panel-body .sk-slot small, html.big #panel-body .mx-t b, html.big #panel-body .st-pw small, html.big #panel-body .st-l { white-space: normal; overflow: visible; text-overflow: clip; }
+    /* v764 창 위에 뜨는 카드도 — 화면 몫(vw · vh)은 zoom만큼 줄여 둔다 · 제 짜임이 있는 다섯(돌아옴 · 출석 · 강화 · 축하 · 고르기)은 그대로 */
+    html.big body.land #modal .sheet:not(.rets):not(.attw):not(.enhs):not(.cl):not(.jobpick) { zoom: 1.12; max-width: min(520px, 84vw); max-height: 79vh; } html.big.rot body.land #modal .sheet:not(.rets):not(.attw):not(.enhs):not(.cl):not(.jobpick) { max-width: min(520px, 84vh); max-height: 79vw; }
+    html.big body.land #modal .sheet.wide:not(.rets):not(.attw):not(.enhs):not(.cl):not(.jobpick) { width: min(760px, 84vw); max-width: none; } html.big.rot body.land #modal .sheet.wide:not(.rets):not(.attw):not(.enhs):not(.cl):not(.jobpick) { width: min(760px, 84vh); max-width: none; }
     html.big #panel-body .st-pw b { white-space: nowrap; font-size: 26px; } html.big #panel-body .sk-rw { flex-wrap: wrap; } html.big #panel-body .tv-tx > div { flex-wrap: wrap; min-width: 0; } html.big #panel-body .lk-acts .btn { padding-left: 4px; padding-right: 4px; }
     #loglines div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #loglines div:first-child { white-space: normal; word-break: keep-all; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }   /* v757 가장 새 소식은 두 줄까지 — 「자동 성장 — …」 · 바꾼 물건이 끝에서 잘렸다 */

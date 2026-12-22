@@ -148,6 +148,7 @@ export function newGame(job = 'sword', nowMs = 0, seed = 1) {
   };
 }
 
+const BOSS_HOLD = 30000;   // v765
 export class Game {
   constructor(S, nowMs = S.created) {
     this.S = S;
@@ -467,8 +468,9 @@ export class Game {
   collKinds() { return COLLECTS.reduce((a, s) => a + Object.keys(this.S.colls[s]?.own || {}).length, 0); }
   passTier() { return Math.min(PASS.tiers, Math.floor(this.passSt().pts / PASS.need)); }
   // v696 길잡이 — 그 순간의 사건만 보면 이미 지나온 단계는 다시 일어나지 않아 영영 막힌다(2차 전직 뒤의 「1차 전직」 · 끝까지 올린 경지). 한 번 더 하면 되는 것(강화 · 성혼 …)은 그대로 둔다 — 미리 끝내 주면 첫날 성장이 빨라진다
+  //   v766 경지는 다르다 — 높을수록 한 단이 비싸 85단이면 사냥 28시간치 은자를 모아야 「한 번 더」가 된다. 20단이면 이미 익힌 것으로 본다(첫날 200분에 7단이라 새 판 속도는 그대로)
   guideHave(id) {
-    return id === 'g9' ? this.S.hero.adv >= 1 : id === 'g18' ? this.S.realm.lv >= REALM_MAX : id === 'g15' ? this.S.offline.weekUsedMs > 0 && !this.S.offline.pending : false;   // v753
+    return id === 'g9' ? this.S.hero.adv >= 1 : id === 'g18' ? this.S.realm.lv >= 20 : id === 'g15' ? this.S.offline.weekUsedMs > 0 && !this.S.offline.pending : false;   // v753
   }
   // v698 길잡이가 오기 전에 뽑은 것도 센다 — 시작 뽑기권(동료 30 · 병기 20 · 영물 10)을 먼저 써 버리면 열 장을 새로 모을 때까지 하루 넘게 막혔다. 옛 세이브는 가진 장수 · 천장으로 적어도 이만큼
   collPulled(sys) { const C = this.S.colls[sys]; return C ? Math.max(C.tot || 0, C.pity || 0, Object.values(C.own || {}).reduce((a, o) => a + (o.n || 0), 0)) : 0; }
@@ -476,6 +478,8 @@ export class Game {
     const cg = guideCurrent(this.S.q.guide), cs = cg && (this.S.q.guide[cg.id] ??= { p: 0, done: false, got: false });
     if (cg?.ev === 'pull' && !cs.done) { cs.p = Math.max(cs.p, Math.min(cg.need, this.collPulled(COLLECTS[+cg.cond.slice(-1) - 1]))); if (cs.p >= cg.need) { cs.done = true; this.feed.push({ k: 'guide', id: cg.id }); } }   // v698
     if (cg && !cs.done && this.guideHave(cg.id)) { cs.p = cg.need; cs.done = true; this.feed.push({ k: 'guide', id: cg.id }); }
+    // v767 목표가 낮아진 업적 — 이미 넘은 만큼은 바로 끝(강화를 다 한 사람은 사건이 다시 오지 않는다)
+    for (const [id, d] of this.books.ach.defs) if (d.ev === 'enhance') { const q = this.books.ach.st[id]; if (q && !q.done && q.p >= d.need) { q.p = d.need; q.done = true; this.feed.push({ k: 'ach', id }); } }
     this.emit('stat', { n: this.hero.spUsed() });
     this.emit('fate', { n: this.fate().n });
     this.emit('coll', { n: this.collKinds() });
@@ -627,6 +631,8 @@ export class Game {
     F.limitMs = chb ? CB.limitMs : STAGE_BOSS_MS;
     return F;
   }
+  // v765 들판 두목 미루기 — 던전 · 탑에 들어가려고 물러난다. 진 것이 아니라서 처치 칸 · 재도전 조건은 그대로, 자동 도전만 BOSS_HOLD 동안 쉰다(안 그러면 들어가기 전에 다시 시작한다)
+  shelveBoss() { if (!this.bossFight || this.bossFight.def.raid) return false; this.bossFight = null; this.outfitBack(); this.bossHold = this.now + BOSS_HOLD; return true; }
   leaveRaid() { if (!this.bossFight?.def.raid) return false; this.endChallenge(false); return true; }   // v712 토벌 · 연습 그만두기(횟수는 이미 썼다)
   endRaid(win) {
     if (this.bossFight?.def.practice) {   // v583 연습 — 결과만(보상 · 기록 없음)
@@ -690,7 +696,7 @@ export class Game {
   hunt(ms) {
     if (this.dg) return this.huntDungeon(ms);
     const S = this.S, T = this.stage();
-    if (!this.bossFight && T.auto && this.canChallenge() && this.autoReady()) this.challenge();
+    if (!this.bossFight && T.auto && this.now >= (this.bossHold || 0) && this.canChallenge() && this.autoReady()) this.challenge();
     const F = this.ensureFight();
     if (!F.def.boss) {
       const fs = F.famState;

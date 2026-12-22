@@ -1237,8 +1237,12 @@ function bfNote(B, key) {
   const el = document.createElement('p'); el.className = 'bfw-note';   // v738 div면 카드가 하나뿐인 창도 「둘째 div」로 세어 두 단으로 갈라졌다(왼쪽 절반이 빔)
   el.setAttribute('role', 'status');   // v710 이름이 단약 창 설명(.bf-note)과 겹쳐 그쪽이 빨간 띠로 보였다
   const tx = () => { const F = g.bossFight, l = Math.max(0, Math.ceil(((F.limitMs || 0) - F.t) / 1000)); return `들판 두목과 싸우는 중 — ${l ? `길어도 ${l}초 뒤` : '곧'} 도전이 열려요`; };
-  el.textContent = tx(); B.prepend(el);
-  bfIv = setInterval(() => { if (!open || !el.isConnected) { clearInterval(bfIv); bfIv = null; return; } if (!g.bossFight) { clearInterval(bfIv); bfIv = null; paintWin(); return; } const t = tx(); if (el.textContent !== t) el.textContent = t; }, 400);
+  const sp = document.createElement('span'); sp.textContent = tx(); el.append(sp); B.prepend(el);
+  if (!g.bossFight.def.raid) {   // v765 자동 도전이 건 싸움 때문에 1분까지 기다리지 않게
+    const b = document.createElement('button'); b.className = 'btn bfw-off'; b.textContent = '두목은 나중에';
+    b.onclick = () => { play('click'); if (g.shelveBoss()) toast('두목은 미뤄 뒀어요 — 30초 뒤 다시 도전할 수 있으면 이어 가요'); paintWin(); paintHud(); }; el.append(b);
+  }
+  bfIv = setInterval(() => { if (!open || !el.isConnected) { clearInterval(bfIv); bfIv = null; return; } if (!g.bossFight) { clearInterval(bfIv); bfIv = null; paintWin(); return; } const t = tx(); if (sp.textContent !== t) sp.textContent = t; }, 400);
 }
 // v712 토벌 — 지금 노릴 수 있는 별과 그 별까지 남은 시간(전엔 칸 두목 글이 그대로 나왔다)
 function raidAim(B) {
@@ -1252,7 +1256,7 @@ const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : unit(n));   //
 function goldShort(need) { if (need <= (g.S.wallet.gold || 0)) return false; play('click'); gqMatPop('gold', need); return true; }
 // v717 칸 옮기기 — 싸우는 중이면 까닭을 알린다(전엔 「재료 · 조건」이라 했다)
 function goCell(n, msg) {
-  if (g.bossFight) { toast('두목과 싸우는 중이에요 — 끝나면 옮길 수 있어요'); return undefined; }
+  if (g.bossFight && !g.shelveBoss()) { toast('토벌 중이에요 — 끝나면 옮길 수 있어요'); return undefined; }   // v765 들판 두목은 그만두고 바로 옮긴다
   const T = g.stage(); T.idx = n; T.kills = 0; if (msg) toast(msg); return true;
 }
 function paintWin() {
@@ -2568,7 +2572,7 @@ function paintWin() {
     cI(sw(R('두목 패턴 자동 피하기', dOn ? '자동 전투 때 붉은 범위 밖으로 비켜요' : '붉은 범위는 회피 단추(점프 위 · Shift)로 직접 · 터지기 직전에 피하면 완벽 회피(피해 ×1.3) · 장 두목을 처음 깨면 강화석 +50', [[dOn ? '켜짐' : '꺼짐', () => { g.setDodge(g.S.dodge === false); play('click'); save(); paintWin(); }]], '避'), dOn));
     const c1 = sec('화면', '', 'screen');
     c1(R('그래픽', opt.gfx === 'low' ? '낮음(배터리 아낌 · 흙먼지 · 은자 연출 끔)' : '높음', [['바꾸기', () => { opt.gfx = opt.gfx === 'low' ? 'high' : 'low'; saveOpt(); paintWin(); }]], '畵'));
-    c1(tg('글자 크게', 'big', '창 글자와 단추를 15% 크게(들판은 그대로)', '大'));   // v762
+    c1(tg('글자 크게', 'big', '창과 카드의 글자 · 단추를 크게(들판은 그대로)', '大'));   // v762
     c1(R('피해 숫자', { all: '전부', crit: '치명만', off: '끄기' }[opt.nums], [['바꾸기', () => { opt.nums = { all: 'crit', crit: 'off', off: 'all' }[opt.nums]; saveOpt(); paintWin(); }]], '數'));
     c1(tg('화면 흔들림', 'shake', '큰 무공 · 두목 패턴 · 당겨짐', '搖'), tg('피해 측정기', 'dps', '들판 왼쪽 위에 초당 피해 · 분당 처치', '測'), tg('두목전 결과 자동 진행', 'autoNext', '결과 창이 3초 뒤 저절로 닫히고 다음으로', '進'));
     if (document.documentElement.requestFullscreen) c1(R('전체 화면', fsEl() ? '켜짐' : '주소창 없이 화면을 다 쓴다(안드로이드 · 컴퓨터)', [[fsEl() ? '끄기' : '켜기', () => { play('click'); goFull(!fsEl()); setTimeout(paintWin, 300); }]], '全'));
