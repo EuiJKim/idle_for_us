@@ -1313,6 +1313,7 @@
     #panel-body .cg .row.cg-tile.main .btn { font-size: 20px; }
     html.h420 .cg-show { height: 70px; } html.h420 .cg-show img { width: 48px; height: 48px; } html.h420 .cg-show img.m { width: 70px; height: 70px; }
     html.h420 #panel-body .cg .row.cg-tile .btn { min-height: 36px; } html.h420 .cg-sum { margin: 4px 0 5px; }
+    html.h420 #panel .card.cg { display: flex; flex-direction: column; } html.h420 .cg > .cg-tiles { margin-top: 8px; } html.h420 .cg > .cg-odds, html.h420 .cg > .cg-new { order: 1; } html.h420 .cg > .cg-odds { margin: 10px 0 4px; }   /* v705 낮은 화면 — 뽑기 단추가 화면 아래로 잘려 매번 밀어야 했다 → 확률 · 안내를 단추 아래로 */
     /* 좁은 왼쪽 칸(800 아래 — 200px 남짓): 확률 칩 다섯을 한 줄에 위아래로 · 그림 · 이름을 조금 작게 */
     html.w800 #panel .card.cg { padding: 8px; }
     html.w800 .cg-odds { flex-wrap: nowrap; gap: 3px; } html.w800 .cg-odds em { writing-mode: vertical-rl; font-size: 10px; letter-spacing: 1px; }
@@ -1360,6 +1361,7 @@
     #panel-body:not(:has(.subtabs)) > #wb { padding-top: 12px; }
     /* 카드 · 줄 · 단추 — 평평하게 */
     #panel .card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; box-shadow: none; padding: 11px 12px; margin-bottom: 10px; }
+    html.h420 #panel-body .subtabs { margin-bottom: 3px; } html.h420 #wb > .card, html.h420 #wb > .rd-top { padding-top: 7px; }   /* v705 낮은 화면은 칸 줄과 첫 카드 사이를 줄여 — 장비 뽑기 · 토벌 · 동행 단추가 6~15px 잘리지 않게 */
     #panel .card::before { display: none; }
     #panel .card h3 { font-family: inherit; font-size: 13.5px; font-weight: 800; color: #fff; margin: 0 0 8px; }
     #panel .card h3 small { color: rgba(255,255,255,.5); font-weight: 600; }
@@ -1972,6 +1974,7 @@
     .rl-mk b { display: block; font-size: 11px; font-weight: 700; } .rl-mk small { display: block; font-size: 9px; white-space: nowrap; }
     .rl-mk.rl-heart { border-color: #e8c26a44; } .rl-mk.on { color: #2a1a05; background: var(--gold); border-color: var(--gold); }
     .rl-path { position: relative; height: 92px; margin: 2px 0 8px; border-radius: 10px; background: radial-gradient(ellipse at 50% 120%, #2a2016 0%, #120e0a 70%); border: 1px solid var(--line); overflow: hidden; }
+    html.h420 .rl-path { height: 82px; }   /* v705 도전 단추까지 한 화면에 */
     .rl-road { position: absolute; inset: 0; width: 100%; height: 100%; } .rl-road polyline { fill: none; stroke: #6b5638; stroke-width: 3; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
     .rl-node { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; border: 2px solid var(--line); background: #1b1510; color: var(--mute); }
     .rl-node.rl-done { background: radial-gradient(circle at 35% 35%, #fff7d6, #e8c26a 55%, #9a6b1f); border-color: #e8c26a; color: #2a1a05; }

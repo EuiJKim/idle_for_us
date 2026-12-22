@@ -3559,6 +3559,18 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const r = await page.evaluate(() => window.__s2.g.S.q.guide.g9); ok(r?.done && r.p >= 1, 'v704 1차 전직을 이미 한 무인은 들어오자마자 그 단계가 끝나 있다', JSON.stringify(r)); ok(!errs.length, 'v704 오류 없음', errs.join('|').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p705')) {
+    console.log('— v705 낮은 화면의 뽑기 단추');
+    for (const [w, h] of [[740, 360], [667, 375], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const o = []; for (const k of ['grow:0', 'grow:1', 'grow:2']) { window.__s2.openKey(k); await new Promise((f) => setTimeout(f, 700)); const P = document.getElementById('panel-body').getBoundingClientRect(), B = [...document.querySelectorAll('#wb .cg-tile .btn')].map((x) => x.getBoundingClientRect()); o.push(B.length === 2 && B.every((x) => x.bottom <= P.bottom && x.height >= 34) && !!document.querySelector('#wb .cg-odds').offsetHeight ? 1 : Math.round(Math.max(...B.map((x) => x.bottom)) - P.bottom)); } return o.join(); });
+      const u = await page.evaluate(async () => { window.__s2.openKey('gear:1'); await new Promise((f) => setTimeout(f, 700)); const P = document.getElementById('panel-body').getBoundingClientRect(); return [...document.querySelectorAll('#wb .btn')].filter((x) => x.textContent.trim() === '뽑기').map((x) => Math.round(x.getBoundingClientRect().bottom - P.bottom)); });
+      ok(u.length === 3 && u.every((x) => x <= 0), `v705 장비 뽑기 단추 셋도 다 보인다(${w}×${h})`, u.join());
+      ok(r === '1,1,1' && !errs.length, `v705 병기 · 동료 · 영물 뽑기 단추가 밀지 않아도 다 보인다(${w}×${h})`, r); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
