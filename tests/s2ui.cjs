@@ -1256,6 +1256,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(sk.done && sk.txt !== '+0' && sk.hm === '0:30', '돌아옴 카드 — 누르면 세기를 건너뜀', sk.txt);
       await page.click('#modal .btn-row .btn >> nth=0'); await page.waitForTimeout(200);
       if (!(await page.$('#modal.hidden'))) { await page.evaluate(() => [...document.querySelectorAll('#modal .btn')].find((x) => /나중에|확인/.test(x.textContent))?.click()); await page.waitForTimeout(200); }
+      // 받기 뒤 0.35초부터 출석 창이 예약돼 있다 — 기계가 바쁘면 절전 카드보다 먼저 떴다. 먼저 보고 닫는다
+      await page.waitForTimeout(1000); await page.evaluate(() => { const m = document.querySelector('#modal:not(.hidden)'); if (m) [...m.querySelectorAll('.btn')].find((x) => /나중에|확인/.test(x.textContent))?.click(); }); await page.waitForTimeout(200);
       await page.evaluate(() => { window.__s2.saverStart(); window.__s2.saverAge(12 * 60000); }); await page.waitForTimeout(300);
       await page.mouse.click(5, 200); await page.waitForTimeout(800);
       const sv = await page.evaluate(() => ({ card: !!document.querySelector('#modal:not(.hidden) .ret.ret-s'), t: document.querySelector('#modal .sheet h2')?.textContent, hm: document.querySelector('.ret-s .ret-t b')?.textContent, sum: window.__s2.saverSum() }));
@@ -1895,6 +1897,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.click('#modal .rl2-lb >> nth=0'); await page.click('#modal .rl2-ch[data-k="bossDmg"]'); await page.click('#modal .rl2-seg[data-s="b"] button >> nth=2');
       const p1 = await page.evaluate(() => { const sh = document.querySelector('#modal .sheet'), r = sh.getBoundingClientRect(), g = window.__s2.g; return { lk: g.S.realm.heart.lock.join(), on: document.querySelector('#modal .rl2-ch.on')?.dataset.k, inV: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, wide: sh.scrollWidth > sh.clientWidth + 1, btn: [...sh.querySelectorAll('.btn-row .btn')].map((x) => x.textContent).join('/') }; });
       ok(p1.lk === '0' && p1.on === 'bossDmg' && p1.inV && !p1.wide && p1.btn === '닫기/한 번/멈출 때까지 굴리기', `v634 ${VW} 뜻대로 창 — 줄 잠금 · 스탯 칩 · 창이 화면 안 · 옆으로 안 넘침`, JSON.stringify(p1));
+      // 앞의 「한 번」에서 우연히 보스 피해가 나오면 「이미 바라는 줄이 있어요」로 결과 창이 안 뜬다(맞는 동작) → 다른 스탯으로 바꿔 두고 잰다
+      await page.evaluate(() => { const g = window.__s2.g, o = g.wishTarget('heart').pool.find((k) => k !== 'bossDmg'); for (const l of g.S.realm.heart.lines) if (l?.k === 'bossDmg') l.k = o; });
       const l0 = await page.evaluate(() => JSON.stringify(window.__s2.g.S.realm.heart.lines[0])), lAll = await page.evaluate(() => JSON.stringify(window.__s2.g.S.realm.heart.lines));
       await tapTxt('멈출 때까지', '#modal:not(.hidden) .rl2-res');
       const r1 = await page.evaluate(() => { const g = window.__s2.g, cols = [...document.querySelectorAll('#modal .rl2-col')]; return { head: document.querySelector('#modal .rl2-hd b')?.textContent, cols: cols.map((c) => c.querySelectorAll('.rl2-ln').length).join(), pw: document.querySelector('#modal .rl2-pw .rl2-pv')?.textContent, orb: g.S.wallet['item:heart'], l0: JSON.stringify(g.S.realm.heart.lines[0]), lines: JSON.stringify(g.S.realm.heart.lines) }; });
@@ -3925,11 +3929,44 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; S.openKey('attend:0'); }); await page.waitForTimeout(200);
       await page.click('#wb .btn:text-is("출석")'); await page.click('#modal .btn:text-is("출석")'); await page.waitForSelector('#att-all'); await page.waitForTimeout(400);
       const f = await page.evaluate(() => { const a = document.getElementById('att-all').getBoundingClientRect(), k = document.getElementById('att-ok').getBoundingClientRect(); return a.right <= k.left + 1 && Math.abs(a.top - k.top) < 2 && a.height >= 38 && k.bottom <= innerHeight; });
-      await page.evaluate(() => { const g = window.__s2.g; g.stage().kills = 999; g.challenge(); document.getElementById('att-all').click(); }); await page.waitForTimeout(200);
-      const w = await page.evaluate(() => [!!window.__s2.g.bossFight, !document.querySelector('.td-sum'), window.__s2.g.S.pvp?.used || 0]);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().kills = 999; g.challenge(); for (const m of g.bossFight.mobs) m.hp = 1e15; window.__tn = 0; new MutationObserver((L) => { for (const m of L) for (const n of m.addedNodes) if (/싸움이 끝나면 바로/.test(n.textContent || '')) window.__tn++; }).observe(document.body, { childList: true, subtree: true, characterData: true }); document.getElementById('att-all').click(); }); await page.waitForTimeout(2600);
+      const w = await page.evaluate(() => [!!window.__s2.g.bossFight, !document.querySelector('.td-sum'), window.__s2.g.S.pvp?.used || 0, window.__tn]);
       await page.evaluate(() => { const g = window.__s2.g; document.querySelector('#panel-close')?.click(); g.endChallenge(false); }); const s = await page.waitForSelector('#modal:not(.hidden) .td-sum', { timeout: 15000 }).then(() => true, () => false);
-      ok(f && w[0] && w[1] && w[2] === 0 && s && await page.evaluate(() => window.__s2.g.S.pvp.used === 5) && !errs.length, `v739 ${VW} 출석 뒤 「오늘 할 일 모두 하기」 · 싸우는 중이면 끝나고`, JSON.stringify([f, w, s, errs])); await ctx.close();
+      ok(f && w[0] && w[1] && w[2] === 0 && w[3] === 1 && s && await page.evaluate(() => window.__s2.g.S.pvp.used === 5) && !errs.length, `v739 ${VW} 출석 뒤 「오늘 할 일 모두 하기」 · 싸우는 중이면 끝나고`, JSON.stringify([f, w, s, errs])); await ctx.close();
     }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p740')) {
+    console.log('— v740 닫은 방치 보상');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const pend = () => page.evaluate(() => { const g = window.__s2.g; g.S.offline.pending = { ms: 7200e3, huntMin: 60, kills: 500, exp: 100, gold: 777000, capped: false }; }), title = () => page.evaluate(() => document.querySelector('#modal:not(.hidden) h2')?.textContent || '');
+    await page.evaluate(() => { window.__s2.g.stage().auto = false; }); await pend(); await page.waitForTimeout(1300); await page.click('#rc'); const has = await page.evaluate(() => /방치 보상/.test(document.querySelector('.rc-l')?.textContent || ''));
+    await page.click('.rc-r .btn[data-go="ret"]'); const t1 = await title(); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(200); const kept = await page.evaluate(() => !!window.__s2.g.S.offline.pending), t2 = await title();
+    await page.evaluate(() => { document.getElementById('rc').click(); }); await page.click('.rc-r .btn[data-go="ret"]'); const g0 = await page.evaluate(() => window.__s2.g.S.wallet.gold); await page.click('#modal .btn:text-is("받기")'); const d = await page.evaluate((x) => [window.__s2.g.S.wallet.gold - x, !!window.__s2.g.S.offline.pending], g0);
+    await page.waitForTimeout(900); await page.evaluate(() => document.querySelector('#modal:not(.hidden) .btn-row .btn')?.click()); await pend(); await page.waitForTimeout(1300); const g1 = await page.evaluate(() => window.__s2.g.S.wallet.gold); await page.evaluate(() => { document.getElementById('rc').click(); }); await page.click('#modal .btn:text-is("모두 받기")'); const d2 = await page.evaluate((x) => [window.__s2.g.S.wallet.gold - x, !!window.__s2.g.S.offline.pending], g1);
+    ok(has && t1 === '돌아오셨군요' && kept && !t2, 'v740 닫아도 남아 있고 「받을 보상」에서 다시 열린다', JSON.stringify([has, t1, kept, t2])); ok(d[0] >= 777000 && d[0] < 900000 && !d[1], 'v740 받기 — 한 번만', d.join()); ok(d2[0] >= 1554000 && !d2[1] && !errs.length, 'v740 「모두 받기」는 두 배로', JSON.stringify([d2, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p742')) {
+    console.log('— v742 모두 하기에 문파 출석');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; window.__chk = 0; Object.defineProperty(S.net, 'online', { get: () => true, configurable: true }); S.net.uid = 'me'; const G = { id: 'K7Q2MX', name: '청운검문', owner: 'me', exp: 0, members: { me: '나' }, memberIds: ['me'] }; S.net.guildGet = async () => G; S.net.guildCheckin = async () => { window.__chk++; }; g.setGuild(G.id); S.guildState.g = G; S.openKey('today:0'); });
+    await page.waitForTimeout(300); await page.click('.td-all .btn'); await page.waitForSelector('.td-sum'); await page.waitForTimeout(1500);
+    const v = await page.evaluate(() => [/문파 출석/.test(document.querySelector('.td-sum').textContent), !/문파 출석/.test(document.querySelector('#modal .note').textContent), window.__chk]); ok(v[0] && v[1] && v[2] === 1 && !errs.length, 'v742 결과 창에 문파 출석 · 서버로 한 번', JSON.stringify([v, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p743')) {
+    console.log('— v743 무림에서 받을 것');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const due = () => page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; g.pvpWeekReward(); const P = g.S.pvp ??= {}; P.lastWk = 1; P.lastBest = 1300; P.lastGot = null; S.guildState.wbLast = { me: 3 }; g.S.wbGot = {}; });
+    await due(); await page.waitForTimeout(1300); await page.click('#rc'); const t = await page.evaluate(() => document.querySelector('.rc-l')?.textContent || ''), w0 = await page.evaluate(() => window.__s2.g.S.wallet['ticket:gear'] || 0);
+    await page.click('#modal .btn:text-is("모두 받기")'); await page.waitForTimeout(200); const v = await page.evaluate(() => { const S = window.__s2, g = S.g; return [g.S.wallet['ticket:gear'] || 0, !g.pvpWeekReward(), Object.values(g.S.wbGot || {}).includes(3)]; });
+    ok(/지난주 대결/.test(t) && /지난주 월드보스/.test(t) && v[0] > w0 && v[1] && v[2], 'v743 「받을 보상」에 지난주 대결 · 월드보스 — 모두 받기', JSON.stringify([w0, v]));
+    await due(); const a = await page.evaluate(() => { const S = window.__s2; S.agRun(Date.now()); return [!S.g.pvpWeekReward(), Object.values(S.g.S.wbGot || {}).includes(3)]; });
+    ok(a[0] && a[1] && !errs.length, 'v743 자동 성장도 받는다', JSON.stringify([a, errs])); await ctx.close();
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');

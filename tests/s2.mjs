@@ -1727,6 +1727,15 @@ console.log('\n=== v733 월드보스 소탕 ===');
   const h = Game.load(g.save(), T0); h.tick(T0 + 86400e3); ok(h.wbSweepCan() === 0, 'v733 날이 바뀌면 다시 한 번은 직접'); h.wbossFight(); ok(h.wbSweepCan() === 2, 'v733 새 날 — 치고 나면 두 번');
 }
 
+{ const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(60)); g.tick(T0); const f = (k) => { const x = JSON.parse(JSON.stringify(g.fighter())); x.st.atk = Math.round(x.st.atk * k); return { lv: x.lv, job: x.job, kind: 'hero', st: x.st }; };
+  g.pvpReal = [['a', 0.3], ['b', 0.5], ['c', 0.7]].map(([uid, k]) => ({ uid, name: uid, f: f(k), score: 1000 })); const r = g.pvpAll(), c = {}; for (const x of r.list) c[x.oppUid] = (c[x.oppUid] || 0) + 1; ok(r.n === 5 && Object.values(c).every((n) => n <= 2), 'v741 진짜 무인 셋이면 다섯 판을 나눠서 — 한 사람에게 두 판까지', JSON.stringify(c));
+  const h = new Game(newGame('sword', T0, 7), T0); h.addExp(EX.cumExp(60)); h.tick(T0); h.pvpReal = [g.pvpReal[0]]; const r2 = h.pvpAll(); ok(r2.n === 5 && r2.list.filter((x) => x.oppUid).length <= 2, 'v741 한 사람뿐이면 나머지는 연습 상대와'); }
+
+{ const T0 = Date.UTC(2026, 10, 19, 3), mk = (gid) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(60)); g.tick(T0); if (gid) g.setGuild(gid); return g; }, has = (r) => r.done.some((x) => x[0] === '문파 출석');
+  const a = mk('K7Q2MX'), ra = a.todayAll({ guildLv: 1 }), b = mk('K7Q2MX'), rb = b.todayAll(), c = mk(''), rc = c.todayAll({ guildLv: 1 });
+  ok(has(ra) && ra.guild.tix >= 2 && !ra.left.includes('문파 출석') && !a.guildCheckin(1), 'v742 「모두 하기」에 문파 출석 — 하루 한 번', JSON.stringify(ra.guild));
+  ok(!has(rb) && rb.left.includes('문파 출석') && !has(rc) && !rc.guild, 'v742 서버에서 문파를 못 불렀거나 문파가 없으면 그대로'); }
+
 console.log('\n=== v732 자동 성장 — 동행 토벌 ===');
 {
   const T0 = Date.UTC(2026, 10, 19, 3), mk = (lv) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); return g; };

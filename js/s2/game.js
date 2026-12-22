@@ -1264,6 +1264,7 @@ export class Game {
     if (this.dg || this.bossFight) return null;
     const S = this.S, out = { done: [], duel: null, wb: null, left: [] }, add = (n, v) => out.done.push([n, v]);
     if (this.canAttend() && this.attend()) add('출석', '받음');
+    if (o.guildLv) { out.guild = this.guildCheckin(o.guildLv); if (out.guild) add('문파 출석', `뽑기권 ${out.guild.tix}`); }   // v742 문파 레벨은 서버가 안다 — 화면이 건넬 때만
     const sw = this.sweepAll(true); if (sw?.n) add('수련동 소탕', `${sw.n}번`);
     if (S.dungeons.best?.field) { const f = this.fieldSweep(); if (f) add('성혼 필드 소탕', `${f.n}번`); }
     const rs = this.raidSweepAuto(); if (rs) add('장 두목 소탕', `${rs}번`);
@@ -1750,11 +1751,12 @@ export class Game {
   }
   // v731 남은 대결 모두 — 한 판마다 얻을 점수(이길 확률까지 셈)가 가장 큰 상대와
   pvpAll() {
-    const list = []; let fame = 0, d = 0;
+    const list = [], met = {}; let fame = 0, d = 0;   // met — v741 진짜 무인 한 사람에게는 두 판까지(셋이면 다섯 판을 다 한다) · 한 사람의 점수만 연달아 깎지 않게
     for (let k = 0; k < 20; k++) {
       const me = power(this.fighter(), 'pvp'); let b = null;
-      this.pvpOpponents().forEach((o, i) => { const p = this.pvpOdds(o), v = p * PV.scoreDelta(true, me, o.pw).atk + (1 - p) * PV.scoreDelta(false, me, o.pw).atk; if (!b || v > b.v) b = { v, i }; });
+      this.pvpOpponents().forEach((o, i) => { if (o.uid && met[o.uid] >= 2) return; const p = this.pvpOdds(o), v = p * PV.scoreDelta(true, me, o.pw).atk + (1 - p) * PV.scoreDelta(false, me, o.pw).atk; if (!b || v > b.v) b = { v, i }; });
       const r = b && this.pvpFight(b.i); if (!r) break;
+      if (r.oppUid) met[r.oppUid] = (met[r.oppUid] || 0) + 1;
       fame += r.fame || 0; d += r.d; list.push({ name: r.opp.name, win: r.win, d: r.d, oppUid: r.oppUid, defD: r.defD });
     }
     return list.length ? { list, n: list.length, win: list.filter((x) => x.win).length, d, fame, score: this.S.pvp.score } : null;

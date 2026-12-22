@@ -2369,7 +2369,7 @@ function paintWin() {
     if (TC.can) box.onclick = () => { const r = g.claimToday(); if (!r) return; save(); play('rare', 5); buzz(60); box.classList.add('open'); box.dataset.st = 'opened'; setTimeout(() => { pop('하루 상자', `<div class="td-got"><span><i class="coin t"></i>장비 뽑기권 <b>${r.tix}</b></span><span><i class="coin s"></i>은자 <b>${unit(r.gold)}</b></span></div><p class="note">내일 또 — 자정에 새로</p>`); paintWin(); paintHud(); }, 650); };
     c0(box);
     if (left) {   // v735 지켜볼 싸움이 없는 것은 한 번에
-      const ab = R('한 번에 하기', '출석 · 소탕 · 원정 · 동행 · 대결 · 보상 받기 — 싸움을 지켜볼 것만 남겨요', [['모두 하기', act(todayDo)]], '全'); ab.classList.add('td-all'); c0(ab);
+      const ab = R('한 번에 하기', '출석 · 소탕 · 원정 · 동행 · 대결 · 보상 받기 — 싸움을 지켜볼 것만 남겨요', [['모두 하기', act(() => todayDo())]], '全'); ab.classList.add('td-all'); c0(ab);
     }
     const ic = { attend: '印', daily: '日', dungeon: '洞', raid: '討', wboss: '龍', pvp: '鬪', exped: '征', ach: '功' };
     for (const x of T) {
@@ -3103,6 +3103,17 @@ function crFit(cv, m, ch) {
 }
 const mxEntryName = (r) => g.mxList()[r.ch - 1]?.cells[r.slot]?.name || '';
 // 받을 보상 칸 — 여러 창에 흩어진 「받기」를 들판에서 한눈에(두목전 · 던전엔 숨김). 은자는 쓰지 않고 뽑지도 않는다
+// v743 무림에서 받을 것 — [이름, 갈 곳, 받기]. 서버에서 불러 둔 것만 · 주간 보상은 그 주에 안 받으면 사라진다
+function rivalDue() {
+  const out = [], lastWk = wkStr(Date.now() - 7 * 86400000), wr = guildState.wbLast, G = g.S.guildId && guildState.g, sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  if (g.pvpWeekReward()) out.push(['지난주 대결', 'rival:1', () => g.claimPvpWeek()]);
+  if (wr?.me && !g.S.wbGot?.[lastWk]) out.push(['지난주 월드보스', 'rival:0', () => g.claimWbWeek(lastWk, wr.me)]);
+  if (wbComState && WB_COMMUNITY.filter((x) => (wbComState.sum || 0) >= x.at).length > g.wbCommunityGot()) out.push(['공동 토벌 단계', 'rival:0', () => g.wbCommunityClaim(wbComState.sum || 0)]);
+  const RD = G && guildState.raid; if (RD) { const tot = sum(RD.dmg), lvR = RD.lv || Math.max(10, Math.floor(g.S.hero.lv / 10) * 10); if (raidPhase(tot, graidHp0(lvR)).phase > g.graidState().claimed) out.push(['문파 토벌 단계', 'rival:2', () => g.graidClaim(tot, lvR)]); }
+  const TR = G && guildState.train; if (TR && !g.gtrainState().got && sum(TR.pts) >= GTRAIN.perMember * G.memberIds.length) out.push(['문파 수련', 'rival:2', () => g.gtrainClaim(sum(TR.pts), G.memberIds.length)]);
+  return out;
+}
+const rivalClaim = () => rivalDue().reduce((n, x) => n + (x[2]() ? 1 : 0), 0);
 function rcList() {
   return [
     ['일일 임무', g.books.daily.claimable().length, 'mission:1'],
@@ -3115,8 +3126,10 @@ function rcList() {
     ['요괴록 별', g.mxCan(), 'mx:0'],   // v636
     ['축제 임무', g.festCan(), 'fest:0'],   // v636
     ['상점 덤', g.shopFreeCan() ? 1 : 0, 'shop:0'],
+    ['방치 보상', g.S.offline.pending ? 1 : 0, 'ret'],   // v740 카드를 그냥 닫으면 다음에 돌아올 때까지 보이지 않았다
     ['하루 상자', g.todayChest().can ? 1 : 0, 'today:0'],
     ['우편', g.mailCan(), 'mail:0'],
+    ...rivalDue().map(([k, go]) => [k, 1, go]),   // v743
   ].filter((x) => x[1] > 0);
 }
 let rcAt = 0;
@@ -3129,6 +3142,8 @@ function paintRc(force) {
 }
 function rcClaimAll() {
   const w0 = { ...g.S.wallet }; let n = 0;
+  if (g.S.offline.pending && g.claimOffline(g.idleState().adLeft > 0)) n++;   // v740 두 배가 남았으면 두 배로
+  n += rivalClaim();   // v743
   for (let pass = 0; pass < 2; pass++) {   // 받은 것이 다른 임무를 채울 수 있어 한 번 더
     for (const b of ['daily', 'weekly', 'ach']) for (const id of g.books[b].claimable()) if (g.claimMission(b, id)) n++;
     n += g.passClaimAll().length;
@@ -3149,7 +3164,7 @@ function rcPop() {
   const L = rcList();
   if (!L.length) { paintRc(true); toast('받을 보상이 없어요'); return; }
   pop('받을 보상', `<div class="rc-l">${L.map(([k, n, key]) => `<div class="rc-r"><span>${esc(k)}</span><b>${n}</b><button class="btn" data-go="${key}">가기</button></div>`).join('')}</div>`, [['닫기', null], ['모두 받기', rcClaimAll]]);
-  for (const b of $('modal').querySelectorAll('.rc-r .btn')) b.onclick = () => { closeModal(); openKey(b.dataset.go); };
+  for (const b of $('modal').querySelectorAll('.rc-r .btn')) b.onclick = () => { closeModal(); if (b.dataset.go === 'ret') retOpen(g.S.offline.pending); else openKey(b.dataset.go); };
 }
 // ── v634 단약(무료 시간 버프 셋) — 들판 칩: 링 셋(남은 시간만큼 · 꺼져 있으면 오늘 남은 수) · 누르면 먹기 창 ──
 const BF_GLY = { exp: '清', gold: '財', atk: '血' };
@@ -5799,6 +5814,7 @@ function frameDo() {
 // v588 자동 성장 한 번 — 1분마다(frame) · 돌아왔을 때 카드 앞에서도 한 번(returnQueue)
 function agRun(t) {
   frame.ag = t; const r = g.autoGrow({ ...(opt.agGold ? {} : { kit: false, enh: false, train: false }), buff: !!opt.bfAuto, spend: !!opt.agSpend });   // v682 쌓인 재화 쓰기도 켤 때만   // v634 단약 자동은 설정을 켤 때만
+  r.claim += rivalClaim();   // v743 주간 보상을 놓치지 않게
   if (r.buff) { addLog(`자동 성장 — 단약 ${r.buff}개 먹음`); paintBf(true); }   // v593 은자 아끼기
   // v589 문파 출석(서버) — 문파에 들었고 오늘 안 했으면
   if (net.online && g.S.guildId && guildState.war?.last) { const wr = g.gwarClaim(guildState.war.last, net.uid); if (wr) r.daily.push(`겨루기 보상 뽑기권 ${wr.tix}`); const lr = g.gleagueClaim(guildState.war.last, net.uid); if (lr) r.daily.push(`칠파 회전 ${lr.rank}위 뽑기권 ${lr.tix}`); }   // v635
@@ -5903,10 +5919,11 @@ function duelGo(i) {
   return r;
 }
 // v735 오늘 할 일 한 번에 — 무엇을 했고 무엇이 남았는지 한 장으로
-function todayDo() {
-  if (g.dg || g.bossFight) { toast('싸움이 끝나면 바로 할게요'); whenFree('today', () => { if (todayDo()) { save(); paintWin(); paintHud(); } }, 600); return undefined; }   // v739 기다렸다가
-  const r = g.todayAll(); if (!r) { toast('지금 한 번에 할 것이 없어요 — 남은 것은 「가기」로'); return undefined; }
+function todayDo(wait = false) {
+  if (g.dg || g.bossFight) { if (!wait) { if ('today' in freeQ) return undefined; toast('싸움이 끝나면 바로 할게요'); } whenFree('today', () => { if (todayDo(true)) { save(); paintWin(); paintHud(); } }, 600); return undefined; }   // v739 기다렸다가
+  const G = net.online && g.S.guildId && guildState.g, r = g.todayAll({ guildLv: G ? Game.guildLvOf(G.exp) : 0 }); if (!r) { toast('지금 한 번에 할 것이 없어요 — 남은 것은 「가기」로'); return undefined; }
   if (r.duel) duelSend(r.duel);
+  if (r.guild) sendAdd({ k: 'gchk', gid: g.S.guildId, v: 1, day: S2Net.kstDay() });
   if (r.wb) for (let i = 0; i < r.wb.n; i++) wbPush(r.wb.score);
   play('rare', 4); addLog(`오늘 할 일 — ${r.done.map((x) => x.join(' ')).join(' · ')}`);
   pop('오늘 할 일', `<div class="duel-sum td-sum">${r.done.map(([n, v]) => `<div><b>${esc(n)}</b><i>${esc(v)}</i></div>`).join('')}</div><p class="note">${r.left.length ? `남은 것 — ${r.left.map(esc).join(' · ')}` : '오늘 할 일을 다 했어요!'}</p>`, [['확인', null]]);
@@ -6526,6 +6543,15 @@ function retHero(cv, small) {
   const loop = (t) => { if (!cv.isConnected || $('modal').classList.contains('hidden')) return; paint(t); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
+// 방치 보상 카드 — 돌아왔을 때 · v740 닫았으면 「받을 보상」에서 다시
+function retOpen(p2, ag = '') {
+    if (!p2 || g.S.offline.pending !== p2) return; retShown = p2;
+    const adL = g.idleState().adLeft;   // v723 광고는 없다 — 있는 그대로 「두 배로 받기」
+    retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
+      rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
+      ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
+    [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ...(adL ? [['두 배로 받기', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '두 배로 받았어요' : '오늘 두 배로 받기는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]] : [])]);
+}
 let retShown = null;   // 지금 카드가 보여 주는 방치 몫
 function returnQueue() {
   if (tabLost) return;
@@ -6537,12 +6563,7 @@ function returnQueue() {
     const p2 = it.p, ag = agLine(retAg), openRet = (() => { const sh = $('modal').querySelector('.sheet'); return !$('modal').classList.contains('hidden') && sh.classList.contains('rets') && !sh.classList.contains('retsm'); })();
     if (openRet) { if (retShown === p2) continue; closeModal(); }   // 카드가 열린 채 또 비웠다 — 새 몫으로 다시(앞 몫은 엔진이 이미 넣음)
     if (p2.prev) toast(`앞서 안 받은 방치 보상도 넣었어요 · 은자 +${unit(p2.prev.gold)}`);
-    whenFree('ret', () => { if (g.S.offline.pending !== p2) return; retShown = p2;
-    const adL = g.idleState().adLeft;   // v723 광고는 없다 — 있는 그대로 「두 배로 받기」
-    retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
-      rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
-      ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
-    [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ...(adL ? [['두 배로 받기', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '두 배로 받았어요' : '오늘 두 배로 받기는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]] : [])]); });
+    whenFree('ret', () => retOpen(p2, ag));
     retAg = { ...agSum };
   }
 }
@@ -6651,7 +6672,7 @@ if (saveBad) setTimeout(() => toast('이 기기의 저장을 읽지 못했어요
 if (g) boot();
 else pickJob();
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다
