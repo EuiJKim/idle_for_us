@@ -744,6 +744,8 @@
     .rd-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .rd-info b { font-size: 13.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rd-info small { font-size: 10.5px; color: rgba(255,255,255,.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rd-gold .rd-next { color: #fde68a; }
     .rd-st { display: inline-flex; gap: 1px; font-size: 15px; line-height: 1.1; } .rd-st i { font-style: normal; color: rgba(255,255,255,.16); } .rd-st i.on { color: #fde047; text-shadow: 0 0 6px rgba(245,158,11,.6); }
+    .duel-opp .duel-tags { gap: 3px; } .duel-opp .duel-tags > * { padding-left: 5px; padding-right: 5px; white-space: nowrap; }
+    #panel-body .duel-all { min-height: 36px; padding: 2px 12px; flex: none; } .duel-sum p { margin: 0 0 8px; text-align: center; } .duel-sum > div { display: flex; gap: 10px; align-items: center; padding: 4px 8px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; } .duel-sum > div b { flex: 1; } .duel-sum i { font-style: normal; } .duel-sum .w { color: #6ee7b7; } .duel-sum .l { color: #fda4af; } .duel-sum em { font-style: normal; color: #fde68a; }   /* v731 */
     .rd-btns { display: flex; gap: 6px; align-self: end; } .rd-btns .btn { flex: 1; min-height: 40px; padding: 0 6px; }
     .rd-empty { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.18); background: rgba(0,0,0,.25); }
     .rd-empty img { width: 72px; height: 72px; object-fit: contain; filter: brightness(0) opacity(.55); } .rd-empty div { display: flex; flex-direction: column; gap: 3px; } .rd-empty b { font-size: 13.5px; } .rd-empty span { font-size: 11.5px; color: rgba(255,255,255,.65); }
@@ -782,7 +784,7 @@
     html.h420 .duel-res { top: 57%; padding: 8px 14px 10px; } html.h420 .duel-wl { font-size: 42px; } html.h420 .dl-mid b { font-size: 52px; } html.h420 .dl-mid.go b { font-size: 38px; }
     /* 대결 칸 — 머리(등급 막대 · 남은 횟수) · 상대 카드 */
     .pill.duel-tier { background: rgba(120,53,15,.7); border-color: #fbbf24; color: #fde68a; margin-left: 4px; vertical-align: 2px; }
-    .duel-head { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; font-size: 11.5px; color: var(--muted); margin: 0 2px 8px; }
+    .duel-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; font-size: 11.5px; color: var(--muted); margin: 0 2px 8px; }
     .duel-tries { display: flex; gap: 3px; } .duel-tries i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); } .duel-tries i.on { background: var(--gold); box-shadow: 0 0 6px #e8c26a88; }
     .duel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
     .duel-opp { position: relative; display: grid; grid-template-columns: 72px 1fr; grid-template-rows: 1fr auto; gap: 2px 8px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); }

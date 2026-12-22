@@ -2181,16 +2181,17 @@ function paintWin() {
     const c0 = card(`<span>대결 점수 ${P.score} <span class="pill duel-tier">${esc(TI.name)}</span></span>`, `내 대결 전투력 ${duelPw(g.power('pvp'))} · 남은 ${Math.max(0, 5 - used)}/5번`);
     { const hd = document.createElement('div'); hd.className = 'duel-head';
       hd.innerHTML = `<div class="duel-tp"><i style="width:${Math.round(TI.p * 100)}%"></i></div><span>${TI.next ? `${esc(TI.next)}까지 ${TI.need}점` : '가장 높은 등급'}</span><span class="duel-tries">${[0, 1, 2, 3, 4].map((k) => `<i class="${k < 5 - used ? 'on' : ''}"></i>`).join('')}</span>`;
+      const ab = document.createElement('button'); ab.className = 'btn duel-all'; ab.textContent = '모두 대결'; ab.disabled = used >= 5; ab.onclick = act(duelAll); hd.append(ab);
       c0(hd); }
     pvpFetch(); pvpInbox();
     if ((g.S.favs || []).length) { const cf = card('즐겨찾기 무인', '정보 · 친선 대결(점수와 상관없이)'); for (const f of g.S.favs) cf(R(esc(f.name), '', [['친선', () => { play('click'); friendly(f.uid); }, !net.online], ['정보', () => { play('click'); playerCard(f.uid); }, !net.online]], '友')); }   // v569
     // 상대 카드 — 작은 모습(그 무인의 외형 · 연습 상대는 레벨대로) · 직업 · 레벨 · 전투력 · 쉬움/비슷/어려움 · 이기면/지면 점수
     const myPw = g.power('pvp'), list = document.createElement('div'); list.className = 'duel-list';
     g.pvpOpponents().forEach((o, i) => {
-      const edge = pvpEdge(g.S.hero.job, o.f.job), [hard, hc] = duelHard(myPw, o.pw), sw = pvpDelta(true, myPw, o.pw).atk, sl = pvpDelta(false, myPw, o.pw).atk;
+      const edge = pvpEdge(g.S.hero.job, o.f.job), odds = Math.round(g.pvpOdds(o) * 100), [hard, hc] = duelHard(odds), sw = pvpDelta(true, myPw, o.pw).atk, sl = pvpDelta(false, myPw, o.pw).atk;
       const el = document.createElement('div'); el.className = `duel-opp ${hc}`;
-      el.innerHTML = `<canvas class="duel-cv" width="180" height="200"></canvas><div class="duel-oi"><b>${esc(o.name)}</b><small>${esc(JOBS[o.f.job].name)} · Lv ${o.f.lv}</small>
-        <div class="duel-tags">${o.real ? '<span class="pill pv-real">무인</span>' : '<span class="pill">연습</span>'}<span class="duel-chip ${hc}">${hard}</span>${edge ? `<span class="duel-chip ${edge > 0 ? 'easy' : 'hard'} duel-edge">상성 ${edge > 0 ? '유리' : '불리'}</span>` : ''}</div>
+      el.innerHTML = `<canvas class="duel-cv" width="180" height="200"></canvas><div class="duel-oi"><b>${esc(o.name)}${o.real ? '' : ' <span class="pill">연습</span>'}</b><small>${esc(JOBS[o.f.job].name)} · Lv ${o.f.lv}</small>
+        <div class="duel-tags">${o.real ? '<span class="pill pv-real">무인</span>' : ''}<span class="duel-chip ${hc}">${hard}</span>${edge ? `<span class="duel-chip ${edge > 0 ? 'easy' : 'hard'} duel-edge">상성 ${edge > 0 ? '유리' : '불리'}</span>` : ''}</div>
         <div class="duel-pw">⚔ ${duelPw(o.pw)}${o.real ? ` <em>${o.score}점</em>` : ''}</div><div class="duel-sd"><span class="w">승 +${sw}</span><span class="l">패 ${sl}</span></div></div>`;
       const cv = el.querySelector('canvas'); cv._d = { job: o.f.job, lv: o.f.lv, eq: lookEqOf(o.lk, o.f.lv), ph: i * 0.7 };
       const bt = document.createElement('div'); bt.className = 'duel-bt';
@@ -5869,7 +5870,7 @@ function pwWatch(pw) {
 //   지금 장 배경(어둡게) 위에 내 무인(왼쪽) · 상대(오른쪽) · 위에 이름판 + 체력 막대 · 3·2·1 비무 시작!(0.9초) · 피해 숫자 · 충격 고리 · 막타는 0.4초 느리게
 //   → 결과 카드(승/패 · 점수 · 등급 막대 · 다시/닫기) · 누르면 건너뛰기. 그래픽 낮음이면 3·2·1 · 느린 막타 · 고리 없이
 const lookEqOf = (lk, lv) => Object.fromEntries(SLOTS.map((sl) => [sl, { slot: sl, g: lk && lk[sl] != null ? lk[sl] : Math.min(6, Math.floor((lv || 1) / 25)), up: 0, subs: [] }]));
-const duelHard = (my, op) => { const x = op / Math.max(1, my); return x < 0.9 ? ['쉬움', 'easy'] : x > 1.1 ? ['어려움', 'hard'] : ['비슷', 'even']; };
+const duelHard = (p) => [`승률 ${p}%`, p >= 70 ? 'easy' : p < 35 ? 'hard' : 'even'];   // v731 전투력 비 → 실제 이길 확률
 function duelTier(sc) {   // 엔진 등급표(하수 → 현경) — 지금 등급 · 다음 등급까지 몇 점 · 막대 비율
   const i = Math.max(0, PVP_TIERS.filter((t) => sc >= t.min).length - 1), cur = PVP_TIERS[i], nx = PVP_TIERS[i + 1];
   return { name: cur.name, next: nx ? nx.name : '', need: nx ? nx.min - sc : 0, p: nx ? Math.max(0, Math.min(1, (sc - cur.min) / (nx.min - cur.min))) : 1 };
@@ -5893,6 +5894,14 @@ function duelCvRun() {
 function duelGo(i) {
   const r = g.pvpFight(i);
   if (r) { if (r.oppUid) net.pvpLog(r.oppUid, { name: g.S.nick, win: r.win, d: r.defD, seed: r.d }).catch(() => {}); rankPush(); closeWin(); duelShow(r, i); }
+  return r;
+}
+// v731 남은 대결을 한꺼번에 — 다시 보기 없이 결과만
+function duelAll() {
+  const T0 = duelTier(g.S.pvp?.score ?? 1000).name, r = g.pvpAll(); if (!r) return null;
+  (async () => { for (const x of r.list) if (x.oppUid) await net.pvpLog(x.oppUid, { name: g.S.nick, win: x.win, d: x.defD, seed: x.d }).catch(() => {}); })(); rankPush();
+  const T1 = duelTier(r.score).name;
+  pop(`대결 ${r.n}번 — ${r.win}승 ${r.n - r.win}패`, `<div class="duel-sum"><p><b class="${r.d >= 0 ? 'w' : 'l'}">${r.d >= 0 ? '+' : ''}${r.d}</b> 점수 → <b>${r.score}</b> · ${esc(T1)}${T1 !== T0 ? ` <em>${r.d >= 0 ? '오름!' : '내림'}</em>` : ''}${r.fame ? ` · 명성 +${r.fame}` : ''}</p>${r.list.map((x) => `<div><span class="${x.win ? 'w' : 'l'}">${x.win ? '승' : '패'}</span><b>${esc(x.name)}</b><i>${x.d >= 0 ? '+' : ''}${x.d}</i></div>`).join('')}</div>`, [['확인', null]]);
   return r;
 }
 function duelShow(r, again = -1) {

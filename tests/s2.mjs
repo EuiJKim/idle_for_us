@@ -1703,6 +1703,15 @@ console.log('\n=== 강호 패스 — 4주 시즌 · 놀면 점수 · 서른 단 
   ok(mk().today().length === 9, '오늘 할 일 목록은 그대로(패스는 넣지 않음)');
 }
 
+console.log('\n=== v731 모두 대결 ===');
+{
+  const T0 = Date.UTC(2026, 10, 19, 3), mk = () => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(60)); g.tick(T0); return g; };
+  const g = mk(), s0 = g.S.pvp?.score ?? 1000, f0 = g.S.wallet['coin:fame'] || 0, r = g.pvpAll(); ok(r.n === 5 && r.list.length === 5 && r.score === g.S.pvp.score && r.score - s0 === r.d && (g.S.wallet['coin:fame'] || 0) - f0 === r.fame && r.fame > 0 && g.pvpAll() === null, 'v731 남은 다섯 번을 모두 — 점수 · 명성이 맞고 더는 없다', JSON.stringify(r));
+  const a = mk(); a.pvpFight(0); ok(a.pvpAll().n === 4, 'v731 한 번 했으면 남은 네 번만');
+  const b = mk(), r0 = JSON.stringify([b.rng.state(), b.S.pvp ?? null]), O = b.pvpOpponents(), od = O.map((o) => b.pvpOdds(o)); ok(od.every((p) => p >= 0 && p <= 1) && JSON.stringify(od) === JSON.stringify(O.map((o) => b.pvpOdds(o))) && JSON.stringify([b.rng.state(), b.S.pvp ?? null]).slice(0, 20) === r0.slice(0, 20), 'v731 이길 확률 — 셈만 하고 난수는 안 씀', od.join());
+  const PV = await import('../js/s2/online/pvp.js'), c = mk(); c.S.hero.lv = 60; c.pvpReal = [{ name: '거울', f: JSON.parse(JSON.stringify(c.fighter())) }]; const od2 = c.pvpOdds(c.pvpOpponents()[0]); ok(od2 > 0.2 && od2 < 0.8, 'v731 나와 똑같은 상대는 절반쯤', od2); for (const o of c.pvpOpponents()) { const p = c.pvpOdds(o); let w = 0; for (let s = 1; s <= 400; s++) if (PV.duel(c.fighter(), o.f, s * 104729).win) w++; ok(Math.abs(p - w / 400) < 0.3, `v731 ${o.name} 확률이 실제와 가깝다`, `${p} / ${w / 400}`); }
+}
+
 console.log('\n=== v730 토벌 소탕 ===');
 {
   const T0 = Date.UTC(2026, 10, 19, 3), mk = () => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(60)); g.tick(T0); g.S.chb = { 1: 1, 2: 1 }; g.raidState().star = { 1: 3, 2: 2 }; return g; };

@@ -1693,6 +1693,23 @@ export class Game {
     const fame = this.exEarn('fame', r.win ? EX_EARN.fame.win : EX_EARN.fame.lose);   // v635 명성
     return { ...r, d, fame, score: P.score, tier: PV.tierOf(P.score).name, log, opp: { name: opp.name, job: opp.f.job, lv: opp.f.lv, hp: opp.f.st.hp, real: !!opp.real, lk: opp.lk || null }, myHp: me.st.hp, oppUid: opp.uid || null, defD: sd.def };
   }
+  // v731 이길 확률 — 같은 싸움을 다른 씨앗으로 25번(1ms쯤 · 점수 · 횟수 · 난수에는 손대지 않는다). 전투력 비로는 맞지 않았다: 0.85배 상대에게 46%
+  pvpOdds(o) {
+    const me = this.fighter(), k = `${power(me, 'pvp')}|${me.st.hp}|${o.pw}|${o.f.job}|${o.f.st.hp}|${o.name}`, C = (this._odds ??= new Map()); if (C.has(k)) return C.get(k);
+    let w = 0; for (let s = 1; s <= 25; s++) if (PV.duel(me, o.f, s * 7919).win) w++;
+    if (C.size > 60) C.clear(); C.set(k, w / 25); return w / 25;
+  }
+  // v731 남은 대결 모두 — 한 판마다 얻을 점수(이길 확률까지 셈)가 가장 큰 상대와
+  pvpAll() {
+    const list = []; let fame = 0, d = 0;
+    for (let k = 0; k < 20; k++) {
+      const me = power(this.fighter(), 'pvp'); let b = null;
+      this.pvpOpponents().forEach((o, i) => { const p = this.pvpOdds(o), v = p * PV.scoreDelta(true, me, o.pw).atk + (1 - p) * PV.scoreDelta(false, me, o.pw).atk; if (!b || v > b.v) b = { v, i }; });
+      const r = b && this.pvpFight(b.i); if (!r) break;
+      fame += r.fame || 0; d += r.d; list.push({ name: r.opp.name, win: r.win, d: r.d, oppUid: r.oppUid, defD: r.defD });
+    }
+    return list.length ? { list, n: list.length, win: list.filter((x) => x.win).length, d, fame, score: this.S.pvp.score } : null;
+  }
   // ── 강호 패스 ── 4주 시즌 · 놀면 점수(하루 150점까지) · 100점마다 한 단 · 서른 단(tables/pass.js). 값 없이 누구나
   //   시즌이 바뀌면 처음부터(안 받은 보상은 사라진다) · 옛 세이브도 여기서 생긴다
   passSt() {
