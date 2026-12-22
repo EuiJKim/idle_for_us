@@ -145,6 +145,11 @@ async function device(b) {
   const tr = await A.page.evaluate(async (c) => { const n = window.__s2.net, wk = window.__s2.wkStr(Date.now()); await n.gtrainSet(c, wk, '시험무인', 5); await n.gtrainSet(c, wk, '시험무인', 3); return n.gtrainGet(c, wk); }, gcode);
   const tr2 = await D.page.evaluate(async (c) => { const n = window.__s2.net, wk = window.__s2.wkStr(Date.now()); await n.gtrainSet(c, wk, 'D무인', 4); return n.gtrainGet(c, wk); }, gcode);
   assert(Object.values(tr2.pts).reduce((a, b) => a + b, 0) === 9 && Object.values(tr.pts).includes(5), '문파 수련: 둘의 점수가 모임 · 내 점수는 줄지 않음');
+  // v751 주가 바뀌어 새 문서가 되어도 바로 지난주 것은 그 안에 남는다(못 받은 단계를 받게) · 규칙도 지난다. 끝나면 되돌린다
+  const lw = await A.page.evaluate(async (c) => { const S = window.__s2, n = S.net, wk = S.wkStr(Date.now()), nx = S.wkStr(Date.now() + 7 * 864e5), n2 = S.wkStr(Date.now() + 21 * 864e5), fs = n.fs, refs = ['raid', 'train'].map((k) => fs.doc(n.db, 'guilds', c, 's2', k)), keep = await Promise.all(refs.map(async (r) => (await fs.getDoc(r)).data().data));
+    const sum = (o) => Object.values(o || {}).reduce((x, y) => x + y, 0), peek = await n.graidGet(c, nx); await n.graidHit(c, nx, '시험무인', 7, 40); await n.gtrainSet(c, nx, '시험무인', 1); const r = await n.graidGet(c, nx), t = await n.gtrainGet(c, nx), far = await n.graidGet(c, n2);
+    for (let i = 0; i < 2; i++) await fs.setDoc(refs[i], { data: keep[i], at: fs.serverTimestamp() }); return { p: sum(peek.last?.dmg), r: [r.week === nx, r.last?.week === wk, sum(r.last?.dmg), sum(r.dmg), 'last' in (r.last || {})], t: [t.last?.week === wk, sum(t.last?.pts), sum(t.pts)], far: far.last }; }, gcode);
+  assert(lw.p === 1500 && JSON.stringify(lw.r) === '[true,true,1500,7,false]' && JSON.stringify(lw.t) === '[true,9,1]' && lw.far === null, `문파 토벌 · 수련: 주가 바뀌어도 바로 지난주 기록이 남는다 ${JSON.stringify(lw)}`);
   // v551 문파 대화 — D가 화면에서 보내면 A가 받는다 · 문파원 아니면 못 씀(규칙)
   await D.page.click('[data-tab="social"] >> nth=0'); await D.page.click('#panel-body .subtabs button:has-text("문파")'); await sleep(1500);
   await D.page.fill('#gchat-in', '안녕하세요 <b>반가워요</b>'); await D.page.press('#gchat-in', 'Enter'); await sleep(1200);

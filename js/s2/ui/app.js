@@ -225,7 +225,7 @@ let rankMode = 'power', rankCache = {}, wbComState = null;   // v576
 let srvWk = null, wbLastRe = 0, wbComBusy = false;
 function srvWeek() {
   const w = wkStr(Date.now()); if (w === srvWk) return; const first = srvWk === null; srvWk = w; if (first) return;
-  wbComState = null; wbLastRe = 0; rankCache = {}; Object.assign(guildState, { wbLast: undefined, raid: null, train: null, at: 0 });
+  wbComState = null; wbLastRe = 0; rankCache = {}; Object.assign(guildState, { wbLast: undefined, wbLastSum: 0, raid: null, train: null, at: 0 });
   if (net.online && g) { guildLoad(true); wbComLoad(); wbLastLoad(); }
 }
 const srvPaint = () => { if (open === 'social') paintWin(); else navDots(); };
@@ -236,7 +236,7 @@ function wbComLoad() {   // 이번 주 모든 무인 점수 합 — 못 읽으�
 function wbLastLoad() {   // 지난주 내 순위 — 못 읽은 것은 「치지 않음」이 아니다(20초 뒤 다시)
   if (!net.online || guildState.wbLast !== undefined || Date.now() < wbLastRe) return;
   const wk = wkStr(Date.now() - 7 * 86400000), same = () => wk === wkStr(Date.now() - 7 * 86400000); guildState.wbLast = null;
-  net.top('wb', wk, 1).then((r) => { if (same()) guildState.wbLast = r || { me: 0 }; }).catch(() => { if (same()) { guildState.wbLast = undefined; wbLastRe = Date.now() + 20000; } }).finally(srvPaint);
+  net.top('wb', wk, 1).then(async (r) => { const t = r?.me > 0 ? await net.wbTotal(wk).catch(() => null) : null; if (same()) { guildState.wbLast = r || { me: 0 }; guildState.wbLastSum = t?.sum || 0; } }).catch(() => { if (same()) { guildState.wbLast = undefined; wbLastRe = Date.now() + 20000; } }).finally(srvPaint);
 }
 // v549 문파 — 내 문파(서버) · 찾기 목록 · 문파원 프로필. 30초마다 새로 · 바꾸면 바로
 const S2NetDay = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -1959,7 +1959,7 @@ function paintWin() {
     { const tt = document.createElement('div'); tt.className = 'dg-tt'; tt.innerHTML = `<img src="art/s2/ui/time.webp" alt="" loading="lazy"><b>${nT}</b><small>장</small>`; ct.append(tt);
       const use = (n) => act(() => { const r = g.timeHunt(n); if (r) { play('coin'); toast(`시간 티켓 ${r.n}장 — 사냥 ${r.min}분 몫 · 은자 +${unit(r.gold)}${r.lv ? ` · Lv +${r.lv}` : ''}`); } return r; });
       ct.append(R('바로 사냥 보상', '사냥 15분 몫 경험치 · 은자(원정 시간 줄이기에도 써요)', [['1장', use(1), nT < 1], ['모두', use(nT), nT < 1]]));
-      const xN = g.expedTradeN(); if (xN) ct.append(R('남는 원정권 바꾸기', `원정권 ${W['ticket:exped']}장 — 5장은 남기고 2장마다 시간 티켓 1장`, [[`${xN}장 받기`, act(() => { const r = g.expedTrade(); if (r) { play('coin'); toast(`원정권 ${r.paid}장 → 시간 티켓 ${r.n}장`); } return r; })]], 'i:exped:征')); }   // v686
+      const xN = g.expedTradeN(); if (xN) { const xr = R('남는 원정권 바꾸기', `원정권 ${W['ticket:exped']}장 — 5장은 남기고 2장마다 시간 티켓 1장`, [[`${xN}장 받기`, act(() => { const r = g.expedTrade(); if (r) { play('coin'); toast(`원정권 ${r.paid}장 → 시간 티켓 ${r.n}장`); } return r; })]], 'i:exped:征'); xr.classList.add('dg-xt'); ct.append(xr); } }   // v686 · v750 좁은 칸에서 단추가 15px로 짓눌렸다 → 아래 줄로
   } else if (key === 'content:3') {
     // v6xx 지도 — 위: 지금 장의 칸 길(10칸 · 10칸째 두목 · 지금 칸 빛남 · 깬 칸 밝음) · 아래: 장 카드 20장(옆으로 넘김 · 지금 장으로 저절로)
     const T = g.stage(), cur = Math.ceil(T.idx / 10), topCh = Math.ceil(T.top / 10), st = ((T.idx - 1) % 10) + 1;
@@ -3110,6 +3110,10 @@ function rivalDue() {
   if (wbComState && WB_COMMUNITY.filter((x) => (wbComState.sum || 0) >= x.at).length > g.wbCommunityGot()) out.push(['공동 토벌 단계', 'rival:0', () => g.wbCommunityClaim(wbComState.sum || 0)]);
   const RD = G && guildState.raid; if (RD) { const tot = sum(RD.dmg), lvR = RD.lv || Math.max(10, Math.floor(g.S.hero.lv / 10) * 10); if (raidPhase(tot, graidHp0(lvR)).phase > g.graidState().claimed) out.push(['문파 토벌 단계', 'rival:2', () => g.graidClaim(tot, lvR)]); }
   const TR = G && guildState.train; if (TR && !g.gtrainState().got && sum(TR.pts) >= GTRAIN.perMember * G.memberIds.length) out.push(['문파 수련', 'rival:2', () => g.gtrainClaim(sum(TR.pts), G.memberIds.length)]);
+  // v751 지난주에 못 받은 단계 — 그 주에 직접 보탠 사람만(문파를 옮겨 다니며 받지 못하게)
+  if (wr?.me && WB_COMMUNITY.filter((x) => (guildState.wbLastSum || 0) >= x.at).length > g.wbCommunityGot(true)) out.push(['지난주 공동 토벌', 'rival:0', () => g.wbCommunityClaim(guildState.wbLastSum, true)]);
+  const RL = RD?.last; if (RL?.week === lastWk && RL.dmg?.[net.uid] > 0) { const tot = sum(RL.dmg); if (raidPhase(tot, graidHp0(RL.lv)).phase > g.graidClaimed(true)) out.push(['지난주 문파 토벌', 'rival:2', () => g.graidClaim(tot, RL.lv, true)]); }
+  const TL = TR?.last; if (TL?.week === lastWk && TL.pts?.[net.uid] > 0 && !g.gtrainGot(true) && sum(TL.pts) >= GTRAIN.perMember * G.memberIds.length) out.push(['지난주 문파 수련', 'rival:2', () => g.gtrainClaim(sum(TL.pts), G.memberIds.length, true)]);
   if (gdWarCan()) out.push(['문파 겨루기', 'rival:2', () => { const L = guildState.war.last, a = g.gwarClaim(L, net.uid), b = g.gleagueClaim(L, net.uid); return a || b; }]);   // v744 칠파 회전도
   return out;
 }

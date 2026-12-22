@@ -4021,6 +4021,30 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(!v.a.length && !v.n.length && v.W.length === 3 && v.W.every(Boolean) && !errs.length, `v749 ${VW} 도감 기록 · 대결 상대 이름이 안 잘린다 · 「연습」이 초상 위에`, JSON.stringify([v, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p750')) {
+    console.log('— v750 짓눌린 단추');
+    for (const [VW, VH] of [[667, 375], [740, 360], [844, 390], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 60; g.S.wallet['ticket:exped'] = 122; S.openKey('content:2'); await new Promise((r) => setTimeout(r, 500)); const row = document.querySelector('.dg-xt'), bt = row.querySelector('.btn'), r = bt.getBoundingClientRect(), c = row.getBoundingClientRect(), n = row.querySelector('.name').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), in: r.right <= c.right + 1 && r.bottom <= c.bottom + 1, name: Math.round(n.width), cut: bt.scrollWidth > bt.clientWidth + 1,
+        small: [...document.querySelectorAll('#wb .btn')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && q.width < 40; }).map((e) => e.textContent) }; });
+      ok(v.w >= 80 && v.h >= 34 && v.h < 60 && v.in && v.name >= 80 && !v.cut && !v.small.length && !errs.length, `v750 ${VW} 「남는 원정권 바꾸기」 단추가 제 크기`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p751')) {
+    console.log('— v751 지난주 문파 보상');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const set = (mine) => page.evaluate((mine) => { const S = window.__s2, g = S.g, lw = S.wkStr(Date.now() - 7 * 864e5), wk = S.wkStr(Date.now()); g.stage().auto = false; Object.defineProperty(S.net, 'online', { get: () => true, configurable: true }); S.net.uid = 'me'; g.setGuild('K7Q2MX'); const G = { id: 'K7Q2MX', name: '청운검문', owner: 'me', exp: 0, members: { me: '나', x: '남' }, memberIds: ['me', 'x'] }; S.net.guildGet = async () => G;
+      for (const k of ['graid', 'gtrain', 'wbCom']) delete g.S[k]; const who = mine ? 'me' : 'x'; Object.assign(S.guildState, { g: G, at: Date.now() + 9e6, for: 'K7Q2MX', war: null, wbLast: { me: mine ? 3 : 0 }, wbLastSum: 9e9, raid: { week: wk, lv: 0, dmg: {}, names: {}, last: { week: lw, lv: 10, dmg: { [who]: 1e9 } } }, train: { week: wk, pts: {}, names: {}, last: { week: lw, pts: { [who]: 999 } } } }); g.S.wbGot = { [lw]: 3 }; }, mine);
+    const list = () => page.evaluate(() => { const o = document.querySelector('#modal:not(.hidden) .rc-l'); return o ? o.textContent : ''; });
+    await set(false); await page.waitForTimeout(1300); await page.evaluate(() => document.getElementById('rc').click()); const l0 = await list(); await page.evaluate(() => document.querySelector('#modal:not(.hidden) .btn:last-child')?.click());
+    await set(true); await page.waitForTimeout(1300); await page.evaluate(() => document.getElementById('rc').click()); const l1 = await list(), w0 = await page.evaluate(() => window.__s2.g.S.wallet['ticket:gear'] || 0);
+    await page.click('#modal .btn:text-is("모두 받기")'); await page.waitForTimeout(200); const v = await page.evaluate(() => { const g = window.__s2.g; return [g.S.wallet['ticket:gear'] || 0, g.graidClaimed(true), g.gtrainGot(true), g.wbCommunityGot(true), g.graidState().claimed]; });
+    ok(!/지난주/.test(l0) && ['공동 토벌', '문파 토벌', '문파 수련'].every((x) => l1.includes(`지난주 ${x}`)) && v[0] > w0 && v[1] > 0 && v[2] && v[3] > 0 && v[4] === 0 && !errs.length, 'v751 지난주에 보탠 사람만 못 받은 단계를 모두 받기로', JSON.stringify([l0.slice(0, 80), l1.slice(0, 160), w0, v, errs])); await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

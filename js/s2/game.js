@@ -230,7 +230,10 @@ export class Game {
     return { gold, tix, merit: this.exEarn('merit', EX_EARN.merit.checkin) };
   }
   // v550 문파 토벌 — 이번 주 내 도전 수 · 받은 단계 · 이번 주 두목(장 두목 15명 차례)
-  graidState() { const S = this.S, wk = weekKey(this.now), R = (S.graid ??= { week: wk, used: 0, claimed: 0 }); if (R.week !== wk) Object.assign(R, { week: wk, used: 0, claimed: 0, td: 0 }); return R; }
+  graidState() { const S = this.S, wk = weekKey(this.now), R = (S.graid ??= { week: wk, used: 0, claimed: 0, last: { week: wk - 7, claimed: 0 } }); if (R.week !== wk) Object.assign(R, { last: { week: R.week, claimed: R.claimed || 0 }, week: wk, used: 0, claimed: 0, td: 0 }); return R; }
+  // v751 지난주 몫 — 문파원이 일요일 밤에 깬 단계를 월요일에 받는다. 옛 세이브(last 없음)는 받았는지 몰라 받은 것으로 친다
+  lastWeekOf(C, zero) { const wk = weekKey(this.now) - 7; if (!C.last) return null; if (C.last.week !== wk) C.last = { week: wk, ...zero }; return C.last; }
+  graidClaimed(last = false) { const R = this.graidState(), C = last ? this.lastWeekOf(R, { claimed: 0 }) : R; return C ? C.claimed : Infinity; }
   // v660 문파 토벌 두목 — 2026-12-21 주(weekKey 20808)부터 20명 돌아가며(16~20장 두목도) · 그 전 주는 예전처럼 15명(주 가운데 두목이 바뀌지 않게)
   graidBoss() { const wk = weekKey(this.now); return wk >= GRAID_20_FROM ? 1 + (wk % (CHBOSS.length - 1)) : 1 + (wk % 15); }
   // v555 두목 도감 — 두목마다 깸 · 토벌 별 · 최고 기록 · 손으로 깸 / ★3 수 단계 보상
@@ -299,14 +302,15 @@ export class Game {
     return r;
   }
   // v576 공동 토벌 보상 — 이번 주 합(서버) · 단계마다 한 번
-  wbCommunityClaim(total) {
-    const S = this.S, wk = weekKey(this.now), C = (S.wbCom ??= { wk, got: 0 }); if (C.wk !== wk) Object.assign(C, { wk, got: 0 });
+  wbComSt() { const S = this.S, wk = weekKey(this.now), C = (S.wbCom ??= { wk, got: 0, last: { week: wk - 7, got: 0 } }); if (C.wk !== wk) Object.assign(C, { last: { week: C.wk, got: C.got || 0 }, wk, got: 0 }); return C; }
+  wbCommunityClaim(total, last = false) {
+    const S = this.S, C0 = this.wbComSt(), C = last ? this.lastWeekOf(C0, { got: 0 }) : C0; if (!C) return null;
     const reach = WB_COMMUNITY.filter((x) => total >= x.at).length; if (reach <= C.got) return null;
     const tix = WB_COMMUNITY.slice(C.got, reach).reduce((a, x) => a + x.tix, 0), got0 = C.got; C.got = reach;
     S.wallet['ticket:gear'] = (S.wallet['ticket:gear'] || 0) + tix;
     return { n: reach, tix, blood: this.exEarn('blood', (reach - got0) * EX_EARN.blood.community) };
   }
-  wbCommunityGot() { const C = this.S.wbCom; return C && C.wk === weekKey(this.now) ? C.got : 0; }
+  wbCommunityGot(last = false) { const C0 = this.wbComSt(), C = last ? this.lastWeekOf(C0, { got: 0 }) : C0; return C ? C.got : Infinity; }
   // 지난주 월드보스 순위(서버가 센 것) → 뽑기권 · 그 주에 한 번
   wbRankReward(rank) { return rank > 0 ? WEEK_REW.wb.find(([n]) => rank <= n)[1] : 0; }
   claimWbWeek(wk, rank) {
@@ -318,24 +322,26 @@ export class Game {
     return { wk, rank, tix, blood: this.exEarn('blood', this.exWbRank(rank)) };
   }
   // v552 문파 수련 — 이번 주 내 점수(날마다 끝낸 오늘 할 일 개수의 합) · 목표를 채운 주에 보상 한 번
-  gtrainState() { const S = this.S, wk = weekKey(this.now), T = (S.gtrain ??= { week: wk, days: {}, got: false }); if (T.week !== wk) Object.assign(T, { week: wk, days: {}, got: false }); return T; }
+  gtrainState() { const S = this.S, wk = weekKey(this.now), T = (S.gtrain ??= { week: wk, days: {}, got: false, last: { week: wk - 7, got: false } }); if (T.week !== wk) Object.assign(T, { last: { week: T.week, got: !!T.got }, week: wk, days: {}, got: false }); return T; }
+  gtrainGot(last = false) { const T = this.gtrainState(), C = last ? this.lastWeekOf(T, { got: false }) : T; return C ? !!C.got : true; }
   gtrainPts() {
     const T = this.gtrainState(), dk = dayKey(this.now), n = this.today().filter((x) => x.id !== 'guild' && x.open && x.done).length;
     T.days[dk] = Math.max(T.days[dk] || 0, n);
     return Object.values(T.days).reduce((a, b) => a + b, 0);
   }
-  gtrainClaim(total, members) {
-    const T = this.gtrainState();
-    if (!this.S.guildId || T.got || total < GTRAIN.perMember * Math.max(1, members)) return null;
+  gtrainClaim(total, members, last = false) {
+    const T0 = this.gtrainState(), T = last ? this.lastWeekOf(T0, { got: false }) : T0;
+    if (!T || !this.S.guildId || T.got || total < GTRAIN.perMember * Math.max(1, members)) return null;
     T.got = true;
     const gold = Math.round(GTRAIN.rew.goldMin * KILLS_PER_MIN * goldPerMob(this.S.hero.lv)), tix = GTRAIN.rew.tix;
     this.S.wallet.gold += gold; this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + tix;
     return { gold, tix, merit: this.exEarn('merit', EX_EARN.merit.gtrain) };
   }
   // 문파 피해 합(서버) → 단계 · 받은 것보다 높은 단계마다 보상
-  graidClaim(total, lv) {
+  graidClaim(total, lv, last = false) {
     if (!this.S.guildId) return null;
-    const R = this.graidState(), ph = GD.raidPhase(Math.max(0, total || 0), graidHp0(lv)).phase, n = ph - R.claimed;
+    const R0 = this.graidState(), R = last ? this.lastWeekOf(R0, { claimed: 0 }) : R0; if (!R) return null;
+    const ph = GD.raidPhase(Math.max(0, total || 0), graidHp0(lv)).phase, n = ph - R.claimed;
     if (n <= 0) return null;
     R.claimed = ph;
     const gold = Math.round(n * GRAID.rew.goldMin * KILLS_PER_MIN * goldPerMob(this.S.hero.lv)), tix = n * GRAID.rew.tix;
@@ -1778,7 +1784,7 @@ export class Game {
     return list.length ? { list, n: list.length, win: list.filter((x) => x.win).length, d, fame, score: this.S.pvp.score } : null;
   }
   // ── 강호 패스 ── 4주 시즌 · 놀면 점수(하루 150점까지) · 100점마다 한 단 · 서른 단(tables/pass.js). 값 없이 누구나
-  //   시즌이 바뀌면 처음부터(안 받은 보상은 사라진다) · 옛 세이브도 여기서 생긴다
+  //   시즌이 바뀌면 처음부터(안 받은 보상은 우편으로 — v726) · 옛 세이브도 여기서 생긴다
   passSt() {
     const S = this.S, se = passSeason(this.now), dk = dayKey(this.now), P = (S.pass ??= { season: se, pts: 0, day: dk, dayPts: 0, got: [] });
     if (P.season !== se) this.mailPass(P);   // v726 지난 시즌에 닿고 안 받은 단 → 우편

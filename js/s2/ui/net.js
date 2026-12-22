@@ -182,16 +182,18 @@ export class S2Net {
     return this.fs.onSnapshot(this.worldChatQ(), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), (e) => console.warn('[s2net] world chat', e?.code || e));
   }
   // v552 문파 수련 — guilds/{코드}/s2/train { data: JSON{ week, pts{uid}, names{uid} }, at } · 내 점수만 고친다
+  // v751 바로 지난주 문서만 새 주 문서 안에 남긴다(last) — 못 받은 보상을 한 주 더 받게. 그보다 오래된 것은 버린다
+  static prevWeek(D, wk) { if (!D || D.week !== new Date(Date.parse(wk) - 7 * 86400000).toISOString().slice(0, 10)) return null; const { last, ...rest } = D; return rest; }
   async gtrainGet(gid, wk) {
     const s = await this.fs.getDoc(this.fs.doc(this.db, 'guilds', gid, 's2', 'train'));
     let T = null; try { T = s.exists() ? JSON.parse(s.data().data) : null; } catch { T = null; }
-    return T && T.week === wk ? T : { week: wk, pts: {}, names: {} };
+    return T && T.week === wk ? T : { week: wk, pts: {}, names: {}, last: S2Net.prevWeek(T, wk) };
   }
   async gtrainSet(gid, wk, nick, pts) {
     const fs = this.fs, ref = fs.doc(this.db, 'guilds', gid, 's2', 'train');
     return fs.runTransaction(this.db, async (tx) => {
       const s = await tx.get(ref); let T = null; try { T = s.exists() ? JSON.parse(s.data().data) : null; } catch { T = null; }
-      if (!T || T.week !== wk) T = { week: wk, pts: {}, names: {} };
+      if (!T || T.week !== wk) T = { week: wk, pts: {}, names: {}, last: S2Net.prevWeek(T, wk) };
       if ((T.pts[this.uid] || 0) >= pts && T.names[this.uid] === nick) return T;   // 바뀐 것 없음
       T.pts[this.uid] = Math.max(T.pts[this.uid] || 0, Math.max(0, Math.min(56, pts | 0))); T.names[this.uid] = String(nick || '무인').slice(0, 12);
       tx.set(ref, { data: JSON.stringify(T), at: fs.serverTimestamp() });
@@ -202,13 +204,13 @@ export class S2Net {
   async graidGet(gid, wk) {
     const s = await this.fs.getDoc(this.fs.doc(this.db, 'guilds', gid, 's2', 'raid'));
     let R = null; try { R = s.exists() ? JSON.parse(s.data().data) : null; } catch { R = null; }
-    return R && R.week === wk ? R : { week: wk, lv: 0, dmg: {}, names: {} };
+    return R && R.week === wk ? R : { week: wk, lv: 0, dmg: {}, names: {}, last: S2Net.prevWeek(R, wk) };
   }
   async graidHit(gid, wk, nick, dmg, lv) {
     const fs = this.fs, ref = fs.doc(this.db, 'guilds', gid, 's2', 'raid');
     return fs.runTransaction(this.db, async (tx) => {
       const s = await tx.get(ref); let R = null; try { R = s.exists() ? JSON.parse(s.data().data) : null; } catch { R = null; }
-      if (!R || R.week !== wk) R = { week: wk, lv: Math.max(10, Math.floor(lv / 10) * 10), dmg: {}, names: {} };
+      if (!R || R.week !== wk) R = { week: wk, lv: Math.max(10, Math.floor(lv / 10) * 10), dmg: {}, names: {}, last: S2Net.prevWeek(R, wk) };
       R.dmg[this.uid] = (R.dmg[this.uid] || 0) + Math.max(0, Math.round(dmg)); R.names[this.uid] = String(nick || '무인').slice(0, 12);
       tx.set(ref, { data: JSON.stringify(R), at: fs.serverTimestamp() });
       return R;

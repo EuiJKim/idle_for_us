@@ -1748,6 +1748,19 @@ console.log('\n=== v733 월드보스 소탕 ===');
   const q = FEST_DAILY.at(-1), F = g.festSt(); g.festBk(); F.qd[q.id] = { p: q.need, done: true, got: false }; const all = g.festBk().fd.claimable(), sum = (k) => all.reduce((a, id) => a + (FEST_DAILY.find((x) => x.id === id).rew[k] || 0), 0), fc0 = F.fc, want = sum('fc'), t0 = g.S.wallet['ticket:gear'] || 0, wt = sum('ticket:gear');
   g.tick(T + 86400e3); const F2 = g.festSt(); g.festSt(); ok(all.includes(q.id) && want > 0 && F2.fc - fc0 === want && (g.S.wallet['ticket:gear'] || 0) - t0 >= wt, 'v746 끝내고 안 받은 「오늘」 축제 임무도 날이 바뀔 때 한 번 들어온다', JSON.stringify([all, want, F2.fc - fc0])); }
 
+console.log('\n=== v751 지난주 문파 · 공동 토벌 보상 ===');
+{
+  const GM = await import('../js/s2/game.js'), T0 = 1.8e12, W7 = 7 * 86400000, tx = (g) => g.S.wallet['ticket:gear'] || 0;
+  const mk = () => { const g = new Game(newGame('sword', T0, 31), T0); g.addExp(EX.cumExp(40)); g.tick(T0); g.setGuild('ABC234'); return g; }, tot = GM.graidHp0(40) * 2.5;
+  const g = mk(); g.graidClaim(GM.graidHp0(40) * 1.1, 40); g.wbCommunityClaim(60000); const got0 = g.wbCommunityGot(); g.tick(T0 + W7); const t0 = tx(g);
+  const r = g.graidClaim(tot, 40, true); ok(r && r.n === 1 && r.phase === 2 && g.graidClaim(tot, 40, true) === null && g.graidState().claimed === 0, '지난주 토벌: 안 받은 단계만 한 번 · 이번 주는 그대로', JSON.stringify(r));
+  ok(g.gtrainClaim(75, 3, true) && g.gtrainClaim(75, 3, true) === null && !g.gtrainState().got, '지난주 수련: 한 번 · 이번 주는 그대로');
+  const c = g.wbCommunityClaim(300000, true); ok(c && c.n === 2 && g.wbCommunityClaim(300000, true) === null && g.wbCommunityGot() === 0, '지난주 공동 토벌: 안 받은 단계만', JSON.stringify([got0, c]));
+  ok(tx(g) > t0, '뽑기권이 들어온다'); const s = new Game(JSON.parse(JSON.stringify(g.S)), g.now); ok(s.graidClaim(tot, 40, true) === null && s.gtrainGot(true), '저장했다 열어도 다시 받지 못한다');
+  g.tick(T0 + 3 * W7); ok(g.graidClaimed(true) === 0 && !g.gtrainGot(true) && g.wbCommunityGot(true) === 0, '몇 주 쉬고 와도 지난주 칸은 새것');
+  const o = mk(); o.S.graid = { week: g.graidState().week, used: 0, claimed: 0 }; o.S.gtrain = { week: g.graidState().week, days: {}, got: false }; o.S.wbCom = { wk: g.graidState().week, got: 0 }; o.now = g.now;
+  ok(o.graidClaim(tot, 40, true) === null && o.gtrainClaim(75, 3, true) === null && o.wbCommunityClaim(3e5, true) === null, '옛 세이브: 받았는지 모르면 두 번 주지 않는다');
+}
 console.log('\n=== v732 자동 성장 — 동행 토벌 ===');
 {
   const T0 = Date.UTC(2026, 10, 19, 3), mk = (lv) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); return g; };
