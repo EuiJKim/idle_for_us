@@ -12,7 +12,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
 (async () => {
   const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   for (const [W, H] of [[844, 390], [740, 360], [1280, 720], [390, 664]]) {
-    if (process.env.ONLY && !process.env.ONLY.split(',').includes(String(W))) continue;   // 시험을 고칠 때 화면 하나만: ONLY=844
+    if (process.env.ONLY && !process.env.ONLY.split(',').some((x) => x === String(W) || x === `m${W}`)) continue;   // 시험을 고칠 때 화면 하나만: ONLY=844
     // v514 가로 전용 — 세로(390×664)는 손전화(터치)로 열어 화면이 90° 돌아가는지 본다
     const ctx = await b.newContext({ viewport: { width: W, height: H }, ...(W < H ? { isMobile: true, hasTouch: true } : {}) });
     await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());   // v525 계정 연결은 오프라인으로(실제 서버에 손대지 않는다)
@@ -1766,7 +1766,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
   }
   // v634 단약 · 성장 봇짐 — 들판 단약 칩(링 셋 · 다른 칩과 안 겹침) · 먹기 · 모두 먹기 · EXP 줄 끝 봇짐(수 · 받기 · 모두 받기) · 받을 보상 칸 · 설정 「단약 자동」 · 콘솔 오류 0
   for (const [W, H] of [[844, 390], [667, 375]]) {
-    if (process.env.ONLY && !process.env.ONLY.split(',').includes(String(W))) continue;
+    if (process.env.ONLY && !process.env.ONLY.split(',').some((x) => x === String(W) || x === 'bf')) continue;   // v683 꼬리표마다 나눠 돌릴 수 있게(m844 = 첫 묶음의 그 화면만)
     console.log(`— v634 단약 · 성장 봇짐 ${W}×${H}`);
     const ctx = await b.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
     await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
@@ -3105,6 +3105,122 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(/^40\/500층/.test(a['무한 탑']) && /^500층 끝/.test(z['무한 탑']) && /사냥 약 \d+(분|시간|일)/.test(a['경지 · 강호행']) && !/사냥/.test(z['경지 · 강호행']), 'v681 탑 n/500 · 끝 · 경지 모자라면 사냥 시간', JSON.stringify({ a: [a['무한 탑'], a['경지 · 강호행']], z: [z['무한 탑'], z['경지 · 강호행']] }));
     ok(!errs.length, 'v681 오류 없음', errs.join(' | ').slice(0, 200));
     await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p682')) {
+    console.log('— v682 자동 성장 — 쌓인 재화 쓰기 스위치');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem('ifu.s2.opt')) localStorage.setItem('ifu.s2.opt', JSON.stringify({ autoGrow: true })); } catch {} });
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.wallet['ticket:time'] = 5; });
+    await page.evaluate(() => window.__s2.openKey('mission:3'));
+    const row = '#wb .row:has-text("쌓인 재화 쓰기")'; await page.waitForSelector(row);
+    const t0 = await page.textContent(`${row} .btn`); await page.click(`${row} .btn`); await page.waitForFunction((r) => [...document.querySelectorAll('#wb .row')].find((x) => x.textContent.includes('쌓인 재화 쓰기'))?.querySelector('.btn')?.textContent === '켜짐', row);
+    const o = await page.evaluate(() => JSON.parse(localStorage.getItem('ifu.s2.opt')).agSpend);
+    ok(t0 === '꺼짐' && o === true, 'v682 처음엔 꺼짐 · 누르면 켜지고 저장', `${t0} · ${o}`);
+    ok(!errs.length, 'v682 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p683')) {
+    console.log('— v683 놀고 있는 재화 알림점 · 심법 알아서 굴리기');
+    for (const [W, H] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      const set = (o) => page.evaluate((o) => { const g = window.__s2.g; g.stage().auto = false; g.S.realm.lv = 30; g.S.exped.run = null; g.S.wallet['ticket:exped'] = 0; Object.assign(g.S.wallet, o); g.dirtyStats = true; }, o);
+      const dot = (sub) => page.evaluate((t) => [...document.querySelectorAll('#panel-body .seg.wide button')].find((x) => x.textContent === t)?.classList.contains('dot-on'), sub);
+      const see = async (key, sub) => { await page.evaluate((k) => window.__s2.openKey(k), key); await page.waitForTimeout(300); return dot(sub); };
+      await set({ 'item:heart': 0, 'ticket:time': 9, 'coin:fame': 0 });
+      const off = [await see('hero:0', '경지'), await see('content:0', '원정'), await see('today:0', '교환소')];
+      await set({ 'item:heart': 40, 'ticket:time': 25, 'coin:fame': 500 });
+      const on = [await see('hero:0', '경지'), await see('content:0', '원정'), await see('today:0', '교환소')];
+      for (const k of ['content:2', 'shop:1']) { await page.evaluate((k) => window.__s2.openKey(k), k); await page.waitForTimeout(300); }
+      const seen = [await see('content:0', '원정'), await see('today:0', '교환소')];
+      ok(!off.some(Boolean) && on.every(Boolean) && !seen.some(Boolean), `v683 ${W} 알림점 — 없으면 꺼짐 · 있으면 경지 · 원정 · 교환소에 · 보면 꺼짐`, JSON.stringify({ off, on, seen }));
+      await page.evaluate(() => window.__s2.openKey('grow:3')); await page.click('#wb .row:has-text("알아서 굴리기") .btn');
+      await page.click('#modal .btn:has-text("굴리기")'); await page.waitForFunction(() => window.__s2.g.S.wallet['item:heart'] < 1);
+      const r = await page.evaluate(() => ({ L: window.__s2.g.S.realm.heart.lines.filter(Boolean).length, dis: [...document.querySelectorAll('#wb .row')].find((x) => x.textContent.includes('알아서 굴리기'))?.querySelector('.btn').disabled, wide: document.querySelector('#wb').scrollWidth > document.querySelector('#wb').clientWidth + 1 }));
+      ok(r.L > 0 && r.dis && !r.wide, `v683 ${W} 알아서 굴리기 — 구슬 다 씀 · 심법 줄이 생김 · 단추 잠김 · 안 넘침`, JSON.stringify(r));
+      ok(!errs.length, `v683 ${W} 오류 없음`, errs.join(' | ').slice(0, 200));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p684')) {
+    console.log('— v684 저절로 뜨는 창이 열린 창을 덮지 않는다 · 안 받은 방치 보상');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
+    await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+    const H2 = () => page.evaluate(() => (document.querySelector('#modal').classList.contains('hidden') ? '' : document.querySelector('#modal h2')?.textContent || ''));
+    await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.attend(); g.S.realm.lv = 30; g.S.wallet['item:heart'] = 5; window.__s2.openKey('grow:3'); });
+    await page.click('#wb .row:has-text("알아서 굴리기") .btn'); await page.waitForSelector('#modal:not(.hidden)');
+    await page.evaluate(() => window.__s2.retTest(2 * 3600e3)); await page.waitForTimeout(700);
+    const t1 = await H2(); await page.click('#modal .btn:has-text("그만")');
+    await page.waitForSelector('#modal:not(.hidden) .ret'); const t2 = await H2();
+    ok(t1 === '알아서 굴리기' && t2 === '돌아오셨군요', 'v684 열린 창은 그대로 · 닫으면 돌아옴 카드', `${t1} → ${t2}`);
+    const g0 = await page.evaluate(() => { const g = window.__s2.g; return { pend: g.S.offline.pending.gold, w: g.S.wallet.gold }; });
+    await page.evaluate(() => window.__s2.retTest(3 * 3600e3)); await page.waitForSelector('#modal:not(.hidden) .ret');
+    const g1 = await page.evaluate(() => { const g = window.__s2.g; return { w: g.S.wallet.gold, ms: g.S.offline.pending.ms, t: document.querySelector('#modal .ret-t b').textContent }; });
+    ok(g1.w >= g0.w + g0.pend && g1.t === '3:00', 'v684 카드를 연 채 또 비우면 앞 몫은 받고 새 카드(3:00)', JSON.stringify({ g0, g1 }));
+    await page.click('#modal .btn:has-text("받기")'); await page.waitForTimeout(900);
+    ok(await H2() === '' && await page.evaluate(() => !window.__s2.g.S.offline.pending), 'v684 받으면 끝 — 묵은 카드가 다시 안 뜸', await H2());
+    ok(!errs.length, 'v684 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p685')) {
+    console.log('— v685 새로 시작 · 두 창 · 읽지 못한 저장 · 저장 실패 알림');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const errs = [], open = async () => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(BASE, { waitUntil: 'domcontentloaded' }); return p; };
+    const job = async (p) => { await p.waitForSelector('#modal:not(.hidden) .jobcard'); await p.click('#modal .jobcard[data-job="sword"]'); await p.waitForSelector('#modal', { state: 'hidden' }); };
+    const A = await open(); await job(A);
+    await A.evaluate(() => { const g = window.__s2.g; g.attend(); g.S.hero.lv = 33; window.__s2.save(); });
+    const B = await open(); await B.waitForFunction(() => window.__s2?.g);
+    await A.waitForFunction(() => /다른 창에서/.test(document.querySelector('#modal:not(.hidden) h2')?.textContent || ''));
+    await B.evaluate(() => { window.__s2.g.S.hero.lv = 44; window.__s2.save(); }); await A.evaluate(() => window.__s2.save());
+    await A.waitForTimeout(400); await A.mouse.click(4, 4); await A.waitForTimeout(200);
+    const two = await A.evaluate(() => ({ lv: JSON.parse(localStorage.getItem('ifu.s2.save')).body.hero.lv, m: !document.querySelector('#modal').classList.contains('hidden') }));
+    ok(two.lv === 44 && two.m, 'v685 두 창 — 먼저 창은 멈추고 나중 창의 진행을 덮지 않는다', JSON.stringify(two));
+    await Promise.all([A.waitForNavigation(), A.click('#modal .btn:has-text("이 창에서")')]); await A.waitForFunction(() => window.__s2?.g);
+    await B.waitForFunction(() => /다른 창에서/.test(document.querySelector('#modal:not(.hidden) h2')?.textContent || ''));
+    ok(await A.evaluate(() => window.__s2.g.S.hero.lv) === 44, 'v685 「이 창에서 이어 하기」 — 이어받고 저쪽이 멈춤'); await B.close();
+    await A.evaluate(() => { document.querySelector('#modal:not(.hidden) .btn')?.click(); const o = Storage.prototype.setItem; window.__set = o; Storage.prototype.setItem = function (k, v) { if (k === 'ifu.s2.save') throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); }; window.__s2.save(); });
+    ok(await A.evaluate(() => /저장하지 못했어요/.test(document.querySelector('#toast').textContent)), 'v685 저장이 안 되면 알린다'); await A.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    await A.evaluate(() => window.__s2.openKey('mission:3')); await A.click('#wb .row:has-text("새로 시작") .btn');
+    await Promise.all([A.waitForNavigation(), A.click('#modal .btn:has-text("예")')]); await A.waitForSelector('#modal:not(.hidden) .jobcard');
+    ok(await A.evaluate(() => !window.__s2.g && !localStorage.getItem('ifu.s2.save')), 'v685 「새로 시작 → 예」 — 정말 처음부터(무인 고르기)');
+    await A.evaluate(() => localStorage.setItem('ifu.s2.save', '{"v":1,"body":{"he')); await A.reload(); await job(A);
+    await A.evaluate(() => window.__s2.openKey('mission:3')); await A.waitForSelector('#wb .row:has-text("읽지 못한 저장")');
+    ok(await A.evaluate(() => localStorage.getItem('ifu.s2.save.bad') === '{"v":1,"body":{"he' && !!window.__s2.g), 'v685 읽지 못한 저장 — 따로 남기고 새로 시작');
+    ok(!errs.length, 'v685 오류 없음', errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p686')) {
+    console.log('— v686 남는 원정권 바꾸기');
+    for (const [W, H] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const see = async (n) => { await page.evaluate((n) => { const g = window.__s2.g; g.stage().auto = false; g.S.exped.run = null; g.S.wallet['ticket:exped'] = n; g.S.wallet['ticket:time'] = 0; window.__s2.openKey('content:2'); }, n); await page.waitForSelector('#wb .dg-ttcard'); return page.$('#wb .row:has-text("남는 원정권 바꾸기")'); };
+      const no = await see(4), yes = await see(25);
+      if (yes) await page.click('#wb .row:has-text("남는 원정권 바꾸기") .btn');
+      const r = await page.evaluate(() => { const w = window.__s2.g.S.wallet, el = document.querySelector('#wb'); return { x: w['ticket:exped'], t: w['ticket:time'], wide: el.scrollWidth > el.clientWidth + 1 }; });
+      ok(!no && yes && r.x === 5 && r.t === 10 && !r.wide, `v686 ${W} 적으면 줄 없음 · 25장 → 시간 티켓 10장`, JSON.stringify(r)); ok(!errs.length, `v686 ${W} 오류 없음`, errs.join('|'));
+      await ctx.close();
+    }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');

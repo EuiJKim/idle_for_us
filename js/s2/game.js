@@ -958,6 +958,13 @@ export class Game {
       out.claim += this.mxClaimAll().length;   // v636 요괴록 별
       out.claim += this.festClaimAll().length;   // v636 축제 임무
     }
+    // v682 쌓인 재화 쓰기(설정에서 켤 때만 · 기본은 그대로 둔다 — v635) — 교환소 · 축제 교환 → 뽑기권은 바로 아래에서 · 시간 티켓의 은자 · 레벨은 뒤의 강화 · 수련에
+    if (o.spend === true) {
+      out.ex = this.exBuyAll();
+      const ml = this.mailClaimAll(); if (ml) out.claim += ml.n;   // v686 우편 — 14일이 지나 사라지기 전에
+      this.expedTrade();   // v686
+      const tm = this.timeHunt(1e9); if (tm) out.time = tm.n;
+    }
     if (o.pull !== false) {
       this.shardExchange();   // 분해로 모인 뽑기 조각부터 뽑기권으로
       for (let i = 0; i < 100 && (S.wallet['ticket:gear'] || 0) >= 10; i++) if (this.pullGear(10, true)) out.pull += 10; else break;
@@ -982,6 +989,7 @@ export class Game {
       for (const m of MASTERY) if (this.learn(m.id)) out.train++;
       for (let i = 0; i < 10 && this.realmUp(); i++) out.train++;
     }
+    if (o.spend === true) { const w = this.wishAuto(); if (w) out.wish = w.up; }   // v682 심법 구슬 — 나아질 때만 남긴다
     // v670 강호행 — 두목 도전(공짜 · 진 뒤엔 전투력이 1% 넘게 오를 때까지 쉼) · 다음 단계 열기(은자 — 은자 쓰기일 때만)
     if (o.journey !== false) {
       const J = this.S.journey, pw = this.power();
@@ -1228,6 +1236,13 @@ export class Game {
     gain(this.S.wallet, Object.entries(give).map(([g, v]) => ({ k: g, n: v })));
     T.bought[k] = (T.bought[k] || 0) + n;
     return { give, paid, n };
+  }
+  // v682 살 수 있는 만큼 모두(진열 순서대로 · 주간 한도 안) — 교환소 셋 + 축제 교환. 산 개수
+  exBuyAll() {
+    let n = 0;
+    for (const cur of Object.keys(EXCHANGE)) for (const x of EXCHANGE[cur]) while (this.exBuy(cur, x.id)) n++;
+    for (const x of this.festShopState()) while (this.festBuy(x.id)) n++;
+    return n;
   }
   // ── v636 강호 축제(tables/fest.js) ── 날짜로 도는 축제 · 사냥 축제 물건 · 축제 임무(날마다 · 축제 내내) · 교환소 · 축제 두목(하루 한 번 · 점수)
   //   S.fest는 여기서 생긴다(옛 세이브도) · 축제 칸(slot)이 바뀌면 새로(물건 · 임무 · 교환 수 · 두목 기록은 그 축제 것만)
@@ -1482,6 +1497,13 @@ export class Game {
     this.feed = this.feed.filter((f) => f.k !== 'dungeon-start' && f !== r);
     return { cleared: r.cleared, ...r };
   }
+  // v686 남는 원정권 — 하루 한 장씩 들어오는데 원정은 한 번에 하나라 쌓인다. 5장은 남기고 2장마다 시간 티켓 1장
+  expedTradeN() { return Math.max(0, Math.floor(((this.S.wallet['ticket:exped'] || 0) - EXPED_TRADE.keep) / EXPED_TRADE.per)); }
+  expedTrade(n = Infinity) {
+    const k = Math.min(Math.floor(n), this.expedTradeN()); if (!(k > 0)) return null;
+    const W = this.S.wallet; W['ticket:exped'] -= k * EXPED_TRADE.per; W['ticket:time'] = (W['ticket:time'] || 0) + k;
+    return { n: k, paid: k * EXPED_TRADE.per };
+  }
   startExped(h) { return ID.startExpedition(this.S.exped, h, this.now, this.S.wallet); }
   claimExped() { const r = ID.claimExpedition(this.S.exped, this.now); if (r) this.giveHuntMin(r.huntMin); return r; }
   // ── 경쟁(미리보기: 서버 없이 같은 엔진으로) ──
@@ -1713,9 +1735,12 @@ export class Game {
   }
   // ── 방치 ──
   returnCheck(nowMs) {
-    const p = OF.checkReturn(this.S.offline, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
+    // v684 앞 몫을 안 받은 채 또 비웠으면 앞 몫부터 ×1로 넣는다(예전엔 새 몫이 덮어써 사라졌다) · 새 몫이 없으면(1분 안) 앞 몫을 다시 보여 준다
+    const O = this.S.offline, prev = O.pending, p = OF.checkReturn(O, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
     this.now = nowMs;
     const gi = p ? this.gresIdle() : 0; if (gi) { p.gres = gi; p.exp = Math.round((p.exp * (1000 + gi)) / 1000); p.gold = Math.round((p.gold * (1000 + gi)) / 1000); }   // v635 연공실 좌공 비결
+    if (!p) return prev || null;
+    if (prev) { O.pending = prev; this.claimOffline(false); O.pending = p; p.prev = { exp: prev.exp, gold: prev.gold }; }
     return p;
   }
   claimOffline(withAd = false) {
@@ -1825,6 +1850,27 @@ export class Game {
   wishRoll(id, want, budget) { const r = WI.wishRun(this.S, this.rng, id, want, budget); if (r?.n) this.dirtyStats = true; return r; }
   wishUndo(r) { const ok = WI.wishUndo(this.S, r); if (ok) this.dirtyStats = true; return ok; }
   wishLock(id, i) { return WI.wishLock(this.S, id, i); }
+  // v682 심법 구슬 알아서 — 등급 합이 가장 낮은 칸(경지 심법 · 강호행 단계)부터 한 번씩 굴려, 종합(gearVal)이 오르면 두고 아니면 이전 줄로. 잠근 줄은 그대로 · 다 잠갔으면 건너뜀
+  //   → { n 굴린 수, up 나아진 수, spent }. max는 한 번에 굴리는 상한(전투력을 매번 다시 세서)
+  wishAuto(max = 40) {
+    const W = this.S.wallet, h0 = W['item:heart'] || 0; if (h0 < 1) return null;
+    const rank = new Map();
+    for (const id of this.wishList()) { const T = this.wishTarget(id); if (T && T.lock.length < T.lines.length) rank.set(id, 0); }
+    const low = (id) => this.wishTarget(id).lines.reduce((a, l) => a + (l ? l.g + 1 : 0), 0) / this.wishTarget(id).lines.length;
+    for (const id of rank.keys()) rank.set(id, low(id));
+    let n = 0, up = 0, v = rank.size ? this.gearVal() : 0;
+    while (n < max && rank.size) {
+      const id = [...rank.keys()].reduce((a, b) => (rank.get(b) < rank.get(a) ? b : a)), T = this.wishTarget(id);
+      if ((T.cost()[0]?.n || 0) > (W['item:heart'] || 0)) { rank.delete(id); continue; }
+      const old = T.lines.map((l) => (l ? { ...l } : null));
+      if (!T.roll(this.rng, W)) { rank.delete(id); continue; }
+      n++; const v1 = this.gearVal();
+      if (v1 > v) { v = v1; up++; rank.set(id, low(id)); } else this.wishTarget(id).set(old);
+    }
+    if (!n) return null;
+    this.dirtyStats = true;
+    return { n, up, spent: h0 - (W['item:heart'] || 0) };
+  }
   powerIf(fn, mode = 'pve') { const G2 = new Game(structuredClone(this.S), this.now); G2.emit = () => {}; G2.rng = new Rng(this.rng.state()); let ok; try { ok = fn(G2); } catch { return null; } if (ok === false) return null; const p0 = Math.round(this.power(mode)), p1 = Math.round(G2.power(mode)); return { p0, p1, d: p1 - p0 }; }
   // ── v635 전서구 함(우편 · tables/mail.js) ── { id, at, kind, title, rew: { 지갑 키 | exp: n }, exp: 사라지는 때 }
   //   옛 세이브도 여기서 생긴다 · 선물은 id마다 한 번 · 기한 지난 것은 볼 때 지운다(보상도 사라진다)
@@ -1887,3 +1933,4 @@ export class Game {
 }
 // 편의: 지갑에서 내기(화면 단추 → 비용 검사)
 export { pay };
+export const EXPED_TRADE = { keep: 5, per: 2 };   // v686 남는 원정권 → 시간 티켓

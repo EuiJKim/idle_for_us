@@ -3132,6 +3132,41 @@ console.log('\n=== v675 자동 성장 — 오른 층의 탑 상자도 바로 ===
   ok(r2.tower === 10 && !T.ms.length, '보상 받기를 끄면 상자는 그대로', JSON.stringify(T.ms));
 }
 
+console.log('\n=== v686 남는 원정권 → 시간 티켓 ===');
+{
+  const g = new Game(newGame('sword', 1.8e12, 28), 1.8e12), W = g.S.wallet; g.tick(1.8e12);
+  W['ticket:exped'] = 6; W['ticket:time'] = 0; ok(g.expedTradeN() === 0 && g.expedTrade() === null && W['ticket:exped'] === 6, '6장까지는 그대로(5장 남김 · 2장 단위)');
+  W['ticket:exped'] = 121; ok(g.expedTrade(3).n === 3 && W['ticket:exped'] === 115 && W['ticket:time'] === 3, '원하는 만큼만');
+  const r = g.expedTrade(); ok(r.n === 55 && r.paid === 110 && W['ticket:exped'] === 5 && W['ticket:time'] === 58, '모두 — 5장 남김', JSON.stringify(r));
+  W['ticket:exped'] = 25; W['ticket:time'] = 0; const off = { daily: false, claim: false, pull: false, coll: false, kit: false, enh: false, train: false, stat: false, tower: false, journey: false };
+  g.autoGrow(off); ok(W['ticket:exped'] === 25 && g.mailCan() === 1, '쌓인 재화 쓰기를 끄면 그대로(우편도)'); const o = g.autoGrow({ ...off, spend: true }); ok(W['ticket:exped'] <= 6 && o.time >= 10 && g.mailCan() === 0, '켜면 바꿔서 바로 쓴다 · 우편도 받는다', o.time);
+}
+
+console.log('\n=== v684 안 받은 방치 보상은 사라지지 않는다 ===');
+{
+  const T0 = 1.8e12, H = 3600e3, mk = () => { const g = new Game(newGame('sword', T0, 27), T0); g.addExp(EX.cumExp(40)); g.returnCheck(T0); g.tick(T0); return g; };
+  const g = mk(), w0 = g.S.wallet.gold, a = g.returnCheck(T0 + 2 * H), ag = a.gold; ok(g.returnCheck(T0 + 2 * H + 20000) === a && g.S.wallet.gold === w0, '1분 안에 다시 오면 같은 몫을 그대로 보여 준다');
+  const b = g.returnCheck(T0 + 5 * H); ok(b !== a && g.S.wallet.gold === w0 + ag && b.prev.gold === ag && g.S.offline.pending === b, '안 받고 또 비우면 앞 몫을 넣고 새 몫을 보인다', `+${ag}`);
+  const bg = b.gold; g.claimOffline(false); ok(g.S.wallet.gold === w0 + ag + bg && g.claimOffline(false) === null && g.returnCheck(T0 + 5 * H + 1000) === null, '새 몫도 한 번만 받는다');
+  const h = mk(); h.returnCheck(T0 + 2 * H); const h2 = Game.load(h.save(), T0 + 2 * H + 5000); ok(h2.returnCheck(T0 + 2 * H + 5000)?.gold === ag, '껐다 켜도 안 받은 몫이 남아 있다');
+}
+
+console.log('\n=== v682 자동 성장 — 쌓인 재화 쓰기(켤 때만) ===');
+{
+  const T0 = 1.8e12, off = { daily: false, claim: false, pull: false, coll: false, kit: false, enh: false, train: false, stat: false, tower: false, journey: false };
+  const mk = () => { const g = new Game(newGame('sword', T0, 26), T0); g.addExp(EX.cumExp(80)); g.tick(T0); g.S.realm.lv = 40; g.S.journey.opts.push([{ g: 0, k: 'hpP', v: 5 }, { g: 0, k: 'final3', v: 2 }]); g.S.journey.wlk = { 0: [0] }; Object.assign(g.S.wallet, { 'coin:fame': 5000, 'coin:merit': 5000, 'coin:blood': 5000, 'item:heart': 60, 'ticket:time': 9 }); g.festSt().fc = 9999; g.dirtyStats = true; return g; };
+  const KS = ['coin:fame', 'coin:merit', 'coin:blood', 'item:heart', 'ticket:time'], bag = (g) => KS.map((k) => g.S.wallet[k]).join();
+  const g0 = mk(), b0 = bag(g0), r0 = g0.autoGrow(off); ok(bag(g0) === b0 && g0.festSt().fc === 9999 && !r0.ex && !r0.time && !r0.wish, '끄면 하나도 쓰지 않는다', b0);
+  const g = mk(), v0 = g.gearVal(), lk = JSON.stringify(g.S.journey.opts[0][0]), gold0 = g.S.wallet.gold, r = g.autoGrow({ ...off, spend: true });
+  ok(r.ex > 0 && ['fame', 'merit', 'blood'].every((c) => g.exState(c).every((x) => !x.left)) && g.festShopState().every((x) => !x.can), '교환소 · 축제 교환 — 한도까지 모두', r.ex);
+  ok(r.time >= 9 && !g.S.wallet['ticket:time'] && g.S.wallet.gold > gold0, '시간 티켓 — 산 것까지 모두 사냥 몫으로', r.time);
+  ok(r.wish > 0 && g.gearVal() > v0 && g.S.realm.heart.lines.some(Boolean), '심법 구슬 — 줄이 나아진다', `${v0} → ${g.gearVal()}`);
+  ok(JSON.stringify(g.S.journey.opts[0][0]) === lk, '잠근 줄은 그대로');
+  { let v = g.gearVal(), bad = 0; g.S.wallet['item:heart'] = 100; for (let i = 0; i < 20; i++) { const w = g.wishAuto(5), v1 = g.gearVal(); if (v1 < v || (w && !w.up && v1 !== v)) bad++; v = v1; } ok(!bad, '굴려도 종합이 떨어지지 않는다'); }
+  { const h = mk(); h.S.realm.lv = 0; h.S.journey.opts[0].length = 2; h.S.journey.wlk = { 0: [0, 1] }; ok(h.wishAuto() === null && h.S.wallet['item:heart'] === 60, '다 잠갔으면 구슬을 쓰지 않는다'); }
+  const a = mk(), z = mk(); a.autoGrow({ ...off, spend: true }); z.autoGrow({ ...off, spend: true }); ok(JSON.stringify(a.S.realm.heart) === JSON.stringify(z.S.realm.heart), '같은 씨앗이면 같은 결과');
+}
+
 console.log('\n=== v634 단약(무료 시간 버프) · 성장 봇짐(레벨 상자) ===');
 {
   const { DANYAK, LVBOX, lvBoxReward, lvBoxLevels } = await import('../js/s2/game.js');

@@ -62,7 +62,9 @@ async function device(b) {
   const uidB = await B.page.evaluate(() => window.__s2.net.uid);
   assert(uidB && uidB !== (await A.page.evaluate(() => window.__s2.net.uid)), 'B: 새 기기는 다른 익명 계정');
   const nav = B.page.waitForNavigation({ timeout: 20000 });
-  assert(await B.page.evaluate((t) => window.__s2.linkTest(t), TOKEN) === 'switched', 'B: 같은 Google → 그 계정으로 바꿈');
+  // v682 답이 돌아오기 전에 새로고침이 먼저 되면 답이 끊긴다 — 바뀌었는지는 바로 아래(Lv 37 · 은자)에서 확인
+  const swB = await B.page.evaluate((t) => window.__s2.linkTest(t), TOKEN).catch((e) => { if (/context was destroyed/.test(e.message)) return 'switched'; throw e; });
+  assert(swB === 'switched', 'B: 같은 Google → 그 계정으로 바꿈');
   await nav; await B.page.waitForFunction(() => window.__s2?.g, null, { timeout: 20000 });
   assert(await B.page.evaluate(() => window.__s2.g.S.hero.lv) === 37 && await B.page.evaluate(() => window.__s2.g.S.wallet.gold) >= 123456, 'B: A의 진행(Lv.37 · 은자)을 받아 다시 열림');
 

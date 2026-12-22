@@ -131,11 +131,34 @@ let g = null;
 // bootAt — 이 기기 저장의 마지막 시각을 열면서 읽어 둔 것. 첫 화면이 바로 저장하며 시각을 지금으로 덮으므로, 서버 것과 견줄 때는 이 값을 쓴다(새로 시작한 무인이면 null — 견주지 않고 올린다)
 let bootAt = null, atHold = false;   // atHold — 서버 것과 견주기 전(또는 묻는 동안)에는 기기 저장 시각을 그대로 둔다(안 고르고 닫아도 다음에 다시 묻게)
 function load() {
-  try { const t = localStorage.getItem(SAVE_KEY); if (t) { g = Game.load(t, now()); bootAt = Number(localStorage.getItem(SAVE_KEY + '.at') || 0); atHold = true; } } catch { g = null; bootAt = null; atHold = false; }
+  let t = null; try { t = localStorage.getItem(SAVE_KEY); } catch { /* 저장소를 못 씀 */ }
+  if (!t) return;
+  try { g = Game.load(t, now()); } catch { g = null; }
+  atHold = true;
+  if (g) { bootAt = Number(localStorage.getItem(SAVE_KEY + '.at') || 0); return; }
+  // v685 읽지 못한 저장 — 새로 골라 덮기 전에 따로 남기고(설정에서 복사), 서버 것이 있으면 덮지 않고 묻게 한다(bootAt 0 = 서버 것이 더 새것)
+  bootAt = 0; saveBad = true; try { localStorage.setItem(BAD_KEY, t); } catch { /* 자리 없음 */ }
 }
+const BAD_KEY = SAVE_KEY + '.bad', TAB_KEY = SAVE_KEY + '.tab', TAB_ID = `${Date.now()}-${performance.now()}`;
+let saveBad = false, saveFailAt = 0;
+// v685 두 창 — 같은 세이브를 두 창에서 열면 서로 덮어썼다. 나중에 연 창이 갖고, 먼저 창은 저장을 멈추고 알린다
+let tabLost = false;
+const tabClaim = () => { try { localStorage.setItem(TAB_KEY, TAB_ID); } catch { /* 못 씀 */ } };
+function tabCheck() {
+  if (tabLost) return false;
+  let v = null; try { v = localStorage.getItem(TAB_KEY); } catch { /* 못 씀 */ }
+  if (!v || v === TAB_ID) return true;
+  tabLost = true; frozen = true;
+  pop('다른 창에서 이어 하고 있어요', '<p class="note">같은 무인을 두 창에서 하면 서로 덮어써 진행이 사라져요. 이 창은 멈췄어요.</p>', [['이 창에서 이어 하기', () => location.reload()]]);
+  modalOne = () => {};   // 바깥을 눌러도 그대로
+  return false;
+}
+window.addEventListener('storage', (e) => { if (e.key === TAB_KEY && e.newValue) tabCheck(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) tabCheck(); });   // 뒤로 가기로 되살아난 창
 let frozen = false;   // 시험용: 저장 멈춤
 let cloudHold = false;   // 서버 것이 더 새로워 「어느 것을 쓸까요」를 묻는 동안 — 고르기 전에는 서버에 올리지 않는다
-function save() { if (frozen) return; try { localStorage.setItem(SAVE_KEY, g.save()); if (!atHold) localStorage.setItem(SAVE_KEY + '.at', String(Date.now())); } catch { /* 저장 공간 없음 */ } }
+function save() { if (frozen) return; try { localStorage.setItem(SAVE_KEY, g.save()); if (!atHold) localStorage.setItem(SAVE_KEY + '.at', String(Date.now())); }
+  catch (e) { if (Date.now() - saveFailAt > 600000) { saveFailAt = Date.now(); console.warn('[s2] save', e?.name || e); toast('이 기기에 저장하지 못했어요(저장 공간 부족) — 설정의 「저장 코드」를 복사해 두세요'); } } }   // v685 10분에 한 번 알림
 // v525 계정 · 서버 저장 — 3분마다 · 화면을 떠날 때 올린다(기기를 잃거나 지워도 Google로 되살린다)
 const net = new S2Net((w) => { if (w === 'status' && net.online) cloudCheck(); if (open === 'opt' || (w === 'status' && open === 'social' && keyOf() === 'chat:0')) paintWin(); });
 let cloudBusy = null;   // 올리는 중인 약속 — 꼭 올려야 할 때(force)는 그것을 기다렸다 다시 올린다
@@ -381,9 +404,14 @@ async function cloudCheck() {
     bootAt = null;   // 한 번 견준 뒤로는 지금 시각으로
     if (!d) { atHold = false; cloudPush(true); return; }
     if (!g) { applyCloud(d); return; }
-    if (d.at > localAt + 60000) { cloudHold = true; pop('서버에 더 새 진행이 있어요', `<p class="note">서버: Lv.${d.lv} · ${new Date(d.at).toLocaleString()}<br>이 기기: Lv.${g.S.hero.lv} · ${localAt ? new Date(localAt).toLocaleString() : '모름'}</p>`, [['이 기기 것 쓰기', () => { cloudHold = false; atHold = false; save(); cloudPush(true); }], ['서버 것 받기', () => applyCloud(d)]]); }
+    if (d.at > localAt + 60000) { cloudHold = true; cloudD = d; whenFree('cloud', () => cloudAsk(localAt)); }
     else { atHold = false; cloudPush(true); }
   } catch (err) { console.warn('[s2net] check', err?.code || err); }
+}
+let cloudD = null;   // 묻는 중인 서버 진행 — 안 고르고 닫았으면 설정에서 다시(v685 · 고를 때까지 서버 저장이 멈춰 있다)
+function cloudAsk(localAt) {
+  const d = cloudD; if (!d) return;
+  pop('서버에 더 새 진행이 있어요', `<p class="note">서버: Lv.${d.lv} · ${new Date(d.at).toLocaleString()}<br>이 기기: Lv.${g.S.hero.lv} · ${localAt ? new Date(localAt).toLocaleString() : '모름'}</p>`, [['이 기기 것 쓰기', () => { cloudHold = false; cloudD = null; atHold = false; save(); cloudPush(true); returnQueue(); }], ['서버 것 받기', () => applyCloud(d)]]);
 }
 function applyCloud(d) {
   try { Game.load(d.data, now()); } catch { toast('서버 진행을 열 수 없어요'); return; }
@@ -442,6 +470,16 @@ function inviteCheck() {
     if (g.S.guildId) { if (g.S.guildId !== c) toast('이미 문파에 들어 있어요 — 초대는 넘겼어요'); return; }
     pop('문파 초대', `<p class="note">친구가 문파로 불렀어요 — 코드 <b>${esc(c)}</b></p>`, [['나중에', null], ['들어가기', () => { ensureNick(); guildDo(() => net.guildJoin(c, g.S.nick), '문파에 들어갔어요'); }]]);
   }, 1000);
+}
+// v684 저절로 뜨는 창(돌아옴 · 출석 · 서버 진행 묻기)은 열린 창을 덮지 않고 닫힌 뒤에 — 덮으면 묻던 창의 단추가 사라졌다. 같은 이름(k)은 마지막 것 하나만
+const freeQ = {};
+const popBusy = () => !$('modal').classList.contains('hidden') || !!document.querySelector('.gx, .duel') || $('res').classList.contains('open');
+function whenFree(k, fn, first = 0) {
+  const had = k in freeQ; freeQ[k] = fn; if (had) return;
+  // 서버 진행 묻기는 저절로 뜬 카드(돌아옴 · 출석)보다 먼저 — 어느 진행을 쓸지 고르기 전에 보상을 받으면 안 된다. 밀린 카드는 고른 뒤 다시(returnQueue)
+  const over = () => k === 'cloud' && !$('modal').classList.contains('hidden') && !!$('modal').querySelector('.sheet.rets, .sheet.attw') && !document.querySelector('.gx, .duel');
+  const go = () => { if (popBusy() && !over()) { setTimeout(go, 400); return; } const f = freeQ[k]; delete freeQ[k]; f(); };
+  if (first) setTimeout(go, first); else go();
 }
 function closeModal() { $('modal').classList.add('hidden'); $('modal').classList.remove('first'); $('modal').querySelector('.sheet').classList.remove('rets', 'retsm'); modalOne = null; }
 // v594 알림 창 바깥(어두운 곳)을 누르면 닫힌다 — 단추가 「확인」 하나뿐이면 그 단추를 누른 것과 같게, 여럿이면 그냥 닫기(고르지 않음).
@@ -814,8 +852,8 @@ function socialDots(put) {
 }
 function dotSubs() {
   const S = g.S, h = g.hero, W = S.wallet, D = {}, cur = keyOf();
-  const put = (key, lv, sig) => {
-    if (lv === 'gold' && sig !== undefined) { if (open && cur === key) dotSeen[key] = sig; if (dotSeen[key] === sig) return; }   // 본 금빛은 끔
+  const put = (key, lv, sig, sk = key) => {   // sk: 한 칸에 알릴 것이 둘이면 본 기록을 따로(v683)
+    if (lv === 'gold' && sig !== undefined) { if (open && cur === key) dotSeen[sk] = sig; if (dotSeen[sk] === sig) return; }   // 본 금빛은 끔
     if ((DOT_RANK[lv] || 0) > (DOT_RANK[D[key]] || 0)) D[key] = lv;
   };
   // 캐릭터 — 스탯 점수 · 올릴 수 있는 무공 · 무공 강화 점수 · 전직(할 수 있는 것)
@@ -845,6 +883,13 @@ function dotSubs() {
   if (g.books.weekly.claimable().length) put('mission:2', 'red');
   if (g.books.ach.claimable().length) put('ach:0', 'red');
   if (g.mailCan?.()) put('mail:0', 'red'); if (g.festCan?.()) put('fest:0', 'red'); if (g.mxCan?.()) put('mx:0', 'red');   // v637 우편 · 축제 임무 · 요괴록 별
+  // v683 놀고 있는 재화 — 빈 심법 줄(구슬 있음) · 시간 티켓 10장↑ · 바꿀 수 있는 교환소(한 주에 한 번 알림) — 쌓인 재화 쓰기를 켰으면 저절로 쓰니 알리지 않는다
+  if (!(opt.autoGrow && opt.agSpend)) {
+    const orb = W['item:heart'] || 0, hn = heartLines(S.realm.lv), em = hn && orb ? S.realm.heart.lines.slice(0, hn).filter((l) => !l).length : 0;
+    if (em) put('grow:3', 'gold', `heart${em}`);
+    const tt = Math.floor((W['ticket:time'] || 0) / 10); if (tt) put('content:2', 'gold', `${tt}`, 'content:2|time');
+    if (EX_IDS.some((c) => g.exState(c).some((x) => x.can))) put('shop:1', 'gold', `${weekKey(now())}`);
+  }
   socialDots(put);
   return D;
 }
@@ -970,6 +1015,14 @@ function rl2Heart(card, R) {
   if (!T) return;
   const box = document.createElement('div'); box.className = 'rl2-lines rl2-card'; box.innerHTML = T.lines.map((l, i) => rl2Line(l, i, T.lock.includes(i))).join(''); c(box);
   c(R('뜻대로 굴리기', `원하는 줄이 나올 때까지 · 잠근 줄은 그대로 · 한 번 구슬 ${rl2Cost(T).n}개`, [['뜻대로', () => { play('click'); rl2Open('heart'); }]], '心'));
+  c(R('알아서 굴리기', '구슬을 다 써서 심법 · 강호행 줄을 나아질 때만 바꿔요 · 잠근 줄은 그대로', [['알아서', () => { play('click'); pop('알아서 굴리기', `<p>심법 구슬 ${have}개로 심법 · 강호행 줄을 굴려요. 종합(전투력 + 두목 피해)이 나아진 줄만 남고, 쓴 구슬은 돌아오지 않아요.</p>`, [['그만', null], ['굴리기', rl2AutoGo]]); }, have < 1]], '育'));
+}
+// v683 구슬이 다할 때까지(한 번에 600번까지) — 나아진 줄만 남는다
+function rl2AutoGo() {
+  const p0 = g.gearVal(); let n = 0, up = 0;
+  for (let i = 0; i < 10; i++) { const r = g.wishAuto(60); if (!r) break; n += r.n; up += r.up; }
+  if (!n) { toast('굴릴 수 있는 줄이 없어요'); return; }
+  play('coin'); save(); toast(`${n}번 굴려 ${up}번 나아짐 · 종합 ${unit(p0)} → ${unit(g.gearVal())}`);
 }
 // 강호행 창 — 연 단계마다 옵션 2줄(grow:4 끝에서 부름)
 function rl2Jour(card) {
@@ -1803,7 +1856,8 @@ function paintWin() {
     const ct = mk('시간 티켓', '1장 = 사냥 15분 몫', 'dg-ttcard');
     { const tt = document.createElement('div'); tt.className = 'dg-tt'; tt.innerHTML = `<img src="art/s2/ui/time.webp" alt="" loading="lazy"><b>${nT}</b><small>장</small>`; ct.append(tt);
       const use = (n) => act(() => { const r = g.timeHunt(n); if (r) { play('coin'); toast(`시간 티켓 ${r.n}장 — 사냥 ${r.min}분 몫 · 은자 +${unit(r.gold)}${r.lv ? ` · Lv +${r.lv}` : ''}`); } return r; });
-      ct.append(R('바로 사냥 보상', '경험치 · 은자를 바로(원정 시간 줄이기에도 써요)', [['1장', use(1), nT < 1], ['모두', use(nT), nT < 1]])); }
+      ct.append(R('바로 사냥 보상', '경험치 · 은자를 바로(원정 시간 줄이기에도 써요)', [['1장', use(1), nT < 1], ['모두', use(nT), nT < 1]]));
+      const xN = g.expedTradeN(); if (xN) ct.append(R('남는 원정권 바꾸기', `원정권 ${W['ticket:exped']}장 — 5장은 남기고 2장마다 시간 티켓 1장`, [[`${xN}장 받기`, act(() => { const r = g.expedTrade(); if (r) { play('coin'); toast(`원정권 ${r.paid}장 → 시간 티켓 ${r.n}장`); } return r; })]], 'i:exped:征')); }   // v686
   } else if (key === 'content:3') {
     // v6xx 지도 — 위: 지금 장의 칸 길(10칸 · 10칸째 두목 · 지금 칸 빛남 · 깬 칸 밝음) · 아래: 장 카드 20장(옆으로 넘김 · 지금 장으로 저절로)
     const T = g.stage(), cur = Math.ceil(T.idx / 10), topCh = Math.ceil(T.top / 10), st = ((T.idx - 1) % 10) + 1;
@@ -2400,6 +2454,7 @@ function paintWin() {
     cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
     if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전 · 무한 탑만)', '銀'));
+    if (opt.autoGrow) cI(tg('자동 성장 — 쌓인 재화 쓰기', 'agSpend', '교환소(명성 · 공적 · 혈전패) · 축제 교환 · 우편 · 남는 원정권 · 시간 티켓(사냥 몫) · 심법 구슬(경지 · 강호행 줄 — 나아질 때만 바꿈 · 잠근 줄은 그대로)도 저절로 써요 — 끄면 모아 둬요', '兌'));   // v682
     cI(tg('절전', 'saver', '2분 동안 손대지 않으면 화면을 어둡게 · 덜 그림(사냥은 그대로)', '眠'), tg('화면 켜 두기(방치)', 'wake', wakeOK() ? '손전화가 저절로 화면을 끄지 않게 — 켜 두면 계속 사냥(절전과 같이 쓰면 배터리 덜 씀)' : '이 브라우저는 지원하지 않아요 — 꺼져도 돌아오면 방치 보상', '燈'));   // v578 · v586
     const dOn = g.S.dodge !== false;   // v540
     cI(sw(R('두목 패턴 자동 피하기', dOn ? '자동 전투 때 붉은 범위 밖으로 비켜요' : '붉은 범위는 회피 단추(점프 위 · Shift)로 직접 · 터지기 직전에 피하면 완벽 회피(피해 ×1.3) · 장 두목을 처음 깨면 강화석 +50', [[dOn ? '켜짐' : '꺼짐', () => { g.setDodge(g.S.dodge === false); play('click'); save(); paintWin(); }]], '避'), dOn));
@@ -2416,11 +2471,13 @@ function paintWin() {
     const c3 = sec('계정 · 저장', net.online ? (net.isGoogle() ? `Google · ${esc(net.email())}` : '이 기기만(Google 미연결)') : net.status === 'connecting' ? '연결 중…' : '오프라인 — 이 기기에만 저장', 'acct');
     c3(R('Google 연결', net.isGoogle() ? '연결됨 — 다른 기기에서도 Google로 들어오면 이어서 해요' : '연결해 두면 기기를 바꾸거나 지워도 되살려요', [[net.isGoogle() ? '다른 계정' : '연결', () => { play('click'); if (net.isGoogle()) net.switchTo(null).then((d) => (d ? applyCloud(d) : toast('그 계정에는 새 시즌 진행이 없어요'))).catch((e) => toast(e?.message || '바꾸지 못했어요')); else linkGoogle(); }, !net.online]], 'G'));
     c3(R('저장 코드', '계정 없이 글자 한 줄로 옮기기', [['복사', () => { play('click'); exportCode(); }], ['붙여넣기', () => { play('click'); importCode(); }]], '碼'));
+    if (cloudHold && cloudD) c3(R('서버에 더 새 진행이 있어요', '고를 때까지 서버에 올리지 않아요', [['고르기', () => { play('click'); cloudAsk(Number(localStorage.getItem(SAVE_KEY + '.at') || 0)); }]], '雲'));   // v685
+    { let bad = null; try { bad = localStorage.getItem(BAD_KEY); } catch { /* 못 씀 */ } if (bad) c3(R('읽지 못한 저장', '열리지 않은 옛 저장을 따로 남겨 뒀어요 — 복사해 두면 살펴볼 수 있어요', [['복사', () => { play('click'); navigator.clipboard.writeText(bad).then(() => toast('복사했어요')).catch(() => toast('복사하지 못했어요')); }], ['지우기', () => { play('click'); localStorage.removeItem(BAD_KEY); paintWin(); }]], '破')); }
     c3(R('서버에 저장', net.cloudAt ? `마지막 ${new Date(net.cloudAt).toLocaleString()} · 3분마다 저절로` : '3분마다 저절로 올려요', [['지금 저장', act(() => { cloudPush(true).then((ok) => toast(ok ? '서버에 저장했어요' : '저장하지 못했어요(오프라인?)')); return true; }), !net.online]], '雲'));
     c3(R('서열 이름', g.S.nick ? esc(g.S.nick) : '아직 없음 — 서버에 올릴 때 정해져요', [['바꾸기', () => { play('click'); const n = prompt('서열에 보일 이름(1~12자)', g.S.nick || ''); if (n == null) return; if (g.setNick(n)) { save(); rankPush(); toast('이름을 바꿨어요'); } else toast('1~12자로 적어 주세요'); paintWin(); }]], '名'));   // v547
     if (g.S.guildId) c3(R('함께 상태', togStateTxt(), [['지금 알리기', () => { play('click'); const t = Date.now(); if (t - togForceAt < 10000) { toast('방금 알렸어요 — 조금 뒤에 다시'); return; } togForceAt = t; togBeat(true); }]], '伴'));   // v649 실서버 점검용
     c3(R(`시간 티켓 ${W['ticket:time'] || 0}장`, '1장 = 15분 · 원정 · 방치에 씀', [], '時'));
-    const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { localStorage.removeItem(SAVE_KEY); location.reload(); }]])]], 'i:reset:新');
+    const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { frozen = true; localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.at'); location.reload(); }]])]], 'i:reset:新');
     rs.classList.add('op-danger'); c3(rs);
     c3(R('옛 게임(무림방치)', '예전 진행은 그대로 — 따로 열 수 있어요', [['열기', () => { save(); (pcFramed ? window.top : window).location.href = 'classic.html'; }]], '舊'));
     const c4 = sec('알림 · 소식', '', 'news');
@@ -2545,8 +2602,9 @@ function rkDraw(cv, T) {
 }
 function playerCard(uid) {
   pop('무인 정보', '<p class="note">불러오는 중…</p>');
+  const wait = $('modal').querySelector('.sheet .note'), mine = () => wait.isConnected && !$('modal').classList.contains('hidden');   // v684 기다리는 사이 다른 창을 열었으면 덮지도 닫지도 않는다
   net.playerCard(uid).then((p) => {
-    const M = $('modal'); if (!M || M.classList.contains('hidden')) return;
+    const M = $('modal'); if (!mine()) return;
     const body = M.querySelector('.mbody, .body, #modal-body') || M.querySelector('div:last-child');
     if (!p) { toast('기록이 없어요'); closeModal(); return; }
     const eq = lookOf(p.lk, p.lv);
@@ -2556,7 +2614,7 @@ function playerCard(uid) {
     const acts = uid === net.uid ? [['확인', null]] : [[g.isFav(uid) ? '즐겨찾기 빼기' : '즐겨찾기', () => { const r2 = g.toggleFav(uid, p.nickname); save(); toast(r2 === null ? '즐겨찾기는 20명까지' : r2 ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요'); }], ['친선 대결', () => friendly(uid)], ['확인', null]];   // v569
     pop('무인 정보', html, acts);
     const cv = $('modal').querySelector('.pc canvas'); if (cv && JOBS[p.job]) { const x = cv.getContext('2d'); let t0 = now(); const tick = () => { if (!cv.isConnected) return; x.clearRect(0, 0, 240, 260); drawHero(x, 120, 245, p.job, p.lv || 1, { t: (now() - t0) / 1000, scale: 2.5, eq }); requestAnimationFrame(tick); }; tick(); }
-  }).catch(() => { toast('불러오지 못했어요'); closeModal(); });
+  }).catch(() => { if (!mine()) return; toast('불러오지 못했어요'); closeModal(); });
 }
 const tierName = (sc) => { const T = [[2150, '현경'], [1850, '화경'], [1600, '초절정'], [1400, '절정'], [1250, '고수'], [1100, '중수'], [0, '하수']]; return (T.find(([m]) => sc >= m) || T.at(-1))[1]; };
 // v569 친선 대결 — 그 무인의 방어 덱과(점수 · 횟수 그대로 · 기록 남지 않음)
@@ -3441,7 +3499,7 @@ function drawShocks(cx, P, k, t) {
 let slowUntil = 0;         // v532 느린 화면
 // v578 절전
 const SAVER_MS = 120000, SAVER_TICK = 250;
-const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0, train: 0, star: 0, tower: 0, journey: 0 };   // v674 수련 · 성혼 · 탑 · 강호행도   // v588 자동 성장 합(절전 화면에)
+const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0, train: 0, star: 0, tower: 0, journey: 0, ex: 0, time: 0, wish: 0 };   // v674 수련 · 성혼 · 탑 · 강호행도   // v588 자동 성장 합(절전 화면에)
 let lastInput = Date.now(), saverOn = false, saverFrame = 0, saverFrom = null, saverForce = false, saverAuto = false;   // saverAuto: 시험에서 진짜 손전화처럼 저절로 켜지기를 살림   // 자동 시험(webdriver)에서는 저절로 켜지지 않게(시험이 부를 때만)
 const wake = () => { lastInput = Date.now(); if (saverOn) saverOff(); };   // v587 고침: 프레임 시각(now = Date.now)과 같은 시계로 — 전엔 performance.now라 깨우자마자 「2분 지남」으로 다시 절전
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, wake, { capture: true, passive: true });
@@ -5600,15 +5658,15 @@ function frame() {
 }
 // v588 자동 성장 한 번 — 1분마다(frame) · 돌아왔을 때 카드 앞에서도 한 번(returnQueue)
 function agRun(t) {
-  frame.ag = t; const r = g.autoGrow({ ...(opt.agGold ? {} : { kit: false, enh: false, train: false }), buff: !!opt.bfAuto });   // v634 단약 자동은 설정을 켤 때만
+  frame.ag = t; const r = g.autoGrow({ ...(opt.agGold ? {} : { kit: false, enh: false, train: false }), buff: !!opt.bfAuto, spend: !!opt.agSpend });   // v682 쌓인 재화 쓰기도 켤 때만   // v634 단약 자동은 설정을 켤 때만
   if (r.buff) { addLog(`자동 성장 — 단약 ${r.buff}개 먹음`); paintBf(true); }   // v593 은자 아끼기
   // v589 문파 출석(서버) — 문파에 들었고 오늘 안 했으면
   if (net.online && g.S.guildId && guildState.war?.last) { const wr = g.gwarClaim(guildState.war.last, net.uid); if (wr) r.daily.push(`겨루기 보상 뽑기권 ${wr.tix}`); const lr = g.gleagueClaim(guildState.war.last, net.uid); if (lr) r.daily.push(`칠파 회전 ${lr.rank}위 뽑기권 ${lr.tix}`); }   // v635
   if (net.online && g.S.guildId && guildState.g && g.S.gChk !== dayKey(now())) { const G = guildState.g, gr = g.guildCheckin(Game.guildLvOf(G.exp)); if (gr) { r.daily.push('문파 출석'); net.guildCheckin(G).catch(() => {}); } }
   if (r.daily.length) agSum.daily += r.daily.length;
-  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.star || r.tower || r.daily.length) {
-    agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; agSum.train += r.train || 0; agSum.star += r.star || 0; agSum.tower += r.tower || 0; agSum.journey += r.journey || 0; save();
-    addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`, r.trade && `복구 주문서 ${r.trade}장 → 강화석`, r.journey && `강호행 ${g.S.journey.step}단계`, r.star && `성혼 +${r.star}`, r.tower && `무한 탑 ${g.towerSt().best}층`].filter(Boolean).join(' · ')}`);
+  if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.star || r.tower || r.ex || r.time || r.wish || r.daily.length) {
+    agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; agSum.train += r.train || 0; agSum.star += r.star || 0; agSum.tower += r.tower || 0; agSum.journey += r.journey || 0; agSum.ex += r.ex || 0; agSum.time += r.time || 0; agSum.wish += r.wish || 0; save();
+    addLog(`자동 성장 — ${[r.daily.length && r.daily.join(' · '), r.claim && `보상 ${r.claim}`, r.pull && `뽑기 ${r.pull}`, r.coll && `병기·동료·영물 ${r.coll}`, r.equip && '장비 바꿈', r.kit && `무공 +${r.kit}`, r.enh && `강화 +${r.enh}`, r.train && `수련 +${r.train}`, r.restore && `파괴된 칸 복구 ${r.restore}`, r.trade && `복구 주문서 ${r.trade}장 → 강화석`, r.journey && `강호행 ${g.S.journey.step}단계`, r.star && `성혼 +${r.star}`, r.tower && `무한 탑 ${g.towerSt().best}층`, r.ex && `교환 ${r.ex}`, r.time && `시간 티켓 ${r.time}장`, r.wish && `심법 · 강호행 줄 ${r.wish}번 나아짐`].filter(Boolean).join(' · ')}`);
   }
 }
 // v513 두목전 결과 — 이기면 「STAGE CLEAR」 + 실제 보상 · 걸린 시간 · 다음 칸, 3초 막대가 차면 저절로 다음으로(설정에서 끔)
@@ -6244,7 +6302,7 @@ const hmm = (ms) => { const m = Math.floor(ms / 60000); return `${Math.floor(m /
 function agLine(base) {
   if (!opt.autoGrow) return '';
   const d = (k) => Math.max(0, (agSum[k] || 0) - (base?.[k] || 0));
-  return [d('pull') && `뽑기 ${d('pull')}`, d('enh') && `강화 +${d('enh')}`, d('star') && `성혼 +${d('star')}`, d('kit') && `무공 +${d('kit')}`, d('train') && `수련 +${d('train')}`, d('tower') && `탑 ${d('tower')}층`, d('journey') && `강호행 ${d('journey')}단계`, d('claim') && `보상 ${d('claim')}`, d('daily') && `하루 일 ${d('daily')}`].filter(Boolean).join(' · ');
+  return [d('pull') && `뽑기 ${d('pull')}`, d('enh') && `강화 +${d('enh')}`, d('star') && `성혼 +${d('star')}`, d('kit') && `무공 +${d('kit')}`, d('train') && `수련 +${d('train')}`, d('tower') && `탑 ${d('tower')}층`, d('journey') && `강호행 ${d('journey')}단계`, d('wish') && `줄 굴림 ${d('wish')}`, d('time') && `시간 티켓 ${d('time')}장`, d('ex') && `교환 ${d('ex')}`, d('claim') && `보상 ${d('claim')}`, d('daily') && `하루 일 ${d('daily')}`].filter(Boolean).join(' · ');
 }
 function lvGain(exp) {   // 받으면 오를 레벨(경험치 덤까지 — 엔진 addExp와 같은 셈)
   const st = g.fighter(false).st, n = Math.floor(Math.round(exp * (1000 + (st.expP || 0)) / 1000));
@@ -6304,17 +6362,22 @@ function retHero(cv, small) {
   const loop = (t) => { if (!cv.isConnected || $('modal').classList.contains('hidden')) return; paint(t); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
+let retShown = null;   // 지금 카드가 보여 주는 방치 몫
 function returnQueue() {
+  if (tabLost) return;
   const p = g.returnCheck(now());
   const q = buildQueue([...(p ? [{ kind: 'offline', p }] : [])]);
-  if (!q.length && g.canAttend() && !firstRun) setTimeout(() => attendPop(), 600);   // v536 방치 보상이 없으면 바로 출석 · v616 무인을 막 고른 판은 띄우지 않음(임무 → 출석 · 빨간 점으로)
+  if (!q.length && g.canAttend() && !firstRun) whenFree('attend', attendPop, 600);   // v536 방치 보상이 없으면 바로 출석 · v616 무인을 막 고른 판은 띄우지 않음(임무 → 출석 · 빨간 점으로)
   if (p && opt.autoGrow && !g.bossFight && !g.dg && !open && now() - (frame.ag || 0) > 60000) agRun(now());   // 돌아오자마자 자동 성장 한 번 — 카드에 함께 보인다
   for (const it of q) if (it.kind === 'offline') {
-    const p2 = it.p;
+    const p2 = it.p, ag = agLine(retAg), openRet = (() => { const sh = $('modal').querySelector('.sheet'); return !$('modal').classList.contains('hidden') && sh.classList.contains('rets') && !sh.classList.contains('retsm'); })();
+    if (openRet) { if (retShown === p2) continue; closeModal(); }   // 카드가 열린 채 또 비웠다 — 새 몫으로 다시(앞 몫은 엔진이 이미 넣음)
+    if (p2.prev) toast(`앞서 안 받은 방치 보상도 넣었어요 · 은자 +${unit(p2.prev.gold)}`);
+    whenFree('ret', () => { if (g.S.offline.pending !== p2) return; retShown = p2;
     retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
       rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
-      ag: agLine(retAg), agAsk: agAskNow(), note: '광고를 보면 두 배(하루 정해진 횟수)' },
-    [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) setTimeout(() => attendPop(), 350); }], ['광고 보고 ×2', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '×2 받음' : '오늘 광고 ×2는 다 썼어요'); save(); if (g.canAttend()) setTimeout(() => attendPop(), 350); }]]);
+      ag, agAsk: agAskNow(), note: '광고를 보면 두 배(하루 정해진 횟수)' },
+    [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ['광고 보고 ×2', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '×2 받음' : '오늘 광고 ×2는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]]); });
     retAg = { ...agSum };
   }
 }
@@ -6348,7 +6411,7 @@ function boot() {
   last = now(); lastMin = now();
   requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange', () => { if (!g) return; if (document.hidden) { save(); cloudPush(true); retAg = { ...agSum }; } else { returnQueue(); last = now(); } });
+document.addEventListener('visibilitychange', () => { if (!g) return; if (!document.hidden && !tabCheck()) return; if (document.hidden) { save(); cloudPush(true); retAg = { ...agSum }; } else { returnQueue(); last = now(); } });
 window.addEventListener('pagehide', () => g && save());
 // 컴퓨터: ← → 움직이기 · Space/↑ 점프 · ↓ 내려가기 · Shift/E 회피 · Q 무공 · Del 자동
 const keyDir = { ArrowLeft: -1, ArrowRight: 1 };
@@ -6390,7 +6453,9 @@ document.addEventListener('pointerdown', () => { if (matchMedia('(pointer: coars
 // v524 첫 화면이 되었으니 서비스워커(새 판 받기 · 오프라인)
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* 없음 */ }
 loadLooks();
+tabClaim();   // v685
 load();
+if (saveBad) setTimeout(() => toast('이 기기의 저장을 읽지 못했어요 — 설정 「읽지 못한 저장」에 남겨 뒀어요'), 1500);
 if (g) boot();
 else pickJob();
 // 시험용 손잡이

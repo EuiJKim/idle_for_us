@@ -22,7 +22,7 @@ async function newPlayer(browser, name, cls = '검사') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors = [];
-  const NOISE = /Failed to load resource|ERR_FAILED|Could not reach Cloud Firestore backend/;
+  const NOISE = /Failed to load resource|ERR_FAILED|Could not reach Cloud Firestore backend|Permissions policy violation: unload/;   // unload — Firebase 라이브러리(webchannel)가 붙이는 것
   page.on('pageerror', (e) => errors.push(e.message));
   // v348 되돌릴 수 없는 것은 묻는다 — 시험에서는 '예'(물은 말은 남겨 두고 본다)
   page.on('dialog', (d) => { (page.__dialogs = page.__dialogs || []).push(d.message()); d.accept().catch(() => {}); });
