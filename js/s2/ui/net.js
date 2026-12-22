@@ -89,7 +89,7 @@ export class S2Net {
         tx.set(ref, { name: String(name).slice(0, 16), code, owner: this.uid, memberIds: [this.uid], members: { [this.uid]: nick }, exp: 0, checkins: {}, createdAt: fs.serverTimestamp() });
         return true;
       });
-      if (ok) { await this.guildPublish(await this.guildGet(code)); return code; }
+      if (ok) { await this.guildListed(code); return code; }
     }
     throw new Error('문파 코드를 만들지 못했어요');
   }
@@ -101,9 +101,11 @@ export class S2Net {
       if (g.memberIds.length >= 10) throw new Error('문파가 가득 찼어요(10명)');
       tx.update(ref, { memberIds: [...g.memberIds, this.uid], members: { ...g.members, [this.uid]: nick } });
     });
-    await this.guildPublish(await this.guildGet(code));
+    await this.guildListed(code);
     return code;
   }
+  // v699 찾기 목록에 올리기 — 만들기 · 들어가기는 이미 끝났으니 이것만 실패해도 「실패」로 알리지 않는다(다시 만들면 문파가 둘 생겼다). 목록은 다음 출석 때 다시 올라간다
+  async guildListed(code) { try { const g = await this.guildGet(code); if (g) await this.guildPublish(g); } catch (err) { console.warn('[s2net] guildlist', err?.code || err); } }
   async guildLeave(gid) {
     const fs = this.fs;
     await fs.updateDoc(fs.doc(this.db, 'guilds', gid), { memberIds: fs.arrayRemove(this.uid), [`members.${this.uid}`]: fs.deleteField() });
@@ -304,9 +306,9 @@ export class S2Net {
   async pvpInbox() {
     if (!this.online) return [];
     const fs = this.fs, snap = await fs.getDocs(fs.collection(this.db, 's2_pvp', this.uid, 'log'));
-    const list = snap.docs.map((d) => d.data());
-    await Promise.all(snap.docs.map((d) => fs.deleteDoc(d.ref)));
-    return list;
+    // v699 지운 것만 돌려준다 — 하나라도 못 지우면 통째로 버려져, 이미 지운 기록이 점수에 안 들어갔다. 못 지운 것은 다음에 다시 온다
+    const del = await Promise.allSettled(snap.docs.map((d) => fs.deleteDoc(d.ref)));
+    return snap.docs.filter((d, i) => del[i].status === 'fulfilled').map((d) => d.data());
   }
   // Google 잇기 — uid가 그대로라 지금 진행이 그 계정에 붙는다. 그 Google이 이미 다른 진행에 이어져 있으면 conflict
   async linkGoogle(testCred) {

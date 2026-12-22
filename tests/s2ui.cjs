@@ -3435,6 +3435,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(!errs.length, 'v697 오류 없음', errs.join('|').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p699')) {
+    console.log('— v699 문파 출석 다시 올리기 · 대결 우편함');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, net = S.net, g = S.g, P = Object.getPrototypeOf(net), T = S.sendT, out = {}, Z = (ms = 80) => new Promise((f) => setTimeout(f, ms)), inbox = P.pvpInbox; let n = 0, bad = true;
+      for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k !== 'constructor' && typeof d.value === 'function') net[k] = async () => null; }
+      net.guildProfiles = async () => []; net.guildList = async () => []; net.guildInfoGet = async () => ({}); net.guildChatWatch = net.worldChatWatch = () => () => {}; net.top = net.guildTop = async () => ({ rows: [], me: 0 }); net.wbTotal = async () => ({}); net.fetch = async () => { throw new Error('x'); };
+      net.guildGet = async (id) => ({ id, name: '시험문파', owner: 'me', memberIds: ['me'], members: { me: g.S.nick }, exp: 0, checkins: {} }); net.guildCheckin = async () => { n++; if (bad) throw Object.assign(new Error('x'), { code: 'unavailable' }); return true; };
+      net.status = 'online'; net.uid = 'me'; g.setGuild('AAAAAA'); S.guildLoad(true); await Z(200); S.openKey('rival:2'); await Z(200);
+      const b0 = [...document.querySelectorAll('#wb .gd-chk .btn')].find((x) => x.textContent === '출석'); b0.click(); await Z(150); out.first = n; out.left = T.q().length; out.got = !!g.S.gChk;
+      bad = false; await T.flush(); await Z(); out.again = n; out.left2 = T.q().length;
+      T.put([{ k: 'gchk', gid: 'AAAAAA', v: 1, id: 'y', wk: S.wkStr(Date.now()), day: '2020-01-01', n: 0 }]); await T.flush(); out.old = n; out.left3 = T.q().length;
+      const docs = [1, 2, 3].map((k) => ({ ref: k, data: () => ({ k }) })); net.fs = { collection: () => 0, getDocs: async () => ({ docs }), deleteDoc: async (k) => { if (k === 2) throw new Error('x'); } }; out.inbox = (await inbox.call(net)).map((x) => x.k).join();
+      { const made = []; net.fs = { doc: (...a) => a.slice(1).join('/'), runTransaction: async (db, fn) => fn({ get: async () => ({ exists: () => false }), set: (r) => made.push(r) }), serverTimestamp: () => 0 }; delete net.guildCreate; delete net.guildListed; net.guildGet = async () => { throw new Error('x'); }; const c = await net.guildCreate('새문파', '나').catch(() => null); out.make = `${!!c}|${made.filter((x) => String(x).startsWith('guilds/')).length}`; }
+      return out;
+    });
+    ok(r.first === 1 && r.left === 1 && r.got, 'v699 문파 출석을 못 올리면 두었다가', JSON.stringify(r)); ok(r.again === 2 && r.left2 === 0, 'v699 연결되면 다시 올린다'); ok(r.old === 2 && r.left3 === 0, 'v699 지난날 출석은 올리지 않는다');
+    ok(r.make === 'true|1', 'v699 문파를 만든 뒤 목록에 못 올려도 만들기는 성공 · 문파는 하나', r.make);
+    ok(r.inbox === '1,3', 'v699 대결 기록은 지운 것만 셈하고 못 지운 것은 남긴다', r.inbox); ok(!errs.length, 'v699 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

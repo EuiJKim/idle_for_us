@@ -197,7 +197,7 @@ const SENDQ_KEY = 'ifu.s2.sendq'; let sendBusy = false, sendAt = 0, wbSentAt = 0
 const sendRead = () => { try { const L = JSON.parse(localStorage.getItem(SENDQ_KEY) || '[]'); return Array.isArray(L) ? L.filter((x) => x && x.v > 0 && typeof x.id === 'string') : []; } catch { return []; } };
 const sendWrite = (L) => { try { if (L.length) localStorage.setItem(SENDQ_KEY, JSON.stringify(L.slice(-40))); else localStorage.removeItem(SENDQ_KEY); } catch { /* 저장 칸이 없으면 이번 판만 */ } };
 function sendAdd(x) { const L = sendRead(); L.push({ ...x, id: `${Date.now()}-${L.length}`, wk: wkStr(Date.now()), uid: net.uid || null, n: 0 }); sendWrite(L); if (!net.online) toast('기록은 연결되면 올릴게요'); sendFlush(true); }
-const sendOk = (x) => x.wk === wkStr(Date.now()) && (!x.uid || x.uid === net.uid) && (x.k !== 'graid' || x.gid === g.S.guildId);
+const sendOk = (x) => x.wk === wkStr(Date.now()) && (!x.uid || x.uid === net.uid) && (x.k === 'wboss' || x.gid === g.S.guildId) && (x.k !== 'gchk' || x.day === S2Net.kstDay());
 async function sendFlush(now1) {
   if (sendBusy || !g || !net.online || (!now1 && Date.now() - sendAt < 20000)) return;
   sendBusy = true; sendAt = Date.now();
@@ -209,6 +209,7 @@ async function sendFlush(now1) {
       const drop = () => sendWrite(sendRead().filter((y) => y.id !== x.id));
       try {
         if (x.k === 'wboss') { await net.pushWboss(x.wk, g.S.nick, x.v); wbSentAt = Date.now(); drop(); if (x.n) toast(`월드보스 점수 ${unit(x.v)} — 이제 올렸어요`); }
+        else if (x.k === 'gchk') { const G = await net.guildGet(x.gid); if (G?.memberIds.includes(net.uid)) await net.guildCheckin(G); drop(); guildState.at = 0; guildLoad(); }   // v699 문파 출석 — 문파 경험치가 빠지지 않게(오늘 것만 · 이미 했으면 넘어감)
         else { const RD = await net.graidHit(x.gid, x.wk, g.S.nick, x.v, x.lv); drop(); guildState.raid = RD; net.guildSay(x.gid, g.S.nick, `${g.S.nick} — 문파 토벌에 피해 ${unit(x.v)}를 보탰어요`, 'system').catch(() => {}); toast(`문파 토벌 — 피해 ${unit(x.v)} 보탬`); if (open === 'social') paintWin(); }
       } catch (e) {
         console.warn('[s2net] send', x.k, e?.code || e);
@@ -2208,7 +2209,7 @@ function paintWin() {
     const head = box('card gd-head', `<div class="gd-head-top"><i class="gd-head-ic">${pic('guild')}</i><div class="gd-head-t"><div class="gd-head-n"><b>${esc(G.name)}</b><span class="gd-lv">문파 Lv ${glv}</span><span class="pill ${isOwner ? 'pv-real' : ''}">${isOwner ? '문주' : '문파원'}</span></div><div class="achbar gd-xp"><i style="width:${Math.min(100, (xpIn / GPER) * 100)}%"></i><span>Lv ${glv + 1}까지 ${unit(xpIn)} / ${GPER}</span></div><small>코드 ${G.id} · ${G.memberIds.length}/10명 · 경험치 ${unit(G.exp || 0)}${gb ? ` · 출석 뽑기권 +${gb}` : ''}${I.intro ? ` · 「${esc(I.intro)}」` : ''}</small></div></div>`);
     add(head);
     const chk = R('문파 출석', g.S.gChk === dayKey(now()) ? '오늘은 했어요 · 자정에 새로' : `하루 한 번 — 장비 뽑기권 ${2 + gb}${gb ? `(문파 Lv ${glv} +${gb})` : ''} · 은자 · 문파 경험치 +20${mine ? '(문파 쪽은 오늘 이미)' : ''}`,
-      [['출석', () => { play('click'); const r = g.guildCheckin(glv); if (!r) return; save(); play('coin'); toast(`문파 출석 — 뽑기권 ${r.tix} · 은자 ${unit(r.gold)}${r.merit ? ` · 공적 ${r.merit}` : ''}`); net.guildCheckin(G).then(() => { guildState.at = 0; guildLoad(); }).catch(() => {}); paintWin(); paintHud(); }, g.S.gChk === dayKey(now())]], '印');
+      [['출석', () => { play('click'); const r = g.guildCheckin(glv); if (!r) return; save(); play('coin'); toast(`문파 출석 — 뽑기권 ${r.tix} · 은자 ${unit(r.gold)}${r.merit ? ` · 공적 ${r.merit}` : ''}`); sendAdd({ k: 'gchk', gid: g.S.guildId, v: 1, day: S2Net.kstDay() }); paintWin(); paintHud(); }, g.S.gChk === dayKey(now())]], '印');
     chk.classList.add('gd-chk'); if (g.S.gChk === dayKey(now())) chk.classList.add('done'); head.append(chk);
     add(gdSeg());   // v635 본당 · 연공실 · 품앗이 · 겨루기
     if (gdTab !== 'home') gdView(gdTab, G, { add, card, R, note, box, B }); else {
@@ -5741,7 +5742,7 @@ function agRun(t) {
   if (r.buff) { addLog(`자동 성장 — 단약 ${r.buff}개 먹음`); paintBf(true); }   // v593 은자 아끼기
   // v589 문파 출석(서버) — 문파에 들었고 오늘 안 했으면
   if (net.online && g.S.guildId && guildState.war?.last) { const wr = g.gwarClaim(guildState.war.last, net.uid); if (wr) r.daily.push(`겨루기 보상 뽑기권 ${wr.tix}`); const lr = g.gleagueClaim(guildState.war.last, net.uid); if (lr) r.daily.push(`칠파 회전 ${lr.rank}위 뽑기권 ${lr.tix}`); }   // v635
-  if (net.online && g.S.guildId && guildState.g && g.S.gChk !== dayKey(now())) { const G = guildState.g, gr = g.guildCheckin(Game.guildLvOf(G.exp)); if (gr) { r.daily.push('문파 출석'); net.guildCheckin(G).catch(() => {}); } }
+  if (net.online && g.S.guildId && guildState.g && g.S.gChk !== dayKey(now())) { const G = guildState.g, gr = g.guildCheckin(Game.guildLvOf(G.exp)); if (gr) { r.daily.push('문파 출석'); sendAdd({ k: 'gchk', gid: g.S.guildId, v: 1, day: S2Net.kstDay() }); } }
   if (r.daily.length) agSum.daily += r.daily.length;
   if (r.claim || r.pull || r.coll || r.equip || r.kit || r.enh || r.train || r.restore || r.trade || r.journey || r.star || r.tower || r.ex || r.time || r.wish || r.daily.length) {
     agSum.claim += r.claim; agSum.pull += r.pull + r.coll; agSum.kit += r.kit; agSum.enh += r.enh; agSum.train += r.train || 0; agSum.star += r.star || 0; agSum.tower += r.tower || 0; agSum.journey += r.journey || 0; agSum.ex += r.ex || 0; agSum.time += r.time || 0; agSum.wish += r.wish || 0; save();
