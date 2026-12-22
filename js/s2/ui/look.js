@@ -1,7 +1,7 @@
 // 새 시즌 미리보기 그림 — 지금 게임의 실제 그림(무인 · 몹 · 동물 · 지역 두목)을 그대로 빌려 쓴다.
 // 새 시즌 전용 그림(계획서 §M)이 나오기 전까지의 다리. 사냥터 레벨 → 지금 게임의 같은 레벨대 지역 모습.
 import { drawFighter } from '../../battle.js';
-import { loadArt, registerArt, OUTFIT_BODY, OUTFIT_WEAPON, WEAPON_FIT, HEAD_FIT, FIT } from '../../art.js';
+import { lazyArt2, loadArt, registerArt, OUTFIT_BODY, OUTFIT_WEAPON, WEAPON_FIT, HEAD_FIT, FIT } from '../../art.js';
 import { HEAD_ANCHOR } from '../../headanchor.js';
 import { drawCreature } from '../../creatures.js';
 import { bossImg } from '../../bossfx.js';
@@ -10,6 +10,7 @@ import { ZONES, RANKS } from '../../data.js';
 import { ROSTER, mobLook } from '../tables/mobs.js';
 
 let ready = false;
+lazyArt2();   // v703 옛 게임의 꾸미기 그림은 쓰일 때만
 export function loadLooks(onDone) { try { loadArt(() => { ready = true; onDone?.(); }); } catch { /* 그림 없이도 돈다 */ } }
 export const looksReady = () => ready;
 

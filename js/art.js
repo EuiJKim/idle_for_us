@@ -170,10 +170,21 @@ function bodyFor(robe) {
 // v325 꾸미기 그림(sunburst) — art/hero2/. 기본 조각이 다 온 뒤 천천히 받는다. 없으면 그 칸만 옛 모양(벡터)으로 간다.
 //   머리는 HEAD_FIT에 fit(놓을 자리 w·x·y)까지 · 무기는 WEAPON_FIT에 손잡이·길이
 let tried2 = false;
+// v703 새 시즌은 이 그림을 거의 안 쓴다 — 켜 두면 미리 받지 않고, 누가 그 그림을 찾는 순간에 받는다(첫 화면이 90장 · 7.8MB를 덜 받는다). 옛 게임은 전처럼 미리
+let lazy2 = false; const art2Hooks = [], pend2 = new Set();
+export function lazyArt2() { lazy2 = true; }
+export function onArt2(fn) { art2Hooks.push(fn); }   // 늦게 온 그림 — 구워 둔 무인 그림을 다시 굽게
+export function artPending(key) { if (!lazy2) return false; void img[key]; return pend2.has(key); }   // 아직 오는 중(찾으면 받기 시작)
 export function loadArt2(onEach) {
   if (tried2 || typeof Image === 'undefined') return;
   tried2 = true;
-  const one = (n, then) => { const im = new Image(); im.onload = () => { img[n] = n.startsWith('fh-') ? fadeBottom(im, 0.86) : im; then?.(); onEach?.(n); }; im.src = `art/hero2/${n}.png`; };
+  const get2 = (n, then) => { const im = new Image(); im.onload = () => { pend2.delete(n); img[n] = n.startsWith('fh-') ? fadeBottom(im, 0.86) : im; then?.(); onEach?.(n); if (lazy2) for (const f of art2Hooks) f(n); }; im.onerror = () => { pend2.delete(n); }; im.src = `art/hero2/${n}.png`; };
+  const one = (n, then) => {
+    if (!lazy2) { get2(n, then); return; }
+    if (img[n]) return;
+    let asked = false;
+    Object.defineProperty(img, n, { configurable: true, enumerable: true, get() { if (!asked) { asked = true; pend2.add(n); get2(n, then); } return undefined; }, set(v) { Object.defineProperty(img, n, { value: v, writable: true, configurable: true, enumerable: true }); } });
+  };
   // v359 여협 머리는 남자(폭 25)보다 30~36으로 커 머리만 커 보였다 — 턱(목 줄 -64)을 축으로 0.84배
   for (const [n, f] of Object.entries(ART2_HEADS)) one(n, () => {
     const k = n.startsWith('fh-') ? FEM_HEAD_K : 1, cy = -64;

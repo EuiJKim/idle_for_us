@@ -3523,6 +3523,42 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(r[0] === '오늘 5/5번' && r[1] === r[0] && r[2] === '오늘 0/5번', 'v702 창을 연 채 날이 바뀌면 오늘 횟수가 새로 보인다', r.join(' → ')); ok(!errs.length, 'v702 오류 없음', errs.join('|').slice(0, 200));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p703')) {
+    console.log('— v703 첫 내려받기 · 서비스워커');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 } }), seen = [];   // 서비스워커를 켠다(등록은 https에서만 하니 시험에서 직접)
+    await ctx.route(/gstatic\.com\/firebasejs|googleapis\.com/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('request', (r) => seen.push(r.url()));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(2500);
+    const h2 = seen.filter((u) => u.includes('/art/hero2/')).length, all = seen.length;
+    ok(h2 <= 12 && all < 230, 'v703 첫 화면은 옛 게임 꾸미기 그림을 미리 받지 않는다', `hero2 ${h2}장 · 모두 ${all}개`);
+    const late = await page.evaluate(async () => { const A = await import(new URL('js/art.js', location.href).href), Z = (m) => new Promise((f) => setTimeout(f, m)), k = 'fh-bun-blue', a = [A.hasArt(k), A.artPending(k)]; for (let i = 0; i < 40 && !A.hasArt(k); i++) await Z(100); return [...a, A.hasArt(k), A.artPending(k), !!A.HEAD_FIT[k]?.fit].map(Number).join(''); });
+    ok(late === '01101', 'v703 처음 찾을 때 받기 시작하고 오면 그 그림을 쓴다', late);
+    const sw = await page.evaluate(async () => {
+      const Z = (m) => new Promise((f) => setTimeout(f, m)), old = await caches.open('ifu-v000'); await old.add('art/s2/ui/pull.webp'); await old.put('art/hero/head.png', new Response('앞판', { headers: { 'content-type': 'image/png' } })); await old.put('js/data.js', new Response('옛 코드'));
+      await navigator.serviceWorker.register('sw.js'); for (let i = 0; i < 300 && !(navigator.serviceWorker.controller && !(await caches.has('ifu-v000'))); i++) await Z(100);
+      const n = (await caches.keys()).filter((k) => k !== 'ifu-v000'), c = await caches.open(n[0]), L = (await c.keys()).map((r) => new URL(r.url).pathname), t = async (u) => (await c.match(u))?.text();
+      return { gone: !(await caches.has('ifu-v000')), n: L.length, cr: L.filter((u) => u.includes('/art/cr/')).length, s2: L.some((u) => u.endsWith('/art/s2/ui/pull.webp')), kept: (await t('art/hero/head.png')) === '앞판', code: (await t('js/data.js')).includes('BUILD') };
+    });
+    ok(sw.gone && sw.n > 200 && sw.n < 420 && sw.cr === 0, 'v703 서비스워커가 옛 게임 그림을 미리 담지 않는다', JSON.stringify(sw)); ok(sw.s2 && sw.kept && sw.code, 'v703 판이 바뀌면 받아 둔 그림은 옮기고 코드는 새로 받는다');
+    await ctx.setOffline(true); await page.reload({ waitUntil: 'domcontentloaded' }); ok(await page.waitForSelector('#modal:not(.hidden) .jobcard', { timeout: 15000 }).then(() => true, () => false), 'v703 인터넷이 없어도 열린다'); await ctx.setOffline(false);
+    const p2 = await ctx.newPage(); await p2.goto(BASE.replace('index.html', 'classic.html'), { waitUntil: 'domcontentloaded' }); const cl = await p2.evaluate(async () => { const Z = (m) => new Promise((f) => setTimeout(f, m)); const cnt = async () => { let n = 0; for (const k of await caches.keys()) n += (await (await caches.open(k)).keys()).filter((r) => r.url.includes('/art/cr/')).length; return n; }; for (let i = 0; i < 60 && (await cnt()) < 101; i++) await Z(250); return cnt(); });
+    ok(cl >= 101, 'v703 옛 게임을 열면 그 그림을 담는다', String(cl));
+    { const c3 = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await c3.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); await c3.route(/fonts\.googleapis\.com/, async (r) => { await new Promise((f) => setTimeout(f, 9000)); await r.fulfill({ contentType: 'text/css', body: '' }).catch(() => {}); }); const p3 = await c3.newPage(), t0 = Date.now(); await p3.goto(BASE, { waitUntil: 'commit' }); await p3.waitForSelector('#modal:not(.hidden) .jobcard'); const ms = Date.now() - t0; ok(ms < 8000, 'v703 글꼴 서버가 느려도 화면이 먼저 뜬다', `${ms}ms`); await c3.close(); }
+    ok(!errs.length, 'v703 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p704')) {
+    console.log('— v704 들어오자마자 길잡이 맞추기');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    await page.evaluate(async () => { const S = window.__s2, g = S.g, { GUIDE } = await import(new URL('js/s2/tables/missions.js', location.href).href), Q = g.S.q.guide; for (const x of GUIDE) { if (x.id === 'g9') break; Q[x.id] = { p: x.need, done: true, got: true }; } Q.g9 = { p: 0, done: false, got: false }; g.S.hero.lv = 60; g.S.hero.adv = 2; localStorage.setItem('ifu.s2.save', g.save()); localStorage.setItem('ifu.s2.coach', 'done'); S.freeze(); });
+    await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__s2?.g); await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => window.__s2.g.S.q.guide.g9); ok(r?.done && r.p >= 1, 'v704 1차 전직을 이미 한 무인은 들어오자마자 그 단계가 끝나 있다', JSON.stringify(r)); ok(!errs.length, 'v704 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

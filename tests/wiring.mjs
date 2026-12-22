@@ -249,7 +249,8 @@ console.log('=== 8. 새 판이 기기에 들어가는 길 ===');
 
   // 2) 온라인이면 늘 새 파일을 본다 (cache-first로 돌아가면 또 묶인다)
   ok(/cache: 'no-cache'/.test(sw), '브라우저 HTTP 캐시를 건너뛴다');
-  ok(sw.indexOf('fetch(req)') < sw.indexOf('caches.match'), '네트워크를 먼저 본다');
+  const fh = sw.slice(sw.indexOf("addEventListener('fetch'"));   // v703 설치 때도 caches.match를 쓰므로 요청을 받는 곳만 본다
+  ok(fh.includes('fetch(req)') && fh.includes('caches.match') && fh.indexOf('fetch(req)') < fh.indexOf('caches.match'), '네트워크를 먼저 본다');
 
   // 3) 판이 다르면 알린다 — 워커가 꼬여 있어도 도는 길이 있어야 한다
   ok(/function checkBuild/.test(mn), '서버 판과 지금 판을 직접 견준다');

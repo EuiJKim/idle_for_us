@@ -19,7 +19,7 @@ import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, 
 import { ENH_MAX, ENH_TR_LV, enhMax } from '../tables/gear.js';
 import { drawCreature, CREATURES } from '../../creatures.js';
 import { drawFighter, femaleHeadKey } from '../../battle.js';
-import { hasBodyArt, artReady as artReadyNow } from '../../art.js';
+import { hasBodyArt, artPending, artReady as artReadyNow } from '../../art.js';
 import { RELIC_FIELD, RELIC_EXTRA, PAL_FIELD } from '../tables/relicfield.js';   // v6xx 사냥터 따르는 무리
 import { JOBS } from '../tables/char.js';
 import { SP_KEYS, SP_EACH, SP_CAP, SP2_KEYS, SP2_EACH, SP2_CAP, SP2_EVERY, trNeed, TR_EACH } from '../hero/hero.js';
@@ -3900,7 +3900,7 @@ function palLook(kd) {   // 동료 번호 → 무인 모습(한 번 만들어 �
   const d = PAL_FIELD[kd % PAL_FIELD.length], L = { robe: d.robe, band: d.band, head: d.head || 'topknot' };
   if (d.hair) L.hair = d.hair;
   if (!hasBodyArt(d.robe)) L.robeTint = d.robe;
-  if (d.f) { L.female = true; L.fstyle = d.f; L.hairK = d.hk || 'black'; if (artReadyNow()) L.fhead = femaleHeadKey(d.f, L.hairK, d.band); else return L; }   // 그림이 오기 전엔 다시 만든다
+  if (d.f) { L.female = true; L.fstyle = d.f; L.hairK = d.hk || 'black'; if (artReadyNow() && !artPending(`fh-${d.f}-${L.hairK}`)) L.fhead = femaleHeadKey(d.f, L.hairK, d.band); else return L; }   // 그림이 오기 전엔 다시 만든다
   return (palLooks[kd] = L);
 }
 function followStep(p, wantX, wantY, fdt, face) {   // 고무줄처럼 붙지 않고 달리듯(최고 속도 · 서서히 섬) · 너무 멀면(장면이 바뀜) 바로 그 자리
@@ -6515,6 +6515,7 @@ function boot() {
   setTimeout(newsCheck, 1500);   // v560
   inviteCheck();   // v596
   coachMaybe();   // v614 첫 판 길 안내
+  g.achSync();   // v704 길잡이 · 업적을 들어오자마자 맞춘다 — 전엔 첫 1분 동안 이미 한 단계가 0/1로 보였다
   setInterval(nudgeTick, 1000);   // v614 길잡이 살짝 빛남
   setInterval(updCheck, 1200000);   // v688
   setInterval(featTick, 1000);   // v634 기능 열림 띠
