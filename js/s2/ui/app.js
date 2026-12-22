@@ -6674,17 +6674,23 @@ document.addEventListener('keyup', (e) => { if (g && keyDir[e.key]) g.hold(0); }
 
 // v514 가로 전용 — 늘 가로 배치(body.land). 손전화를 세로로 들면 body를 90° 돌려 가로로 보이게(세로 배치는 없앴다)
 const bigSync = () => document.documentElement.classList.toggle('big', !!opt.big);   // v762
+// v774 노치 · 둥근 모서리 여백(--sl · --sr)이 기본 10px보다 얼마나 더 큰지 — 변수는 env()라 재 봐야 안다
+function safeExtra() {
+  const e = document.createElement('i'); e.style.cssText = 'position:absolute;visibility:hidden;height:0;padding:0;border:0;box-sizing:content-box;width:calc(var(--sl) + var(--sr) - 20px)';
+  document.body.append(e); const w = e.offsetWidth; e.remove(); return w || 0;
+}
 function fitLand() {
   const W = innerWidth, H = innerHeight, rot = H > W && matchMedia('(pointer: coarse)').matches, B = document.body;
   B.classList.add('land');
   B.classList.toggle('rot', rot); document.documentElement.classList.toggle('rot', rot);
   B.style.width = rot ? `${H}px` : ''; B.style.height = rot ? `${W}px` : '';
   // 돌린 뒤의 실제 가로 · 세로로 크기 반(media query는 기기 기준이라 돌린 화면에서 뒤바뀐다)
-  const ew = rot ? H : W, eh = rot ? W : H, D = document.documentElement.classList;
+  //   v774 폭은 여백을 뺀 몫으로 — 852 아이폰은 양옆 59px씩 빼면 754라 좁은 화면 배치여야 한다(전엔 넓은 배치로 그려 「자동」이 무공 칸에 깔리고 칩끼리 겹쳤다)
+  const ew = (rot ? H : W) - safeExtra(), eh = rot ? W : H, D = document.documentElement.classList;
   D.toggle('w800', ew <= 800); D.toggle('w720', ew <= 720); D.toggle('w640up', ew >= 640); D.toggle('h500', eh <= 500); D.toggle('h420', eh <= 420); D.toggle('h340', eh <= 340);
 }
 addEventListener('resize', fitLand); addEventListener('orientationchange', () => setTimeout(fitLand, 120));
-fitLand(); bigSync();
+fitLand(); bigSync(); setTimeout(fitLand, 500);   // v774 여백이 첫 그림 뒤에야 정해지는 전화기도 있다
 // v519 전체 화면 — 손전화는 첫 터치에 저절로(주소창이 사라져 가로 화면이 더 넓다) · 가로 잠금은 전체 화면이어야 되는 브라우저가 많다
 function goFull(on) {
   try {

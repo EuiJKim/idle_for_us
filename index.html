@@ -224,6 +224,8 @@
     #battle canvas#cv { width: 100%; height: 100%; display: block; touch-action: none; }
     /* ── v510 들판 HUD — 옆보기 방치 RPG 배치: 위 왼쪽 나 · 위 가운데 사냥터 · 위 오른쪽 작은 아이콘 · 아래 가운데 메뉴 다섯 · 왼쪽 아래 Lv/HP · 오른쪽 아래 무공 · 맨 아래 EXP ── */
     body { --sl: max(10px, env(safe-area-inset-left)); --sr: max(10px, env(safe-area-inset-right)); --st: max(8px, env(safe-area-inset-top)); --sb: max(8px, env(safe-area-inset-bottom)); }
+    /* v774 세로로 들어 90° 돌려 그릴 때 — 게임의 왼쪽 = 전화기 위(노치) · 오른쪽 = 아래(홈 막대) · 위 = 오른쪽 · 아래 = 왼쪽 */
+    body.rot { --sl: max(10px, env(safe-area-inset-top)); --sr: max(10px, env(safe-area-inset-bottom)); --st: max(8px, env(safe-area-inset-right)); --sb: max(8px, env(safe-area-inset-left)); }
     #app { max-width: none; position: relative; display: block; padding-top: 0; height: 100%; }
     #battle { position: absolute; inset: 0; }
     .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -2139,6 +2141,8 @@
     #panel-body .rs-f .btn { min-width: 0; min-height: 32px; padding: 5px 10px; font-size: 12px; }
     /* 결과 창(STAGE CLEAR …)이 떠 있는 동안 알림은 맨 위로 — 「다음 스테이지」 단추를 가리던 것(결과 창 뒤는 어둡게 덮여 있다) */
     body:has(#res.open) #toast, html.w720 body:has(#res.open) #toast, html.h340 body:has(#res.open) #toast { top: calc(var(--st, 0px) + 4px); bottom: auto; left: 50%; }
+    /* v775 카드(출석 · 돌아오셨군요 …)가 떠 있을 때도 위로 — 「출석 보상 — 동료 뽑기권 5」가 방금 받은 칸을 덮었다 */
+    body.land:has(#modal:not(.hidden)) #toast, html.w720 body.land:has(#modal:not(.hidden)) #toast, html.h340 body.land:has(#modal:not(.hidden)) #toast, body.winopen:not(.pc-wide):has(#panel.open):has(#modal:not(.hidden)) #toast { top: calc(var(--st, 0px) + 2px); bottom: auto; left: 50%; } html.w720 body:has(#modal:not(.hidden)) #toast { width: max-content; max-width: 80%; }
     /* v634 뜻대로 굴리기(rl2) · 전투력 미리보기 — 창은 .rl2를 담은 알림 창만 넓게 */
     body.land #modal .sheet:has(> div > .rl2) { max-width: min(640px, 94vw); }
     .rl2 { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }

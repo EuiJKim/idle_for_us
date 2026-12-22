@@ -4237,6 +4237,31 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(!v.length && !errs.length, `v773 ${VW} 전직 목록이 옆 카드를 덮지 않는다`, JSON.stringify([v.slice(0, 5), errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p774')) {
+    console.log('— v774 노치 여백');
+    for (const [VW, VH, l, r2, bt] of [[812, 375, 44, 44, 21], [852, 393, 59, 59, 21], [932, 430, 59, 59, 21], [844, 390, 0, 0, 0]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.addStyleTag({ content: `body { --sl: ${Math.max(10, l)}px !important; --sr: ${Math.max(10, r2)}px !important; --sb: ${Math.max(8, bt)}px !important; }` });
+      const v = await page.evaluate(async ([l, r2]) => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)); dispatchEvent(new Event('resize')); g.stage().auto = false; g.S.hero.lv = 130; g.S.hero.adv = 5; g.S.fate = { g: 0, ready: 2, n: 0, cards: null }; g.stage().kills = 999; g.dirtyStats = true; await Z(5000);
+        const E = [...['tl', 'tc', 'tr', 'idl', 'qc', 'nx', 'fc', 'rc', 'bf', 'ev', 'btn-boss', 'me', 'lvb', 'mb', 'au', 'jp'].map((q) => [q, document.getElementById(q)]), ...[...document.querySelectorAll('#sk button:not(#au):not(#jp)')].map((e, i) => [`무공${i + 1}`, e])].filter(([, e]) => e && e.getClientRects().length && !e.classList.contains('hidden')), box = (e) => e.getBoundingClientRect(), out = [];
+        for (let i = 0; i < E.length; i++) { const a = box(E[i][1]); if (a.left < l - 2 || a.right > innerWidth - r2 + 2) out.push(`${E[i][0]} 여백 밖`); for (let j = i + 1; j < E.length; j++) { const c = box(E[j][1]), ox = Math.min(a.right, c.right) - Math.max(a.left, c.left), oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (ox > 6 && oy > 6 && !E[i][1].contains(E[j][1]) && !E[j][1].contains(E[i][1])) out.push(`${E[i][0]}×${E[j][0]} ${Math.round(ox)}×${Math.round(oy)}`); } }
+        return { cls: document.documentElement.className, seen: E.map((x) => x[0]).join(), out }; }, [l, r2]);
+      ok(!v.out.length && !errs.length, `v774 ${VW} 여백 ${l} — 들판 단추끼리 안 겹치고 여백 안`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p775')) {
+    console.log('— v775 카드 위 알림');
+    for (const [VW, VH] of [[568, 320], [667, 375], [844, 390], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, Z = (m) => new Promise((r) => setTimeout(r, m)), T = document.getElementById('toast'), M = document.getElementById('modal'), o = []; S.g.stage().auto = false;
+        for (const win of [0, 1]) { if (win) S.openKey('gear:0'); await Z(150); M.innerHTML = '<div class="sheet"><h2>출석</h2><p style="height:200px">칸</p><div class="row"><button class="btn">받기</button></div></div>'; M.classList.remove('hidden'); T.innerHTML = '<div class="toast">출석 보상 — 동료 뽑기권 5</div>'; await Z(350); const t = T.firstChild.getBoundingClientRect(), b = M.querySelector('.btn').getBoundingClientRect(), p = M.querySelector('p').getBoundingClientRect(); o.push([Math.round(t.top), Math.round(t.bottom), Math.round(t.left), Math.round(t.right), Math.round(p.top), Math.round(b.top)]); M.classList.add('hidden'); T.innerHTML = ''; } return o; });
+      ok(v.every((r) => r[0] >= 0 && r[1] <= Math.max(r[4], 44) && r[2] >= 0 && r[3] <= VW) && !errs.length, `v775 ${VW} 카드가 떠 있으면 알림은 맨 위(보상 칸 · 단추를 안 덮는다)`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
