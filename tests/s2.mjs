@@ -1682,6 +1682,14 @@ console.log('\n=== 강호 패스 — 4주 시즌 · 놀면 점수 · 서른 단 
     ok(sf.pts === 3000 && sf.tier === 30 && sf.into === 100 && g.passAdd(10) === 0 && sf.rewards.every((r) => r.state === 'can'), '3000점 = 서른 단(스무 날) · 더 쌓이지 않는다');
     const W = g.S.wallet, w0 = { ...W }, all = g.passClaimAll();
     ok(all.length === 30 && W['ticket:gear'] - (w0['ticket:gear'] || 0) === passTotal()['ticket:gear'] && W['ticket:time'] - (w0['ticket:time'] || 0) === 2 && W['ticket:relic'] - (w0['ticket:relic'] || 0) === 3 && Object.values(W).every((v) => Number.isFinite(v)), '서른 단 모두 받기 = 표의 합', JSON.stringify(passTotal())); }
+  // v726 안 받은 단은 시즌이 바뀔 때 우편으로 — 직접 받은 것과 같은 양 · 한 번만
+  { const run = (mail) => { const g = fresh(); g.mailClaimAll(); let t = T0; for (let d = 0; d < 8; d++) { g.tick(t); g.passAdd(150); t += DAYMS; } g.passClaim(1); g.passClaim(4);
+      const W = g.S.wallet, w0 = { ...W }, end = g.now + g.passState().endsInMs; let L = null; if (mail) { g.now = end; g.passState(); g.passState(); L = g.mailList().filter((m) => /강호 패스/.test(m.title)); if (L[0]) g.mailClaim(L[0].id); } else g.passClaimAll();
+      return { L, d: Object.fromEntries(Object.keys(W).filter((k) => W[k] !== (w0[k] || 0)).sort().map((k) => [k, W[k] - (w0[k] || 0)])) }; };
+    const a = run(true), b = run(false); ok(a.L.length === 1 && /보상 10개/.test(a.L[0].title) && a.d.gold > 0 && JSON.stringify(a.d) === JSON.stringify(b.d), 'v726 지난 시즌에 안 받은 열 단이 우편으로 — 직접 받은 것과 같은 양 · 한 통', JSON.stringify([a.L.map((m) => m.title), a.d, b.d]));
+    const g = fresh(); g.mailClaimAll(); g.tick(T0); g.passAdd(150); g.passClaimAll(); g.now += g.passState().endsInMs; g.passState(); ok(!g.mailList().some((m) => /강호 패스/.test(m.title)), 'v726 다 받았으면 우편이 없다');
+    const h = fresh(); h.mailClaimAll(); h.tick(T0); const st = h.togWkState().steps; h.togAdd(st[1].min * 60000); h.togClaim(0); h.now += 8 * DAYMS; h.togWk(); h.togWk(); const M = h.mailList().filter((m) => /함께한 시간/.test(m.title));
+    ok(M.length === 1 && M[0].rew['ticket:gear'] === st[1].tix && h.togWkState().min === 0, 'v726 함께한 시간 — 안 받은 이정표만 우편으로', JSON.stringify(M)); }
   // 옛 세이브(S.pass 없음 · 깨진 칸)
   { const g = fresh(); delete g.S.pass; const o = new Game(JSON.parse(JSON.stringify(g.S)), T0); let err = '';
     try { o.tick(T0 + 1000); o.hunt(2000); o.passClaimAll(); o.autoGrow(); } catch (e) { err = e.message; }

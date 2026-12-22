@@ -1646,6 +1646,7 @@ export class Game {
   //   시즌이 바뀌면 처음부터(안 받은 보상은 사라진다) · 옛 세이브도 여기서 생긴다
   passSt() {
     const S = this.S, se = passSeason(this.now), dk = dayKey(this.now), P = (S.pass ??= { season: se, pts: 0, day: dk, dayPts: 0, got: [] });
+    if (P.season !== se) this.mailPass(P);   // v726 지난 시즌에 닿고 안 받은 단 → 우편
     if (P.season !== se) Object.assign(P, { season: se, pts: 0, day: dk, dayPts: 0, got: [] });
     if (P.day !== dk) { P.day = dk; P.dayPts = 0; }
     if (!Array.isArray(P.got)) P.got = [];
@@ -1830,7 +1831,8 @@ export class Game {
   togSet(names, at = this.now) { const n = (names || []).map((x) => String(x || '무인').slice(0, 12)).slice(0, 3); if (!n.length) return false; this.S.tog = { until: at + TOGETHER.ttlMs, n }; return true; }
   togOn() { return !!this.S.tog && this.S.tog.until > this.now; }
   // v647 이번 주 함께한 시간 · 이정표(1 · 3 · 6시간 → 뽑기권)
-  togWk() { const wk = weekKey(this.now), W = (this.S.togWk ??= { wk, ms: 0, got: [] }); if (W.wk !== wk) Object.assign(W, { wk, ms: 0, got: [] }); return W; }
+  togWk() { const wk = weekKey(this.now), W = (this.S.togWk ??= { wk, ms: 0, got: [] }); if (W.wk !== wk) { this.mailTog(W); Object.assign(W, { wk, ms: 0, got: [] }); } return W; }
+  mailTog(W) { const L = TOGETHER.wk.filter((s, i) => Math.floor((W.ms || 0) / 60000) >= s.min && !(W.got || []).includes(i)); return L.length ? this.mailPush('missed', MAIL_TXT.tog(L.length), { 'ticket:gear': L.reduce((a, s) => a + s.tix, 0) }) : null; }   // v726 지난주에 닿고 안 받은 이정표 → 우편
   togAdd(ms) { this.togWk().ms += Math.max(0, ms); }
   togWkState() { const W = this.togWk(), min = Math.floor(W.ms / 60000); return { min, steps: TOGETHER.wk.map((s, i) => ({ ...s, i, got: W.got.includes(i), can: min >= s.min && !W.got.includes(i) })) }; }
   togClaim(i) { const W = this.togWk(), s = TOGETHER.wk[i]; if (!s || W.got.includes(i) || Math.floor(W.ms / 60000) < s.min) return null; W.got.push(i); this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + s.tix; return { i, tix: s.tix }; }
@@ -1936,6 +1938,12 @@ export class Game {
     for (const x of B.list) if (x.done && !x.got) { n++; add('gold', this.bountyGold()); add(x.rew?.k, Math.max(0, Math.floor(x.rew?.n) || 0)); }
     if (!B.chest && B.list.length && B.list.every((x) => x.done)) { n++; for (const [k, v] of Object.entries(this.bountyChestGive(B))) add(k, v); }
     return n ? this.mailPush('missed', MAIL_TXT.bounty(n), sum) : null;
+  }
+  // v726 강호 패스 — 시즌이 바뀌어 비우기 바로 전(passSt) · passClaim과 같은 셈
+  mailPass(P) {
+    const sum = {}, got = Array.isArray(P.got) ? P.got : [], top = Math.min(PASS.tiers, Math.floor((P.pts || 0) / PASS.need)); let n = 0;
+    for (let t = 1; t <= top; t++) if (!got.includes(t)) { n++; for (const [k, v] of Object.entries(PASS_REWARDS[t - 1])) { const gm = k === 'goldMin', id = gm ? 'gold' : k; sum[id] = (sum[id] || 0) + (gm ? Math.round(v * KILLS_PER_MIN * goldPerMob(this.S.hero.lv)) : v); } }
+    return n ? this.mailPush('missed', MAIL_TXT.pass(n), sum) : null;
   }
   // 대결 주간 — 지난주 보상을 안 받은 채 한 주가 더 지나 덮어쓰기 바로 전(pvpMark)
   mailPvp(P) {

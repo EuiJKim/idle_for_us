@@ -2513,7 +2513,7 @@ function paintWin() {
     }
     c(tr);
     requestAnimationFrame(() => { if (passX !== null) { tr.scrollLeft = passX; return; } const t = tr.querySelector('.pass-tile.can') || tr.querySelector('.pass-tile.next') || tr.lastElementChild; if (t) tr.scrollLeft = t.offsetLeft - tr.offsetLeft - (tr.clientWidth - t.offsetWidth) / 2; });
-    c(note('시즌이 끝나면 처음부터 다시 — 안 받은 보상은 사라져요.'));
+    c(note('시즌이 끝나면 처음부터 다시 — 안 받은 보상은 우편으로 가요(14일).'));
     const c2 = card('점수 모으기', `하루 ${P.dayCap}점까지 · ${P.need}점마다 한 단`);
     const pl = document.createElement('div'); pl.className = 'pass-pts';
     pl.innerHTML = [['일일 임무 받기', PASS_PTS.daily], ['주간 임무 받기', PASS_PTS.weekly], ['출석', PASS_PTS.attend], ['수련동 깨기', PASS_PTS.dungeon], ['스테이지 두목', PASS_PTS.stage], ['월드보스', PASS_PTS.wboss], ['대결', PASS_PTS.duel], ['동행 토벌', PASS_PTS.party]].map(([n, v]) => `<div>${n}<b>+${v}</b></div>`).join('');
