@@ -2375,7 +2375,7 @@ function paintWin() {
     for (const x of T) {
       const prog = x.of ? `<div class="achbar"><i style="width:${(x.n / x.of) * 100}%"></i><span>${x.n} / ${x.of}</span></div>` : x.n ? `받을 것 ${x.n}개` : '받을 것 없음';
       const r = R(x.name, x.open ? prog : `<span class="dn">${esc(x.why)} 열려요</span>`, x.open && !x.done ? [['가기', () => { play('click'); openKey(x.go); }]] : [], x.done ? '✓' : ic[x.id] || '·');
-      r.classList.add('td-row', 'ms-row', x.done ? 'ms-done' : 'ms-on'); if (x.done) r.classList.add('td-done'); if (!x.open) r.style.opacity = '.5';
+      r.classList.add('td-row', 'ms-row', x.done ? 'ms-done' : 'ms-on'); if (x.done) r.classList.add('td-done'); if (!x.open) r.style.opacity = '.75';
       c0(r);
     }
   } else if (key === 'ach:0') {

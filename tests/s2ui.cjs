@@ -4057,6 +4057,15 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(/^10일 만에 돌아온 선물 — 뽑기권 40 · 시간 티켓 20 · 강화석 300/.test(v.t || '') && v.in && v.bt && !errs.length, `v752 ${VW} 돌아온 보상 카드에 선물 한 줄 · 단추가 화면 안`, JSON.stringify([v, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p754')) {
+    console.log('— v754 흐린 글자');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, out = []; g.stage().auto = false; g.S.hero.lv = 60; g.S.realm.lv = 30; const P = (s) => (s.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number), lum = (c) => { const f = (q) => { q /= 255; return q <= 0.03928 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }; let n = 0;
+      for (const [k, q] of [['grow:1', '.coll-tile.no b, .coll-tile.no small, .coll-tile.no .tr-t'], ['grow:2', '.coll-tile.no b, .rs-m i'], ['grow:3', '.rl2-ln.none b, .rl2-ln.none em'], ['look:0', '.lk-t.no small'], ['today:0', '.td-row .desc']]) { S.openKey(k); await new Promise((r) => setTimeout(r, 650)); for (const e of document.querySelectorAll('#wb :is(' + q + ')')) { if (!e.offsetWidth || !e.textContent.trim()) continue; n++; let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity; const f = P(getComputedStyle(e).color), a = (f[3] ?? 1) * op, bg = [32, 28, 23], c = bg.map((b, i) => b * (1 - a) + f[i] * a), r = (lum(c) + 0.05) / (lum(bg) + 0.05); if (r < 3) out.push([k, e.className || e.tagName, +r.toFixed(1)]); } } return { n, out: out.slice(0, 6) }; });
+    ok(v.n > 20 && !v.out.length && !errs.length, 'v754 안 가진 것 · 빈 줄 · 끝낸 줄의 글자도 읽힌다(대비 3 이상)', JSON.stringify([v, errs])); await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
