@@ -223,6 +223,9 @@
     #battle .sh { text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.6); }
     /* 위 왼쪽: 얼굴 · 전투력 · 이름 · 재화 */
     #tl { position: absolute; z-index: 20; left: var(--sl); top: var(--st); display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+    /* v711 얼굴 · 은자 · 뽑기권 · 칸 진행도 눌린다 — 누르는 자리는 글보다 넓게 */
+    #tl #face, #tl .cur-pill, #tc #sp { pointer-events: auto; cursor: pointer; } button.cur-pill { position: relative; border: 0; margin: 0; font-family: inherit; color: inherit; } button.cur-pill::before { content: ''; position: absolute; inset: -5px -2px -10px; }
+    #tl #face:active, button.cur-pill:active { transform: scale(.96); } #face:focus-visible, button.cur-pill:focus-visible, #sp:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     #face { width: 52px; height: 52px; border-radius: 12px; border: 2px solid rgba(232,200,122,.8); background: #120f0b; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
     .tl-txt { display: flex; flex-direction: column; gap: 2px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.7); }
     #pw { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
@@ -795,7 +798,7 @@
     .achpop { position: fixed; left: 50%; top: calc(var(--st, 0px) + 98px); transform: translateX(-50%); z-index: 70; pointer-events: none; display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 12px; border-radius: 14px; background: linear-gradient(90deg, rgba(60,40,8,.95), rgba(20,14,4,.95)); border: 1px solid #fde68a; box-shadow: 0 0 20px rgba(253,230,138,.5); animation: achpop 2.6s ease forwards; }
     .achpop i { font-style: normal; font-size: 26px; } .achpop small { display: block; font-size: 11px; color: #fde68a; font-weight: 800; letter-spacing: .1em; } .achpop b { display: block; font-size: 15px; } .achpop span { font-size: 10.5px; color: rgba(255,255,255,.65); }
     @keyframes achpop { 0% { opacity: 0; transform: translate(-50%, -20px) scale(.9); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 18% { transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -10px); } }
-    .bf-note { grid-column: 1 / -1; flex: 0 0 100%; box-sizing: border-box; margin: 0 0 8px; padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #fde68a; background: rgba(127,29,29,.38); border: 1px solid rgba(239,68,68,.5); }   /* v701 */
+    .bfw-note { grid-column: 1 / -1; flex: 0 0 100%; box-sizing: border-box; margin: 0 0 8px; padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #fde68a; background: rgba(127,29,29,.38); border: 1px solid rgba(239,68,68,.5); }   /* v701 */
     /* v536 출석 */
     #modal .sheet.attw { width: min(780px, 96vw); } html.rot #modal .sheet.attw { width: min(780px, 96vh); }
     .attg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
@@ -1701,6 +1704,11 @@
     html.h420 #modal .sheet.enhs > .btn-row:last-child { position: absolute; top: 8px; right: 12px; bottom: auto; margin: 0 !important; padding: 0; background: none; gap: 5px; }
     html.h420 #modal .sheet.enhs > .btn-row:last-child .btn { flex: none; min-height: 34px; padding: 4px 10px; font-size: 12px; }
     html.h420 .enhs .cmp-h { padding-right: 190px; min-height: 36px; }
+    /* v709 낮은 화면 — 성혼 재료가 두 줄이면 단추 아래쪽이 테두리에 묻히고 「최대 10번」이 두 줄로 접혔다 */
+    html.h420 .enh2 .cmp-r { padding-top: 1px; padding-bottom: 1px; } html.h420 .enh2 .need-r { padding: 1px 8px; } html.h420 .enh2 .need { gap: 2px; } html.h420 .enh2 .cmp { gap: 1px; }
+    html.h420:not(.rot) #modal:not(.hidden) .sheet.enhs { display: flex; flex-direction: column; } html.h420:not(.rot) .enhs > * { flex: none; } html.h420:not(.rot) .enhs > .enh2 { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    html.h420:not(.rot) .enh2 section { min-height: 0; } html.h420:not(.rot) .enh2 section > * { flex: none; } html.h420:not(.rot) .enh2 section > .cmp { flex: 0 1 auto; min-height: 42px; max-height: none; overflow-y: auto; }   /* 줄어드는 것은 스탯 목록뿐 */
+    html.h420 #modal .enh2 .btn-row { margin-top: auto !important; padding-top: 2px; } html.h420 #modal .enh2 .btn-row .btn { white-space: nowrap; padding: 4px 3px; font-size: 13px; min-width: 0; }
     /* 대화 칸 높이: 키 낮은 화면에 맞춤(입력 줄이 창 밖으로 밀렸다) */
     html.h420:not(.rot) .gchat { max-height: max(96px, calc(100vh - 210px)); }
     /* 무공 화면(sk-) — 낀 칸 타일 · 묶음 마디 단추 · 차수별 무공 카드 · 강화 트리(단마다 세로 칸 · 가는 줄) */
@@ -2043,6 +2051,8 @@
     @keyframes achpop2 { 0% { opacity: 0; transform: translateX(18px) scale(.94); } 10% { opacity: 1; transform: translateX(0) scale(1.03); } 18% { transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
     .achpop b { max-width: min(34vw, 240px); }
     html.w800 #btn-boss { left: calc(var(--sl) + 204px); transform: none; top: calc(var(--st) + 146px); }
+    html.w800 body:has(#bf:not(.hidden)) #btn-boss { top: calc(var(--st) + 188px); }   /* v710 단약 칩을 통째로 덮었다 → 그 아래로 */
+    html.w800:not(.w720) .lvb { bottom: 52px; }   /* v710 봇짐 칩이 아래 메뉴 「캐릭터」와 겹쳤다 → 메뉴 위로 */
     .pwpop { left: calc(var(--sl, 0px) + 62px); top: calc(var(--st, 0px) + 2px); }
     html.w800 .pwpop { padding: 2px 8px; gap: 4px; } html.w800 .pwpop small { display: none; } html.w800 .pwpop b { font-size: 14px; } html.w800 .pwpop em { font-size: 11px; } html.w720 .pwpop em { display: none; }
     /* v638 다듬기
@@ -2194,7 +2204,7 @@
     .idl.red::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5); }
     .idl:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     html.w720 .idl { font-size: 10px; } html.w720 .idl-b { width: 28px; }
-    html:not(.w800) body:has(#btn-boss:not(.hidden)) .idl { top: calc(100% + 42px); }   /* 넓은 화면은 두목 도전 단추가 진행 줄 바로 아래 — 칩은 그 아래로 · 칩은 #tc 밖으로 떠 있어(absolute) 진행 줄 상자 크기는 그대로 */
+    html:not(.w800) body:has(#btn-boss:not(.hidden)) .idl { top: calc(100% + 42px); left: calc(50% + 9px); }   /* 넓은 화면은 두목 도전 단추가 진행 줄 바로 아래 — 칩은 그 아래로 · 칩은 #tc 밖으로 떠 있어(absolute) 진행 줄 상자 크기는 그대로 */
     .idl-l { display: flex; flex-direction: column; gap: 8px; }
     .idl-r { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #0005; border: 1px solid rgba(255,255,255,.1); }
     .idl-r > div { flex: 1; min-width: 0; } .idl-r b { display: block; font-size: 13px; } .idl-r small { color: var(--mute); font-size: 11.5px; line-height: 1.45; }
@@ -2207,16 +2217,16 @@
       <canvas id="cv"></canvas>
       <!-- v510 들판 위 HUD — 모서리마다 한 덩어리, 아이콘 + 짧은 글 -->
       <header id="tl">
-        <canvas id="face" width="104" height="104" aria-hidden="true"></canvas>
+        <canvas id="face" width="104" height="104" role="button" tabindex="0" aria-label="내 무인 — 캐릭터 창" data-key="hero:0"></canvas>
         <div class="tl-txt">
           <div id="pw">0</div>
           <div id="nm"><b id="me-job">무명</b><span id="me-rank">입문</span></div>
-          <div class="cur-row"><span class="cur-pill"><i class="coin s"></i><b id="g-gold">0</b></span><span class="cur-pill"><i class="coin t"></i><b id="g-tix">0</b></span></div>
+          <div class="cur-row"><button class="cur-pill" data-gqmat="gold" aria-label="은자 — 얻는 곳"><i class="coin s"></i><b id="g-gold">0</b></button><button class="cur-pill" data-key="gear:1" aria-label="장비 뽑기권 — 뽑기 창"><i class="coin t"></i><b id="g-tix">0</b></button></div>
         </div>
       </header>
       <div id="tc">
         <div id="chap-row"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><span id="chap">1. 죽림</span></div>
-        <div id="sp"><div id="sp-fill"></div><span id="sp-txt">Stage 1/10</span></div>
+        <div id="sp" role="button" tabindex="0" aria-label="칸 진행 — 지도" data-key="content:3"><div id="sp-fill"></div><span id="sp-txt">Stage 1/10</span></div>
         <button id="idl" class="idl hidden" aria-label="방치 쌓임"><i id="idl-i">休</i><span id="idl-t"></span><b class="idl-b"><u id="idl-f"></u></b></button>
       </div>
       <div id="tr">

@@ -1231,7 +1231,7 @@ const BF_KEYS = new Set(['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0
 let bfIv = null;
 function bfNote(B, key) {
   clearInterval(bfIv); bfIv = null; if (!g.bossFight || !BF_KEYS.has(key) || (key === 'fest:0' && g.festBossWhy()) || (key === 'rival:2' && !guildState.g)) return;   // v706 쉬는 주 · 오늘 다 한 축제엔 도전할 것이 없다
-  const el = document.createElement('div'); el.className = 'bf-note'; el.setAttribute('role', 'status');
+  const el = document.createElement('div'); el.className = 'bfw-note'; el.setAttribute('role', 'status');   // v710 이름이 단약 창 설명(.bf-note)과 겹쳐 그쪽이 빨간 띠로 보였다
   const tx = () => { const F = g.bossFight, l = Math.max(0, Math.ceil(((F.limitMs || 0) - F.t) / 1000)); return `들판 두목과 싸우는 중 — ${l ? `길어도 ${l}초 뒤` : '곧'} 도전이 열려요`; };
   el.textContent = tx(); B.prepend(el);
   bfIv = setInterval(() => { if (!open || !el.isConnected) { clearInterval(bfIv); bfIv = null; return; } if (!g.bossFight) { clearInterval(bfIv); bfIv = null; paintWin(); return; } const t = tx(); if (el.textContent !== t) el.textContent = t; }, 400);
@@ -1242,7 +1242,7 @@ function paintWin() {
   if (!open) return;
   const M = TABS.find((m) => m[0] === open);
   $('panel-title').innerHTML = `${ico(M[0])}<span>${M[1]}</span>`;
-  $('panel-head').querySelector('.res-row').innerHTML = `<span class="cur-pill"><i class="coin s"></i><b>${unit(g.S.wallet.gold)}</b></span><span class="cur-pill"><i class="coin t"></i><b>${g.S.wallet['ticket:gear'] || 0}</b></span>`;
+  $('panel-head').querySelector('.res-row').innerHTML = `<button class="cur-pill" data-gqmat="gold" aria-label="은자 — 얻는 곳"><i class="coin s"></i><b>${unit(g.S.wallet.gold)}</b></button><button class="cur-pill" data-key="gear:1" aria-label="장비 뽑기권 — 뽑기 창"><i class="coin t"></i><b>${g.S.wallet['ticket:gear'] || 0}</b></button>`;
   const wFocus = document.activeElement?.id === 'wchat-in', gFocus = document.activeElement?.id === 'gchat-in';
   const chatAt = (id) => { const el = document.querySelector(id); return el && el.dataset.init && el.scrollHeight - el.scrollTop - el.clientHeight >= 40 ? el.scrollTop : null; };   // 대화를 올려 읽던 자리(맨 아래였으면 null) — 창을 다시 그려도 그대로
   const wAt = chatAt('#wchat'), gAt = chatAt('#gchat');
@@ -3194,7 +3194,7 @@ function paintLvb(force) {
 function lvbPop() {
   const L = g.lvBoxState(), can = L.filter((x) => x.state === 'can'), got = L.filter((x) => x.state === 'got').length, lock = L.filter((x) => x.state === 'lock').slice(0, Math.max(3, 8 - can.length));
   const box = (x) => `<div class="lvbx ${x.state}${x.lv % LVBOX_BIG === 0 ? ' big' : ''}"><b>Lv ${x.lv}${x.lv % LVBOX_BIG === 0 ? ' 큰 봇짐' : ''}</b>${lvbRew(x).map(esc).join('<br>')}${x.state === 'can' ? `<button class="btn primary" data-lv="${x.lv}">받기</button>` : ''}</div>`;
-  pop('성장 봇짐', `<p class="bf-note" style="margin:0 0 8px">5레벨마다 작은 봇짐 · 10레벨마다 큰 봇짐(확정 장비) · 받은 봇짐 ${got}개</p><div class="lvbx-l">${[...can, ...lock].map(box).join('')}</div>`, [['닫기', null], ['모두 받기', lvbClaimAll]]);
+  pop('성장 봇짐', `<p class="bf-note" style="margin:0 0 8px">5레벨마다 작은 봇짐 · 10레벨마다 큰 봇짐(확정 장비) · 받은 봇짐 ${got}개</p><div class="lvbx-l">${[...can, ...lock].map(box).join('')}</div>`, can.length ? [['닫기', null], ['모두 받기', lvbClaimAll]] : [['닫기', null]]);
   for (const b of $('modal').querySelectorAll('.lvbx .btn')) b.onclick = () => { const r = g.lvBoxClaim(Number(b.dataset.lv)); if (r) { play('coin'); toast(`Lv ${r.lv} 봇짐 — ${lvbRew({ give: r.give, gear: r.gear ? r.gear.g : -1 }).join(' · ')}`); } save(); paintLvb(true); paintRc(true); paintHud(); lvbPop(); };
 }
 function lvbClaimAll() {
@@ -3282,6 +3282,7 @@ function paintHud() {
     $('fc').onclick = () => { if (g.fateState().ready > 0) fatePop(); else { const f = g.fateState(); toast(`기연 — 몹을 ${f.need - f.g}마리 더 잡으면 찾아와요`); } };
     $('nx').onclick = () => { if ($('nx').dataset.go) openKey($('nx').dataset.go); };
     $('rc').onclick = () => { play('click'); rcPop(); };
+    for (const id of ['tl', 'tc', 'panel-head']) { const go = (e) => { const t = e.target.closest?.('[data-key]'); if (!t || !g) return; e.preventDefault(); play('click'); openKey(t.dataset.key); }; $(id).addEventListener('click', go); $(id).addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') go(e); }); }   // v711 얼굴 → 캐릭터 · 뽑기권 → 뽑기 · 칸 진행 → 지도(은자는 data-gqmat이 재료 창을 연다)
     $('dg-leave').onclick = () => { play('click'); if (g.dg && confirm('던전에서 나갈까요? 입장권은 돌려받지 못해요.')) g.leaveDungeon(); };
     $('btn-boss').onclick = () => { play('click'); if (g.challenge()) toast('칸 두목 도전!'); else toast(`몹을 ${STAGE_KILLS}마리 잡으면 도전할 수 있어요`); };
     $('b-opt').onclick = () => { play('click'); openWin('opt', 0); };
