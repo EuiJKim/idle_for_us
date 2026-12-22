@@ -6522,7 +6522,7 @@ function agAskNow() {
 function retCard(title, o, acts) {
   const rows = o.rows.filter((r) => r[2] > 0);
   const tile = ([ic, name, n, pre = '+']) => `<div class="ret-i"><img alt="" src="art/s2/ui/${ic}.webp"><b class="ret-n" data-n="${n}" data-p="${pre}">${pre}${opt.gfx === 'low' ? unit(n) : 0}</b><small>${name}</small></div>`;
-  pop(title, `<div class="ret${o.small ? ' ret-s' : ''}"><canvas class="ret-hero" aria-hidden="true"></canvas><div class="ret-m"><div class="ret-t"><img alt="" src="art/s2/ui/time.webp"><b>${hmm(o.ms)}</b><span>${o.sub}</span></div>${o.bar != null ? `<div class="ret-bar"><i style="width:${o.bar}%"></i></div>` : ''}<div class="ret-g">${rows.map(tile).join('')}</div>${o.ag ? `<div class="ret-ag"><img alt="" src="art/s2/ui/auto.webp"><b>자동 성장</b><span>${o.ag}</span></div>` : ''}${o.agAsk ? '<div class="ret-ag ret-agask"><img alt="" src="art/s2/ui/auto.webp"><span>자동 성장을 켜면 비운 동안에도 알아서 강해져요</span><button class="ret-agbtn" id="ret-agon">켜기</button></div>' : ''}${o.note && !o.agAsk ? `<p class="ret-note">${o.note}</p>` : ''}</div></div>`, acts);
+  pop(title, `<div class="ret${o.small ? ' ret-s' : ''}"><canvas class="ret-hero" aria-hidden="true"></canvas><div class="ret-m"><div class="ret-t"><img alt="" src="art/s2/ui/time.webp"><b>${hmm(o.ms)}</b><span>${o.sub}</span></div>${o.bar != null ? `<div class="ret-bar"><i style="width:${o.bar}%"></i></div>` : ''}<div class="ret-g">${rows.map(tile).join('')}</div>${o.back ? `<div class="ret-back"><b>${o.back.d}일 만에 돌아온 선물</b> — 뽑기권 ${o.back.rew['ticket:gear']} · 시간 티켓 ${o.back.rew['ticket:time']} · 강화석 ${o.back.rew['item:stone']} (우편)</div>` : ''}${o.ag ? `<div class="ret-ag"><img alt="" src="art/s2/ui/auto.webp"><b>자동 성장</b><span>${o.ag}</span></div>` : ''}${o.agAsk ? '<div class="ret-ag ret-agask"><img alt="" src="art/s2/ui/auto.webp"><span>자동 성장을 켜면 비운 동안에도 알아서 강해져요</span><button class="ret-agbtn" id="ret-agon">켜기</button></div>' : ''}${o.note && !o.agAsk ? `<p class="ret-note">${o.note}</p>` : ''}</div></div>`, acts);
   const sh = $('modal').querySelector('.sheet'), box = sh.querySelector('.ret');
   sh.classList.add('rets'); sh.classList.toggle('retsm', !!o.small); box.classList.toggle('ret-still', opt.gfx === 'low');
   retHero(box.querySelector('.ret-hero'), o.small);
@@ -6567,7 +6567,7 @@ function retOpen(p2, ag = '') {
     const adL = g.idleState().adLeft;   // v723 광고는 없다 — 있는 그대로 「두 배로 받기」
     retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
       rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
-      ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
+      back: p2.back, ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
     [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ...(adL ? [['두 배로 받기', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '두 배로 받았어요' : '오늘 두 배로 받기는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]] : [])]);
 }
 let retShown = null;   // 지금 카드가 보여 주는 방치 몫

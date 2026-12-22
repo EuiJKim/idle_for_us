@@ -19,13 +19,15 @@ export const GUIDE = [
   { id: 'g13', ev: 'pull', cond: "sys == 1", add: 'n', need: 10, ui: 'weapon', go: 'weapon', huntMin: 1 },
   { id: 'g14', ev: 'star', need: 1, ui: 'star', go: 'slot', huntMin: 1 },
   { id: 'g11', ev: 'level', cond: 'lv >= 15', need: 1, huntMin: 0.5 },
-  { id: 'g15', ev: 'offline', need: 1, ui: 'offline', huntMin: 1 },
+  // v753 경지는 이때 이미 열려 있다 — Lv 20을 기다리는 동안 할 일로(수련동 · 전직은 Lv 20부터)
+  { id: 'g18', ev: 'realm', cond: 'lv >= 1', need: 1, ui: 'realm', go: 'realm', huntMin: 3 },
   { id: 'g16', ev: 'level', cond: 'lv >= 20', need: 1, huntMin: 2 },
   { id: 'g9', ev: 'dungeon', cond: 'job == 1', need: 1, ui: 'jobDungeon', go: 'job', huntMin: 0.5 },
   { id: 'g17', ev: 'dungeon', cond: 'kind == 1', need: 1, ui: 'daily', go: 'daily', huntMin: 3 },
-  { id: 'g18', ev: 'realm', cond: 'lv >= 1', need: 1, ui: 'realm', go: 'realm', huntMin: 3 },
   { id: 'g19', ev: 'level', cond: 'lv >= 30', need: 1, huntMin: 4 },
   { id: 'g20', ev: 'pull', cond: "sys == 3", add: 'n', need: 10, ui: 'relic', go: 'relic', huntMin: 4 },
+  // v753 「비웠다 돌아오기」는 켜 둔 채로는 못 끝내 전직 · 수련동 · 경지 안내까지 막았다 → 뒤로(이미 해 봤으면 바로 끝 — game.guideHave)
+  { id: 'g15', ev: 'offline', need: 1, ui: 'offline', huntMin: 1 },
   { id: 'g21', ev: 'level', cond: 'lv >= 50', need: 1, huntMin: 6 },
   // v612 새 기능 둘러보기(전부 처음부터 열려 있다 · 지금 상태로 이미 했으면 받자마자 다음이 끝남 — game.achSync)
   { id: 'g22', ev: 'stat', cond: 'n >= 1', need: 1, ui: 'stat', go: 'stat', huntMin: 2 },

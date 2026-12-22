@@ -4045,6 +4045,18 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await page.click('#modal .btn:text-is("모두 받기")'); await page.waitForTimeout(200); const v = await page.evaluate(() => { const g = window.__s2.g; return [g.S.wallet['ticket:gear'] || 0, g.graidClaimed(true), g.gtrainGot(true), g.wbCommunityGot(true), g.graidState().claimed]; });
     ok(!/지난주/.test(l0) && ['공동 토벌', '문파 토벌', '문파 수련'].every((x) => l1.includes(`지난주 ${x}`)) && v[0] > w0 && v[1] > 0 && v[2] && v[3] > 0 && v[4] === 0 && !errs.length, 'v751 지난주에 보탠 사람만 못 받은 단계를 모두 받기로', JSON.stringify([l0.slice(0, 80), l1.slice(0, 160), w0, v, errs])); await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p752')) {
+    console.log('— v752 돌아온 무인');
+    for (const [VW, VH] of [[667, 375], [740, 360], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(async () => { const S = window.__s2; localStorage.setItem('ifu.s2.coach', 'done'); const G = S.g, T = Date.now() - 10 * 864e5; S.freeze(); G.S.newsV = 9999; G.S.hero.lv = 40; G.now = T; G.S.offline.pending = null; G.S.offline.lastSeen = G.S.offline.clockMax = T; localStorage.setItem('ifu.s2.save', G.save()); });
+      await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .ret-back', { timeout: 9000 }).catch(() => {});
+      const v = await page.evaluate(() => { const e = document.querySelector('#modal .ret-back'), sh = document.querySelector('#modal .sheet').getBoundingClientRect(), B = [...document.querySelectorAll('#modal .btn')].map((x) => x.getBoundingClientRect()), r = e?.getBoundingClientRect(); return { t: e?.textContent, in: !!r && r.left >= sh.left && r.right <= sh.right && r.bottom <= innerHeight, bt: B.length && B.every((q) => q.bottom <= innerHeight && q.height >= 34) }; });
+      ok(/^10일 만에 돌아온 선물 — 뽑기권 40 · 시간 티켓 20 · 강화석 300/.test(v.t || '') && v.in && v.bt && !errs.length, `v752 ${VW} 돌아온 보상 카드에 선물 한 줄 · 단추가 화면 안`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

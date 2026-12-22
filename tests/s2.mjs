@@ -1748,6 +1748,22 @@ console.log('\n=== v733 월드보스 소탕 ===');
   const q = FEST_DAILY.at(-1), F = g.festSt(); g.festBk(); F.qd[q.id] = { p: q.need, done: true, got: false }; const all = g.festBk().fd.claimable(), sum = (k) => all.reduce((a, id) => a + (FEST_DAILY.find((x) => x.id === id).rew[k] || 0), 0), fc0 = F.fc, want = sum('fc'), t0 = g.S.wallet['ticket:gear'] || 0, wt = sum('ticket:gear');
   g.tick(T + 86400e3); const F2 = g.festSt(); g.festSt(); ok(all.includes(q.id) && want > 0 && F2.fc - fc0 === want && (g.S.wallet['ticket:gear'] || 0) - t0 >= wt, 'v746 끝내고 안 받은 「오늘」 축제 임무도 날이 바뀔 때 한 번 들어온다', JSON.stringify([all, want, F2.fc - fc0])); }
 
+console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
+{
+  const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);
+  ok(['g16', 'g9', 'g17', 'g18', 'g20'].every((id) => ix(id) < ix('g15')) && ix('g15') < ix('g21'), '「비웠다 돌아오기」가 전직 · 수련동 · 경지 뒤'); ok(ix('g18') < ix('g16') && ix('g16') < ix('g9') && ix('g9') < ix('g17'), '경지는 Lv 20보다 먼저 · 전직 · 수련동은 뒤');
+  const at = () => { const g = new Game(newGame('sword', T0, 33), T0); g.tick(T0); g.returnCheck(T0); for (const x of GD) { if (x.id === 'g15') break; g.S.q.guide[x.id] = { p: x.need, done: true, got: true }; } return g; };
+  const a = at(); a.achSync(); ok(!a.S.q.guide.g15.done, '비운 적이 없으면 그대로'); a.returnCheck(T0 + 3600e3); a.achSync(); const d0 = a.S.q.guide.g15.done; a.claimOffline(false); ok(!d0 && a.S.q.guide.g15.done, '돌아와 받으면 끝');
+  const b = new Game(newGame('sword', T0, 33), T0); b.tick(T0); b.returnCheck(T0); b.returnCheck(T0 + 3600e3); b.claimOffline(false); for (const x of GD) { if (x.id === 'g15') break; b.S.q.guide[x.id] = { p: x.need, done: true, got: true }; } b.achSync(); ok(b.S.q.guide.g15.done, '앞서 비웠다 왔으면 오자마자 끝');
+}
+console.log('\n=== v752 돌아온 무인 ===');
+{
+  const T0 = 1.8e12, DM = 86400000, run = (d) => { const g = new Game(newGame('sword', T0, 32), T0); g.addExp(EX.cumExp(30)); g.tick(T0); g.returnCheck(T0); g.mailClaimAll(); const p = g.returnCheck(T0 + d * DM), L = g.mailList().filter((m) => /돌아온/.test(m.title)); return { g, p, L }; };
+  ok(!run(2.9).L.length && !run(2.9).p.back, '사흘이 안 되면 없다');
+  const a = run(3); ok(a.L.length === 1 && a.L[0].rew['ticket:gear'] === 12 && a.L[0].rew['ticket:time'] === 6 && a.p.back.d === 3, '사흘 — 우편 한 통', JSON.stringify(a.L[0]));
+  const b = run(40); ok(b.L.length === 1 && b.L[0].rew['ticket:gear'] === 56 && /^40일 만에/.test(b.L[0].title), '열나흘 몫까지만', JSON.stringify(b.L[0]?.rew));
+  b.g.returnCheck(b.g.now + 5 * 60000); b.g.returnCheck(b.g.now - 10 * DM); b.g.returnCheck(b.g.now + 11 * DM); ok(b.g.mailList().filter((m) => /돌아온/.test(m.title)).length === 1, '시계를 되돌렸다 와도 또 받지 못한다');
+}
 console.log('\n=== v751 지난주 문파 · 공동 토벌 보상 ===');
 {
   const GM = await import('../js/s2/game.js'), T0 = 1.8e12, W7 = 7 * 86400000, tx = (g) => g.S.wallet['ticket:gear'] || 0;

@@ -82,7 +82,7 @@ export function lvBoxReward(lv) {
   return { give: r, gear: big ? lvBoxGearGrade(lv) : -1 };
 }
 import { ATTEND, ATTEND_DAYS } from './tables/attend.js';
-import { MAIL_KEEP, MAIL_MAX, MAIL_GIFTS, MAIL_TXT } from './tables/mail.js';
+import { MAIL_KEEP, BACK, MAIL_MAX, MAIL_GIFTS, MAIL_TXT } from './tables/mail.js';
 import { TITLE_EACH, titleByName } from './tables/titles.js';
 import { treeOf, skillById as kitById, TREE_GATE } from './tables/kit.js';   // v727
 import * as GR from './gear/gear.js';
@@ -468,7 +468,7 @@ export class Game {
   passTier() { return Math.min(PASS.tiers, Math.floor(this.passSt().pts / PASS.need)); }
   // v696 길잡이 — 그 순간의 사건만 보면 이미 지나온 단계는 다시 일어나지 않아 영영 막힌다(2차 전직 뒤의 「1차 전직」 · 끝까지 올린 경지). 한 번 더 하면 되는 것(강화 · 성혼 …)은 그대로 둔다 — 미리 끝내 주면 첫날 성장이 빨라진다
   guideHave(id) {
-    return id === 'g9' ? this.S.hero.adv >= 1 : id === 'g18' ? this.S.realm.lv >= REALM_MAX : false;
+    return id === 'g9' ? this.S.hero.adv >= 1 : id === 'g18' ? this.S.realm.lv >= REALM_MAX : id === 'g15' ? this.S.offline.weekUsedMs > 0 && !this.S.offline.pending : false;   // v753
   }
   // v698 길잡이가 오기 전에 뽑은 것도 센다 — 시작 뽑기권(동료 30 · 병기 20 · 영물 10)을 먼저 써 버리면 열 장을 새로 모을 때까지 하루 넘게 막혔다. 옛 세이브는 가진 장수 · 천장으로 적어도 이만큼
   collPulled(sys) { const C = this.S.colls[sys]; return C ? Math.max(C.tot || 0, C.pity || 0, Object.values(C.own || {}).reduce((a, o) => a + (o.n || 0), 0)) : 0; }
@@ -1900,9 +1900,10 @@ export class Game {
   // ── 방치 ──
   returnCheck(nowMs) {
     // v684 앞 몫을 안 받은 채 또 비웠으면 앞 몫부터 ×1로 넣는다(예전엔 새 몫이 덮어써 사라졌다) · 새 몫이 없으면(1분 안) 앞 몫을 다시 보여 준다
-    const O = this.S.offline, prev = O.pending, p = OF.checkReturn(O, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
+    const O = this.S.offline, prev = O.pending, from = Math.max(O.lastSeen || 0, O.clockMax || 0), away = from ? Math.floor((nowMs - from) / 86400000) : 0, p = OF.checkReturn(O, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
     this.now = nowMs;
     const gi = p ? this.gresIdle() : 0; if (gi) { p.gres = gi; p.exp = Math.round((p.exp * (1000 + gi)) / 1000); p.gold = Math.round((p.gold * (1000 + gi)) / 1000); }   // v635 연공실 좌공 비결
+    if (away >= BACK.from) { const n = Math.min(BACK.max, away), rew = Object.fromEntries(Object.entries(BACK.per).map(([k, v]) => [k, v * n])); this.mailPush('gift', MAIL_TXT.back(away), rew); if (p) p.back = { d: away, rew }; }   // v752
     if (!p) return prev || null;
     if (prev) { O.pending = prev; this.claimOffline(false); O.pending = p; p.prev = { exp: prev.exp, gold: prev.gold }; }
     return p;
