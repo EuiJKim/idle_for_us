@@ -1739,6 +1739,15 @@ console.log('\n=== v733 월드보스 소탕 ===');
 { const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.tick(T0); const none = g.exBuyCur('fame'); g.exEarn('fame', 3000); g.exEarn('blood', 500);
   const b0 = g.exCoin('blood'), r = g.exBuyCur('fame'); ok(none === null && r.n > 5 && r.paid === 3000 - g.exCoin('fame') && g.exCoin('blood') === b0 && g.exState('fame').every((x) => !x.can) && g.exState('fame').every((x) => x.left >= 0), 'v745 고른 재화만 살 수 있는 만큼 모두', JSON.stringify(r)); ok(g.exBuyCur('fame') === null, 'v745 한 번 더는 없음'); }
 
+{ const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.tick(T0); const F = g.festSt(), slot = F.slot; F.fc = 400; const w = (k) => g.S.wallet[k] || 0, t0 = w('ticket:gear'), s0 = w('item:stone'); g.feed.length = 0;
+  g.tick(T0 + 40 * 86400e3); const F2 = g.festSt(), ev = g.feed.filter((x) => x.k === 'fest-left');
+  ok(F2.slot !== slot && F2.fc === 0 && ev.length === 1 && ev[0].cost === 390 && w('ticket:gear') - t0 === 8 && w('item:stone') - s0 === 20 && !Object.keys(F2.buy).length, 'v746 축제가 바뀌면 남은 물건을 저절로 바꿔 준다(한 번만)', JSON.stringify(ev));
+  F2.fc = 100000; const r = g.festBuyAll(); ok(r.n > 10 && g.festShopState().every((x) => x.left === 0) && 100000 - g.festSt().fc === r.cost && g.festBuyAll() === null, 'v746 모두 바꾸기 — 한도까지 · 두 번은 없음', JSON.stringify(r)); }
+
+{ const { festAt, FEST_DAILY } = await import('../js/s2/tables/fest.js'), T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); let T = T0; for (let i = 0; i < 60 && !festAt(dayKey(T)).on; i++) T += 86400e3; g.tick(T);
+  const q = FEST_DAILY.at(-1), F = g.festSt(); g.festBk(); F.qd[q.id] = { p: q.need, done: true, got: false }; const all = g.festBk().fd.claimable(), sum = (k) => all.reduce((a, id) => a + (FEST_DAILY.find((x) => x.id === id).rew[k] || 0), 0), fc0 = F.fc, want = sum('fc'), t0 = g.S.wallet['ticket:gear'] || 0, wt = sum('ticket:gear');
+  g.tick(T + 86400e3); const F2 = g.festSt(); g.festSt(); ok(all.includes(q.id) && want > 0 && F2.fc - fc0 === want && (g.S.wallet['ticket:gear'] || 0) - t0 >= wt, 'v746 끝내고 안 받은 「오늘」 축제 임무도 날이 바뀔 때 한 번 들어온다', JSON.stringify([all, want, F2.fc - fc0])); }
+
 console.log('\n=== v732 자동 성장 — 동행 토벌 ===');
 {
   const T0 = Date.UTC(2026, 10, 19, 3), mk = (lv) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); return g; };
@@ -3462,7 +3471,8 @@ console.log('\n=== v636 강호 축제 — 달력 · 축제 물건 · 임무 · �
     huntMin(m2, MON, 50); huntMin(w, SAT, 50); const r = (w.festSt().fc / pw) / (m2.festSt().fc / pm);
     ok(w.festSt().fc < FEST.dayCap && Math.abs(w.festSt().fc - Math.floor(pw * 1.2 / FEST.dropPer)) <= 1 && r > 1.1 && r < 1.3, '주말 대란 — 축제 물건 +20%', `${r.toFixed(3)} · ${m2.festSt().fc} / ${w.festSt().fc}`);
     const c = mk(MON, 63, 30); huntMin(c, MON, 150); ok(c.festSt().fc === FEST.dayCap && c.festSt().hn === FEST.dayCap, `하루 상한 ${FEST.dayCap}개`, `${c.festSt().fc} · 처치 ${c.S.kills}`);
-    c.tick(MON + DAYMS); ok(c.festSt().hn === 0 && c.festSt().fc === FEST.dayCap, '다음 날 — 오늘 상한은 다시 0 · 모은 물건은 그대로'); }
+    const miss = c.festBk().fd.claimable().reduce((a, id) => a + (FEST_DAILY.find((q) => q.id === id).rew.fc || 0), 0);   // v746 끝내고 안 받은 「오늘」 임무 몫이 더해진다
+    c.tick(MON + DAYMS); ok(c.festSt().hn === 0 && c.festSt().fc === FEST.dayCap + miss, '다음 날 — 오늘 상한은 다시 0 · 모은 물건은 그대로(안 받은 임무 몫만 더해짐)', `+${miss}`); }
   // 주말 대란 은자 +10% — 같은 처치면 은자가 1.1배
   { const a = mk(SAT, 64, 30), b = mk(MON, 64, 30); for (const x of [a, b]) Object.assign(x.stage(), { idx: 30, top: 30 }); ok(a.festGoldP() === FEST.wkGold && b.festGoldP() === 0, '대란 은자 ‰ — 토요일 100 · 월요일 0');
     const g0 = a.S.wallet.gold, g1 = b.S.wallet.gold; huntMin(a, SAT, 5); huntMin(b, MON, 5);

@@ -1343,7 +1343,7 @@ export class Game {
   exBuyAll() {
     let n = 0;
     for (const cur of Object.keys(EXCHANGE)) n += this.exBuyCur(cur)?.n || 0;
-    for (const x of this.festShopState()) while (this.festBuy(x.id)) n++;
+    n += this.festBuyAll()?.n || 0;
     return n;
   }
   // ── v636 강호 축제(tables/fest.js) ── 날짜로 도는 축제 · 사냥 축제 물건 · 축제 임무(날마다 · 축제 내내) · 교환소 · 축제 두목(하루 한 번 · 점수)
@@ -1351,8 +1351,9 @@ export class Game {
   festSt() {
     const S = this.S, dk = dayKey(this.now), A = festAt(dk);
     let F = S.fest;
+    if (F && F.slot !== A.slot) { this.festMiss(F, ['fd', 'ft']); const x = this.festLeft(F); if (x) this.feed?.push({ k: 'fest-left', ...x }); }   // v746 남은 물건이 말없이 사라지지 않게
     if (!F || F.slot !== A.slot) F = S.fest = { slot: A.slot, fc: 0, got: 0, acc: 0, hd: dk, hn: 0, buy: {}, qd: {}, qt: {}, qDay: dk, lday: -1, bDay: -1, bN: 0, best: 0, bestG: '' };
-    if (F.qDay !== dk) { F.qDay = dk; F.qd = {}; }
+    if (F.qDay !== dk) { this.festMiss(F, ['fd']); F.qDay = dk; F.qd = {}; }
     if (F.hd !== dk) { F.hd = dk; F.hn = 0; }
     return F;
   }
@@ -1391,6 +1392,15 @@ export class Game {
   festClaimAll() { const out = []; for (const b of ['fd', 'ft']) for (const id of this.festBk()[b].claimable()) { const r = this.festClaim(b, id); if (r) out.push(r); } return out; }
   // 교환소 — 축제 한 칸 동안 살 수 있는 수(쉬는 주에도 열림)
   festShopState() { const F = this.festSt(); return FEST_SHOP.map((s) => { const left = Math.max(0, s.limit - (F.buy[s.id] || 0)); return { ...s, left, can: left > 0 && F.fc >= s.cost }; }); }
+  // v746 끝내고 안 받은 축제 임무 — 날(오늘 임무) · 축제가 바뀌기 바로 전에 넣어 준다
+  festMiss(F, books) { const B = festBooks(F); let n = 0; for (const b of books) for (const id of B[b].claimable()) { for (const [k, v] of Object.entries(B[b].defs.get(id).rew)) { if (k === 'fc') F.fc = (F.fc || 0) + v; else this.S.wallet[k] = (this.S.wallet[k] || 0) + v; } B[b].claim(id); n++; } return n; }
+  // v746 지난 축제 F의 남은 물건 → 그 축제 교환소에서 살 수 있던 만큼 저절로(진열 순서대로). 바꾼 것이 없으면 null
+  festLeft(F) {
+    const out = { n: 0, cost: 0, give: {} }; F.buy ??= {};
+    for (const s of FEST_SHOP) { const n = Math.min(Math.max(0, s.limit - (F.buy[s.id] || 0)), Math.floor((F.fc || 0) / s.cost)); if (!(n > 0)) continue; F.fc -= s.cost * n; F.buy[s.id] = (F.buy[s.id] || 0) + n; out.n += n; out.cost += s.cost * n; for (const [k, v] of Object.entries(s.give)) { out.give[k] = (out.give[k] || 0) + v * n; this.S.wallet[k] = (this.S.wallet[k] || 0) + v * n; } }
+    return out.n ? out : null;
+  }
+  festBuyAll() { return this.festLeft(this.festSt()); }   // 지금 축제 물건으로 살 수 있는 만큼 모두
   festBuy(id, n = 1) {
     const s = festShopById(id), F = this.festSt(); n = Math.floor(n);
     if (!s || !(n >= 1) || (F.buy[id] || 0) + n > s.limit || F.fc < s.cost * n) return null;

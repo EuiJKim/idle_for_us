@@ -2499,7 +2499,7 @@ function paintWin() {
     box.innerHTML = `<img alt="" src="art/s2/ui/chest.webp"><div><b>현상수배 상자</b><small>${CH.got ? '오늘은 받았어요 · 자정에 새로' : CH.can ? '셋 다 끝냈어요 — 눌러서 열기!' : `${BS.left}개 더 끝내면 열려요`}</small><span>${gv(CH.give)}</span></div>`;
     if (CH.can) box.onclick = act(() => { const r = g.bountyChest(); if (r) { play('rare', 5); buzz(60); setTimeout(() => toast(`현상수배 상자 — ${gv(r.give)}`), 0); } return r; });
     c(box);
-    c(note('사냥하면 저절로 차요. 목표는 자정(한국 시각)에 새로 나와요 — 안 받은 현상금은 사라져요.'));
+    c(note('사냥하면 저절로 차요. 목표는 자정(한국 시각)에 새로 나와요 — 안 받은 현상금은 우편으로 가요.'));
   } else if (key === 'pass:0') {
     // 강호 패스 — 4주 시즌 · 놀면 점수 · 100점마다 한 단(값 없이 누구나) · 단 칸을 눌러 받는다
     const P = g.passState(), nCan = P.rewards.filter((x) => x.state === 'can').length, dd = Math.floor(P.endsInMs / 86400000), hh = Math.floor((P.endsInMs % 86400000) / 3600000);
@@ -3288,6 +3288,7 @@ function festPane(card, R, note) {
   }
   // 교환소 — 축제 한 칸 동안 살 수
   const cx = card('축제 교환소', `가진 ${esc(D.item)} ${unit(I.fc)}개 · 축제마다 새로`);
+  if (g.festShopState().some((s) => s.can)) cx(R('살 수 있는 만큼 모두', '진열 순서대로 · 안 바꾸고 다음 축제가 오면 저절로 바꿔 드려요', [['모두 바꾸기', act(() => { const r = g.festBuyAll(); if (r) { play('coin'); setTimeout(() => toast(`${Object.entries(r.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')} 받음 · ${D.item} −${r.cost}`), 0); } return r; })]], 'i:chest:換'));   // v746
   for (const s of g.festShopState()) {
     const [k, n] = Object.entries(s.give)[0], nm = `${msName(k)}${n > 1 ? ` ${n}개` : ''}`;
     cx(R(nm, `${esc(D.item)} ${s.cost}개 · 남은 ${s.left}/${s.limit}`, [['바꾸기', act(() => { const r = g.festBuy(s.id); if (r) { play('coin'); setTimeout(() => toast(`${nm} 받음 · ${D.item} −${r.cost}`), 0); } return r; }), !s.can]], `i:${MS_PIC[k] || 'chest'}:換`));
@@ -5778,6 +5779,7 @@ function frameDo() {
     else if (f.k === 'boss') addLog('사냥터 두목 처치!');
     else if (f.k === 'bounty') { toast(f.all ? '현상수배 완료! — 셋 다 끝, 상자를 열어요' : '현상수배 완료!'); addLog('현상수배 하나 끝 — 임무 창 「현상수배」에서 받기'); navDots(); }
     else if (f.k === 'retreat') { addLog(`몹이 세서 ${Math.ceil(f.idx / 10)}장 ${((f.idx - 1) % 10) + 1}칸으로 물러났어요 — 더 강해지면 다시 나아가요`); toast('앞 칸으로 물러났어요 — 강해지면 다시 나아가요'); }
+    else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; toast(t); addLog(t); }   // v746
     else if (f.k === 'fate') { if (!opt.autoGrow) toast('기연이 찾아왔어요 — 왼쪽 위 「기연」을 눌러요'); addLog('기연이 찾아왔어요'); }
     else if (f.k === 'sudden') toast(`돌발 미션: 10분 안에 ${f.need}마리`);
     else if (f.k === 'realm') addLog(`경지 ${f.lv}`);
