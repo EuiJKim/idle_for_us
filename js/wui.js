@@ -3557,33 +3557,37 @@ function guildView(app) {
     toast(`🤝 ${name}님이 있는 ${mm.name}(으)로 왔어요${mm.bossRoom ? ' — 함께 사냥' : ''}`);
   }
 
-  let bankSig = '';
+  // v728 줄을 새로 만들지 않고 숫자만 바꾼다 — 사냥으로 재료가 들어올 때마다 통째로 다시 그려, 누르던 단추가 사라지면 누름이 먹지 않았다
+  function bankRows(box, have, verb, fn, none) {
+    const R = (box._rows ??= new Map());
+    const keys = Object.keys(have).filter((k) => have[k] > 0).sort((a, b) => parseInt(a.replace('b', ''), 10) - parseInt(b.replace('b', ''), 10) || (a[0] === 'b') - (b[0] === 'b'));
+    const want = keys.map((k) => {
+      let r = R.get(k);
+      if (!r) {   // 재료 한 줄 — 이름 · 개수와 단추 둘(반 · 전부)
+        r = { n: 0, num: h('span', { class: 'n' }) };
+        const half = h('button', { class: 'btn mini' }, `반 ${verb}`), all = h('button', { class: 'btn mini primary' }, `전부 ${verb}`);
+        half.onclick = busy(half, () => fn(k, Math.max(1, Math.floor(r.n / 2))));
+        all.onclick = busy(all, () => fn(k, r.n));
+        r.el = h('div', { class: 'bank-row', style: `--mc:${W.matColor(k)}` }, h('b', {}, W.matName(k)), r.num, half, all);
+        R.set(k, r);
+      }
+      if (r.n !== have[k]) { r.n = have[k]; r.num.textContent = fmt(r.n); }
+      return r.el;
+    });
+    for (const k of [...R.keys()]) if (!keys.includes(k)) R.delete(k);
+    if (!want.length) want.push((box._none ??= h('p', { class: 'muted' }, none)));
+    for (const el of [...box.children]) if (!want.includes(el)) el.remove();
+    want.forEach((el, x) => { if (box.children[x] !== el) box.insertBefore(el, box.children[x] || null); });
+  }
   function renderBank() {
-    const bank = net.bank();
-    const mats = game.s.mats;
-    const sig = JSON.stringify(bank) + JSON.stringify(mats);
-    if (sig === bankSig) return;
-    bankSig = sig;
-    const order = (a, b) => parseInt(a.replace('b', ''), 10) - parseInt(b.replace('b', ''), 10) || (a[0] === 'b') - (b[0] === 'b');
-    // 재료 한 줄 — 이름·개수와 단추 둘(반 · 전부)
-    const row = (k, n, verb, fn) => {
-      const half = h('button', { class: 'btn mini' }, `반 ${verb}`);
-      const all = h('button', { class: 'btn mini primary' }, `전부 ${verb}`);
-      half.onclick = busy(half, () => fn(Math.max(1, Math.floor(n / 2))));
-      all.onclick = busy(all, () => fn(n));
-      return h('div', { class: 'bank-row', style: `--mc:${W.matColor(k)}` },
-        h('b', {}, W.matName(k)), h('span', { class: 'n' }, fmt(n)), half, all);
-    };
-    const inBank = Object.keys(bank).filter((k) => bank[k] > 0).sort(order);
-    els.bankBox.replaceChildren(...(inBank.length ? inBank.map((k) => row(k, bank[k], '꺼내기', async (n) => {
+    bankRows(els.bankBox, net.bank(), '꺼내기', async (k, n) => {
       const got = await net.takeMats(k, n);
       if (got) { toast(`${W.matName(k)} ${got}개를 꺼냈어요`); app.save(); }
-    })) : [h('p', { class: 'muted' }, '비어 있어요. 남는 재료를 넣어 두면 문파원이 조합에 써요.')]));
-    const mine = Object.keys(mats).filter((k) => mats[k] > 0).sort(order);
-    els.myBox.replaceChildren(...(mine.length ? mine.map((k) => row(k, mats[k], '넣기', async (n) => {
+    }, '비어 있어요. 남는 재료를 넣어 두면 문파원이 조합에 써요.');
+    bankRows(els.myBox, game.s.mats, '넣기', async (k, n) => {
       const put = await net.putMats(k, n);
       if (put) { toast(`${W.matName(k)} ${put}개를 넣었어요`); app.save(); }
-    })) : [h('p', { class: 'muted' }, '가진 재료가 없어요.')]));
+    }, '가진 재료가 없어요.');
   }
 
   function renderChat() {

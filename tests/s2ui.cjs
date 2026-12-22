@@ -3789,6 +3789,20 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(r.side === 'gold' && r.sub.join() === ',gold,' && r.seen === '' && r.again === 'gold' && !errs.length, 'v725 10장이면 금빛 점 · 보면 꺼지고 · 10장 더 모이면 다시', JSON.stringify([r, errs]));
     await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p727')) {
+    console.log('— v727 무공 강화 모두 올리기');
+    for (const [VW, VH] of [[740, 360], [667, 375], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; g.S.hero.lv = 45; g.dirtyStats = true; S.openKey('hero:4'); await Z(250);
+        const b = document.querySelector('.sk-auto'), R = b.getBoundingClientRect(), C = document.querySelector('.sk-th').getBoundingClientRect(), q = document.querySelector('.sk-reset').getBoundingClientRect(); o.fit = R.right <= C.right + 1 && R.left >= C.left && R.height >= 34 && b.scrollWidth <= b.clientWidth + 1 && (R.left >= q.right || R.top >= q.bottom);
+        const p0 = g.power(); b.click(); await Z(250); o.used = g.treePts().used; o.up = g.power() > p0; o.t = [...document.querySelectorAll('.toast, #toast, [class*=toast]')].map((x) => x.textContent).join(' ');
+        g.hero.kitState().tree = {}; g.S.hero.lv = 1; g.dirtyStats = true; S.openKey('hero:0'); await Z(100); S.openKey('hero:4'); await Z(200); o.off = document.querySelector('.sk-auto').disabled; g.S.hero.lv = 45; g.dirtyStats = true; const K = g.hero.kitState(), sl = K.slots.slice(); g.treeUp(sl[0], 'pow'); K.slots = sl.slice(1); S.openKey('hero:0'); await Z(100); S.openKey('hero:4'); await Z(200); document.querySelector('.sk-reset').click(); await Z(200); o.idle = /안 낀 무공에 1점/.test(document.querySelector('#modal .sheet').textContent); K.slots = sl; return o; });
+      ok(r.fit && r.used > 10 && r.up && r.idle && /낀 무공에 \d+점 · 전투력 \+/.test(r.t) && r.off && !errs.length, `v727 ${VW} 모두 올리기 — 점수를 쓰고 세진다 · 점수가 없으면 꺼짐`, JSON.stringify([r, errs]));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

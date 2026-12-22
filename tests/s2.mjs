@@ -1703,6 +1703,19 @@ console.log('\n=== 강호 패스 — 4주 시즌 · 놀면 점수 · 서른 단 
   ok(mk().today().length === 9, '오늘 할 일 목록은 그대로(패스는 넣지 않음)');
 }
 
+console.log('\n=== v727 무공 강화 점수 알아서 ===');
+{
+  const KT = await import('../js/s2/tables/kit.js'), T0 = Date.UTC(2026, 10, 19, 3), cp = (x) => JSON.parse(JSON.stringify(x));
+  const mk = () => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(90)); g.tick(T0); while (g.S.hero.adv < 3 && g.advance?.()); const K = g.hero.kitState(); K.tree = {}; g.dirtyStats = true; return g; };
+  const a = mk(), Ka = a.hero.kitState(), p0 = a.power(), left0 = a.treePts().left, r0 = JSON.stringify(a.rng.state()), n = a.treeAuto(), pa = a.power(), u = a.treePts();
+  ok(n > 0 && u.used === n && u.left === left0 - n && u.left >= 0 && pa > p0 && JSON.stringify(a.rng.state()) === r0, 'v727 남은 점수를 써서 세진다 · 난수는 안 씀', `${n}점 · ${Math.round(p0)} → ${Math.round(pa)}`);
+  const s = mk(); for (const id of s.hero.kitState().slots.filter(Boolean)) for (const nd of KT.treeOf(KT.skillById(id))) while (s.treeUp(id, nd.n)); ok(pa >= s.power(), 'v727 칸 차례로 채운 것보다 약하지 않다', `${Math.round(s.power())} ≤ ${Math.round(pa)}`);
+  const b = mk(), real = b.hero.treePts.bind(b.hero); let cap = 0; b.hero.treePts = (t) => { const x = real(t); return { ...x, total: cap, left: cap - x.used }; }; for (cap = 1; cap <= left0; cap++) b.treeAuto();
+  ok(JSON.stringify(b.hero.kitState().tree) === JSON.stringify(Ka.tree), 'v727 한 점씩 들어와도 같은 트리');
+  const c = mk(), id = c.hero.kitState().slots[0], nd = KT.treeOf(KT.skillById(id))[1].n; c.treeUp(id, nd); const T = cp(c.hero.kitState().tree); c.treePlan(); ok(JSON.stringify(c.hero.kitState().tree) === JSON.stringify(T), 'v727 셈만 할 때는 트리를 건드리지 않는다'); c.treeAuto(); ok(c.hero.kitState().tree[id][nd] >= 1 && !Object.keys(c.hero.kitState().var || {}).length, 'v727 손으로 올린 것은 그대로 · 변형은 고르지 않는다');
+  const d = mk(), off = { daily: false, claim: false, pull: false, coll: false, kit: false, enh: false, train: false, tower: false, journey: false }; d.autoGrow({ ...off, stat: false }); const u1 = d.treePts().used; d.autoGrow(off); ok(u1 === 0 && d.treePts().used > 0, 'v727 자동 성장이 점수를 쓴다 · 스탯을 끄면 그대로');
+}
+
 console.log('\n=== v612 새 기능 업적 · 길잡이(스탯 · 기연 · 모음 · 동행 · 패스 · 상점 · 뽑기 조각) ===');
 {
   const GM = await import('../js/s2/game.js');

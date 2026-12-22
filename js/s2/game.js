@@ -84,6 +84,7 @@ export function lvBoxReward(lv) {
 import { ATTEND, ATTEND_DAYS } from './tables/attend.js';
 import { MAIL_KEEP, MAIL_MAX, MAIL_GIFTS, MAIL_TXT } from './tables/mail.js';
 import { TITLE_EACH, titleByName } from './tables/titles.js';
+import { treeOf, skillById as kitById, TREE_GATE } from './tables/kit.js';   // v727
 import * as GR from './gear/gear.js';
 import * as GC from './gear/gacha.js';
 import * as CL from './grow/collect.js';
@@ -995,7 +996,7 @@ export class Game {
     if (o.enh !== false) { const e = this.enhanceAll(); if (e) out.enh = e.ok; }
     if (o.enh !== false && o.star !== false) { const st = this.starSafeAll(); if (st) out.star = st; }   // v671 잃는 것 없는 성혼만   // v651 파괴된 칸은 복구 주문서로(은자 안 듦 · 설정과 무관)
     // v592 수련 — 배울 수 있는 마스터리 · 경지 돌파(은자가 되는 만큼, 강화 뒤에)
-    if (o.stat !== false) { out.train += this.statAuto(); this.stat2Auto(); }
+    if (o.stat !== false) { out.train += this.statAuto(); this.stat2Auto(); const tr = this.treeAuto(); if (tr) out.tree = tr; }
     { const P = this.pathState(); if (P.open && !P.cur && P.list[1]) this.pathPick(P.list[1].id); }   // v642 갈래를 안 골랐으면 둘째를 — 공짜   // 남은 스탯 점수는 고르게(공짜 — v609 은자 아끼기(train 끔)여도 찍는다)
     if (o.train !== false) {
       for (const m of MASTERY) if (this.learn(m.id)) out.train++;
@@ -1103,6 +1104,33 @@ export class Game {
   treeUp(id, n) { const r = this.hero.treeUp(id, n, this.now, this.stage().top); if (r) { this.dirtyStats = true; this.emit('skill'); } return r; }
   treeReset() { const r = this.hero.treeReset(this.S.wallet, this.stage().top); if (r) this.dirtyStats = true; return r; }
   treePts() { return this.hero.treePts(this.stage().top); }
+  // v727 낀 무공에 점수를 알아서 — 한 점마다 전투력이 가장 많이 오르는 쪽. 2 · 3단은 여는 데 드는 점수까지 셈한다.
+  //   다음 것이 비싸면 모을 때까지 멈춘다(레벨마다 한 점씩 들어와도, 한꺼번에 써도 같은 트리). 변형은 고르지 않는다(사람이 고르는 갈림길).
+  treePlan() {
+    const H = this.hero, K = H.kitState(), ids = K.slots.filter((id) => id && K.lv[id]), T0 = (K.tree ??= {}), cp = (x) => JSON.parse(JSON.stringify(x));
+    const at = (T) => { K.tree = T; this.dirtyStats = true; return this.power(); };
+    let best = null;
+    try {
+      const b0 = at(T0);
+      for (const id of ids) {
+        const L = treeOf(kitById(id)), now = T0[id] || {}, spent = L.reduce((a, x) => a + (now[x.n] || 0) * x.pts, 0);
+        for (const nd of L) {
+          if ((now[nd.n] || 0) >= nd.max) continue;
+          const N = { ...now }, seq = []; let sp = spent;
+          while (sp < TREE_GATE[nd.tier]) { const x = L.find((y) => y.tier < nd.tier && (N[y.n] || 0) < y.max && sp >= TREE_GATE[y.tier]); if (!x) break; N[x.n] = (N[x.n] || 0) + 1; sp += x.pts; seq.push(x.n); }
+          if (sp < TREE_GATE[nd.tier]) continue;
+          N[nd.n] = (N[nd.n] || 0) + 1; sp += nd.pts; seq.push(nd.n);
+          const v = (at({ ...cp(T0), [id]: N }) - b0) / (sp - spent); if (!best || v > best.v) best = { v, id, seq };
+        }
+      }
+    } finally { K.tree = T0; this.dirtyStats = true; }
+    return best;
+  }
+  treeAuto() {
+    const u0 = this.treePts(); if (u0.left <= 0) return 0;
+    for (let i = 0; i < 400; i++) { const P = this.treePts().left > 0 ? this.treePlan() : null; if (!P || !P.seq.every((n) => this.treeUp(P.id, n))) break; }
+    return this.treePts().used - u0.used;
+  }
   treeVar(id, v) { const r = this.hero.treeVar(id, v); if (r) { this.dirtyStats = true; this.emit('skill'); } return r; }   // v632 무공 변형 고르기
   // ── 경지 · 강호행 ──
   realmUp() { const ok = RM.realmStart(this.S.realm, this.now, this.S.wallet, goldPerMob(this.S.hero.lv)); if (ok) { this.dirtyStats = true; this.emit('realm', { lv: this.S.realm.lv }); this.feed.push({ k: 'realm', lv: this.S.realm.lv }); } return ok; }
