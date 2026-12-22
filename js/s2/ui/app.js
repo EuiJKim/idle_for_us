@@ -1236,6 +1236,19 @@ function bfNote(B, key) {
   el.textContent = tx(); B.prepend(el);
   bfIv = setInterval(() => { if (!open || !el.isConnected) { clearInterval(bfIv); bfIv = null; return; } if (!g.bossFight) { clearInterval(bfIv); bfIv = null; paintWin(); return; } const t = tx(); if (el.textContent !== t) el.textContent = t; }, 400);
 }
+// v712 토벌 — 지금 노릴 수 있는 별과 그 별까지 남은 시간(전엔 칸 두목 글이 그대로 나왔다)
+function raidAim(B) {
+  if (B.def.practice) return '연습 — 보상 · 기록 없음';
+  const [two, three] = CB_RAID.starMs, s = (ms) => Math.max(1, Math.ceil((ms - B.t) / 1000));
+  return B.t <= three && !B.deaths ? `★★★까지 ${s(three)}초` : B.t <= two ? `★★까지 ${s(two)}초` : '깨면 ★';
+}
+const MS_GO = { d_dungeon: 'content:0', d_gacha: 'gear:1', d_star: 'gear:2', w_dungeon: 'content:0', w_wboss: 'rival:0', w_pvp: 'rival:1' };   // v713 직접 해야 차는 임무 → 하는 곳(사냥 · 접속은 저절로)
+const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : unit(n));   // v715 「1만」끼리는 견줄 수 없다 — 백만 아래는 온전한 수로
+// v717 칸 옮기기 — 싸우는 중이면 까닭을 알린다(전엔 「재료 · 조건」이라 했다)
+function goCell(n, msg) {
+  if (g.bossFight) { toast('두목과 싸우는 중이에요 — 끝나면 옮길 수 있어요'); return undefined; }
+  const T = g.stage(); T.idx = n; T.kills = 0; if (msg) toast(msg); return true;
+}
 function paintWin() {
   if (winPress && Date.now() - winPress < 1500) { if (!winPend) setTimeout(() => { if (winPend) paintWin(); }, 1510 - (Date.now() - winPress)); winPend = true; return; }   // v679 클릭이 안 오면(밀어서 스크롤 · 손가락을 밖에서 뗌) 1.5초 뒤 스스로 다시 그림
   winPend = false;
@@ -1603,23 +1616,24 @@ function paintWin() {
     { const sh = W['item:shard'] || 0;
       rows.append(R(`뽑기 조각 ${sh}개`, `${SHARD_PER_TICKET}개마다 장비 뽑기권 1장 · 분해하면 모여요`, [['바꾸기', act(() => { const r = g.shardExchange(); if (r) setTimeout(() => toast(`장비 뽑기권 +${r.tickets} · 조각 ${r.left}개 남음`), 0); return !!r; }), sh < SHARD_PER_TICKET]], '片')); }
     // v521 부위 고르기 · 정렬(gr- 칩 셋: 등급순 · 부위순 · 새로 얻은 순) · 일괄 분해(아래 붙은 띠)
+    if (bagF !== 'all' && !G.bag.some((x) => x.slot === bagF)) bagF = 'all';   // v717 고른 부위의 마지막 것을 분해하면 칩은 사라지는데 거르기는 남아 「가방이 비었어요」로 보였다
     const chips = document.createElement('div'); chips.className = 'chip-row bagf';
     for (const [k, nm] of [['all', '전부'], ...SLOTS.map((s) => [s, SLOT_NAME[s]])]) { const n = k === 'all' ? G.bag.length : G.bag.filter((x) => x.slot === k).length; if (k !== 'all' && !n) continue; const b = document.createElement('button'); b.className = `chip${bagF === k ? ' on' : ''}`; b.textContent = `${nm} ${n}`; b.onclick = () => { play('click'); bagF = k; paintWin(); }; chips.append(b); }
     if (!['g', 's', 'n', 'd'].includes(bagSort)) bagSort = 'g';
     const sorts = document.createElement('span'); sorts.className = 'gr-sort'; sorts.innerHTML = '<span class="gr-sortl">정렬</span>';   // 같은 줄 오른쪽(넘치면 다음 줄)
     for (const [k, nm] of [['g', '등급순'], ['d', '좋은 순'], ['s', '부위순'], ['n', '새로 얻은 순']]) { const b = document.createElement('button'); b.className = `chip gr-so${bagSort === k ? ' on' : ''}`; b.textContent = nm; b.onclick = () => { play('click'); bagSort = k; paintWin(); }; sorts.append(b); }
-    chips.append(sorts); c0(chips);
+    chips.append(sorts); if (G.bag.length) c0(chips);   // v717 빈 가방엔 고를 것도 없다
     // v641 옵션 거르기 — 가방에 있는 부옵션마다 칩 · 고르면 그 옵션 붙은 것만 · 「분해 안 함」을 켜면 자동 · 일괄 분해에서 빠진다
     { const has = (k) => G.bag.filter((x) => (bagF === 'all' || x.slot === bagF) && x.subs?.some((s) => s.k === k)).length, keep = G.keepSub || [];
       if (bagOpt && !SUBN[bagOpt]) bagOpt = '';
       const oc = document.createElement('div'); oc.className = 'chip-row bagf bago'; oc.innerHTML = '<span class="gr-sortl">옵션</span>';
       for (const [k, nm] of [['', '전부'], ...Object.entries(SUBN)]) { const n = k ? has(k) : 0; if (k && !n && bagOpt !== k && !keep.includes(k)) continue; const b = document.createElement('button'); b.className = `chip${bagOpt === k ? ' on' : ''}${keep.includes(k) ? ' keep' : ''}`; b.dataset.opt = k; b.textContent = k ? `${nm} ${n}` : nm; b.onclick = () => { play('click'); bagOpt = k; paintWin(); }; oc.append(b); }
       if (bagOpt) { const on = keep.includes(bagOpt), b = document.createElement('button'); b.className = `chip bago-keep${on ? ' on' : ''}`; b.textContent = on ? '분해 안 함 ✓' : '분해 안 함'; b.title = '이 옵션이 붙은 장비는 자동 분해 · 일괄 분해에서 빼요'; b.onclick = act(() => { const r = g.gearKeepSub(bagOpt); toast(r ? `${SUBN[bagOpt]} 옵션 장비는 분해하지 않아요` : `${SUBN[bagOpt]} 옵션 지키기 끔`); return true; }); oc.append(b); }
-      c0(oc); }
+      if (G.bag.length || bagOpt || keep.length) c0(oc); }
     const list = G.bag.filter((x) => (bagF === 'all' || x.slot === bagF) && (!bagOpt || x.subs?.some((s) => s.k === bagOpt))).sort(bagSort === 'n' ? (a2, b2) => (bagNew.has(b2.uid) - bagNew.has(a2.uid)) || b2.uid - a2.uid : bagSort === 's' ? (a2, b2) => SLOTS.indexOf(a2.slot) - SLOTS.indexOf(b2.slot) || b2.g - a2.g : bagSort === 'd' ? (a2, b2) => gqDp(b2) - gqDp(a2) || b2.g - a2.g : (a2, b2) => b2.g - a2.g || gqDp(b2) - gqDp(a2));
     const eqT = bagF !== 'all' && G.eq[bagF] ? [G.eq[bagF]] : [];   // v631 부위를 고르면 낀 것도 맨 앞에(「장착 중」)
     if (list.length) { c0(invGrid([...eqT, ...list.slice(0, bagMore ? 400 : 60)], null, L, { nw: bagNew })); if (list.length > 60 && !bagMore) c0(R(`${list.length - 60}개 더 있어요`, '', [['전부 보기', () => { play('click'); bagMore = true; paintWin(); }]], '…')); }
-    else c0(note('가방이 비었어요. 뽑기에서 더 좋은 것은 바로 껴요.'));
+    else c0(note(G.bag.length ? '고른 옵션이 붙은 장비가 없어요. 옵션 「전부」를 누르면 다 보여요.' : '가방이 비었어요. 뽑기에서 더 좋은 것은 바로 껴요.'));
     // 일괄 분해 띠 — 창 아래에 붙어 있다: 몇 개 · 강화석 · 조각을 먼저 보여 주고, 「분해」 → 한 번 더 묻고 → 분해
     const junk = g.gearJunk(bagJunkG, gqDp);   // v644 칸 배지와 같은 셈을 나눠 씀(장비마다 한 번)
     const yld = {}; for (const it of junk) for (const c of dismantleYield(it.g)) yld[c.k] = (yld[c.k] || 0) + c.n;
@@ -1629,6 +1643,7 @@ function paintWin() {
     bar.innerHTML = `<div class="gr-dis-t"><b>${bagAsk ? '정말 분해할까요?' : '일괄 분해'}</b><small>${junk.length ? `${bagAsk ? '' : `낀 것보다 나쁜 ${GRADES[bagJunkG]}품 이하(잠금 빼고) · `}${sum}` : `낀 것보다 나쁜 장비가 없어요(${GRADES[bagJunkG]}품 이하)`}</small></div>`
       + (bagAsk ? '<button class="btn gr-dis-no">취소</button><button class="btn primary gr-dis-ok">분해</button>'
         : `<button class="btn gr-dis-g" aria-label="분해할 등급 바꾸기">${GRADES[bagJunkG]}품↓</button><button class="btn primary gr-dis-go" ${junk.length ? '' : 'disabled'}>분해</button>`);
+    if (!list.length && !junk.length && bagF === 'all' && !bagOpt) bar.classList.add('hidden');   // v713 빈 가방 — 할 일이 없는데 목록 아래를 덮었다
     const on = (s, f) => { const e = bar.querySelector(s); if (e) e.onclick = f; };
     on('.gr-dis-g', () => { play('click'); bagJunkG = (bagJunkG + 1) % 7; paintWin(); });
     on('.gr-dis-go', () => { play('click'); bagAsk = true; paintWin(); });
@@ -1943,8 +1958,8 @@ function paintWin() {
     for (let n = 1; n <= 10; n++) { const i = (cur - 1) * 10 + n, d = document.createElement('span');
       d.className = `mp-n${n === 10 ? ' boss' : ''}${i < T.top ? ' clr' : ''}${i === T.idx ? ' now' : ''}${i > T.top ? ' lock' : ''}`;
       d.innerHTML = n === 10 ? `<img src="art/s2/chb/chb${cur}.webp" alt="${esc(CHBOSS[cur]?.name || '두목')}" loading="lazy" decoding="async">` : `<b>${n}</b>`; nodes.append(d); }
-    trk.append(mvBtn('◀ 앞 칸', act(() => { if (g.bossFight || T.idx <= 1) return false; T.idx--; T.kills = 0; return true; }), T.idx <= 1), nodes,
-      mvBtn('다음 칸 ▶', act(() => { if (g.bossFight || T.idx >= T.top) return false; T.idx++; T.kills = 0; return true; }), T.idx >= T.top));
+    trk.append(mvBtn('◀ 앞 칸', act(() => T.idx > 1 && goCell(T.idx - 1)), T.idx <= 1), nodes,
+      mvBtn('다음 칸 ▶', act(() => T.idx < T.top && goCell(T.idx + 1)), T.idx >= T.top));
     c(trk);
     c(R('두목 자동 도전', T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
     const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''}`);
@@ -1957,7 +1972,7 @@ function paintWin() {
       el.innerHTML = `<img class="mp-bg" src="art/s2/bg/c${ch}.webp" alt="" loading="lazy" decoding="async"><img class="mp-boss" src="art/s2/chb/chb${ch}.webp" alt="${opened ? esc(CHBOSS[ch]?.name || '') : ''}" loading="lazy" decoding="async">`
         + `<span class="mp-t"><i>${ch}장</i><b>${esc(chapterName(first))}</b></span>`
         + (opened ? `<span class="mp-p"><small>${done ? '다 깸' : `10칸 중 ${prog}`}</small><span class="mp-bar"><i style="width:${prog * 10}%"></i></span></span><span class="mp-go">${ch === cur ? '지금' : '가기'}</span>` : `<span class="mp-lk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>잠김</span>`);
-      if (opened) el.onclick = act(() => { if (g.bossFight) return false; T.idx = Math.min(T.top, ch * 10); T.kills = 0; return true; });
+      if (opened) el.onclick = act(() => goCell(Math.min(T.top, ch * 10)));
       strip.append(el);
     }
     strip.addEventListener('scroll', () => { mpScroll.x = strip.scrollLeft; }, { passive: true });
@@ -1973,8 +1988,8 @@ function paintWin() {
     // v6xx 기록(rc-) — 묶음 카드(진행 · 전투 · 뽑기 · 강화 · 모음) · 칸마다 그림 · 큰 숫자 · 세이브를 시작한 날
     const n2 = (ev) => `${unit(cnt(ev))}${plus(ev)}`;
     const GRP = [
-      ['무인 기록', [['job', '무인', `Lv ${S.hero.lv}`, `${esc(JOBS[S.hero.job].name)} · ${S.hero.adv ? `${S.hero.adv}차 전직` : '입문'}`], ['atk', '전투력', unit(g.power())], ['map', '가장 멀리', `${Math.ceil(T.top / 10)}장`, `${((T.top - 1) % 10) + 1}칸까지`], ['dex', '장 두목 처치', `${Object.keys(S.chb || {}).length}`, `/ ${CHBOSS.length - 1}`]]],
-      ['전투', [['sweep', '잡은 몹', unit(S.kills || 0)], ['meter', '최고 연속 처치', `${S.comboBest || 0}`], ['gate', '던전 클리어', n2('dungeon'), '번'], ['raid', '장 두목 토벌', n2('raid'), '번'], ['stamp', '토벌 ★3', `${g.dex().three}`, '/ 15'], ['wboss', '월드보스', n2('wboss'), '번'], ['duel', '대결 점수', `${P.score ?? 1000}`, `최근 열 판 중 이긴 공격 ${wins}번`], ['guild', '문파 토벌', n2('graid'), '번']]],
+      ['무인 기록', [['job', '무인', `Lv ${S.hero.lv}`, `${esc(JOBS[S.hero.job].name)} · ${S.hero.adv ? `${S.hero.adv}차 전직` : '입문'}`], ['atk', '전투력', unit(g.power())], ['map', '가장 멀리', `${Math.ceil(T.top / 10)}장`, `${((T.top - 1) % 10) + 1}칸`], ['dex', '장 두목 처치', `${Object.keys(S.chb || {}).length}`, `/ ${CHBOSS.length - 1}`]]],
+      ['전투', [['sweep', '잡은 몹', unit(S.kills || 0)], ['meter', '최고 연속 처치', `${S.comboBest || 0}`], ['gate', '던전 클리어', n2('dungeon'), '번'], ['raid', '장 두목 토벌', n2('raid'), '번'], ['stamp', '토벌 ★3', `${g.dex().three}`, `/ ${CHBOSS.length - 1}`], ['wboss', '월드보스', n2('wboss'), '번'], ['duel', '대결 점수', `${P.score ?? 1000}`, `최근 열 판 중 이긴 공격 ${wins}번`], ['guild', '문파 토벌', n2('graid'), '번']]],
       ['뽑기 · 강화', [['pull', '장비 뽑기', unit(S.gacha?.pulls || 0), '번'], ['enhance', '강화', n2('enhance'), '번'], ['starsoul', '성혼', n2('star'), '번']]],
       ['모음', [['title', '칭호', `${(S.titles || []).length}`, '개'], ['medal', '업적', `${ACH.filter((a) => B.get(a.id).got).length}`, `/ ${ACH.length}`], ['mission', '오늘 할 일 다 함', n2('today'), '번']]],
     ];
@@ -2153,7 +2168,7 @@ function paintWin() {
     const P = g.S.pvp || { score: 1000, used: 0, day: '', log: [] };
     const used = P.day === String(dayKey(now())) ? P.used : 0, TI = duelTier(P.score);
     // 위 — 내 점수 · 등급 · 다음 등급까지 막대 · 오늘 남은 횟수
-    const c0 = card(`<span>대결 점수 ${P.score} <span class="pill duel-tier">${esc(TI.name)}</span></span>`, `오늘 ${used}/5번 · 남은 ${Math.max(0, 5 - used)}번`);
+    const c0 = card(`<span>대결 점수 ${P.score} <span class="pill duel-tier">${esc(TI.name)}</span></span>`, `내 대결 전투력 ${duelPw(g.power('pvp'))} · 남은 ${Math.max(0, 5 - used)}/5번`);
     { const hd = document.createElement('div'); hd.className = 'duel-head';
       hd.innerHTML = `<div class="duel-tp"><i style="width:${Math.round(TI.p * 100)}%"></i></div><span>${TI.next ? `${esc(TI.next)}까지 ${TI.need}점` : '가장 높은 등급'}</span><span class="duel-tries">${[0, 1, 2, 3, 4].map((k) => `<i class="${k < 5 - used ? 'on' : ''}"></i>`).join('')}</span>`;
       c0(hd); }
@@ -2166,7 +2181,7 @@ function paintWin() {
       const el = document.createElement('div'); el.className = `duel-opp ${hc}`;
       el.innerHTML = `<canvas class="duel-cv" width="180" height="200"></canvas><div class="duel-oi"><b>${esc(o.name)}</b><small>${esc(JOBS[o.f.job].name)} · Lv ${o.f.lv}</small>
         <div class="duel-tags">${o.real ? '<span class="pill pv-real">무인</span>' : '<span class="pill">연습</span>'}<span class="duel-chip ${hc}">${hard}</span>${edge ? `<span class="duel-chip ${edge > 0 ? 'easy' : 'hard'} duel-edge">상성 ${edge > 0 ? '유리' : '불리'}</span>` : ''}</div>
-        <div class="duel-pw">⚔ ${unit(o.pw)}${o.real ? ` <em>${o.score}점</em>` : ''}</div><div class="duel-sd"><span class="w">승 +${sw}</span><span class="l">패 ${sl}</span></div></div>`;
+        <div class="duel-pw">⚔ ${duelPw(o.pw)}${o.real ? ` <em>${o.score}점</em>` : ''}</div><div class="duel-sd"><span class="w">승 +${sw}</span><span class="l">패 ${sl}</span></div></div>`;
       const cv = el.querySelector('canvas'); cv._d = { job: o.f.job, lv: o.f.lv, eq: lookEqOf(o.lk, o.f.lv), ph: i * 0.7 };
       const bt = document.createElement('div'); bt.className = 'duel-bt';
       [['도전', act(() => duelGo(i)), used >= 5], ...(o.real ? [['정보', () => { play('click'); playerCard(o.uid); }]] : [])].forEach(([lb, fn, dis], k) => { const b = document.createElement('button'); b.className = `btn${k ? '' : ' primary'}`; b.textContent = lb; b.disabled = !!dis; b.onclick = fn; bt.append(b); });   // v568 진짜 상대 정보
@@ -2462,6 +2477,7 @@ function paintWin() {
       el.innerHTML = `<div class="bty-pic${x.art ? '' : ' ui'}"><img alt="${esc(x.mob || '몹')}" loading="lazy" src="${art}"><i>懸賞</i></div><div class="bty-mid"><b>${title}</b><small>${how}</small><div class="bty-bar"><i style="width:${Math.round((x.n / x.need) * 100)}%"></i><span>${x.n} / ${x.need}</span></div><em><img alt="" src="art/s2/ui/silver.webp">은자 ${unit(x.gold)} · <img alt="" src="art/s2/ui/${PIC[x.rew.k] || 'chest'}.webp">${gv({ [x.rew.k]: x.rew.n })}</em></div>`;
       const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = x.got ? '받음' : '받기'; b.disabled = !x.can;
       b.onclick = act(() => { const r = g.bountyClaim(x.i); if (r) { play('coin'); setTimeout(() => toast(`현상금 — 은자 ${unit(r.gold)}${Object.keys(r.give).length ? ` · ${gv(r.give)}` : ''}`), 0); } return r; });
+      if (x.kind === 'stage' && !x.can && !x.got) { const T = g.stage(), to = x.target; if (T.idx < to && T.top >= to) { b.textContent = '이 칸으로'; b.classList.remove('primary'); b.disabled = false; b.onclick = act(() => goCell(to, `${x.ch}장 ${x.k}칸으로 옮겼어요`)); } }   // v713 그 칸보다 앞에서 사냥하면 안 차는데 가는 길이 없었다
       el.append(b); c(el);
     }
     const CH = BS.chest, box = document.createElement('div'); box.className = `bty-chest td-chest ${CH.can ? 'can' : CH.got ? 'got' : ''}`;
@@ -2510,7 +2526,7 @@ function paintWin() {
     for (const q of [...GUIDE].sort((a, b) => gGot(a) - gGot(b))) {
       const s = g.S.q.guide[q.id], now2 = cur && q.id === cur.id, can1 = !!(now2 && s?.done && !s?.got), lvT = q.ev === 'level' ? +q.cond.split('>=')[1] : 0;
       const prog = s?.got ? '<span class="ms-ok">✓ 받음</span>' : now2 ? msBar(can1 ? 1 : lvT ? g.S.hero.lv / lvT : (s?.p || 0) / q.need, can1 ? '끝 — 받기' : lvT ? `Lv ${g.S.hero.lv} / ${lvT}` : `${s?.p || 0} / ${q.need}`) : '';
-      const r = R(`${q.id.slice(1)}. ${guideLabel(q)}`, `${prog}${s?.got ? '' : msChips(msRew(q, 'gold'))}`, can1 ? [['받기', () => onGuide()]] : [], s?.got ? '✓' : now2 ? 'i:mission:▶' : '·');
+      const r = R(`${q.id.slice(1)}. ${guideLabel(q)}`, `${prog}${s?.got ? '' : msChips(msRew(q, 'gold'))}`, can1 ? [['받기', () => onGuide()]] : now2 && q.go && !['hunt', 'fate'].includes(q.go) ? [['가기', () => { play('click'); onGuide(); }]] : [], s?.got ? '✓' : now2 ? 'i:mission:▶' : '·');
       r.classList.add('quest-row', 'ms-row', s?.got ? 'ms-done' : can1 ? 'ms-can' : now2 ? 'ms-on' : 'ms-lock'); if (now2) r.classList.add('now'); c(r);
     }
   } else if (key === 'mission:1' || key === 'mission:2') {
@@ -2519,8 +2535,8 @@ function paintWin() {
     const canIds = g.books[book].claimable(); if (canIds.length >= 2) c(msAll(book, canIds, '받을 임무', key === 'mission:1' ? '일일 임무' : '주간 임무'));
     for (const q of list) {
       const s = g.books[book].get(q.id), can1 = s.done && !s.got, p = Math.min(s.p || 0, q.need);
-      const r = R(guideLabel(q), `${s.got ? '<span class="ms-ok">✓ 받음</span>' : msBar(p / q.need, `${unit(p)} / ${unit(q.need)}`)}${msChips(msRew(q))}`, [['받기', act(() => g.claimMission(book, q.id)), !s.done || s.got]], s.got ? '✓' : `i:mission:${s.done ? '!' : '·'}`);
-      r.classList.add('ms-row', s.got ? 'ms-done' : can1 ? 'ms-can' : 'ms-on'); if (can1) r.classList.add('can'); c(r);
+      const r = R(guideLabel(q), `${s.got ? '<span class="ms-ok">✓ 받음</span>' : msBar(p / q.need, `${unit(p)} / ${unit(q.need)}`)}${msChips(msRew(q))}`, !s.done && MS_GO[q.id] ? [['가기', () => { play('click'); openKey(MS_GO[q.id]); }]] : [['받기', act(() => g.claimMission(book, q.id)), !s.done || s.got]], s.got ? '✓' : `i:mission:${s.done ? '!' : '·'}`);
+      r.classList.add('ms-row', s.got ? 'ms-done' : can1 ? 'ms-can' : 'ms-on'); if (can1) r.classList.add('can'); if (!s.done && MS_GO[q.id]) r.querySelector('.btn').classList.remove('primary'); c(r);
     }
   } else if (key === 'mission:3') {
     // 설정 정리(op-) — 묶음 다섯(방치 · 절전 → 화면 → 진동 → 계정 · 저장 → 알림 · 소식) · 켜고 끄는 줄은 알약 스위치(켜짐 = 금빛, 글 「켜짐/꺼짐」은 그대로) · 맨 아래 판 번호
@@ -3283,7 +3299,8 @@ function paintHud() {
     $('nx').onclick = () => { if ($('nx').dataset.go) openKey($('nx').dataset.go); };
     $('rc').onclick = () => { play('click'); rcPop(); };
     for (const id of ['tl', 'tc', 'panel-head']) { const go = (e) => { const t = e.target.closest?.('[data-key]'); if (!t || !g) return; e.preventDefault(); play('click'); openKey(t.dataset.key); }; $(id).addEventListener('click', go); $(id).addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') go(e); }); }   // v711 얼굴 → 캐릭터 · 뽑기권 → 뽑기 · 칸 진행 → 지도(은자는 data-gqmat이 재료 창을 연다)
-    $('dg-leave').onclick = () => { play('click'); if (g.dg && confirm('던전에서 나갈까요? 입장권은 돌려받지 못해요.')) g.leaveDungeon(); };
+    $('dg-leave').onclick = () => { play('click'); const R = g.bossFight?.def; if (R?.raid) { if (R.practice || confirm('토벌을 그만둘까요? 오늘 횟수는 돌려받지 못해요.')) g.leaveRaid(); return; }   // v712
+      if (g.dg && confirm('던전에서 나갈까요? 입장권은 돌려받지 못해요.')) g.leaveDungeon(); };
     $('btn-boss').onclick = () => { play('click'); if (g.challenge()) toast('칸 두목 도전!'); else toast(`몹을 ${STAGE_KILLS}마리 잡으면 도전할 수 있어요`); };
     $('b-opt').onclick = () => { play('click'); openWin('opt', 0); };
     $('b-saver').onclick = (e) => { e.stopPropagation(); play('click'); setTimeout(() => saverStart(), 120); };   // v587 절전 단추(누른 손이 바로 깨우지 않게 조금 뒤)
@@ -3313,7 +3330,7 @@ function paintHud() {
   const waiting = !boss && T.auto && T.failIdx === T.idx && g.canChallenge() && !g.autoReady();   // v526 진 칸: 더 강해질 때까지 반복 사냥
   const dgs = g.dgStatus();   // v531 실제 던전 안
   if (dgs) { $('sp').classList.add('boss'); $('sp-fill').style.width = `${dgs.p * 100}%`; }
-  $('sp-txt').textContent = dgs ? `던전 · ${dgs.title}` : boss ? `Stage ${st}/10 · 두목 ${Math.ceil(spR * 100)}%` : waiting ? `Stage ${st}/10 · 반복 사냥` : `Stage ${st}/10 · ${Math.min(T.kills, STAGE_KILLS)}/${STAGE_KILLS}`;
+  $('sp-txt').textContent = dgs ? `던전 · ${dgs.title}` : g.bossFight?.def.raid ? `${g.bossFight.def.practice ? '연습' : '토벌'} · 두목 ${Math.ceil(spR * 100)}%` : boss ? `Stage ${st}/10 · 두목 ${Math.ceil(spR * 100)}%` : waiting ? `Stage ${st}/10 · 반복 사냥` : `Stage ${st}/10 · ${Math.min(T.kills, STAGE_KILLS)}/${STAGE_KILLS}`;
   // 왼쪽 아래: 무인 체력
   const hpR = Math.max(0, Hh.hp / Hh.st.hp);
   $('hp-fill').style.width = `${hpR * 100}%`; $('hp-fill').parentNode.classList.toggle('low', hpR > 0 && hpR < 0.3);   // 흰 줄(#hp-trail)은 heroBarFx가 그린다
@@ -3339,12 +3356,12 @@ function paintHud() {
   $('btn-boss').classList.toggle('hidden', !ready); $('btn-boss').classList.toggle('ready', ready);
   const ch2 = $('contest-hud');
   document.body.classList.toggle('indg', !!dgs);
-  ch2.classList.toggle('hidden', !boss && !dgs); if (!boss) ch2.classList.remove('chb'); document.body.classList.toggle('bossing', boss || !!dgs); ch2.classList.toggle('dg', !!dgs); $('dg-leave').classList.toggle('hidden', !dgs);   // 두목전엔 길잡이 카드를 숨겨 두목 막대에 눈이 가게   // 두목전일 때만(평소 진행은 위 가운데 막대)
+  ch2.classList.toggle('hidden', !boss && !dgs); if (!boss) ch2.classList.remove('chb'); document.body.classList.toggle('bossing', boss || !!dgs); ch2.classList.toggle('dg', !!dgs); $('dg-leave').classList.toggle('hidden', !dgs && !g.bossFight?.def.raid);   // 두목전엔 길잡이 카드를 숨겨 두목 막대에 눈이 가게   // 두목전일 때만(평소 진행은 위 가운데 막대)
   wbHud(dgs?.type === 'wboss');
   if (dgs) {
     $('contest-title').textContent = dgs.title;
     $('contest-fill').style.width = `${dgs.p * 100}%`; $('contest-pct').textContent = `${Math.floor(dgs.p * 100)}%`;
-    $('contest-sub').textContent = `${dgs.label} · 남은 ${Math.ceil(dgs.leftMs / 1000)}초`;
+    $('contest-sub').textContent = dgs.type === 'wboss' ? dgs.label.replace(/^피해 \d+ · /, '') : `${dgs.label.replace(/\d{5,}/g, (n) => unit(+n))} · 남은 ${Math.ceil(dgs.leftMs / 1000)}초`;   // v712 월드보스는 피해(큰 수) · 시간(고리)이 이미 보인다
     sgHud(dgs.sg);   // v636 기세동 기세 막대
   } else if (boss) {
     sgHud(null);
@@ -3362,7 +3379,7 @@ function paintHud() {
       $('cb-gg').style.width = `${stun ? 100 : cb.gg / 10}%`; $('cb-gg').parentNode.classList.toggle('stun', stun);
       $('cb-ph').textContent = stun ? '기절!' : ['', '분노', '필살'][cb.phase];
     }
-    $('contest-sub').textContent = bm?.cb ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${(g.S.chb?.[bm.cb.ch] ? (g.S.chbDay?.[bm.cb.ch] === dayKey(now()) ? '오늘 보상은 받았어요' : '다시 깨면 강화석 · 뽑기권(하루 한 번)') : '첫 처치 — 확정 장비 · 칭호')}` : `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · 클리어 보상 은자 ${unit(2 * 27 * goldPerMob(T.idx))} · 뽑기권 ${T.idx % 10 === 0 ? 10 : 1}`;
+    $('contest-sub').textContent = B.def.raid ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${raidAim(B)}` : bm?.cb ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${(g.S.chb?.[bm.cb.ch] ? (g.S.chbDay?.[bm.cb.ch] === dayKey(now()) ? '오늘 보상은 받았어요' : '다시 깨면 강화석 · 뽑기권(하루 한 번)') : '첫 처치 — 확정 장비 · 칭호')}` : `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · 클리어 보상 은자 ${unit(2 * 27 * goldPerMob(T.idx))} · 뽑기권 ${T.idx % 10 === 0 ? 10 : 1}`;
   } else {
     $('contest-title').textContent = `Stage ${st}/10`;
     $('contest-sub').textContent = ready ? '두목 준비 — 「두목 도전」' : `처치 ${T.kills} / ${STAGE_KILLS}`;
@@ -5509,8 +5526,7 @@ function draw() {
     cx.restore();
   }
   auFront(cx, hx, hy, sc, t);   // v628 전직 순간 빛기둥 · 고리(무인 위)
-  cx.font = '11px system-ui'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.strokeStyle = '#000'; cx.lineWidth = 3;
-  cx.strokeText(JOBS[g.S.hero.job].name, hx, hy + 14); cx.fillText(JOBS[g.S.hero.job].name, hx, hy + 14);
+  cx.textAlign = 'center';   // v716 발밑 직업 이름은 뺐다 — 아래 메뉴 판에 덮여 까맣게 보였고, 왼쪽 위 · 아래에 이미 있다
   if (g.S.titleOn) {   // v537 단 칭호 — 머리 위에 빛깔 글
     const T = titleByName(g.S.titleOn), tx = `「${g.S.titleOn}」`;
     cx.font = `800 ${10.5}px system-ui`; const tw = cx.measureText(tx).width + 10;

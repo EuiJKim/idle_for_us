@@ -935,9 +935,19 @@ export class Net {
       this.worldChatAt = now;
     }
     // 서버 막이(2초)는 소식(system)과 내 말을 함께 센다 — 앞 것에서 2초가 안 지났으면 남은 만큼 기다렸다 보낸다(내 말이 소식에 막히지 않게)
-    const gap = 2100 - (Date.now() - (this.worldAt || 0));
-    if (gap > 0) await new Promise((r) => setTimeout(r, gap));
-    this.worldAt = Date.now();
+    // v718 한 줄로 선다 — 전엔 둘이 같은 앞 글에서 세어 함께 나가다 서버에 막혔다(글 하나가 끊겨 안 끝나면 제 차례 8초 뒤에 다음 글로 넘긴다)
+    const prev = this.worldTurn; let done; this.worldTurn = new Promise((r) => { done = r; });
+    await prev;
+    const cap = setTimeout(done, 8000);
+    try {
+      const gap = 2100 - (Date.now() - (this.worldAt || 0));
+      if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+      await this.postWorld(clean, type, retry);
+    } finally { clearTimeout(cap); this.worldAt = Date.now(); done(); }
+    if (type === 'chat') this.worldLast = { text: clean, at: Date.now() };
+    return true;
+  }
+  async postWorld(clean, type, retry) {
     const name = String(this.game.s.nickname || '무명').slice(0, 12);
     const { writeBatch, doc, collection, serverTimestamp } = this.fs;
     // 옛 규칙이 게시돼 있으면(rulesOk false) 옛 모양으로 — 새 규칙이 올라가는 사이에도 말이 막히지 않게
@@ -956,12 +966,10 @@ export class Net {
         // v321 입막음이면 다시 보내지 않는다
         if (await this.checkMute()) { const left = this.muteUntil - Date.now(); throw new Error(left > 1e11 ? '운영자가 입을 막았어요 — 전체 채팅을 쓸 수 없어요' : `운영자가 입을 막았어요 — ${Math.ceil(left / 60000)}분 뒤에 말할 수 있어요`); }
         // 2초 막이에 걸렸다(다른 기기와 겹침) — 한 번만 조금 뒤에 다시
-        if (retry) { await new Promise((r) => setTimeout(r, 2300)); return this.sendWorld(text, type, false); }
+        if (retry) { await new Promise((r) => setTimeout(r, 2300)); return this.postWorld(clean, type, false); }
         throw new Error(type === 'chat' ? '너무 빨라요 — 잠깐 뒤에 보내 주세요' : (err?.message || '보내지 못했어요'));
       }
     }
-    if (type === 'chat') this.worldLast = { text: clean, at: Date.now() };
-    return true;
   }
   async deleteWorld(id) { await this.fs.deleteDoc(this.ref('chat', id)); }
   // ---------- v436 버그 신고 — bugs/{id} (운영자만 읽는다) ----------

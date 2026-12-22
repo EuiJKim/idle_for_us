@@ -553,6 +553,10 @@ async function tab(page, name) {
     await q.fill('#panel .chat-world ~ .chat-input input', '반가워요 v315');
     await q.click('#panel .chat-world ~ .chat-input .btn.primary');
     assert(await G(q, async () => { try { await window.__app.net.sendWorld('곧바로 또'); return false; } catch (e) { return true; } }), '2초 안에 또 보내면 막힌다');
+    // v718 소식 둘과 내 말이 한꺼번에 나가도 서버의 2초 막이에 걸리지 않고 차례로 간다
+    const burst = await G(q, async () => { const n = window.__app.net; await new Promise((r) => setTimeout(r, 2500)); let deny = 0; const fs0 = n.fs, log = []; n.fs = { ...fs0, writeBatch: (db) => { const b = fs0.writeBatch(db), c = b.commit.bind(b), chat = []; const st = b.set.bind(b); b.set = (ref, d, ...x) => { if (d.text) chat.push(d.text); st(ref, d, ...x); return b; }; b.commit = async () => { const t0 = Date.now(); try { await c(); if (chat.length) log.push([chat[0], t0 % 1e5, Date.now() % 1e5]); } catch (e) { if (chat.length) { deny++; log.push(['거절', chat[0], t0 % 1e5, Date.now() % 1e5]); } throw e; } }; return b; } };
+      const r = await Promise.allSettled([n.sendWorld('소식 하나 v718', 'system'), n.sendWorld('소식 둘 v718', 'system'), n.sendWorld('내 말 v718')]); n.fs = fs0; return { ok: r.map((x) => x.status), deny, log }; });
+    assert(burst.ok.every((x) => x === 'fulfilled') && burst.deny === 0, `한꺼번에 보낸 셋이 막히지 않고 차례로 간다 (${JSON.stringify(burst)})`);
     await tab(p, 'social');
     await p.click('#panel .subtabs button:has-text("전체")');
     await p.waitForSelector('#panel .msg:has-text("반가워요 v315")', { timeout: 15000 });

@@ -230,6 +230,8 @@
     .tl-txt { display: flex; flex-direction: column; gap: 2px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.7); }
     #pw { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
     #pw::before { content: '⚔ '; color: var(--gold); }
+    /* v716 밝은 하늘 위의 노란 글 — 둘레를 어둡게 */
+    #nm, #loglines { --ol: rgba(20,14,6,.92); text-shadow: 1px 0 var(--ol), -1px 0 var(--ol), 0 1px var(--ol), 0 -1px var(--ol), 0 0 4px var(--ol), 0 0 6px var(--ol); }
     #nm { font-size: 11px; display: flex; gap: 6px; } #nm b { font-weight: 700; } #nm span { color: var(--gold); }
     .cur-row { display: flex; gap: 6px; margin-top: 2px; }
     .cur-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 2px; border-radius: 999px; background: rgba(0,0,0,.45); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1107,7 +1109,7 @@
     .fate-left { margin-top: 8px; text-align: center; font-size: 11px; color: #cbb98f; }
     .dpsm { position: absolute; left: var(--sl); top: calc(var(--st) + 140px); z-index: 10; display: none; background: rgba(10,8,6,.65); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 11px; line-height: 1.45; }
     .dpsm b { color: var(--accent-2); font-weight: 700; margin-right: 4px; }
-    #loglines { position: absolute; z-index: 9; left: var(--sl); bottom: calc(var(--sb) + 64px); font-size: 11px; line-height: 1.4; color: #ffe9a8; text-shadow: 0 1px 2px #000; pointer-events: none; max-width: 36%; }
+    #loglines { position: absolute; z-index: 9; left: var(--sl); bottom: calc(var(--sb) + 64px); font-size: 11px; line-height: 1.4; color: #ffe9a8; font-weight: 600; pointer-events: none; max-width: 36%; }
     /* 왼쪽 아래: Lv · 이름 · HP */
     #me { position: absolute; z-index: 20; left: var(--sl); bottom: calc(var(--sb) + 12px); width: 220px; padding: 4px 8px 6px; border-radius: 10px; background: rgba(10,8,6,.66); border: 1px solid rgba(255,255,255,.12); }
     .me-h { display: flex; gap: 6px; align-items: baseline; color: #fff; font-size: 12px; } .me-h b { color: var(--gold); font-weight: 800; }
@@ -1550,7 +1552,7 @@
     .dg-road { position: absolute; left: 0; right: 0; bottom: 6px; height: 4px; border-radius: 2px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 8px, transparent 8px 16px); opacity: .55; animation: dg-road 1s linear infinite; }
     .dg-trail { position: absolute; left: 0; bottom: 6px; height: 4px; width: var(--p); border-radius: 2px; background: linear-gradient(90deg, rgba(246,207,98,.3), #f6cf62); box-shadow: 0 0 6px rgba(246,207,98,.7); }
     .dg-walker { position: absolute; bottom: 4px; left: calc(var(--p) * .9); width: 48px; height: 60px; margin-left: -24px; animation: dg-bob .42s ease-in-out infinite alternate; }
-    .dg-walker canvas { width: 100%; height: 100%; filter: brightness(0) drop-shadow(0 0 3px rgba(246,207,98,.85)); }
+    .dg-walker canvas { width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgba(0,0,0,.65)) drop-shadow(0 0 3px rgba(246,207,98,.6)); }   /* v715 까만 그림자는 산수화 위에서 얼룩처럼 보였다 → 내 무인 그대로 */
     .dg-goal { position: absolute; right: -6px; bottom: 6px; width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
     .dg-cdw { position: absolute; left: 8px; top: 6px; z-index: 2; padding: 3px 10px 4px; border-radius: 8px; background: rgba(8,6,4,.55); text-shadow: 0 1px 3px #000; }
     .dg-cdw small { display: block; font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); }
@@ -1704,10 +1706,11 @@
     html.h420 #modal .sheet.enhs > .btn-row:last-child { position: absolute; top: 8px; right: 12px; bottom: auto; margin: 0 !important; padding: 0; background: none; gap: 5px; }
     html.h420 #modal .sheet.enhs > .btn-row:last-child .btn { flex: none; min-height: 34px; padding: 4px 10px; font-size: 12px; }
     html.h420 .enhs .cmp-h { padding-right: 190px; min-height: 36px; }
+    #modal .enh2 .btn-row .btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding-left: 4px; padding-right: 4px; font-size: 13.5px; }   /* v714 넓은 화면에서도 「최대 10번」 한 줄 */
     /* v709 낮은 화면 — 성혼 재료가 두 줄이면 단추 아래쪽이 테두리에 묻히고 「최대 10번」이 두 줄로 접혔다 */
     html.h420 .enh2 .cmp-r { padding-top: 1px; padding-bottom: 1px; } html.h420 .enh2 .need-r { padding: 1px 8px; } html.h420 .enh2 .need { gap: 2px; } html.h420 .enh2 .cmp { gap: 1px; }
-    html.h420:not(.rot) #modal:not(.hidden) .sheet.enhs { display: flex; flex-direction: column; } html.h420:not(.rot) .enhs > * { flex: none; } html.h420:not(.rot) .enhs > .enh2 { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-    html.h420:not(.rot) .enh2 section { min-height: 0; } html.h420:not(.rot) .enh2 section > * { flex: none; } html.h420:not(.rot) .enh2 section > .cmp { flex: 0 1 auto; min-height: 42px; max-height: none; overflow-y: auto; }   /* 줄어드는 것은 스탯 목록뿐 */
+    html.h420 #modal:not(.hidden) .sheet.enhs { display: flex; flex-direction: column; } html.h420 .enhs > * { flex: none; } html.h420 .enhs > .enh2 { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    html.h420 .enh2 section { min-height: 0; } html.h420 .enh2 section > * { flex: none; } html.h420 .enh2 section > .cmp { flex: 0 1 auto; min-height: 42px; max-height: none; overflow-y: auto; }   /* 줄어드는 것은 스탯 목록뿐 */
     html.h420 #modal .enh2 .btn-row { margin-top: auto !important; padding-top: 2px; } html.h420 #modal .enh2 .btn-row .btn { white-space: nowrap; padding: 4px 3px; font-size: 13px; min-width: 0; }
     /* 대화 칸 높이: 키 낮은 화면에 맞춤(입력 줄이 창 밖으로 밀렸다) */
     html.h420:not(.rot) .gchat { max-height: max(96px, calc(100vh - 210px)); }
@@ -1907,7 +1910,7 @@
     #panel .wb-hero .row.wb-go { margin: 2px 0 0; padding: 0; background: none; gap: 8px; align-items: center; }
     .wb-go .info { order: 2; min-width: 0; } .wb-go .name:empty { display: none; } .wb-go .desc { font-size: 10.5px; color: rgba(255,255,255,.65); }
     #panel .wb-go .btn { order: 1; flex: none; min-height: 44px; min-width: 104px; font-size: 15px; font-weight: 900; letter-spacing: .1em; border: 0; color: #fff; background: linear-gradient(180deg, #ef4444, #991b1b); box-shadow: 0 2px 0 #450a0a, 0 0 16px rgba(239,68,68,.55); }
-    #panel .wb-go .btn:disabled { background: #3f2a2a; box-shadow: none; color: rgba(255,255,255,.45); }
+    #panel .wb-go .btn:disabled { background: #2a1616; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); color: rgba(255,255,255,.72); opacity: 1; }
     .wb-track { position: relative; height: 62px; margin: 2px 4px 0 10px; }
     .wb-rail { position: absolute; left: 0; right: 0; top: 13px; height: 8px; border-radius: 999px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); overflow: hidden; }
     .wb-rail i { display: block; height: 100%; background: linear-gradient(90deg, #7f1d1d, #ef4444, #fdba74); }

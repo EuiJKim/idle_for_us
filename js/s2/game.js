@@ -599,6 +599,7 @@ export class Game {
     F.limitMs = chb ? CB.limitMs : STAGE_BOSS_MS;
     return F;
   }
+  leaveRaid() { if (!this.bossFight?.def.raid) return false; this.endChallenge(false); return true; }   // v712 토벌 · 연습 그만두기(횟수는 이미 썼다)
   endRaid(win) {
     if (this.bossFight?.def.practice) {   // v583 연습 — 결과만(보상 · 기록 없음)
       const BF = this.bossFight; this.bossFight = null;
