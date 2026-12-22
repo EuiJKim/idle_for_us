@@ -4262,6 +4262,29 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(v.every((r) => r[0] >= 0 && r[1] <= Math.max(r[4], 44) && r[2] >= 0 && r[3] <= VW) && !errs.length, `v775 ${VW} 카드가 떠 있으면 알림은 맨 위(보상 칸 · 단추를 안 덮는다)`, JSON.stringify([v, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p776')) {
+    console.log('— v776 작은 단추의 눌리는 자리');
+    for (const [VW, VH] of [[667, 375], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)); g.stage().auto = false; g.S.hero.lv = 60; for (const s of ['weapon', 'pal', 'relic']) { g.S.wallet[`ticket:${s}`] = 60; g.pullCollect(s, 60); } g.dirtyStats = true;
+        const o = {}; for (const k of ['grow:0', 'grow:1', 'grow:2']) { S.openKey(k); await Z(400); for (const q of ['.tr-mode button', '.rs-f .btn']) { const e = document.querySelector('#wb ' + q); if (!e) continue; e.scrollIntoView({ block: 'center' }); await Z(60); const r = e.getBoundingClientRect(), x = r.left + r.width / 2; o[k + q] = [Math.round(r.height), document.elementFromPoint(x, r.top - 5) === e, document.elementFromPoint(x, r.bottom + 5) === e]; } } return o; });
+      ok(Object.keys(v).length >= 1 && Object.values(v).every((r) => r[0] <= 36 && r[1] && r[2]) && !errs.length, `v776 ${VW} 위아래 5px 밖을 눌러도 눌린다`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p777')) {
+    console.log('— v777 요즘 걸음');
+    for (const [VW, VH] of [[568, 320], [667, 375], [844, 390], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), o = {}; g.stage().auto = false; S.openKey('rec:0'); await Z(200); o.first = !document.querySelector('.sp-b') && /내일부터/.test(document.getElementById('wb').textContent);
+        const d0 = g.S.daySnap.day; g.S.steps = Array.from({ length: 13 }, (_, i) => ({ day: d0 - 12 + i, lv: 10 + i, pw: 40 + i * 10, kills: i * 1000, top: 5 + i, gold: 0 })); g.S.kills = 12500; g.S.hero.lv = 23; g.stage().top = 18; g.dirtyStats = true; S.openKey('hero:0'); await Z(80); S.openKey('rec:0'); await Z(300);
+        const B = [...document.querySelectorAll('.sp-b button')], W = document.querySelector('.sp-w'); o.n = B.length; o.on = B.at(-1).classList.contains('on'); W.scrollIntoView({ block: 'center' }); await Z(60); B[3].click(); o.d = W.querySelector('.sp-d').textContent; o.one = W.querySelectorAll('.on').length; o.fit = W.scrollWidth <= W.clientWidth + 1; o.sum = W.querySelector('.sp-s').textContent; o.up = B[0].firstChild.offsetHeight < B[12].firstChild.offsetHeight; S.openKey('hero:0'); await Z(60); document.getElementById('panel-close')?.click(); S.close?.(); await Z(300); window.__s2sum = true; g.S.daySum = { from: { day: 1, lv: 1, pw: 100, kills: 0, top: 1 }, to: { day: 2, lv: 9, pw: 900, kills: 10, top: 5 } }; for (let i = 0; i < 40 && !document.querySelector('.ds-l'); i++) await Z(150); const M = document.getElementById('modal'); o.go = [...M.querySelectorAll('.btn')].map((x) => x.textContent).join(); M.querySelector('.btn')?.click(); await Z(300); o.went = !!document.querySelector('#panel.open .sp-w'); return o; });
+      ok(v.go === '요즘 걸음,확인' && v.went && v.first && v.n === 14 && v.on && /Lv 13 · 1장 8칸 · 그사이 1000마리/.test(v.d.replace(',', '')) && v.one === 1 && v.fit && v.up && /7일 전보다.*Lv \+/.test(v.sum) && !errs.length, `v777 ${VW} 날마다의 막대 · 누르면 그날`, JSON.stringify([v, errs])); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/sp${VW}.png` }); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

@@ -559,6 +559,17 @@ function pop(title, html, acts = [['확인', null]]) {
 // v613 두목 도감 — 별(그림) · 날짜 · 자세히 창(장 배경 위 큰 그림 · 수치 · 패턴 · 별 · 토벌 바로 가기)
 const DEX_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3 6.1 20.5l1.3-6.5L2.5 9.4l6.6-.8z"/></svg>';
 const dexStars = (n) => `<span class="dex-st" aria-label="토벌 별 ${n} / 3">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">${DEX_STAR}</i>`).join('')}</span>`;
+// v777 요즘 걸음 — 날마다의 전투력 막대(한 가지 값 · 0부터) · 누르면 그날의 레벨 · 칸 · 처치
+function stepsCard(card, note) {
+  const D = g.steps(14), R = D.rows, max = Math.max(1, ...R.map((x) => x.pw)), stg = (t) => `${Math.ceil(t / 10)}장 ${((t - 1) % 10) + 1}칸`, dt = (d) => { const x = new Date(d * 86400000); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}`; };
+  const c = card('요즘 걸음', '날마다 처음 들어왔을 때의 전투력'), el = document.createElement('div'); el.className = 'sp-w';
+  if (R.length < 2 || !D.days) { c(note('내일부터 날마다의 전투력이 막대로 쌓여요')); return; }
+  const sum = [D.pwP > 0 && (D.pwP >= 200 ? `전투력 ${unit(Math.round(D.pwP / 10 + 10) / 10)}배` : `전투력 +${D.pwP}%`), D.lv > 0 && `Lv +${D.lv}`, D.top > 0 && `${D.top}칸 나아감`, D.kills > 0 && `${unit(D.kills)}마리 처치`].filter(Boolean);
+  el.innerHTML = `<p class="sp-s"><small>${D.days}일 전보다</small> ${sum.length ? sum.map((x) => `<b>${x}</b>`).join('') : '<b>그대로</b>'}</p><div class="sp-b" role="group" aria-label="날마다의 전투력">${R.map((x, i) => `<button type="button" data-i="${i}" aria-label="${x.now ? '지금' : dt(x.day)} 전투력 ${unit(x.pw)}"><i style="height:${Math.max(3, Math.round(x.pw / max * 100))}%"></i></button>`).join('')}</div><div class="sp-x"><span>${dt(R[0].day)}</span><span>지금</span></div><p class="sp-d" aria-live="polite"></p>`;
+  const pick = (i) => { const x = R[i]; for (const b of el.querySelectorAll('.sp-b button')) b.classList.toggle('on', +b.dataset.i === i); el.querySelector('.sp-d').innerHTML = `<b>${x.now ? '지금' : dt(x.day)}</b> 전투력 ${unit(x.pw)} · Lv ${x.lv} · ${stg(Math.max(1, x.top))}${x.dk ? ` · 그사이 ${unit(x.dk)}마리` : ''}`; };
+  for (const b of el.querySelectorAll('.sp-b button')) { b.onclick = () => { play('click'); pick(+b.dataset.i); }; b.onpointerenter = (e) => { if (e.pointerType === 'mouse') pick(+b.dataset.i); }; }
+  pick(R.length - 1); c(el);
+}
 const dexDate = (ms) => { const d = new Date(ms); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
 function dexPop(x) {
   const ch = x.ch, B0 = CHBOSS[ch];
@@ -2018,6 +2029,7 @@ function paintWin() {
       if (!i && since) { const d = document.createElement('div'); d.className = 'rc-since'; d.textContent = since; c0(d); }
       grid.innerHTML = list.map(([ic, k, v, sub = '']) => `<div class="rc-t" data-k="${ic}"><span class="ico pic rc-ic"><img src="art/s2/ui/${ic}.webp" alt="" decoding="async" onerror="this.parentNode.classList.remove('pic');this.remove()"></span><span class="rc-lb">${k}</span><b>${v}${sub && sub.length <= 4 ? ` <small>${sub}</small>` : ''}</b>${sub.length > 4 ? `<small class="rc-s">${sub}</small>` : ''}</div>`).join('');
       c0(grid); grid.parentNode.classList.add('rc-card');
+      if (!i) stepsCard(card, note);   // v777
       if (i === GRP.length - 1) c0(note('큰 숫자는 업적 마지막 단계까지 세어 「+」면 그 넘어'));
     }
   } else if (key === 'look:0') {
@@ -3047,7 +3059,8 @@ function daySumTick() {
   if (!g || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat') || coachStep >= 0) return;
   const D = g.daySumTake(); if (!D) return;
   const a = D.from, b = D.to, pwP = a.pw ? Math.round(((b.pw - a.pw) / a.pw) * 1000) / 10 : 0, row = (n, x, y, z) => `<div class="ds-r"><span>${n}</span><b>${x}</b><u>→</u><b>${y}</b>${z ? `<em>${z}</em>` : ''}</div>`;
-  pop('오늘의 요약', `<p class="ds-h">지난 접속 날과 견줘 이만큼 강해졌어요</p><div class="ds-l">${row('레벨', `Lv ${a.lv}`, `Lv ${b.lv}`, b.lv > a.lv ? `+${b.lv - a.lv}` : '')}${row('전투력', unit(a.pw), unit(b.pw), pwP > 0 ? `+${pwP}%` : '')}${row('가장 먼 칸', `${Math.ceil(a.top / 10)}장 ${((a.top - 1) % 10) + 1}칸`, `${Math.ceil(b.top / 10)}장 ${((b.top - 1) % 10) + 1}칸`, b.top > a.top ? `+${b.top - a.top}칸` : '')}${row('처치', unit(a.kills), unit(b.kills), b.kills > a.kills ? `+${unit(b.kills - a.kills)}` : '')}</div>`);
+  pop('오늘의 요약', `<p class="ds-h">지난 접속 날과 견줘 이만큼 강해졌어요</p><div class="ds-l">${row('레벨', `Lv ${a.lv}`, `Lv ${b.lv}`, b.lv > a.lv ? `+${b.lv - a.lv}` : '')}${row('전투력', unit(a.pw), unit(b.pw), pwP > 0 ? `+${pwP}%` : '')}${row('가장 먼 칸', `${Math.ceil(a.top / 10)}장 ${((a.top - 1) % 10) + 1}칸`, `${Math.ceil(b.top / 10)}장 ${((b.top - 1) % 10) + 1}칸`, b.top > a.top ? `+${b.top - a.top}칸` : '')}${row('처치', unit(a.kills), unit(b.kills), b.kills > a.kills ? `+${unit(b.kills - a.kills)}` : '')}</div>`, g.stepsSt().length > 2 ? [['요즘 걸음', () => { openKey('rec:0'); document.querySelector('.sp-w')?.scrollIntoView({ block: 'center' }); }], ['확인', null]] : undefined);
+  modalOne = () => $('modal').querySelector('.btn-row').lastChild.click();   // 단추가 둘이어도 바깥을 누르면 확인
   save();
 }
 // v647 함께 창 — 지금 함께 · 이번 주 함께한 시간 막대 · 이정표 받기(1 · 3 · 6시간)

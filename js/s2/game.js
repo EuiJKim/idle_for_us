@@ -148,6 +148,7 @@ export function newGame(job = 'sword', nowMs = 0, seed = 1) {
   };
 }
 
+const STEP_DAYS = 28;   // v777
 const BOSS_HOLD = 30000;   // v765
 export class Game {
   constructor(S, nowMs = S.created) {
@@ -2000,7 +2001,16 @@ export class Game {
     if (P && P.day === dk) return;
     const cur = { day: dk, lv: this.S.hero.lv, pw: Math.round(this.power()), kills: this.S.kills || 0, top: this.stage().top || 0, gold: this.S.wallet.gold || 0 };
     if (P && P.day < dk) this.S.daySum = { from: P, to: cur };
+    const L = this.stepsSt(); if (L.at(-1)?.day !== dk) L.push(cur); if (L.length > STEP_DAYS) L.splice(0, L.length - STEP_DAYS);
     this.S.daySnap = cur;
+  }
+  // v777 요즘 걸음 — 날마다 처음 들어왔을 때의 사진을 28일 남긴다(전엔 하루 뒤 버렸다) · 끝은 늘 「지금」
+  stepsSt() { const S = this.S; if (!Array.isArray(S.steps)) S.steps = S.daySnap ? [S.daySnap] : []; return S.steps; }
+  steps(n = 14) {
+    const dk = dayKey(this.now), now = { day: dk, lv: this.S.hero.lv, pw: Math.round(this.power()), kills: this.S.kills || 0, top: this.stage().top || 0, now: true };
+    const past = this.stepsSt().filter((x) => x.day <= dk), rows = [...past.slice(-(n - 1)), now].map((x, i, A) => ({ ...x, dk: i ? Math.max(0, x.kills - A[i - 1].kills) : 0 }));
+    const from = past.filter((x) => x.day <= dk - 7).at(-1) || past[0] || now;   // 이레 전(없으면 가장 오래된 것)과 견준다
+    return { rows, days: dk - from.day, pwP: from.pw > 0 ? Math.round((now.pw / from.pw - 1) * 100) : 0, lv: now.lv - from.lv, top: now.top - from.top, kills: Math.max(0, now.kills - from.kills) };
   }
   daySumTake() { const D = this.S.daySum; if (!D) return null; delete this.S.daySum; return D; }
   // v648 응원 — 하루 한 번 문파원 하나에게(보낸 쪽 뽑기권) · 받은 응원은 하루 셋까지(받은 쪽 뽑기권)

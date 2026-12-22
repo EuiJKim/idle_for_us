@@ -1793,6 +1793,17 @@ console.log('\n=== v771 첫 1분의 길잡이 ===');
 { let T = 1.7999e12; const g = new Game(newGame('spear', T, 5), T), cur = () => MS.guideCurrent(g.S.q.guide)?.id, wait = (n) => { for (let i = 0; i < n; i++) { T += 1000; g.tick(T); g.hunt(1000); } }; g.tick(T);
   ok(MS.GUIDE.slice(0, 5).map((q) => q.id).join() === 'g1,g4,g3,g5,g2', '몹 다섯 → 뽑기 → 끼기 → 정예 → Lv 3'); wait(20); g.claimGuide(); const a = cur(); g.pullGear(10, true); g.claimGuide(); const b = cur(); const lv = g.S.hero.lv, d = !!g.S.q.guide.g3?.done; g.claimGuide(); ok(a === 'g4' && b === 'g3' && d && cur() === 'g5' && lv < 3, '20초 만에 세 단계(기다림 없음)', [a, b, cur(), lv].join()); wait(40); ok(g.S.q.guide.g5?.done, '뽑기로 나온 정예도 곧 잡힌다');
   { let T2 = 1.7999e12; const h = new Game(newGame('spear', T2, 6), T2); h.tick(T2); h.pullGear(10, true); for (let i = 0; i < 90; i++) { T2 += 1000; h.tick(T2); h.hunt(1000); } let n = 0; while (h.claimGuide() && n < 9) n++; ok(n >= 3 && h.S.q.guide.g3.got && h.S.q.guide.g5?.done, '길잡이보다 먼저 뽑고 잡아도 막히지 않는다', `${n} · ${MS.guideCurrent(h.S.q.guide)?.id}`); } }
+console.log('\n=== v777 요즘 걸음 ===');
+{
+  const T0 = 1.7999e12, g = new Game(newGame('sword', T0), T0); g.tick(T0); const D = 86400000;
+  ok(g.steps().rows.length === 2 && g.steps().days === 0, '첫날은 견줄 것이 없다');
+  for (let d = 1; d <= 40; d++) { g.S.hero.lv = 1 + d; g.S.kills = d * 100; g.stage().top = 1 + d; g.dirtyStats = true; g.tick(T0 + d * D); g.tick(T0 + d * D + 5000); }
+  const s = g.steps(14), n = g.S.steps.length;
+  ok(n === 28 && new Set(g.S.steps.map((x) => x.day)).size === 28, `하루 하나 · 28일까지만 (${n})`);
+  ok(s.rows.length === 14 && s.rows.at(-1).now && s.days === 7 && s.lv === 7 && s.top === 7 && s.kills === 700, '이레 전과 견준다', JSON.stringify([s.days, s.lv, s.top, s.kills]));
+  const o = JSON.parse(JSON.stringify(g.S)); delete o.steps; const h = new Game(o, T0 + 40 * D); h.tick(T0 + 40 * D + 9000); h.tick(T0 + 41 * D);
+  ok(h.S.steps.length === 2 && h.steps().days === 1, '옛 세이브는 오늘 사진부터 쌓인다', JSON.stringify(h.S.steps.map((x) => x.day)));
+}
 console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
 {
   const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);

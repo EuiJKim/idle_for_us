@@ -1247,6 +1247,9 @@
     .tr-mode { display: flex; gap: 4px; align-self: flex-start; padding: 2px; border-radius: 999px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); }
     .tr-mode button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: rgba(255,255,255,.65); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
     .tr-mode button.on { background: #e8c26a; color: #1a1408; }
+    /* v776 보이는 크기는 그대로, 눌리는 자리만 44px로 */
+    .tr-mode button, #panel-body .rs-f .btn { position: relative; } .tr-mode button::after, #panel-body .rs-f .btn::after { content: ''; position: absolute; inset: -7px 0; }
+    #panel-body .rs-f .btn { flex: none; white-space: nowrap; margin-left: auto; } .rs-f { flex-wrap: wrap; } .rs-f small { flex: 1 1 104px; }   /* 좁은 칸에서 「이 무리로 끼기」가 세 줄로 꺾였다 */
     .tr-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 4px; }
     .tr-sl { position: relative; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 3px 5px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--gc, #888) 60%, transparent); background: rgba(255,255,255,.05); color: #fff; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
     .tr-sl img { width: 26px; height: 26px; object-fit: contain; flex: none; }
@@ -2043,6 +2046,12 @@
     #panel .rc-since { display: inline-block; margin: -2px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #fde68a; background: rgba(212,166,74,.14); box-shadow: inset 0 0 0 1px rgba(232,200,122,.3); }
     #panel .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
     #panel .rc-t { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-areas: "i l" "i v" "i s"; align-items: center; column-gap: 8px; min-width: 0; padding: 7px 9px; border-radius: 10px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+    /* v777 요즘 걸음 */
+    .sp-s { margin: 0 0 6px; font-size: 12px; } .sp-s small { color: rgba(255,255,255,.6); } .sp-s b { display: inline-block; margin-left: 8px; color: #fff; }
+    .sp-b { display: flex; align-items: stretch; gap: 2px; height: 76px; border-bottom: 1px solid rgba(255,255,255,.18); }
+    .sp-b button { flex: 1 1 0; min-width: 0; max-width: 40px; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: none; cursor: pointer; }
+    .sp-b i { display: block; width: 100%; max-width: 22px; border-radius: 4px 4px 0 0; background: #a5834a; } .sp-b button.on i { background: #f0cf7c; } .sp-b button:focus-visible { outline: 2px solid #e8c26a; outline-offset: -2px; }
+    .sp-x { display: flex; justify-content: space-between; margin-top: 3px; font-size: 10.5px; color: rgba(255,255,255,.55); } .sp-d { margin: 6px 0 0; font-size: 12px; color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; } .sp-d b { color: #fff; }
     #panel .rc-ic { grid-area: i; display: block; width: 36px; height: 36px; }
     #panel .rc-lb { grid-area: l; font-size: 11px; color: rgba(255,255,255,.58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #panel .rc-t b { grid-area: v; font-size: 18px; font-weight: 900; line-height: 1.1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #panel .rc-t b small { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.55); }
