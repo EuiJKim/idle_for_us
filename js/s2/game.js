@@ -1333,10 +1333,16 @@ export class Game {
     T.bought[k] = (T.bought[k] || 0) + n;
     return { give, paid, n };
   }
+  // v745 한 재화로 살 수 있는 만큼 모두(진열 순서대로 · 주간 한도 안) → { n, paid, give } · 살 것이 없으면 null
+  exBuyCur(cur) {
+    const out = { n: 0, paid: 0, give: {} };
+    for (const x of EXCHANGE[cur] || []) for (let r; (r = this.exBuy(cur, x.id));) { out.n++; out.paid += r.paid; for (const [k, v] of Object.entries(r.give)) out.give[k] = (out.give[k] || 0) + v; }
+    return out.n ? out : null;
+  }
   // v682 살 수 있는 만큼 모두(진열 순서대로 · 주간 한도 안) — 교환소 셋 + 축제 교환. 산 개수
   exBuyAll() {
     let n = 0;
-    for (const cur of Object.keys(EXCHANGE)) for (const x of EXCHANGE[cur]) while (this.exBuy(cur, x.id)) n++;
+    for (const cur of Object.keys(EXCHANGE)) n += this.exBuyCur(cur)?.n || 0;
     for (const x of this.festShopState()) while (this.festBuy(x.id)) n++;
     return n;
   }

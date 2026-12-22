@@ -2458,9 +2458,8 @@ function paintWin() {
     const E = EX_EARN[C], how = C === 'fame' ? `대결 이기면 ${E.win} · 지면 ${E.lose} · 지난주 등급 보상 때 ${E.week[0]}~${E.week.at(-1)}`
       : C === 'merit' ? `문파 출석 ${E.checkin} · 토벌 한 번 ${E.graidTry} · 토벌 단계마다 ${E.graidPhase} · 수련 보상 ${E.gtrain}`
       : `월드보스 한 번 ${E.try} · 공동 토벌 단계마다 ${E.community} · 지난주 순위 보상 때 ${E.week.at(-1)[1]}~${E.week[0][1]}`;
-    const meNo = C === 'merit' && !g.S.guildId;
-    c(R(`${CU.name} 버는 곳`, meNo ? '문파에 들면 모여요 · 무림 → 문파' : how, [['가기', () => { play('click'); openKey(CU.go); }]], CU.gly));
-    const gv = (give) => Object.entries(give).map(([k, n]) => `${EX_GIVE_NAME[k] || k} ${n}`).join(' · ');
+    const meNo = C === 'merit' && !g.S.guildId, gv = (give) => Object.entries(give).map(([k, n]) => `${EX_GIVE_NAME[k] || k} ${n}`).join(' · ');
+    c(R(`${CU.name} 버는 곳`, meNo ? '문파에 들면 모여요 · 무림 → 문파' : how, [...(L.some((x) => x.can) ? [['모두 바꾸기', act(() => { const r = g.exBuyCur(C); if (r) { play('coin'); setTimeout(() => toast(`${r.n}번 바꿈 — ${gv(r.give)} · ${CU.name} −${unit(r.paid)}`), 0); } return r; })]] : []), ['가기', () => { play('click'); openKey(CU.go); }]], CU.gly));   // v745 모두 바꾸기
     const buy = (x, n) => act(() => { const r = g.exBuy(C, x.id, n); if (r) { play('coin'); setTimeout(() => toast(`${gv(r.give)} 받음 · ${CU.name} −${unit(r.paid)}`), 0); } return r; });
     const EXI = { 'ticket:gear': 'i:pull:裝', 'ticket:weapon': 'i:pullw:兵', 'ticket:pal': 'i:pullp:友', 'ticket:relic': 'i:pullr:靈', 'ticket:time': 'i:time:時', 'ticket:exped': 'i:exped:征', 'item:stone': 'i:stone:石', 'item:restore': 'i:reset:卷', 'item:shard': 'i:shard:片', 'item:heart': 'i:realm:心' };
     const grid = document.createElement('div'); grid.className = 'sh-grid ex-grid';

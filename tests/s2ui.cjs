@@ -3972,6 +3972,20 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await due(); const a = await page.evaluate(() => { const S = window.__s2; S.agRun(Date.now()); return [!S.g.pvpWeekReward(), Object.values(S.g.S.wbGot || {}).includes(3)]; });
     ok(a[0] && a[1] && !errs.length, 'v743 자동 성장도 받는다', JSON.stringify([a, errs])); await ctx.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p745')) {
+    console.log('— v745 교환소 모두 바꾸기');
+    for (const [VW, VH] of [[667, 375], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const none = await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; S.openKey('shop:1'); return ![...document.querySelectorAll('#wb .btn')].some((x) => x.textContent === '모두 바꾸기'); });
+      await page.evaluate(() => { const S = window.__s2; S.g.exEarn('fame', 3000); S.openKey('today:0'); S.openKey('shop:1'); }); await page.waitForTimeout(300);
+      const f = await page.evaluate(() => { const b = [...document.querySelectorAll('#wb .btn')].find((x) => x.textContent === '모두 바꾸기'), r = b.getBoundingClientRect(), row = b.closest('.row'), t = row.querySelector('.name').getBoundingClientRect(); return { h: r.height, in: r.right <= innerWidth, t: t.width > 60 && t.right <= r.left + 1, w: row.scrollWidth - row.clientWidth }; });
+      await page.click('#wb .btn:text-is("모두 바꾸기")'); await page.waitForTimeout(200);
+      const v = await page.evaluate(() => { const g = window.__s2.g; return [g.exCoin('fame'), g.exState('fame').some((x) => x.can), [...document.querySelectorAll('#wb .btn')].some((x) => x.textContent === '모두 바꾸기')]; });
+      ok(none && f.in && f.t && f.h >= 32 && f.h < 60 && f.w <= 1 && v[0] < 3000 && !v[1] && !v[2] && !errs.length, `v745 ${VW} 살 것이 있을 때만 「모두 바꾸기」 · 한 번에`, JSON.stringify([none, f, v, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

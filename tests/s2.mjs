@@ -1736,6 +1736,9 @@ console.log('\n=== v733 월드보스 소탕 ===');
   ok(has(ra) && ra.guild.tix >= 2 && !ra.left.includes('문파 출석') && !a.guildCheckin(1), 'v742 「모두 하기」에 문파 출석 — 하루 한 번', JSON.stringify(ra.guild));
   ok(!has(rb) && rb.left.includes('문파 출석') && !has(rc) && !rc.guild, 'v742 서버에서 문파를 못 불렀거나 문파가 없으면 그대로'); }
 
+{ const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.tick(T0); const none = g.exBuyCur('fame'); g.exEarn('fame', 3000); g.exEarn('blood', 500);
+  const b0 = g.exCoin('blood'), r = g.exBuyCur('fame'); ok(none === null && r.n > 5 && r.paid === 3000 - g.exCoin('fame') && g.exCoin('blood') === b0 && g.exState('fame').every((x) => !x.can) && g.exState('fame').every((x) => x.left >= 0), 'v745 고른 재화만 살 수 있는 만큼 모두', JSON.stringify(r)); ok(g.exBuyCur('fame') === null, 'v745 한 번 더는 없음'); }
+
 console.log('\n=== v732 자동 성장 — 동행 토벌 ===');
 {
   const T0 = Date.UTC(2026, 10, 19, 3), mk = (lv) => { const g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); return g; };
