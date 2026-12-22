@@ -745,6 +745,7 @@
     .rd-info small { font-size: 10.5px; color: rgba(255,255,255,.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rd-gold .rd-next { color: #fde68a; }
     .rd-st { display: inline-flex; gap: 1px; font-size: 15px; line-height: 1.1; } .rd-st i { font-style: normal; color: rgba(255,255,255,.16); } .rd-st i.on { color: #fde047; text-shadow: 0 0 6px rgba(245,158,11,.6); }
     .duel-opp .duel-tags { gap: 3px; } .duel-opp .duel-tags > * { padding-left: 5px; padding-right: 5px; white-space: nowrap; }
+    .td-sum { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; } .td-sum > div { min-width: 0; } .td-sum i { white-space: nowrap; }   /* v735 */
     #panel-body .duel-all { min-height: 36px; padding: 2px 12px; flex: none; } .duel-sum p { margin: 0 0 8px; text-align: center; } .duel-sum > div { display: flex; gap: 10px; align-items: center; padding: 4px 8px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; } .duel-sum > div b { flex: 1; } .duel-sum i { font-style: normal; } .duel-sum .w { color: #6ee7b7; } .duel-sum .l { color: #fda4af; } .duel-sum em { font-style: normal; color: #fde68a; }   /* v731 */
     .rd-btns { display: flex; gap: 6px; align-self: end; } .rd-btns .btn { flex: 1; min-height: 40px; padding: 0 6px; }
     .rd-empty { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.18); background: rgba(0,0,0,.25); }
@@ -1140,6 +1141,7 @@
     #mb .nb { width: 52px; height: 48px; border: 0; border-radius: 11px; background: transparent; color: #f3ead6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; }
     #mb .nb span { font-size: 10.5px; font-weight: 700; line-height: 1; }
     #mb .nb.active { background: rgba(212,166,74,.35); color: #fff; }
+    @media (hover: hover) and (pointer: fine) { html:not(.w800) :is(.nb, .ib)[data-k]::before { content: attr(data-k); position: absolute; left: 5px; top: 5px; font-size: 9.5px; line-height: 1; font-weight: 700; color: rgba(255,255,255,.5); pointer-events: none; } }   /* v736 */
     .nb.dot-on::after { content: ''; position: absolute; top: 3px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5); }
     #ptabs button.dot-on::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
     /* 오른쪽 아래: 자동 · 무공 여섯 · 점프 */
@@ -1183,6 +1185,7 @@
     html.w800 #qc { width: 196px; }
     html.w800 .ib { width: 38px; } html.w720 .ib { width: 37px; } html.w800 #tr { gap: 3px; } html.w720 .ib span { font-size: 9.5px; }   /* v587 위 아이콘 여섯(절전) — 진행 줄과 겹치지 않게 */
     /* 창: 가로면 가운데에 크게 뜬다 · 카드 두 줄 */
+    body.land #wb > .bfw-note { column-span: all; grid-column: 1 / -1; }   /* v738 띠는 늘 한 줄 전체 */
     html.w640up:not(.w800) body.land #wb:has(> .card:nth-of-type(2)) { column-count: 2; column-gap: 10px; }   /* v522 카드가 하나뿐이면 한 줄 전체 · v570 실제 가로 640 넘을 때만(좁은 세로 폰에서 두 줄이면 글이 한 자씩 꺾였다) · 두 줄은 가로 800 넘을 때만(그 아래에선 줄 글이 단추 옆에서 꺾였다) */
     body.land #wb > * { break-inside: avoid; }
     /* v603 모음 격자(병기 · 동료 · 영물) */
@@ -2140,6 +2143,7 @@
     .rl2-pvt { display: inline-block; margin-left: 6px; font-size: 10.5px; color: var(--mute); white-space: nowrap; } p > .rl2-pvt { display: block; margin: 2px 0 0; }
     .rl2-cl { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 11px; color: #ddd; background: #000b; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
     .rl2-jg { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; max-height: 240px; overflow: auto; }
+    html:not(.h500):not(.rot) .rl2-jg { max-height: max(240px, calc(100vh - 280px)); }   /* v738 높은 화면에서는 빈자리까지 */
     .rl2-jb { display: flex; flex-direction: column; gap: 3px; padding: 5px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: #0004; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
     .rl2-jb > small { color: var(--mute); font-size: 10.5px; } .rl2-jb:focus-visible, .rl2-lb:focus-visible, .rl2-ch:focus-visible, .rl2-seg button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     html.h420 .rl2-pick .rl2-lb { flex-direction: row; align-items: center; } html.h420 .rl2-pick .rl2-lb u { min-width: 28px; } html.h420 .rl2-nt { display: none; } html.h420 .rl2-chs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html.h420 .rl2-ch { flex: none; } html.h420 .rl2-f small { margin-bottom: 2px; }

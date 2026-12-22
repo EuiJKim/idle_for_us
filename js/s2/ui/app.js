@@ -544,8 +544,9 @@ let modalOne = null, modalAt = 0;
 if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (!$('modal').classList.contains('hidden')) modalAt = Date.now(); }).observe($('modal'), { attributes: true, attributeFilter: ['class'] });
 $('modal').addEventListener('click', (e) => {
   if (e.target !== $('modal') || Date.now() - modalAt < 300) return;
-  const f = modalOne; if (f) f(); else { closeModal(); paintHud(); }
+  modalOut();
 });
+function modalOut() { const f = modalOne; if (f) f(); else { closeModal(); if (g) paintHud(); } }   // v736 Esc도 바깥 누름과 같게
 function pop(title, html, acts = [['확인', null]]) {
   const sh = $('modal').querySelector('.sheet');
   sh.classList.toggle('wide', false); sh.classList.remove('enhs', 'attw', 'rets', 'retsm', 'jobpick', 'cl-w', 'cl-sm'); sh.innerHTML = `<h2>${esc(title)}</h2><div>${html}</div><div class="btn-row" style="margin-top:12px${acts.length > 3 ? ';display:grid;grid-template-columns:repeat(3,1fr)' : ''}"></div>`;
@@ -933,7 +934,7 @@ function dotSubs() {
   const dgN = Object.keys(DAILY_DUNGEONS).filter((k) => !g.canDungeon('daily', k)).length; if (dgN) put('content:0', 'gold', `${dk}|${dgN}`);
   // 임무 — 받을 것은 모두 빨강
   if (g.canAttend()) put('attend:0', 'red');
-  if (g.todayChest().can) put('today:0', 'red');
+  { const tc = g.todayChest(); if (tc.can) put('today:0', 'red'); else if (tc.left && !tc.got && S.hero.lv >= 32) put('today:0', 'gold', `${dk}`); }   // v737 남은 할 일 — 하루 한 번만(열어 보면 꺼짐) · 하루 일이 다 열린 뒤부터
   if (g.shopFreeCan()) put('shop:0', 'red');
   if (g.passCan()) put('pass:0', 'red');
   if (g.bountyCan()) put('bounty:0', 'red');
@@ -1233,7 +1234,8 @@ const BF_KEYS = new Set(['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0
 let bfIv = null;
 function bfNote(B, key) {
   clearInterval(bfIv); bfIv = null; if (!g.bossFight || !BF_KEYS.has(key) || (key === 'fest:0' && g.festBossWhy()) || (key === 'rival:2' && !guildState.g)) return;   // v706 쉬는 주 · 오늘 다 한 축제엔 도전할 것이 없다
-  const el = document.createElement('div'); el.className = 'bfw-note'; el.setAttribute('role', 'status');   // v710 이름이 단약 창 설명(.bf-note)과 겹쳐 그쪽이 빨간 띠로 보였다
+  const el = document.createElement('p'); el.className = 'bfw-note';   // v738 div면 카드가 하나뿐인 창도 「둘째 div」로 세어 두 단으로 갈라졌다(왼쪽 절반이 빔)
+  el.setAttribute('role', 'status');   // v710 이름이 단약 창 설명(.bf-note)과 겹쳐 그쪽이 빨간 띠로 보였다
   const tx = () => { const F = g.bossFight, l = Math.max(0, Math.ceil(((F.limitMs || 0) - F.t) / 1000)); return `들판 두목과 싸우는 중 — ${l ? `길어도 ${l}초 뒤` : '곧'} 도전이 열려요`; };
   el.textContent = tx(); B.prepend(el);
   bfIv = setInterval(() => { if (!open || !el.isConnected) { clearInterval(bfIv); bfIv = null; return; } if (!g.bossFight) { clearInterval(bfIv); bfIv = null; paintWin(); return; } const t = tx(); if (el.textContent !== t) el.textContent = t; }, 400);
@@ -2366,6 +2368,9 @@ function paintWin() {
     box.innerHTML = `<i class="ms-chest"><img alt="하루 상자" src="art/s2/ui/chest.webp">${TC.got ? '<em>✓</em>' : ''}</i><div class="ms-tc"><b>하루 상자</b><small>${TC.got ? '오늘은 받았어요 · 자정에 새로' : TC.can ? '다 했어요 — 눌러서 열기!' : `${TC.left}개 더 하면 열려요`}</small>${msBar(nOpen ? nDone / nOpen : 1, `${nDone} / ${nOpen}`)}${msChips({ 'ticket:gear': 3, gold: 30 })}</div>`;
     if (TC.can) box.onclick = () => { const r = g.claimToday(); if (!r) return; save(); play('rare', 5); buzz(60); box.classList.add('open'); box.dataset.st = 'opened'; setTimeout(() => { pop('하루 상자', `<div class="td-got"><span><i class="coin t"></i>장비 뽑기권 <b>${r.tix}</b></span><span><i class="coin s"></i>은자 <b>${unit(r.gold)}</b></span></div><p class="note">내일 또 — 자정에 새로</p>`); paintWin(); paintHud(); }, 650); };
     c0(box);
+    if (left) {   // v735 지켜볼 싸움이 없는 것은 한 번에
+      const ab = R('한 번에 하기', '출석 · 소탕 · 원정 · 동행 · 대결 · 보상 받기 — 싸움을 지켜볼 것만 남겨요', [['모두 하기', act(todayDo)]], '全'); ab.classList.add('td-all'); c0(ab);
+    }
     const ic = { attend: '印', daily: '日', dungeon: '洞', raid: '討', wboss: '龍', pvp: '鬪', exped: '征', ach: '功' };
     for (const x of T) {
       const prog = x.of ? `<div class="achbar"><i style="width:${(x.n / x.of) * 100}%"></i><span>${x.n} / ${x.of}</span></div>` : x.n ? `받을 것 ${x.n}개` : '받을 것 없음';
@@ -2588,6 +2593,7 @@ function paintWin() {
     if (updV) c3(R('새 판이 나왔어요', '받으면 잠깐 다시 열려요 — 진행은 그대로', [['지금 받기', () => { play('click'); updGo(); }]], '新'));   // v688
     c4(R('업데이트 소식', `새로 생긴 것 — 지금 판 v${NEWS_V}`, [['보기', () => { play('click'); newsPop(NEWS, true); }]], 'i:mission:新'));   // v560
     c4(R('친구에게 알리기', '게임 주소를 보내요 — 공유 창이 없으면 주소를 복사', [['공유', () => { play('click'); shareGame(); }]], 'i:letter:友'));   // v595
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) { const cK = sec('자판', '', 'keys'); cK(R('창', '<b>1</b> 캐릭터 · <b>2</b> 장비 · <b>3</b> 무공 · <b>4</b> 동료 · <b>5</b> 던전 · <b>6</b> 지도 · <b>7</b> 임무 · <b>8</b> 무림 · <b>9</b> 설정<br><b>←</b> <b>→</b> 옆 칸 · <b>Esc</b> 닫기', [], '鍵'), R('싸움', '<b>←</b> <b>→</b> 움직이기 · <b>Space</b> 점프 · <b>↓</b> 내려가기 · <b>Shift</b> 회피 · <b>Q</b> 무공 · <b>Del</b> 자동 켜고 끄기', [], '戰')); }   // v736
     const ft = document.createElement('div'); ft.className = 'op-foot';
     ft.innerHTML = `<b class="op-name">${esc(document.title || '방치형키우기')}</b><span class="op-ver">${esc(BUILD)}</span><small>새 시즌은 계속 고쳐 가요 — 숫자 · 화면이 바뀔 수 있어요.</small>`;
     B.append(ft);
@@ -5896,10 +5902,23 @@ function duelGo(i) {
   if (r) { if (r.oppUid) net.pvpLog(r.oppUid, { name: g.S.nick, win: r.win, d: r.defD, seed: r.d }).catch(() => {}); rankPush(); closeWin(); duelShow(r, i); }
   return r;
 }
+// v735 오늘 할 일 한 번에 — 무엇을 했고 무엇이 남았는지 한 장으로
+function todayDo() {
+  if (g.dg || g.bossFight) { toast('싸움이 끝나면 바로 할게요'); whenFree('today', () => { if (todayDo()) { save(); paintWin(); paintHud(); } }, 600); return undefined; }   // v739 기다렸다가
+  const r = g.todayAll(); if (!r) { toast('지금 한 번에 할 것이 없어요 — 남은 것은 「가기」로'); return undefined; }
+  if (r.duel) duelSend(r.duel);
+  if (r.wb) for (let i = 0; i < r.wb.n; i++) wbPush(r.wb.score);
+  play('rare', 4); addLog(`오늘 할 일 — ${r.done.map((x) => x.join(' ')).join(' · ')}`);
+  pop('오늘 할 일', `<div class="duel-sum td-sum">${r.done.map(([n, v]) => `<div><b>${esc(n)}</b><i>${esc(v)}</i></div>`).join('')}</div><p class="note">${r.left.length ? `남은 것 — ${r.left.map(esc).join(' · ')}` : '오늘 할 일을 다 했어요!'}</p>`, [['확인', null]]);
+  return r;
+}
+function duelSend(r) {
+  (async () => { for (const x of r.list) if (x.oppUid) await net.pvpLog(x.oppUid, { name: g.S.nick, win: x.win, d: x.defD, seed: x.d }).catch(() => {}); })(); rankPush();
+}
 // v731 남은 대결을 한꺼번에 — 다시 보기 없이 결과만
 function duelAll() {
   const T0 = duelTier(g.S.pvp?.score ?? 1000).name, r = g.pvpAll(); if (!r) return null;
-  (async () => { for (const x of r.list) if (x.oppUid) await net.pvpLog(x.oppUid, { name: g.S.nick, win: x.win, d: x.defD, seed: x.d }).catch(() => {}); })(); rankPush();
+  duelSend(r);
   const T1 = duelTier(r.score).name;
   pop(`대결 ${r.n}번 — ${r.win}승 ${r.n - r.win}패`, `<div class="duel-sum"><p><b class="${r.d >= 0 ? 'w' : 'l'}">${r.d >= 0 ? '+' : ''}${r.d}</b> 점수 → <b>${r.score}</b> · ${esc(T1)}${T1 !== T0 ? ` <em>${r.d >= 0 ? '오름!' : '내림'}</em>` : ''}${r.fame ? ` · 명성 +${r.fame}` : ''}</p>${r.list.map((x) => `<div><span class="${x.win ? 'w' : 'l'}">${x.win ? '승' : '패'}</span><b>${esc(x.name)}</b><i>${x.d >= 0 ? '+' : ''}${x.d}</i></div>`).join('')}</div>`, [['확인', null]]);
   return r;
@@ -6218,7 +6237,8 @@ const STAT_KO = { str: '힘', agi: '민첩', ene: '기운' };
 function pickJob() {
   const cards = Object.entries(JOBS).map(([k, j]) => `<button class="btn jobcard${k === JOB_REC ? ' rec' : ''}" data-job="${k}">${k === JOB_REC ? '<i class="jrec">추천</i>' : ''}<canvas width="160" height="200"></canvas><b>${j.name}</b><span class="jtag">${JOB_INFO[k]?.[2] || ''}</span><small>${JOB_INFO[k]?.[0] || ''}</small><em>주 능력치 ${STAT_KO[j.main] || j.main}</em></button>`).join('');
   pop(document.title || '무인 고르기', `<p class="jp-lead">무인 하나를 골라 강호로 — 싸움은 저절로, 키우기만 하면 돼요</p><div class="jobgrid">${cards}</div><p class="note jp-note">직업은 고른 뒤 바꿀 수 없어요(「설정 → 새로 시작」은 진행을 지워요) · 다른 기기 진행은 <a href="#" id="pj-g" class="pj-g">Google로 이어하기</a></p>`, []);
-  const sh = $('modal').querySelector('.sheet'); sh.classList.add('wide', 'jobpick'); $('modal').classList.add('first');
+  const sh = $('modal').querySelector('.sheet'); sh.classList.add('wide', 'jobpick'); $('modal').classList.add('first'); modalOne = () => {};   // v736 고르기 전에는 닫히지 않는다(Esc · 바깥 누름 — 닫히면 빈 화면에 갇혔다)
+ 
   for (const b of sh.querySelectorAll('.jobcard')) b.onclick = () => { play('click'); closeModal(); sh.classList.remove('wide', 'enhs', 'jobpick'); start(b.dataset.job); };
   const pg = sh.querySelector('#pj-g');
   if (pg) pg.onclick = async (e) => { e.preventDefault(); play('click'); try { await net.init(); if (!net.online) { toast('인터넷에 연결되면 다시 눌러 주세요'); return; } const d = await net.switchTo(null); if (d) applyCloud(d); else toast('그 계정에는 새 시즌 진행이 없어요 — 무인을 골라 시작하세요(그 계정에 저장돼요)'); } catch (err) { toast(err?.code === 'auth/popup-closed-by-user' ? '취소했어요' : (err?.message || '이어하지 못했어요')); } };
@@ -6432,12 +6452,13 @@ function doAttend() {
   const r = g.attend(); if (!r) return;
   save(); paintHud();
   const sh = $('modal').querySelector('.sheet');
-  sh.innerHTML = `<h2>출석 ${r.day}일째</h2>${attendGrid(r.day)}<div class="btn-row" style="margin-top:10px"><button class="btn primary" id="att-ok">받기 완료</button></div>`;
+  sh.innerHTML = `<h2>출석 ${r.day}일째</h2>${attendGrid(r.day)}<div class="btn-row" style="margin-top:10px">${g.S.hero.lv >= 32 && g.todayChest().left ? '<button class="btn" id="att-all">오늘 할 일 모두 하기</button>' : ''}<button class="btn primary" id="att-ok">받기 완료</button></div>`;
   sh.classList.add('wide', 'attw'); $('modal').classList.remove('hidden');
   const cell = sh.querySelector(`.att[data-d="${r.day}"]`);
   setTimeout(() => { cell.classList.add('got', 'stamp'); cell.insertAdjacentHTML('beforeend', '<span class="seal">받음</span>'); play('burst'); buzz(80); shakeUntil = now() + 250; }, 250);
   setTimeout(() => { play(ATTEND[r.day].big ? 'rare' : 'coin', 5); const parts = [r.gold ? `은자 ${unit(r.gold)}` : '', ...Object.entries(r.items).map(([k, n]) => `${ATTEND_NAME[k] || k} ${n}`), r.gear ? `${GRADES[r.gear.g]}품${r.gear.up ? '上' : ''} ${SLOT_NAME[r.gear.slot]}` : '', r.title ? `칭호 「${r.title}」` : ''].filter(Boolean); toast(`출석 보상 — ${parts.join(' · ')}`); }, 700);
-  $('att-ok').onclick = () => { play('click'); closeModal(); sh.classList.remove('wide', 'attw'); if (open) paintWin(); };
+  const end = () => { play('click'); closeModal(); sh.classList.remove('wide', 'attw'); if (open) paintWin(); };
+  $('att-ok').onclick = end; if ($('att-all')) $('att-all').onclick = () => { end(); todayDo(); save(); paintHud(); };   // v739 출석한 김에
 }
 // 돌아왔을 때 카드(ret-) — 비운 시간 · 얻은 것을 크게 세어 올림(0.8초 · 누르면 바로) · 무인이 칼을 들어 올림. 그래픽 낮음이면 움직임 없이
 let retAg = { ...agSum };   // 자리를 비울 때(앱이 뒤로 갈 때)의 자동 성장 합 — 돌아와서 그 뒤로 한 일만 보인다
@@ -6576,9 +6597,19 @@ document.addEventListener('visibilitychange', () => { if (!g) return; if (!docum
 window.addEventListener('pagehide', () => g && save());
 // 컴퓨터: ← → 움직이기 · Space/↑ 점프 · ↓ 내려가기 · Shift/E 회피 · Q 무공 · Del 자동
 const keyDir = { ArrowLeft: -1, ArrowRight: 1 };
+const KEY_NB = ['.nb[data-tab="char"]', '.nb[data-tab="bag"]', '.nb[data-key="hero:1"]', '.nb[data-tab="comp"]', '.nb[data-tab="dgn"]', '.nb[data-tab="map"]', '.nb[data-tab="town"]', '.nb[data-tab="social"]', '#b-opt'];
+const keyNb = (n) => document.querySelector(KEY_NB[n - 1]);
+KEY_NB.forEach((q, i) => { const b = document.querySelector(q); if (b) b.dataset.k = i + 1; });   // 마우스 쓰는 기기에서만 작은 숫자로 보인다(index.html)
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { if (!$('modal').classList.contains('hidden')) closeModal(); else closeWin(); return; }
-  if (!g || open) return;
+  const inM = !$('modal').classList.contains('hidden');
+  if (e.key === 'Escape') { if (inM) modalOut(); else closeWin(); return; }
+  if (!g || inM || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return;
+  if (/^[1-9]$/.test(e.key) && !e.repeat && !$('res').classList.contains('open')) { if (document.querySelector('#coach, #feat, #au-skip, .gx, .duel')) return; const b = keyNb(+e.key); if (b) { e.preventDefault(); b.click(); } return; }   // v736 숫자 = 창
+  if (open) {   // v736 창 안 ← → = 옆 칸
+    if (!keyDir[e.key]) return;
+    const L = [...document.querySelectorAll('#panel-body .subtabs .seg.wide > button')], i = L.findIndex((b) => b.classList.contains('on') || b.classList.contains('active')); if (i < 0) return;
+    e.preventDefault(); L[(i + keyDir[e.key] + L.length) % L.length].click(); return;
+  }
   if (keyDir[e.key] && !e.repeat) g.hold(keyDir[e.key]);
   else if ((e.key === ' ' || e.key === 'ArrowUp') && !e.repeat) { e.preventDefault(); g.jump(); }
   else if (e.key === 'ArrowDown' && !e.repeat) g.down();

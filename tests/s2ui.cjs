@@ -884,7 +884,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const os = () => page.evaluate(() => { const b = [...document.querySelectorAll('#wb .row')].find((r) => r.querySelector('.name')?.textContent === '피해 측정기')?.querySelector('.btn'); let o = {}; try { o = JSON.parse(localStorage.getItem('ifu.s2.opt') || '{}'); } catch { /* 없음 */ }
         return { dps: !!o.dps, on: !!b?.classList.contains('on'), aria: b?.getAttribute('role') === 'switch' ? b.getAttribute('aria-checked') : 'x', txt: b?.textContent || '', bg: b ? getComputedStyle(b).backgroundImage : '' }; });
       const o0 = await page.evaluate(async () => ({ heads: [...document.querySelectorAll('#wb .op-sec > h3')].map((h) => h.firstChild.textContent.trim()), foot: document.querySelector('#wb .op-foot .op-ver')?.textContent || '', build: (await import(new URL('js/data.js', location.href).href)).BUILD, last: document.querySelector('#wb').lastElementChild?.className || '', danger: !!document.querySelector('#wb .row.op-danger .name')?.textContent.includes('새로 시작'), sws: document.querySelectorAll('#wb .btn.op-sw').length, sw: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }));
-      ok(o0.heads.join('|') === '방치 · 절전|화면|진동|계정 · 저장|알림 · 소식' && o0.last === 'op-foot' && o0.danger && o0.sws >= 6 && o0.sw <= 1, '설정 — 묶음 다섯 차례대로 · 스위치 · 새로 시작 붉은 줄 · 맨 아래 꼬리', JSON.stringify(o0));
+      ok(/^방치 · 절전\|화면\|진동\|계정 · 저장\|알림 · 소식(\|자판)?$/.test(o0.heads.join('|')) && o0.last === 'op-foot' && o0.danger && o0.sws >= 6 && o0.sw <= 1, '설정 — 묶음 여섯 차례대로(자판은 마우스 쓰는 기기만) · 스위치 · 새로 시작 붉은 줄 · 맨 아래 꼬리', JSON.stringify(o0));
       ok(/^ifu-v\d+$/.test(o0.foot) && o0.foot === o0.build, '설정 꼬리 판 번호 = BUILD', `${o0.foot} / ${o0.build}`);
       const s0 = await os(); await page.click(`${SR} .btn`); const s1 = await until(os, (v) => v.dps !== s0.dps, 2000); await page.click(`${SR} .btn`); const s2 = await until(os, (v) => v.dps === s0.dps, 2000);
       const fit = (s) => s.on === s.dps && s.aria === String(s.dps) && s.txt === (s.dps ? '켜짐' : '꺼짐') && (s.dps ? s.bg.includes('gradient') : !s.bg.includes('gradient'));
@@ -3867,6 +3867,68 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         g.wbossFight(); g.feed.length = 0; S.openKey('rival:1'); S.openKey('rival:0'); await Z(200); o.b1 = bs().map((x) => x.textContent).join(); const H = document.querySelector('.wb-hero').getBoundingClientRect(); o.fit = bs().every((x) => { const R = x.getBoundingClientRect(); return R.height >= 44 && R.right <= H.right && R.bottom <= H.bottom + 1 && x.scrollWidth <= x.clientWidth + 1; }); const t = g.S.wb.total; bs()[1].click(); await Z(200); o.x = g.S.wb.total / t; o.b2 = bs().map((x) => x.textContent).join(); o.left = document.querySelector('.wb-tries').dataset.left; return o; });
       ok(r.b0 === '도전' && r.b1 === '도전,소탕 2번' && r.fit && r.x === 3 && r.b2 === '도전' && r.left === '0' && !errs.length, `v733 ${VW} 한 번 친 뒤에만 「소탕」 · 누르면 남은 번이 끝`, JSON.stringify([r, errs]));
       await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p735')) {
+    console.log('— v735 오늘 할 일 한 번에');
+    for (const [VW, VH] of [[740, 360], [667, 375], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; S.freeze?.(); g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; S.openKey('today:0'); await Z(250);
+        const b = document.querySelector('.td-all .btn'); o.h = b.getBoundingClientRect().height; b.click(); await Z(300); const sh = document.querySelector('#modal:not(.hidden) .sheet'), k = sh.querySelector('.btn-row .btn').getBoundingClientRect(); o.t = [...sh.querySelectorAll('.td-sum b')].map((x) => x.textContent).join(); o.left = sh.querySelector('.note').textContent; o.fit = k.bottom <= innerHeight && sh.scrollHeight <= sh.clientHeight + 1 && [...sh.querySelectorAll('.td-sum > div')].every((x) => x.scrollWidth <= x.clientWidth + 1); sh.querySelector('.btn-row .btn').click(); await Z(200); o.duel = g.S.pvp.used; return o; });
+      ok(r.h >= 33 && /출석/.test(r.t) && /대결/.test(r.t) && /^남은 것 — .*월드보스/.test(r.left) && r.fit && r.duel === 5 && !errs.length, `v735 ${VW} 단추 하나로 · 결과와 남은 것이 화면 안`, JSON.stringify([r, errs]));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p736')) {
+    console.log('— v736 자판');
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.keyboard.press('3'); await page.mouse.click(3, 3); await page.waitForTimeout(200);
+    ok(await page.isVisible('#modal .jobcard'), 'v736 직업을 고르기 전에는 Esc · 바깥 누름으로 닫히지 않는다');
+    await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.evaluate(() => { const S = window.__s2; S.g.stage().auto = false; S.g.S.hero.lv = 60; S.g.dirtyStats = true; });
+    const tab = () => page.evaluate(() => (!document.body.classList.contains('winopen') ? '' : (document.querySelector('#panel-head')?.textContent || '').trim().slice(0, 3))), sub = () => page.evaluate(() => document.querySelector('#panel-body .subtabs button.on, #panel-body .subtabs button.active')?.textContent || ''), seen = [];
+    for (const k of '12345678') { await page.keyboard.press(k); await page.waitForTimeout(150); seen.push(await tab()); } ok(seen.every(Boolean) && new Set(seen).size >= 6, 'v736 숫자 1–8 — 창이 바뀌며 열린다', seen.join());
+    await page.keyboard.press('Escape'); await page.evaluate(() => { const d = document.createElement('div'); d.className = 'gx'; d.id = 'tgx'; document.body.append(d); }); await page.keyboard.press('2'); await page.waitForTimeout(150); ok(!(await tab()), 'v736 덮은 연출 뒤에서는 창이 열리지 않는다'); await page.evaluate(() => document.getElementById('tgx').remove());
+    await page.keyboard.press('5'); await page.waitForTimeout(150); const s0 = await sub(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); const s1 = await sub(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150); const s2 = await sub(); ok(s0 && s1 !== s0 && s2 === s0, 'v736 창 안 ← → 옆 칸', [s0, s1, s2].join());
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150); ok(!(await tab()), 'v736 Esc 닫기');
+    await page.evaluate(() => window.__s2.openKey('mission:3')); await page.waitForTimeout(200); ok(await page.evaluate(() => /Shift/.test(document.getElementById('wb').textContent)), 'v736 설정에 자판 안내'); ok(!errs.length, 'v736 오류 없음', errs.join('|')); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p737')) {
+    console.log('— v737 오늘 점');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; const dot = () => { S.navDots(); return [...document.querySelectorAll('#panel-body .subtabs button')].find((b) => b.textContent === '오늘')?.dataset.dot || ''; };
+      S.openKey('mission:1'); await Z(150); o.low = dot(); g.S.hero.lv = 60; g.dirtyStats = true; o.on = dot(); S.openKey('today:0'); await Z(150); S.openKey('mission:1'); await Z(150); o.seen = dot(); return o; });
+    ok(r.low === '' && r.on === 'gold' && r.seen === '' && !errs.length, 'v737 할 일이 남았으면 금빛 점 · 열어 보면 오늘은 꺼짐', JSON.stringify([r, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p738')) {
+    console.log('— v738 싸우는 중 띠');
+    for (const [VW, VH] of [[1280, 720], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; g.S.chb = { 1: 1, 2: 1 };
+        const box = () => { const w = document.querySelector('#wb'), W = w.getBoundingClientRect(); return [...w.children].filter((x) => !x.classList.contains('bfw-note')).slice(0, 5).map((x) => { const R = x.getBoundingClientRect(); return [Math.round((R.left - W.left) / W.width * 20), Math.round((R.right - W.left) / W.width * 20)].join('-'); }).join(); };
+        for (const k of ['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0']) { g.bossFight = null; S.openKey('hero:0'); S.openKey(k); await Z(150); const a = box(); g.stage().kills = 999; g.challenge(); S.openKey('hero:0'); S.openKey(k); await Z(150); const c = box(), n = document.querySelector('.bfw-note'), W = document.querySelector('#wb').getBoundingClientRect(); const full = !!n && n.getBoundingClientRect().width > W.width * 0.94; g.bossFight = null; g.feed.length = 0; await Z(500); o[k] = a === c && full ? 1 : `${a}|${c}|${n ? Math.round(n.getBoundingClientRect().width) : 'x'}/${Math.round(W.width)}|${document.querySelector('#wb').firstElementChild.className}`; } return o; });
+      ok(Object.values(r).every((x) => x === 1), `v738 ${VW} 띠가 떠도 아래 짜임은 그대로 · 띠는 한 줄 전체`, JSON.stringify([r, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p739')) {
+    console.log('— v739 출석한 김에');
+    for (const [VW, VH] of [[667, 375], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; S.openKey('attend:0'); }); await page.waitForTimeout(200);
+      await page.click('#wb .btn:text-is("출석")'); await page.click('#modal .btn:text-is("출석")'); await page.waitForSelector('#att-all'); await page.waitForTimeout(400);
+      const f = await page.evaluate(() => { const a = document.getElementById('att-all').getBoundingClientRect(), k = document.getElementById('att-ok').getBoundingClientRect(); return a.right <= k.left + 1 && Math.abs(a.top - k.top) < 2 && a.height >= 38 && k.bottom <= innerHeight; });
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().kills = 999; g.challenge(); document.getElementById('att-all').click(); }); await page.waitForTimeout(200);
+      const w = await page.evaluate(() => [!!window.__s2.g.bossFight, !document.querySelector('.td-sum'), window.__s2.g.S.pvp?.used || 0]);
+      await page.evaluate(() => { const g = window.__s2.g; document.querySelector('#panel-close')?.click(); g.endChallenge(false); }); const s = await page.waitForSelector('#modal:not(.hidden) .td-sum', { timeout: 15000 }).then(() => true, () => false);
+      ok(f && w[0] && w[1] && w[2] === 0 && s && await page.evaluate(() => window.__s2.g.S.pvp.used === 5) && !errs.length, `v739 ${VW} 출석 뒤 「오늘 할 일 모두 하기」 · 싸우는 중이면 끝나고`, JSON.stringify([f, w, s, errs])); await ctx.close();
     }
   }
   await b.close();

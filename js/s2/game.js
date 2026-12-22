@@ -1258,6 +1258,27 @@ export class Game {
     add('guild', '문파 출석', S.gChk === dayKey(this.now) ? 1 : 0, 1, 'rival:2', !!S.guildId, '문파에 들면');   // v549
     return out;
   }
+  // v735 오늘 할 일 한 번에 — 지켜볼 싸움이 없는 것만: 출석 · 소탕 · 원정 · 동행 · 대결 · 임무 받기 · 하루 상자. 직접 싸워야 하는 것(처음 치는 월드보스 · ★3이 아닌 두목)은 left에 남긴다
+  //   o.pvp:false면 대결은 두고 간다 → { done: [[이름, 값]], duel, wb(서버에 올릴 것), left: [이름] } · 한 것이 없으면 null
+  todayAll(o = {}) {
+    if (this.dg || this.bossFight) return null;
+    const S = this.S, out = { done: [], duel: null, wb: null, left: [] }, add = (n, v) => out.done.push([n, v]);
+    if (this.canAttend() && this.attend()) add('출석', '받음');
+    const sw = this.sweepAll(true); if (sw?.n) add('수련동 소탕', `${sw.n}번`);
+    if (S.dungeons.best?.field) { const f = this.fieldSweep(); if (f) add('성혼 필드 소탕', `${f.n}번`); }
+    const rs = this.raidSweepAuto(); if (rs) add('장 두목 소탕', `${rs}번`);
+    if (S.exped.run && this.now >= S.exped.run.endMs && this.claimExped()) add('원정', '받음');
+    if (!S.exped.run && this.startExped(12)) add('원정', '12시간 보냄');
+    if (this.shopFreeCan() && this.shopBuy(SHOP_FREE)) add('상점 덤', '받음');
+    const pt = this.partyAuto(); if (pt) add('동행 토벌', `${pt.n}번`);
+    out.wb = this.wbSweep(); if (out.wb) add('월드보스 소탕', `${out.wb.n}번`);
+    if (o.pvp !== false) { out.duel = this.pvpAll(); if (out.duel) add('대결', `${out.duel.win}승 ${out.duel.n - out.duel.win}패`); }
+    let n = 0; for (const [b, B] of Object.entries(this.books)) for (const id of B.claimable()) if (this.claimMission(b, id)) n++;
+    if (n) add('임무 · 업적 보상', `${n}개`);
+    const c = this.claimToday(); if (c) add('하루 상자', `뽑기권 ${c.tix}`);
+    out.left = this.today().filter((x) => x.open && !x.done).map((x) => x.name);
+    return out.done.length ? out : null;
+  }
   // v545 하루 상자 — 열린 오늘 할 일을 다 하면 하루 한 번: 장비 뽑기권 · 은자(사냥 TODAY_CHEST.goldMin분 몫). 경험치는 주지 않는다(레벨 곡선 그대로)
   todayChest() {
     const S = this.S, dk = dayKey(this.now), T = this.today();

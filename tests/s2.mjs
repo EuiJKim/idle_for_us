@@ -1703,6 +1703,14 @@ console.log('\n=== 강호 패스 — 4주 시즌 · 놀면 점수 · 서른 단 
   ok(mk().today().length === 9, '오늘 할 일 목록은 그대로(패스는 넣지 않음)');
 }
 
+console.log('\n=== v735 오늘 할 일 한 번에 ===');
+{
+  const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(60)); g.tick(T0); g.S.dungeons.best = Object.fromEntries(Object.keys(CT.DAILY_DUNGEONS).map((k) => [k, 1]));
+  const r = g.todayAll(), nm = r.done.map((x) => x[0]); ok(['출석', '원정', '동행 토벌', '대결'].every((x) => nm.includes(x)) && r.duel.n === 5 && r.wb === null && r.left.includes('월드보스') && !r.left.includes('대결') && !r.left.includes('출석'), 'v735 지켜볼 싸움이 없는 것은 모두 · 월드보스는 남음', `${nm.join()} | ${r.left.join()}`);
+  g.wbossFight(); const r2 = g.todayAll(); ok(r2.wb.n === 2 && !r2.left.includes('월드보스'), 'v735 월드보스는 한 번 친 뒤에 소탕'); ok((g.todayAll() ?? null) === null, 'v735 더 할 것이 없으면 null');
+  const h = new Game(newGame('sword', T0, 7), T0); h.addExp(EX.cumExp(60)); h.tick(T0); ok(h.todayAll({ pvp: false }).duel === null && !(h.S.pvp?.used), 'v735 대결은 두고 갈 수도'); h.enterDungeon('wboss'); ok(h.todayAll() === null, 'v735 싸우는 중에는 안 함');
+}
+
 console.log('\n=== v734 문파 토벌 소탕 ===');
 {
   const T0 = Date.UTC(2026, 10, 19, 3), g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(40)); g.tick(T0); ok(g.graidSweepCan() === 0, 'v734 문파가 없으면 없음'); g.setGuild('AAAAAA');
