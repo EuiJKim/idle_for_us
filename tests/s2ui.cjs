@@ -4285,6 +4285,39 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(v.go === '요즘 걸음,확인' && v.went && v.first && v.n === 14 && v.on && /Lv 13 · 1장 8칸 · 그사이 1000마리/.test(v.d.replace(',', '')) && v.one === 1 && v.fit && v.up && /7일 전보다.*Lv \+/.test(v.sum) && !errs.length, `v777 ${VW} 날마다의 막대 · 누르면 그날`, JSON.stringify([v, errs])); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/sp${VW}.png` }); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p778')) {
+    console.log('— v778 깨진 저장');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const K = 'ifu.s2.save'; await page.evaluate((K) => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 37; S.freeze(); localStorage.setItem(K, g.save()); localStorage.setItem(K + '.at', String(Date.now() - 5000)); }, K);
+    await page.reload(); await page.waitForFunction(() => window.__s2?.g); await page.evaluate(() => window.__s2.freeze());
+    ok(await page.evaluate((K) => JSON.parse(JSON.parse(localStorage.getItem(K + '.prev')).t).body.hero.lv, K) === 37, 'v778 멀쩡한 저장을 하루 하나 따로 남긴다');
+    for (const how of ['반토막', '칸이 빠짐']) {
+      await page.evaluate(([K, how]) => { const p = JSON.parse(localStorage.getItem(K + '.prev')).t; let t = p.slice(0, p.length >> 1); if (how !== '반토막') { const o = JSON.parse(p); delete o.body.realm; t = JSON.stringify(o); } localStorage.setItem(K, t); }, [K, how]);
+      await page.reload(); await page.waitForFunction(() => window.__s2?.g, null, { timeout: 8000 }).catch(() => {}); await page.waitForFunction(() => /저장이 깨져/.test(document.querySelector('#modal:not(.hidden) h2')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+      const v = await page.evaluate((K) => ({ lv: window.__s2?.g?.S.hero.lv, t: document.querySelector('#modal:not(.hidden) .sheet')?.innerText.slice(0, 60), bad: (localStorage.getItem(K + '.bad') || '').length, pick: !!document.querySelector('.jobcard') }), K); await page.evaluate(() => { window.__s2?.freeze?.(); document.querySelector('#modal .btn')?.click(); });
+      ok(v.lv === 37 && /남겨 둔 저장으로/.test(v.t) && v.bad > 100 && !v.pick, `v778 ${how} — 처음부터가 아니라 남겨 둔 저장으로`, JSON.stringify(v));
+    }
+    // 저장 코드 — 껍데기는 맞지만 속이 깨진 것은 지금 진행을 덮지 않는다
+    const code = await page.evaluate(async (K) => { const { encodeSave } = await import(new URL('js/savecode.js', location.href).href); localStorage.setItem(K, window.__s2.g.save()); return encodeSave({ s2: 1, data: '{"v":1,"body":{"he' }); }, K);
+    await page.waitForTimeout(1200); await page.evaluate(() => { const S = window.__s2; for (let i = 0; i < 4; i++) document.querySelector('#modal:not(.hidden) .btn')?.click(); S.openKey('mission:3'); }); await page.waitForTimeout(500); await page.evaluate(() => { document.getElementById('modal').classList.add('hidden'); [...document.querySelectorAll('#wb .btn')].find((x) => x.textContent === '붙여넣기').click(); }); await page.fill('#codein', code); await page.click('#modal .btn:has-text("불러오기")'); await page.waitForTimeout(700);
+    ok(await page.evaluate((K) => { try { return JSON.parse(localStorage.getItem(K)).body.hero.lv; } catch { return 0; } }, K) === 37, 'v778 속이 깨진 저장 코드는 지금 진행을 덮지 않는다');
+    ok(!errs.length, 'v778 오류 없음', errs.join(' | ').slice(0, 200)); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p779')) {
+    console.log('— v779 자동 성장 설명');
+    for (const [VW, VH] of [[568, 320], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(() => { window.__s2.g.stage().auto = false; window.__s2.openKey('mission:3'); }); await page.waitForTimeout(300);
+      const h = await page.evaluate(() => { const r = [...document.querySelectorAll('#wb .row')].find((x) => /자동 성장\(방치\)/.test(x.textContent)); return [r.offsetHeight, /켜짐|꺼짐/.test(r.querySelector('.btn').textContent), /시간 티켓/.test(document.getElementById('wb').textContent)]; });
+      await page.click('.op-more'); await page.waitForTimeout(350);
+      const v = await page.evaluate(() => { const sh = document.querySelector('#modal:not(.hidden) .sheet'), r = sh.getBoundingClientRect(); return [sh.querySelectorAll('.op-do').length, r.top >= 0 && r.bottom <= innerHeight, sh.scrollWidth <= sh.clientWidth + 1, [...document.querySelectorAll('#wb .row')].find((x) => /자동 성장\(방치\)/.test(x.textContent)).querySelector('.btn').textContent.includes('꺼짐')]; });
+      ok(h[0] < 110 && h[1] && !h[2] && v[0] === 5 && v[1] && v[2] && v[3] && !errs.length, `v779 ${VW} 짧은 설명 · 「하는 일 모두」 · 스위치는 안 눌림`, JSON.stringify([h, v, errs])); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/op${VW}.png` }); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

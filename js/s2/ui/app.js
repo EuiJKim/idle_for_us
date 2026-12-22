@@ -130,14 +130,26 @@ const msGot = (w0, w1) => Object.keys(w1).filter((k) => (k === 'gold' || MS_PIC[
 let g = null;
 // bootAt — 이 기기 저장의 마지막 시각을 열면서 읽어 둔 것. 첫 화면이 바로 저장하며 시각을 지금으로 덮으므로, 서버 것과 견줄 때는 이 값을 쓴다(새로 시작한 무인이면 null — 견주지 않고 올린다)
 let bootAt = null, atHold = false;   // atHold — 서버 것과 견주기 전(또는 묻는 동안)에는 기기 저장 시각을 그대로 둔다(안 고르고 닫아도 다음에 다시 묻게)
+// v778 저장을 연다 — 못 읽거나(Game.load가 null) 열려도 첫 순간에 멈추는 저장이면 오류를 낸다. 시험은 버리는 사본으로
+function openSave(t) {
+  const z = Game.load(t, now()); if (!z) throw new Error('저장을 읽을 수 없어요');
+  z.returnCheck(now()); z.tick(now()); z.hunt(1000); z.today(); if (!Number.isFinite(z.power()) || !Number.isFinite(z.S.wallet.gold)) throw new Error('저장이 깨져 있어요');
+  return Game.load(t, now());
+}
+// v778 멀쩡히 열린 저장을 하루 하나 따로 — 깨지면 처음부터가 아니라 이것으로 이어 한다
+const PREV_KEY = SAVE_KEY + '.prev'; let saveBack = 0;
+const prevRead = () => { try { const p = JSON.parse(localStorage.getItem(PREV_KEY) || 'null'); return p && typeof p.t === 'string' ? p : null; } catch { return null; } };
+function prevKeep(t, at) { try { const d = dayKey(now()); if (prevRead()?.d !== d) localStorage.setItem(PREV_KEY, JSON.stringify({ d, at, t })); } catch { /* 자리 없음 — 없어도 된다 */ } }
 function load() {
   let t = null; try { t = localStorage.getItem(SAVE_KEY); } catch { /* 저장소를 못 씀 */ }
   if (!t) return;
-  try { g = Game.load(t, now()); } catch { g = null; }
+  try { g = openSave(t); } catch (e) { g = null; console.warn('[s2] load', e?.message || e); }
   atHold = true;
-  if (g) { bootAt = Number(localStorage.getItem(SAVE_KEY + '.at') || 0); return; }
+  if (g) { bootAt = Number(localStorage.getItem(SAVE_KEY + '.at') || 0); prevKeep(t, bootAt); return; }
   // v685 읽지 못한 저장 — 새로 골라 덮기 전에 따로 남기고(설정에서 복사), 서버 것이 있으면 덮지 않고 묻게 한다(bootAt 0 = 서버 것이 더 새것)
   bootAt = 0; saveBad = true; try { localStorage.setItem(BAD_KEY, t); } catch { /* 자리 없음 */ }
+  const p = prevRead(); if (!p) return;
+  try { g = openSave(p.t); bootAt = p.at || 0; saveBack = p.at || 1; localStorage.setItem(SAVE_KEY + '.at', String(bootAt)); } catch { g = null; }   // 시각도 그때로 — 서버 것이 더 새것이면 묻는다
 }
 const BAD_KEY = SAVE_KEY + '.bad', TAB_KEY = SAVE_KEY + '.tab', TAB_ID = `${Date.now()}-${performance.now()}`;
 let saveBad = false, saveFailAt = 0;
@@ -470,7 +482,7 @@ function cloudAsk(localAt) {
   pop('서버에 더 새 진행이 있어요', `<p class="note">서버: Lv.${d.lv} · ${new Date(d.at).toLocaleString()}<br>이 기기: Lv.${g.S.hero.lv} · ${localAt ? new Date(localAt).toLocaleString() : '모름'}</p>`, [['이 기기 것 쓰기', () => { cloudHold = false; cloudD = null; atHold = false; save(); cloudPush(true); returnQueue(); }], ['서버 것 받기', () => applyCloud(d)]]);
 }
 function applyCloud(d) {
-  try { Game.load(d.data, now()); } catch { toast('서버 진행을 열 수 없어요'); return; }
+  try { openSave(d.data); } catch { toast('서버 진행을 열 수 없어요'); return; }
   localStorage.setItem(SAVE_KEY, d.data); localStorage.setItem(SAVE_KEY + '.at', String(d.at)); frozen = true; location.reload();
 }
 // 저장 코드 — 글자 한 줄로 옮기기(계정 없이도)
@@ -483,7 +495,7 @@ async function exportCode() {
 function importCode() {
   pop('저장 코드 불러오기', '<textarea id="codein" class="gift-memo" style="height:120px" placeholder="IFU1. 로 시작하는 글 전부"></textarea><p class="note">지금 이 기기의 새 시즌 진행이 코드의 진행으로 바뀌어요.</p>', [['닫기', null], ['불러오기', async () => {
     const v = document.getElementById('codein')?.value || '';
-    try { const o = await decodeAny(v); if (!o || o.s2 !== 1 || typeof o.data !== 'string') throw new Error('새 시즌 저장 코드가 아니에요'); Game.load(o.data, now()); localStorage.setItem(SAVE_KEY, o.data); localStorage.setItem(SAVE_KEY + '.at', String(Date.now())); frozen = true; location.reload(); }
+    try { const o = await decodeAny(v); if (!o || o.s2 !== 1 || typeof o.data !== 'string') throw new Error('새 시즌 저장 코드가 아니에요'); openSave(o.data); localStorage.setItem(SAVE_KEY, o.data); localStorage.setItem(SAVE_KEY + '.at', String(Date.now())); frozen = true; location.reload(); }
     catch (err) { toast(err?.message || '코드를 열 수 없어요'); }
   }]]);
   setTimeout(() => document.getElementById('codein')?.focus(), 50);
@@ -570,6 +582,7 @@ function stepsCard(card, note) {
   for (const b of el.querySelectorAll('.sp-b button')) { b.onclick = () => { play('click'); pick(+b.dataset.i); }; b.onpointerenter = (e) => { if (e.pointerType === 'mouse') pick(+b.dataset.i); }; }
   pick(R.length - 1); c(el);
 }
+const AG_DO = [['받기', '출석 · 하루 상자 · 문파 출석 · 임무와 업적 보상'], ['던전', '수련동 소탕 · 원정 · 동행 토벌 · 무한 탑 · 전직'], ['뽑기', '가진 뽑기권만(장비 · 병기 · 동료 · 영물)'], ['성장', '최고 장비 · 무공 · 강화 · 마스터리 · 경지 · 강호행'], ['안 해요', '은자로 뽑기 · 단계를 잃을 수 있는 성혼']];   // v779
 const dexDate = (ms) => { const d = new Date(ms); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
 function dexPop(x) {
   const ch = x.ch, B0 = CHBOSS[ch];
@@ -2578,7 +2591,9 @@ function paintWin() {
     const sw = (r, on) => { const b = r.querySelector('.btn'); b.classList.add('op-sw'); b.classList.toggle('on', on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); const t = b.textContent; b.innerHTML = `<i class="op-kn" aria-hidden="true"></i><span class="op-st">${t}</span>`; r.classList.add('op-tg'); return r; };
     const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); if (k === 'big') bigSync(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
     const cI = sec('방치 · 절전', '', 'idle');
-    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 출석 · 수련동 소탕 · 원정 · 동행 토벌 · 하루 상자 · 문파 출석 · 보상 받기 · 뽑기권 쓰기(장비 · 병기 · 동료 · 영물) · 최고 장비 · 무공(강화 점수까지) · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 전직 · 강호행 · 무한 탑(은자로 뽑지는 않아요)', '育'));
+    // v779 하는 일이 여덟 줄이라 안 읽혔다 → 두 줄 + 「하는 일 모두」
+    cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 알아서 — 보상 받기 · 소탕 · 뽑기권 · 강화 · 전직까지 <button type="button" class="op-more">하는 일 모두</button>', '育'));
+    B.querySelector('.op-more').onclick = (e) => { e.stopPropagation(); play('click'); pop('자동 성장이 하는 일', AG_DO.map(([k, v]) => `<div class="ds-r op-do"><span>${k}</span><b>${v}</b></div>`).join('')); };
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
     if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전 · 무한 탑만)', '銀'));
     if (opt.autoGrow) cI(tg('자동 성장 — 쌓인 재화 쓰기', 'agSpend', '교환소(명성 · 공적 · 혈전패) · 축제 교환 · 우편 · 남는 원정권 · 시간 티켓(사냥 몫) · 심법 구슬(경지 · 강호행 줄 — 나아질 때만 바꿈 · 잠근 줄은 그대로)도 저절로 써요 — 끄면 모아 둬요', '兌'));   // v682
@@ -2604,8 +2619,7 @@ function paintWin() {
     c3(R('서버에 저장', net.cloudAt ? `마지막 ${new Date(net.cloudAt).toLocaleString()} · 3분마다 저절로` : '3분마다 저절로 올려요', [['지금 저장', act(() => { cloudPush(true).then((ok) => toast(ok ? '서버에 저장했어요' : '저장하지 못했어요(오프라인?)')); return true; }), !net.online]], '雲'));
     c3(R('서열 이름', g.S.nick ? esc(g.S.nick) : '아직 없음 — 서버에 올릴 때 정해져요', [['바꾸기', () => { play('click'); const n = prompt('서열에 보일 이름(1~12자)', g.S.nick || ''); if (n == null) return; if (g.setNick(n)) { save(); rankPush(); toast('이름을 바꿨어요'); } else toast('1~12자로 적어 주세요'); paintWin(); }]], '名'));   // v547
     if (g.S.guildId) c3(R('함께 상태', togStateTxt(), [['지금 알리기', () => { play('click'); const t = Date.now(); if (t - togForceAt < 10000) { toast('방금 알렸어요 — 조금 뒤에 다시'); return; } togForceAt = t; togBeat(true); }]], '伴'));   // v649 실서버 점검용
-    c3(R(`시간 티켓 ${W['ticket:time'] || 0}장`, '1장 = 15분 · 원정 · 방치에 씀', [], '時'));
-    const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { frozen = true; localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.at'); location.reload(); }]])]], 'i:reset:新');
+    const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { frozen = true; localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.at'); localStorage.removeItem(PREV_KEY); location.reload(); }]])]], 'i:reset:新');
     rs.classList.add('op-danger'); c3(rs);
     c3(R('옛 게임(무림방치)', '예전 진행은 그대로 — 따로 열 수 있어요', [['열기', () => { save(); (pcFramed ? window.top : window).location.href = 'classic.html'; }]], '舊'));
     const c4 = sec('알림 · 소식', '', 'news');
@@ -6644,6 +6658,8 @@ function newsCheck() {
 }
 function boot() {
   closeModal();
+  // v778 출석 · 돌아옴 카드보다 먼저 알린다
+  if (saveBack) pop('저장이 깨져 있었어요', `<p class="note">${saveBack > 1e12 ? `${dexDate(saveBack)} ${new Date(saveBack).toTimeString().slice(0, 5)}에 남겨 둔 저장으로` : '따로 남겨 둔 저장으로'} 이어 해요.<br>깨진 저장은 설정 「읽지 못한 저장」에 있어요.</p>`);
   setTimeout(() => net.init(), 1500);   // v525 계정 연결은 화면이 뜬 뒤
   paintNav(); paintHud();
   returnQueue();
@@ -6719,7 +6735,7 @@ try { if ('serviceWorker' in navigator && location.protocol === 'https:') naviga
 loadLooks();
 tabClaim();   // v685
 load();
-if (saveBad) setTimeout(() => toast('이 기기의 저장을 읽지 못했어요 — 설정 「읽지 못한 저장」에 남겨 뒀어요'), 1500);
+if (saveBad && !saveBack) setTimeout(() => toast('이 기기의 저장을 읽지 못했어요 — 설정 「읽지 못한 저장」에 남겨 뒀어요'), 1500);
 if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
