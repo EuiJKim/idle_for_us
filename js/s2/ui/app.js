@@ -1244,6 +1244,8 @@ function raidAim(B) {
 }
 const MS_GO = { d_dungeon: 'content:0', d_gacha: 'gear:1', d_star: 'gear:2', w_dungeon: 'content:0', w_wboss: 'rival:0', w_pvp: 'rival:1' };   // v713 직접 해야 차는 임무 → 하는 곳(사냥 · 접속은 저절로)
 const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : unit(n));   // v715 「1만」끼리는 견줄 수 없다 — 백만 아래는 온전한 수로
+// v719 은자가 모자라면 얼마나 모자라고 어디서 얻는지 재료 창으로(전엔 「할 수 없어요(재료 · 조건)」)
+function goldShort(need) { if (need <= (g.S.wallet.gold || 0)) return false; play('click'); gqMatPop('gold', need); return true; }
 // v717 칸 옮기기 — 싸우는 중이면 까닭을 알린다(전엔 「재료 · 조건」이라 했다)
 function goCell(n, msg) {
   if (g.bossFight) { toast('두목과 싸우는 중이에요 — 끝나면 옮길 수 있어요'); return undefined; }
@@ -1564,7 +1566,7 @@ function paintWin() {
     const tiles = document.createElement('div'); tiles.className = 'gch-tiles';
     const one = gachaCost(g.S.hero.lv, GA.lv);
     for (const n of [1, 10, 30]) {   // 뽑기권이 n장 있으면 뽑기권, 모자라면 은자(누르면 하는 일은 그대로)
-      const r = rowEl(`${n}번 뽑기`, tix >= n ? `뽑기권 ${n}장` : costTxt(one.map((x) => ({ k: x.k, n: Math.floor(x.n * n) }))), [['뽑기', act(() => gearPull(n))]]);
+      const r = rowEl(`${n}번 뽑기`, tix >= n ? `뽑기권 ${n}장` : costTxt(one.map((x) => ({ k: x.k, n: Math.floor(x.n * n) }))), [['뽑기', () => { const need = tix >= n ? 0 : Math.floor((one.find((x) => x.k === 'gold')?.n || 0) * n); if (!goldShort(need)) act(() => gearPull(n))(); }]]);
       r.classList.add('gch-tile'); if (n === 10) r.classList.add('main');
       const btn = r.querySelector('.btn'); if (n !== 10) btn.classList.remove('primary');
       r.onclick = (e) => { if (!e.target.closest('.btn')) btn.click(); };   // 칸 어디를 눌러도 뽑기
@@ -1717,7 +1719,7 @@ function paintWin() {
     for (let m = lv >= 100 ? 110 : 10; m <= (lv >= 100 ? REALM_MAX : 100); m += 10) {   // v664 100 뒤는 110~150 눈금
       const hl = m <= 30, t = document.createElement('span'); t.className = `rl-mk${lv >= m ? ' on' : ''}${hl ? ' rl-heart' : ''}`; t.innerHTML = `<b>${m}</b>${hl ? `<small>심법 ${m / 10}</small>` : ''}`; t.title = hl ? `경지 ${m} — 심법 줄 ${m / 10}칸 열림` : `경지 ${m}`; ms.append(t); }
     c(ms);
-    c(R('경지 올리기', mx ? '끝까지 올랐어요' : `값을 내면 바로 오름 · 심법 줄 ${heartLines(lv)}/3 열림`, [['올리기', act(() => { const ok = g.realmUp(); if (ok) rlBurst = performance.now(); return ok; }), mx]], '境'));
+    c(R('경지 올리기', mx ? '끝까지 올랐어요' : `값을 내면 바로 오름 · 심법 줄 ${heartLines(lv)}/3 열림`, [['올리기', () => { if (!goldShort(cost)) act(() => { const ok = g.realmUp(); if (ok) rlBurst = performance.now(); return ok; })(); }, mx]], '境'));
     rl2Heart(card, R);   // v634 심법 줄 · 뜻대로 굴리기
   } else if (key === 'grow:4') {
     // 강호행 — 굽은 길 위 단계 칸(연 칸 · 이긴 칸 · 지금 두목 빛남 · 잠김) · 다음 두목(Lv = 엔진 셈) · 열기 값과 얻는 것
@@ -1739,7 +1741,7 @@ function paintWin() {
     c(bs);
     c(R(`${J.cleared + 1}단계 두목`, '이기면 다음 단계를 열 수 있음', [['도전', act(() => { const r = g.journeyFight(); toast(r.cleared ? '이겼다' : '졌다'); return r; }), endF]], '鬪'));
     if (opt.autoGrow && !endF) c(R('자동 성장', agHint(J.failPw, '열린 단계까지 알아서 두목에 도전해요'), [], '自'));   // v673
-    c(R('다음 단계 열기', '최종 피해③ · 축복 · 옵션 2줄 — 바로 열림', [['열기', act(() => g.journeyOpen()), J.cleared <= J.step]], '開'));
+    c(R('다음 단계 열기', '최종 피해③ · 축복 · 옵션 2줄 — 바로 열림', [['열기', () => { if (!goldShort(oc)) act(() => g.journeyOpen())(); }, J.cleared <= J.step]], '開'));
     rl2Jour(card);   // v634 단계 옵션 줄 · 뜻대로 굴리기
   } else if (key === 'raid:0') {
     // v541 장 두목 토벌 — 깬 장 두목을 지금 칸 강함으로 다시(하루 2번 함께) · 빨리 깨면 별 · 별마다 처음 한 번 보상

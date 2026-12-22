@@ -3665,7 +3665,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const a = await see(); ok(/^연습 · 두목/.test(a.sp) && /보상 · 기록 없음/.test(a.sub) && a.leave && !a.over, 'v712 연습 — 위 막대 · 설명 · 나가기', JSON.stringify(a));
     await page.click('#dg-leave'); await page.waitForTimeout(300); const a2 = await see(); ok(!a2.bf && !asks.length && a2.n === 0, 'v712 연습은 묻지 않고 나간다', JSON.stringify(a2));
     await page.evaluate(() => { document.getElementById('modal').classList.add('hidden'); document.getElementById('res')?.classList.remove('open'); window.__s2.g.raid(3); }); await page.waitForTimeout(700);
-    const c = await see(); const later = await page.evaluate(async () => { const g = window.__s2.g, B = g.bossFight, Z = (m) => new Promise((f) => setTimeout(f, m)), T = () => document.getElementById('contest-sub').textContent, o = []; B.deaths = 0; for (const t of [61000, 101000]) { B.t = t; await Z(200); o.push(T()); } return o; });
+    const c = await see(); const later = await page.evaluate(async () => { const g = window.__s2.g, B = g.bossFight, Z = (m) => new Promise((f) => setTimeout(f, m)), T = () => document.getElementById('contest-sub').textContent, o = []; B.deaths = 0; for (const [t, re] of [[61000, /· ★★까지/], [101000, /깨면 ★$/]]) { B.t = t; for (let k = 0; k < 30 && !re.test(T()); k++) await Z(100); o.push(T()); } return o; });
     ok(/^토벌 · 두목/.test(c.sp) && /★★★까지 \d+초/.test(c.sub) && c.leave && !c.over && /· ★★까지/.test(later[0]) && /깨면 ★$/.test(later[1]), 'v712 토벌 — 노릴 수 있는 별과 남은 시간', JSON.stringify([c, later]));
     await page.click('#dg-leave'); await page.waitForTimeout(300); const c2 = await see(); ok(!c2.bf && asks.length === 1 && c2.n === 1, 'v712 토벌은 한 번 묻고 나간다 · 횟수는 그대로 씀', JSON.stringify([c2, asks]));
     await page.evaluate(() => { document.getElementById('modal').classList.add('hidden'); document.getElementById('res')?.classList.remove('open'); window.__s2.openKey('rival:0'); }); await page.waitForTimeout(300); await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 80; g.dirtyStats = true; window.__s2.openKey('rival:0'); [...document.querySelectorAll('#wb .btn')].find((x) => /^도전/.test(x.textContent.trim()))?.click(); }); await page.waitForTimeout(2500);
@@ -3726,6 +3726,18 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       S.openKey('rival:0'); await Z(120); const wb = W().querySelector('.wb-go .btn:disabled'); o.wb = wb ? getComputedStyle(wb).color + getComputedStyle(wb).opacity : ''; return o; });
     ok(r.fight && r.dis === false && /끝나면 옮길 수 있어요/.test(r.toast) && !/재료/.test(r.toast) && r.idx === 1 && /끝나면 옮길/.test(r.t2) && r.i2 === 1, 'v717 싸우는 중 칸 옮기기 — 까닭을 알린다', JSON.stringify([r.toast, r.idx])); ok(/0\.72\)1$/.test(r.wb), 'v717 월드보스의 막힌 「도전」이 읽힌다', r.wb);
     ok(r.empty === 0 && r.chip && !r.lie && r.on === '전부 2' && !errs.length, 'v717 고른 부위가 비면 전부로 돌아간다 · 빈 가방엔 거르기 줄 없음', JSON.stringify(r));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p719')) {
+    console.log('— v719 은자가 모자라면 재료 창');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}, M = document.getElementById('modal'); g.stage().auto = false; g.bossFight = null; g.S.hero.lv = 90; g.dirtyStats = true; g.S.journey.cleared = g.S.journey.step + 1;
+      for (const [k, lb] of [['gear:1', '뽑기'], ['grow:3', '올리기'], ['grow:4', '열기']]) for (const rich of [0, 1]) { M.classList.add('hidden'); g.S.wallet['ticket:gear'] = 0; g.S.wallet.gold = rich ? 1e12 : 5; document.getElementById('toast').innerHTML = ''; S.openKey(k); await Z(150);
+        const x = [...document.querySelectorAll('#wb .btn:not(:disabled)')].find((y) => y.textContent === lb); x?.click(); await Z(150); o[k + rich] = [!!x, !M.classList.contains('hidden') && /부족/.test(M.textContent) && /얻는 곳/.test(M.textContent), /재료·조건/.test(document.getElementById('toast').textContent), g.S.wallet.gold < (rich ? 1e12 : 5)].map(Number).join(''); }
+      return o; });
+    ok(['gear:1', 'grow:3', 'grow:4'].every((k) => r[k + 0] === '1100' && r[k + 1] === '1001') && !errs.length, 'v719 뽑기 · 경지 · 강호행 — 모자라면 재료 창, 넉넉하면 그대로 된다', JSON.stringify([r, errs]));
     await ctx.close();
   }
   await b.close();
