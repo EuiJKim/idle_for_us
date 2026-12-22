@@ -1748,6 +1748,18 @@ console.log('\n=== v733 월드보스 소탕 ===');
   const q = FEST_DAILY.at(-1), F = g.festSt(); g.festBk(); F.qd[q.id] = { p: q.need, done: true, got: false }; const all = g.festBk().fd.claimable(), sum = (k) => all.reduce((a, id) => a + (FEST_DAILY.find((x) => x.id === id).rew[k] || 0), 0), fc0 = F.fc, want = sum('fc'), t0 = g.S.wallet['ticket:gear'] || 0, wt = sum('ticket:gear');
   g.tick(T + 86400e3); const F2 = g.festSt(); g.festSt(); ok(all.includes(q.id) && want > 0 && F2.fc - fc0 === want && (g.S.wallet['ticket:gear'] || 0) - t0 >= wt, 'v746 끝내고 안 받은 「오늘」 축제 임무도 날이 바뀔 때 한 번 들어온다', JSON.stringify([all, want, F2.fc - fc0])); }
 
+console.log('\n=== v759 물러난 까닭 · 다시 나아갈 전투력 ===');
+{ const T0 = 1.8e12, mk = (job, lv, idx, k) => { const g = new Game(newGame(job, T0, 41), T0); if (lv > 1) g.addExp(EX.cumExp(lv)); g.tick(T0); const T = g.stage(); T.idx = T.top = idx; T.auto = true; const fo = g.fighter.bind(g); g.fighter = () => { const x = fo(); x.st = { ...x.st, hp: x.st.hp * k }; return x; }; g.dirtyStats = true; return g; };
+  const go = (g) => { let t = T0; for (let i = 0; i < 400; i++) { t += 1000; g.tick(t); g.hunt(1000); const r = g.feed.find((f) => f.k === 'retreat'); g.feed.length = 0; if (r) return r; if (g.bossFight) g.endChallenge(false); } return null; };
+  const a = mk('bow', 20, 40, 1e4), n0 = a.autoNeed(), ra = go(a), b = mk('sword', 1, 60, 1), rb = go(b);
+  ok(ra?.slow === true && rb?.slow === false, '느려서 옮긴 것과 쓰러져 물러난 것을 가른다', JSON.stringify([ra, rb]));
+  const T = a.stage(), need = a.autoNeed(); ok(n0 === 0 && need > 0 && need === Math.ceil(T.failPw * 1.05) && !a.autoReady(), '기다리는 동안만 다시 나아갈 전투력을 알려 준다', `${n0} → ${need}`);
+  const p0 = a.power.bind(a); a.power = () => need; ok(a.autoReady() && a.autoNeed() === 0, '그 전투력이 되면 정말 나아간다'); a.power = p0; T.auto = false; ok(a.autoNeed() === 0, '자동 도전을 끄면 0'); }
+console.log('\n=== v760 은자 획득이 방치 몫에도 ===');
+{ const T0 = 1.8e12, H = 3600e3, mk = (gp) => { const g = new Game(newGame('sword', T0, 41), T0); g.addExp(EX.cumExp(60)); g.tick(T0); const fo = g.sources.bind(g); g.sources = () => [...fo(), { src: 'x', stats: { goldP: gp } }]; g.dirtyStats = true; return g; };
+  const run = (gp) => { const g = mk(gp), r = []; g.returnCheck(T0); const p = g.returnCheck(T0 + 2 * H), show = p.gold, w = g.S.wallet.gold; g.claimOffline(false); r.push(show, g.S.wallet.gold - w); g.S.wallet['ticket:time'] = 1; r.push(g.timeHunt(1).gold, g.huntRew(30).gold); return r; };
+  const a = run(0), b = run(250); ok(a[0] === a[1] && b[0] === b[1], '방치 — 보여 준 만큼 받는다', JSON.stringify([a, b])); ok(b.every((x, i) => Math.abs(x / a[i] - 1.25) < 0.02), '은자 획득 +25%면 방치 · 시간 티켓 · 사냥 n분 몫도 +25%');
+  const g = mk(0), h0 = g.huntRew(30).gold; g.bfEat('gold'); ok(g.huntRew(30).gold === h0 && !g.bfOff, '재물부(단약)는 사냥 중에만'); }
 console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
 {
   const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);

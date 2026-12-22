@@ -1919,7 +1919,7 @@ function paintWin() {
   } else if (key === 'content:2') {
     // v6xx 원정 — 떠난 원정: 그림 길(무인 그림자가 걷는다) · 남은 시간(1초마다) · 막대 · 받기 / 아니면 4 · 8 · 12시간 고르기(받을 몫 미리) · 옆에 시간 티켓
     const E = g.S.exped, L = g.S.hero.lv, nT = W['ticket:time'] || 0, low = opt.gfx === 'low';
-    const gain = (h) => { const min = Math.round(h * 60 * EXPEDITION.rate), kills = min * KILLS_PER_MIN; return { min, gold: Math.round(kills * goldPerMob(L)), exp: Math.round(Math.round(kills * mobExp(L)) * (1000 + (st.expP || 0)) / 1000) }; };   // claimExpedition → giveHuntMin 과 같은 셈
+    const gain = (h) => { const min = Math.round(h * 60 * EXPEDITION.rate), kills = min * KILLS_PER_MIN; return { min, gold: g.goldUp(kills * goldPerMob(L)), exp: Math.round(Math.round(kills * mobExp(L)) * (1000 + (st.expP || 0)) / 1000) }; };   // claimExpedition → giveHuntMin 과 같은 셈
     const wrap = document.createElement('div'); wrap.className = `dg dg-exw${low ? ' dg-low' : ''}`; add(wrap);
     const mk = (title, sub, cls) => { const c = document.createElement('div'); c.className = `card ${cls}`; c.innerHTML = `<h3>${title}${sub ? ` <small>${sub}</small>` : ''}</h3>`; wrap.append(c); return c; };
     const ce = mk('원정', `원정권 ${W['ticket:exped'] || 0}장`, 'dg-excard');
@@ -1973,7 +1973,7 @@ function paintWin() {
     trk.append(mvBtn('◀ 앞 칸', act(() => T.idx > 1 && goCell(T.idx - 1)), T.idx <= 1), nodes,
       mvBtn('다음 칸 ▶', act(() => T.idx < T.top && goCell(T.idx + 1)), T.idx >= T.top));
     c(trk);
-    c(R('두목 자동 도전', T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
+    c(R('두목 자동 도전', g.autoNeed() ? `지금은 이 칸에서 사냥 — 전투력 ${unit(g.autoNeed())}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}이면 다시 나아가요` : T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
     const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''}`);
     const strip = document.createElement('div'); strip.className = 'mp-strip';
     for (let ch = 1; ch <= CHAPTERS.length; ch++) {
@@ -2877,6 +2877,7 @@ const unit = (n) => {   // 큰 수: 만 · 억 · 조 · 경 두 자리까지(�
   return String(n);
 };
 const logLines = [];
+let retreatAt = 0;
 function addLog(t) { if (logLines[0] === t) return; logLines.unshift(t); logLines.length = Math.min(logLines.length, 4); }   // v520 같은 줄이 잇따라 쌓이지 않게
 // v562 칭호 오라 — 발밑 빛 · 기둥 · 오르는 불티 열(사냥터 · 칭호 창 미리 보기가 함께 쓴다) · k = 크기 배율 · ts = 초
 // v618 칭호 오라 — 들판과 칭호 창 미리 보기가 함께 쓴다 · 그라디언트는 캔버스 · 빛깔 · 크기마다 한 번만 만들어 무인 자리로 옮겨 그린다(v617)
@@ -3237,7 +3238,7 @@ function idlClaim() {
 function idlTap() { const R = g.idleState().run; if (R?.done) idlClaim(); else idlPop(); }
 function idlPop() {
   const I = g.idleState(), R = I.run, L = g.S.hero.lv, H = 3600e3;
-  const gain = (h) => { const min = Math.round(h * 60 * EXPEDITION.rate); return { min, gold: Math.round(min * KILLS_PER_MIN * goldPerMob(L)) }; };
+  const gain = (h) => { const min = Math.round(h * 60 * EXPEDITION.rate); return { min, gold: g.goldUp(min * KILLS_PER_MIN * goldPerMob(L)) }; };
   const bar = (p, cls = '') => `<b class="idl-pb${cls}"><u style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)}%"></u></b>`;
   const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unit(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
     : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 보내면 몇 시간 뒤 사냥 몫을 들고 와요 · 12시간이면 사냥 ${gain(12).min}분 몫` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
@@ -5793,7 +5794,10 @@ function frameDo() {
     else if (f.k === 'advance') { auAdvance(f.n); addLog(`${f.n}차 전직 — ${jbTitle(g.S.hero.job, f.n)}`); }
     else if (f.k === 'boss') addLog('사냥터 두목 처치!');
     else if (f.k === 'bounty') { toast(f.all ? '현상수배 완료! — 셋 다 끝, 상자를 열어요' : '현상수배 완료!'); addLog('현상수배 하나 끝 — 임무 창 「현상수배」에서 받기'); navDots(); }
-    else if (f.k === 'retreat') { addLog(`몹이 세서 ${Math.ceil(f.idx / 10)}장 ${((f.idx - 1) % 10) + 1}칸으로 물러났어요 — 더 강해지면 다시 나아가요`); toast('앞 칸으로 물러났어요 — 강해지면 다시 나아가요'); }
+    else if (f.k === 'retreat') {   // v759 까닭대로 — 처치가 느려 옮긴 것은 벌이가 나은 자리로 간 것이다(칸마다 재 보면 경험치 1.5배) · 잇따라 물러나면 한 줄 · 알림 한 번
+      const at = `${Math.ceil(f.idx / 10)}장 ${((f.idx - 1) % 10) + 1}칸`, again = now() - (retreatAt || -1e9) < 600000; if (again && / 물러났어요 — |에서 사냥해요 — /.test(logLines[0] || '')) logLines.shift(); retreatAt = now();
+      addLog(f.slow ? `${at}에서 사냥해요 — 더 빨리 잡혀 벌이가 나아요` : `몹이 세서 ${at}으로 물러났어요 — 더 강해지면 다시 나아가요`);
+      if (!again) toast(f.slow ? '더 빨리 잡히는 앞 칸에서 사냥해요' : '앞 칸으로 물러났어요 — 강해지면 다시 나아가요'); }
     else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; toast(t); addLog(t); }   // v746
     else if (f.k === 'fate') { if (!opt.autoGrow) toast('기연이 찾아왔어요 — 왼쪽 위 「기연」을 눌러요'); addLog('기연이 찾아왔어요'); }
     else if (f.k === 'sudden') toast(`돌발 미션: 10분 안에 ${f.need}마리`);

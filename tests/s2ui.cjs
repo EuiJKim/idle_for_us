@@ -4109,6 +4109,18 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     body = 'NEW1'; const fast = await get(); body = 'NEW2'; slow = 2500; const lag = await get(); await page.waitForTimeout(2800); slow = 0; body = null; await ctx.setOffline(true); const next = await get();
     ok(cn.on && cn.old === 0 && cn.keep === 3, 'v758 새 게임이 안 쓰는 옛 연출 그림은 미리 담지 않는다', JSON.stringify(cn)); ok(fast[0] === 'NEW1' && lag[0] === 'NEW1' && lag[1] < 2000 && next[0] === 'NEW2', 'v758 빠르면 새 그림 · 느리면 담아 둔 것 먼저, 새것은 다음에', JSON.stringify([fast, lag, next])); await ctx.close(); sv.close();
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p759')) {
+    console.log('— v759 물러난 까닭');
+    for (const [VW, VH] of [[667, 375], [844, 390]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), T = g.stage(), L = () => [...document.querySelectorAll('#loglines div')].map((d) => d.textContent); g.S.hero.lv = 150; T.idx = 169; T.top = 200; T.kills = 0; g.dirtyStats = true; await Z(300);
+        for (const x of [172, 171, 170]) { g.feed.push({ k: 'retreat', from: x + 1, idx: x, slow: true }); await Z(250); } await Z(500); const a = L(); g.feed.push({ k: 'retreat', from: 170, idx: 169, slow: false }); await Z(700); const b = L();
+        T.failIdx = T.idx; T.failLv = 150; T.failPw = 27108631; S.openKey('content:3'); await Z(300); const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d.querySelector('.desc'); return { a, b, t: q.textContent, fit: q.scrollWidth <= q.clientWidth + 1 }; });
+      ok(v.a.filter((x) => /에서 사냥해요/.test(x)).length === 1 && /^17장 10칸에서 사냥해요 — 더 빨리/.test(v.a[0]) && /^몹이 세서 17장 9칸으로/.test(v.b[0]), `v759 ${VW} 잇따라 옮기면 한 줄 · 까닭대로`, JSON.stringify([v.a, v.b])); ok(/전투력 [\d,.만]+이면 다시 나아가요/.test(v.t) && v.fit && !errs.length, `v759 ${VW} 지도가 언제 다시 나아가는지 알려 준다`, JSON.stringify([v.t, v.fit, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

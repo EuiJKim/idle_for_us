@@ -503,7 +503,9 @@ export class Game {
   }
   // 「사냥 n분 상당」 보상 → 그 레벨 사냥 벌이(경험치 + 은자)
   giveHuntMin(min) { const r = this.huntRew(min); this.addExp(r.exp); this.S.wallet.gold += r.gold; }
-  huntRew(min) { const L = this.S.hero.lv, kills = min * KILLS_PER_MIN; return { exp: Math.round(kills * mobExp(L)), gold: Math.round(kills * goldPerMob(L)) }; }
+  huntRew(min) { const L = this.S.hero.lv, kills = min * KILLS_PER_MIN; return { exp: Math.round(kills * mobExp(L)), gold: this.goldUp(kills * goldPerMob(L)) }; }
+  // v760 「은자 획득 %」를 사냥 몫에 — 경험치 %는 늘 붙었는데 은자 %는 방치 · 원정 · 시간 티켓 · 임무에서 빠져 있었다. 잠깐 켜지는 것(단약 · 함께)은 빼고 — 모아 두었다 켜고 받지 않게
+  goldUp(n) { const o = this.bfOff; this.bfOff = true; try { return Math.round(n * (1000 + (this.fighter().st.goldP || 0)) / 1000); } finally { this.bfOff = o; } }
   // v635 임무 하나의 보상(지금 레벨 · 주지 않고 셈만) → { exp, gold, ...items } · 경험치는 addExp 앞 값(받을 때 경험치 %가 붙는다)
   missionRew(book, id) { const d = this.books[book]?.defs.get(id); return d ? { ...this.huntRew(d.huntMin), ...(d.items || {}) } : {}; }
   addExp(n) {
@@ -556,6 +558,8 @@ export class Game {
     if (T.failIdx !== T.idx) return true;
     return this.S.hero.lv > (T.failLv || 0) || this.power() * 1000 >= (T.failPw || 0) * (1000 + AUTO_RETRY_PW);
   }
+  // v759 자동이 기다리는 중이면 다시 나아갈 전투력(안 기다리면 0)
+  autoNeed() { const T = this.stage(); return T.auto && !this.autoReady() ? Math.ceil((T.failPw || 0) * (1000 + AUTO_RETRY_PW) / 1000) : 0; }
   // 칸 두목 도전 — 두목 하나 · 제한 시간 · 이기면 다음 칸
   isChapterBoss(idx = this.stage().idx) { return idx % 10 === 0; }
   challenge() {
@@ -726,7 +730,7 @@ export class Game {
         if (T.dn >= RETREAT_DEATHS && T.idx > 1) {
           const from = T.idx; T.idx--; T.kills = 0; T.dn = 0; T.dnIdx = T.idx;
           T.failIdx = T.idx; T.failLv = S.hero.lv; T.failPw = this.power();
-          this.feed.push({ k: 'retreat', from, idx: T.idx });
+          this.feed.push({ k: 'retreat', from, idx: T.idx, slow: !F.deaths });   // slow: 쓰러지진 않았고 처치가 느렸을 뿐(v759)
         }
       }
     }
@@ -1902,6 +1906,7 @@ export class Game {
     // v684 앞 몫을 안 받은 채 또 비웠으면 앞 몫부터 ×1로 넣는다(예전엔 새 몫이 덮어써 사라졌다) · 새 몫이 없으면(1분 안) 앞 몫을 다시 보여 준다
     const O = this.S.offline, prev = O.pending, from = Math.max(O.lastSeen || 0, O.clockMax || 0), away = from ? Math.floor((nowMs - from) / 86400000) : 0, p = OF.checkReturn(O, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
     this.now = nowMs;
+    if (p) p.gold = this.goldUp(p.gold);   // v760
     const gi = p ? this.gresIdle() : 0; if (gi) { p.gres = gi; p.exp = Math.round((p.exp * (1000 + gi)) / 1000); p.gold = Math.round((p.gold * (1000 + gi)) / 1000); }   // v635 연공실 좌공 비결
     if (away >= BACK.from) { const n = Math.min(BACK.max, away), rew = Object.fromEntries(Object.entries(BACK.per).map(([k, v]) => [k, v * n])); this.mailPush('gift', MAIL_TXT.back(away), rew); if (p) p.back = { d: away, rew }; }   // v752
     if (!p) return prev || null;
