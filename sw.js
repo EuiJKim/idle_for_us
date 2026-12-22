@@ -1,5 +1,5 @@
 // 앱 껍데기를 캐시해 오프라인에서도 열리게 한다. 온라인이면 항상 새 파일을 먼저 받는다.
-const CACHE = 'ifu-v756';
+const CACHE = 'ifu-v758';
 const SHELL = [
   './', 'index.html', 'pc.html', 'classic.html', 's2.html', 'install.html', 'icons/qr-install.png', 'css/style.css', 'manifest.webmanifest',
   'js/clock.js', 'js/big.js', 'js/data.js', 'js/battle.js', 'js/net.js', 'js/savecode.js', 'js/art2.js', 'js/headanchor.js', 'js/chars.js', 'js/vault.js', 'js/femhead.js', 'js/fmt.js', 'js/firebase-config.js',
@@ -12,9 +12,9 @@ const SHELL = [
   'js/art.js', 'js/fx.js', 'js/icons.js', 'js/ads.js', 'js/pose.js', 'js/skillfx.js', 'js/skillfx_class.js', 'js/skillfx_majon.js', 'js/world/wdata.js', 'js/world/wmobs.js', 'js/world/wgame.js', 'js/world/wdgn.js', 'js/world/wquest.js', 'js/world/wland.js', 'js/world/wgear.js', 'js/world/wcoop.js', 'js/world/wbcoop.js', 'js/world/wshmup.js', 'js/world/wpvp.js', 'js/world/wdan.js', 'js/world/wwhere.js', 'js/world/wmaster.js', 'js/world/wmasters_data.js', 'js/world/wline.js', 'js/world/wimprint.js', 'js/obstacles.js', 'js/jobart.js', 'js/creatures.js', 'js/crbox.js', 'js/mountfx.js', 'js/mergebox.js', 'js/gacha.js', 'js/wui.js', 'js/wnet.js', 'js/wmain.js', 'js/boot.js', 'js/sfx.js', 'js/appmode.js', 'js/bossfx.js', 'js/rendermode.js',
   'art/ui/frame.png',
   // 무공 빛. 흑백 마스크를 코드에서 물들여 쓴다.
-  'art/fx/fx-aura.png', 'art/fx/fx-beam.png', 'art/fx/fx-blink.png',
+  'art/fx/fx-aura.png',  
   'art/fx/fx-bolt.png', 'art/fx/fx-burst.png', 'art/fx/fx-field.png',
-  'art/fx/fx-ring.png', 'art/fx/fx-slash.png', 'art/fx/fx-swirl.png',
+  'art/fx/fx-ring.png', 'art/fx/fx-slash.png', 
   // 사람 그림 조각. 한 장이라도 빠지면 전부 벡터로 떨어지므로 같이 받아 둔다.
   'art/hero/body-black.png', 'art/hero/body-blue.png', 'art/hero/body-brown.png', 'art/hero/body-dark.png',
   'art/hero/body-o0.png', 'art/hero/body-o1.png', 'art/hero/body-o2.png', 'art/hero/body-o3.png',
@@ -30,49 +30,36 @@ const SHELL = [
   'art/ui/gacha-altar.webp', 'art/ui/gacha-seal.webp', 'art/ui/gacha-orb.webp',
   // 직업 무공 그림 (v134)
   'art/jfx/blood-eye.png',
-  'art/jfx/blood-moon.png',
   'art/jfx/crack.png',
   'art/jfx/cut-fan.jpg',
   'art/jfx/cut-fist.jpg',
   'art/jfx/cut-poison.jpg',
   'art/jfx/cut-ring.jpg',
   'art/jfx/cut-sword.jpg',
-  'art/jfx/dagger.png',
   'art/jfx/fist-gold.png',
   'art/jfx/gold-aura.png',
   'art/jfx/gold-bell.png',
-  'art/jfx/mask.png',
-  'art/jfx/plum-flower.png',
   'art/jfx/plum-petal.png',
-  'art/jfx/poison-cloud.png',
   'art/jfx/seal-fan.png',
   'art/jfx/seal-fist.png',
-  'art/jfx/seal-poison.png',
   'art/jfx/seal-ring.png',
   'art/jfx/seal-sword.png',
-  'art/jfx/serpent-head.png',
-  'art/jfx/skull.png',
   'art/jfx/soul-orb.png',
-  'art/ui/wb-banner.webp', 'art/ui/wb-heaven.webp',
   'art/bfx/blood-burst.jpg',
   'art/bfx/dark-orb.jpg',
   'art/bfx/fire-pillar.jpg',
-  'art/bfx/fist-quake.jpg',
-  'art/bfx/ghost-hand.jpg',
   'art/bfx/ice-burst.jpg',
   'art/bfx/palm-wave.jpg',
   'art/bfx/petal-storm.jpg',
-  'art/bfx/poison-cloud.jpg',
-  'art/bfx/slash-azure.jpg',
-  'art/bfx/slash-crimson.jpg',
   'art/bfx/slash-gold.jpg',
-  'art/bfx/sound-ring.jpg',
   'art/bfx/sword-rain.jpg',
   'art/bfx/taiji.jpg',
   'art/bfx/thunder.jpg',
 ];
 // v703 옛 게임(classic.html)에서만 쓰는 그림 — 새 게임만 하는 사람이 25MB를 미리 받지 않게, 옛 게임을 열 때 담는다
 const CLASSIC = [
+  // v758 새 게임이 안 쓰는 옛 연출 그림
+  'art/bfx/fist-quake.jpg', 'art/bfx/ghost-hand.jpg', 'art/bfx/poison-cloud.jpg', 'art/bfx/slash-azure.jpg', 'art/bfx/slash-crimson.jpg', 'art/bfx/sound-ring.jpg', 'art/fx/fx-beam.png', 'art/fx/fx-blink.png', 'art/fx/fx-swirl.png', 'art/jfx/blood-moon.png', 'art/jfx/dagger.png', 'art/jfx/mask.png', 'art/jfx/plum-flower.png', 'art/jfx/poison-cloud.png', 'art/jfx/seal-poison.png', 'art/jfx/serpent-head.png', 'art/jfx/skull.png', 'art/ui/wb-banner.webp', 'art/ui/wb-heaven.webp',
   'art/icon/acc-0.png', 'art/icon/acc-1.png', 'art/icon/acc-2.png', 'art/icon/codex-0.png', 'art/icon/codex-1.png', 'art/icon/codex-2.png',
   'art/icon/dg-0.png', 'art/icon/dg-1.png', 'art/icon/dg-2.png', 'art/icon/dg-3.png', 'art/icon/ego-0.png', 'art/icon/ego-1.png',
   'art/icon/eqarmor-0.png', 'art/icon/eqarmor-1.png', 'art/icon/eqarmor-2.png', 'art/icon/eqarmor-3.png', 'art/icon/eqarmor-4.png', 'art/icon/eqarmor-5.png',
@@ -211,7 +198,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request.mode === 'navigate'
     ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
     : new Request(e.request, { cache: 'no-cache' });
-  e.respondWith(
+  const net =
     fetch(req)
       .then((res) => {
         // v254: 주소 뒤 ?ts=·?v= 를 떼고 한 칸에만 — 전엔 10분마다 sw.js?ts=… 가 새 칸으로 쌓여 캐시가 끝없이 커졌다
@@ -221,6 +208,9 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true })),
-  );
+      .catch(() => caches.match(e.request, { ignoreSearch: true }));
+  // v758 그림은 0.7초 안에 답이 없으면 담아 둔 것을 먼저 — 느린 통신에서 받아 둔 그림도 매번 기다렸다. 새 그림은 뒤에서 담겨 다음에 뜬다(코드는 판이 섞이지 않게 지금처럼)
+  if (!url.pathname.includes('/art/')) { e.respondWith(net); return; }
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(Promise.race([net, new Promise((r) => setTimeout(r, 700)).then(() => caches.match(e.request, { ignoreSearch: true })).then((c) => c || net)]));
 });

@@ -2064,6 +2064,7 @@
        · 업적 알림은 오른쪽 위 메뉴 아래(알림 자리 — 그 아래 좋은 장비 카드) — 가운데 사냥터 이름 · Stage 줄을 가리던 것. 두목전 · 던전 중에는 끝난 뒤에(화면.js)
        · 좁은 화면(폭 800 이하): 두목 도전 단추는 기연 · 받을 보상 칸 아래 줄로 — 기연 칸과 겹치던 것 · 전투력 오름 알림은 작게 — 사냥터 이름을 가리던 것 */
     #loglines { bottom: calc(var(--sb) + 78px); }
+    html.w800 #loglines { bottom: calc(var(--sb) + 114px); } html.w800:not(.w720) #loglines div:nth-child(n+3) { display: none; }
     html.w720 #loglines { bottom: calc(var(--sb) + 130px); }
     .achpop, body:has(.pwpop) .achpop { left: auto; right: var(--sr, 10px); top: calc(var(--st, 0px) + 58px); max-width: min(48%, 330px); transform: none; animation-name: achpop2; }
     html.w720 .achpop { max-width: min(44%, 300px); }
@@ -2088,6 +2089,8 @@
     body.winopen:not(.pc-wide):has(#panel.open) #toast, html.w720 body.winopen:not(.pc-wide):has(#panel.open) #toast, html.h340 body.winopen:not(.pc-wide):has(#panel.open) #toast { top: auto; bottom: calc(var(--sb) + 12px); left: 50%; }
     .sk-ch small { font-size: 10px; }
     #loglines div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #loglines div:first-child { white-space: normal; word-break: keep-all; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }   /* v757 가장 새 소식은 두 줄까지 — 「자동 성장 — …」 · 바꾼 물건이 끝에서 잘렸다 */
+    html.h340 #loglines div:first-child { display: block; white-space: nowrap; }
     #panel .dg-ttcard .row .info:first-child { flex-basis: 100%; }
     .coll-tile .tr-t, .rl-mk small { font-size: 10px; } .coll-tile u, .tr-sl u { font-size: 9.5px; }
     /* v642 전직 갈래 카드 */

@@ -2282,8 +2282,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const t6 = await page.evaluate(() => { const S = window.__s2; return { big: S.skPaintTest(5, 2000, 'circle'), small: S.skPaintTest(1, 60, 'arc') }; });
       ok(t6.big && t6.big.R < 2000 && t6.big.R * 2.2 * 1.6 <= 844 * 0.5 + 1 && t6.small.R === 60, `v638 ${VW} 무공 그림 너비 — 넓은 범위는 화면 절반까지 · 좁은 것은 그대로`, JSON.stringify(t6));
       // 들판 기록 줄 — 한 줄씩
-      const t7 = await page.evaluate(() => { const L = document.getElementById('loglines'); L.innerHTML = '<div>' + '새 장비 장착 — 반지 양품 · 모자 범품 · 상의 범품 · 무기 정품上 · 목걸이 정품 · 장갑 정품 · 신발 범품'.repeat(2) + '</div>'; const d = L.firstChild; return { h: d.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(d).lineHeight) || 16 }; });
-      ok(t7.h <= t7.lh * 1.5, `v638 ${VW} 들판 기록 줄은 한 줄(길면 …)`, JSON.stringify(t7));
+      const t7 = await page.evaluate(() => { const L = document.getElementById('loglines'); L.innerHTML = ('<div>' + '새 장비 장착 — 반지 양품 · 모자 범품 · 상의 범품 · 무기 정품上 · 목걸이 정품 · 장갑 정품 · 신발 범품'.repeat(4) + '</div>').repeat(2); const [d, d2] = L.children; return { h: d.getBoundingClientRect().height, h2: d2.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(d).lineHeight) || 16 }; });
+      ok(t7.h <= t7.lh * 2.2 && t7.h2 <= t7.lh * 1.5, `v638 ${VW} 들판 기록 — 가장 새 줄은 두 줄까지(v757) · 나머지는 한 줄(길면 …)`, JSON.stringify(t7));
       ok(errs.length === 0, `v638 ${VW} 다듬기 — 콘솔 오류 없음`, errs.slice(0, 3).join(' | '));
       await page.evaluate(() => window.__s2.freeze?.());
       await ctx.close();
@@ -4086,6 +4086,28 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(3500);
     const later = got.filter((x) => /^(jfx|fx)\//.test(x)), hero = await page.evaluate(() => window.__s2.g.S.hero.job);
     ok(first.length <= 3 && later.length <= 16 && !got.some((x) => x.endsWith('!')) && hero === 'sword' && !errs.length, 'v756 옛 게임의 연출 그림 서른세 장을 미리 받지 않는다', JSON.stringify([first.length, later, errs])); await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p757')) {
+    console.log('— v757 소식 두 줄');
+    for (const [VW, VH] of [[568, 320], [667, 375], [740, 360], [844, 390], [1280, 720]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g; g.stage().auto = false; S.logTest('지난 소식 한 줄'); S.logTest('자동 성장 — 보상 12 · 뽑기 40 · 장비 바꿈 · 무공 +8 · 강화 +14 · 수련 +6'); await new Promise((r) => setTimeout(r, 700)); const L = document.getElementById('loglines'), d = L.firstElementChild, r = L.getBoundingClientRect(), hit = [];
+        for (const e of document.querySelectorAll('#battle button, #battle .chip, #guide, #hp, #nav, #rc, #pad, .nb')) { if (e.contains(L) || L.contains(e)) continue; const q = e.getBoundingClientRect(), o = getComputedStyle(e); if (!q.width || o.visibility === 'hidden' || +o.opacity === 0) continue; const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top); if (x > 2 && y > 2) hit.push(`${e.id || e.className}:${Math.round(x)}x${Math.round(y)}`); }
+        return { t: d.textContent.slice(0, 14), full: d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1, h: Math.round(d.getBoundingClientRect().height), hit }; });
+      ok((v.full || VH <= 340) && v.h <= 34 && !v.hit.length && !errs.length, `v757 ${VW} 긴 소식이 끝까지 보이고 다른 것과 안 겹친다`, JSON.stringify([v, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p758')) {
+    console.log('— v758 느린 통신에서 담아 둔 그림');
+    const http = require('http'), fsx = require('fs'), px = require('path'), root = px.resolve(__dirname, '..'), TY = { html: 'text/html', js: 'text/javascript', png: 'image/png' }; let slow = 0, body = null;
+    const sv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'x.html', go = () => { if (u === 'x.html') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<!doctype html>'); return; } if (u === 'art/hero/head.png' && body) { r.writeHead(200, { 'content-type': 'image/png' }); r.end(body); return; } fsx.readFile(px.join(root, u), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TY[u.split('.').pop()] || 'application/octet-stream' }); r.end(e ? '' : d); }); }; if (slow && u.startsWith('art/')) setTimeout(go, slow); else go(); });
+    await new Promise((f) => sv.listen(0, '127.0.0.1', f)); const O = `http://127.0.0.1:${sv.address().port}/`, ctx = await b.newContext(), page = await ctx.newPage(); await page.goto(O);
+    const cn = await page.evaluate(async () => { const Z = (m) => new Promise((f) => setTimeout(f, m)); await navigator.serviceWorker.register('sw.js'); for (let i = 0; i < 300 && !navigator.serviceWorker.controller; i++) await Z(100); const c = await caches.open((await caches.keys())[0]), L = (await c.keys()).map((r) => r.url); return { on: !!navigator.serviceWorker.controller, old: L.filter((u) => /skull|serpent-head|slash-azure/.test(u)).length, keep: L.filter((u) => /plum-petal|fx-slash|hero\/head\.png/.test(u)).length }; });
+    const get = () => page.evaluate(async () => { const t = performance.now(), r = await fetch('art/hero/head.png'), x = await r.text(); return [x.slice(0, 4), Math.round(performance.now() - t)]; });
+    body = 'NEW1'; const fast = await get(); body = 'NEW2'; slow = 2500; const lag = await get(); await page.waitForTimeout(2800); slow = 0; body = null; await ctx.setOffline(true); const next = await get();
+    ok(cn.on && cn.old === 0 && cn.keep === 3, 'v758 새 게임이 안 쓰는 옛 연출 그림은 미리 담지 않는다', JSON.stringify(cn)); ok(fast[0] === 'NEW1' && lag[0] === 'NEW1' && lag[1] < 2000 && next[0] === 'NEW2', 'v758 빠르면 새 그림 · 느리면 담아 둔 것 먼저, 새것은 다음에', JSON.stringify([fast, lag, next])); await ctx.close(); sv.close();
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
