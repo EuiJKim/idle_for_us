@@ -107,9 +107,14 @@ export class S2Net {
   // v699 찾기 목록에 올리기 — 만들기 · 들어가기는 이미 끝났으니 이것만 실패해도 「실패」로 알리지 않는다(다시 만들면 문파가 둘 생겼다). 목록은 다음 출석 때 다시 올라간다
   async guildListed(code) { try { const g = await this.guildGet(code); if (g) await this.guildPublish(g); } catch (err) { console.warn('[s2net] guildlist', err?.code || err); } }
   async guildLeave(gid) {
-    const fs = this.fs;
-    await fs.updateDoc(fs.doc(this.db, 'guilds', gid), { memberIds: fs.arrayRemove(this.uid), [`members.${this.uid}`]: fs.deleteField() });
-    const g = await this.guildGet(gid).catch(() => null); if (g && g.memberIds.length) await this.guildPublish(g).catch(() => {});
+    // v700 찾기 목록의 인원은 문파원만 고칠 수 있어, 나간 뒤에 고치면 늘 막혔다(10명 문파가 자리가 나도 안 보이고 빈 문파가 남음) → 나가기와 한 번에 쓴다. 목록 쪽이 막히면 나가기만
+    const fs = this.fs, ref = fs.doc(this.db, 'guilds', gid), out = { memberIds: fs.arrayRemove(this.uid), [`members.${this.uid}`]: fs.deleteField() };
+    const g = await this.guildGet(gid); if (!g || !g.memberIds.includes(this.uid)) return;
+    try {
+      const w = fs.writeBatch(this.db); w.update(ref, out);
+      w.set(fs.doc(this.db, 'guildlist', gid), { name: g.name, n: g.memberIds.length - 1, exp: g.exp || 0, at: fs.serverTimestamp() }, { merge: true });
+      await w.commit();
+    } catch (err) { if (err?.code !== 'permission-denied') throw err; await fs.updateDoc(ref, out); }
   }
   async guildCheckin(g) {
     const fs = this.fs, dk = S2Net.kstDay();

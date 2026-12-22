@@ -162,8 +162,9 @@ async function device(b) {
   const E = await device(b);
   const denied = await E.page.evaluate(async (c) => { try { await window.__s2.net.guildSay(c, 'E', '몰래'); return false; } catch (e) { return e?.code === 'permission-denied'; } }, gcode);
   assert(denied, 'E(문파원 아님): 문파 대화 못 씀');
-  const after = await D.page.evaluate(async (c) => { await window.__s2.net.guildLeave(c); return (await window.__s2.net.guildGet(c)).memberIds.length; }, gcode);
-  assert(after === 1, 'D: 문파 나가기');
+  const after = await D.page.evaluate(async (c) => { const N = window.__s2.net, b = (await N.guildInfoGet(c)).n; await N.guildLeave(c); return { n: (await N.guildGet(c)).memberIds.length, b, l: (await N.guildInfoGet(c)).n }; }, gcode);
+  assert(after.n === 1, 'D: 문파 나가기'); assert(after.b === 2 && after.l === 1, `D: 나가면 찾기 목록의 인원도 바로 준다 (${after.b} → ${after.l})`);   // v700
+  { const solo = await D.page.evaluate(async () => { const N = window.__s2.net, c = await N.guildCreate('혼자문파', '무인'), has = async () => (await N.guildList()).some((x) => x.id === c), a = await has(); await N.guildLeave(c); return [a, await has()]; }); assert(solo[0] && !solo[1], `D: 혼자인 문파에서 나가면 찾기 목록에서 사라진다 ${solo}`); }
   // v596 문파 초대 주소 — ?g=코드로 들어오면 가입을 묻고, 들어가기를 누르면 들어간다
   await D.page.evaluate((c) => { const g = window.__s2.g; g.setGuild(null); if (g.bossFight) g.endChallenge(false); window.__s2.inviteTest(c); }, gcode);
   await D.page.waitForSelector('#modal:not(.hidden) .btn:has-text("들어가기")', { timeout: 20000 }).catch(() => {});

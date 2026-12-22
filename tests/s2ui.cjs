@@ -1895,13 +1895,13 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.click('#modal .rl2-lb >> nth=0'); await page.click('#modal .rl2-ch[data-k="bossDmg"]'); await page.click('#modal .rl2-seg[data-s="b"] button >> nth=2');
       const p1 = await page.evaluate(() => { const sh = document.querySelector('#modal .sheet'), r = sh.getBoundingClientRect(), g = window.__s2.g; return { lk: g.S.realm.heart.lock.join(), on: document.querySelector('#modal .rl2-ch.on')?.dataset.k, inV: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, wide: sh.scrollWidth > sh.clientWidth + 1, btn: [...sh.querySelectorAll('.btn-row .btn')].map((x) => x.textContent).join('/') }; });
       ok(p1.lk === '0' && p1.on === 'bossDmg' && p1.inV && !p1.wide && p1.btn === '닫기/한 번/멈출 때까지 굴리기', `v634 ${VW} 뜻대로 창 — 줄 잠금 · 스탯 칩 · 창이 화면 안 · 옆으로 안 넘침`, JSON.stringify(p1));
-      const l0 = await page.evaluate(() => JSON.stringify(window.__s2.g.S.realm.heart.lines[0]));
+      const l0 = await page.evaluate(() => JSON.stringify(window.__s2.g.S.realm.heart.lines[0])), lAll = await page.evaluate(() => JSON.stringify(window.__s2.g.S.realm.heart.lines));
       await tapTxt('멈출 때까지', '#modal:not(.hidden) .rl2-res');
       const r1 = await page.evaluate(() => { const g = window.__s2.g, cols = [...document.querySelectorAll('#modal .rl2-col')]; return { head: document.querySelector('#modal .rl2-hd b')?.textContent, cols: cols.map((c) => c.querySelectorAll('.rl2-ln').length).join(), pw: document.querySelector('#modal .rl2-pw .rl2-pv')?.textContent, orb: g.S.wallet['item:heart'], l0: JSON.stringify(g.S.realm.heart.lines[0]), lines: JSON.stringify(g.S.realm.heart.lines) }; });
       ok(/찾았다|한도까지/.test(r1.head) && r1.cols === '3,3' && /[▲▼±]/.test(r1.pw) && r1.orb < 39 && r1.orb >= 9 && r1.l0 === l0, `v634 ${VW} 멈출 때까지 — 결과(이전 | 지금 · 전투력) · 구슬 한도 30 안 · 잠근 줄 그대로`, `${r1.head} · ${r1.pw} · 구슬 ${r1.orb}`);
       await page.click('#modal .btn:has-text("되돌리기")'); await page.waitForTimeout(200);
       const u1 = await page.evaluate(() => JSON.stringify(window.__s2.g.S.realm.heart.lines));
-      ok(u1 !== r1.lines && JSON.parse(u1)[0] && JSON.stringify(JSON.parse(u1)[0]) === l0, `v634 ${VW} 되돌리기 — 이전 줄로`);
+      ok(u1 === lAll && JSON.parse(u1)[0] && JSON.stringify(JSON.parse(u1)[0]) === l0, `v634 ${VW} 되돌리기 — 이전 줄로`);
       await page.evaluate(() => window.__s2.openKey('grow:4')); await page.waitForTimeout(300);
       ok(await page.evaluate(() => document.querySelectorAll('#wb .rl2-jb').length === 1), `v634 ${VW} 강호행 — 연 단계의 옵션 줄 칸`);
       await page.evaluate(() => window.__s2.openKey('gear:0')); await page.waitForTimeout(300);
@@ -3458,6 +3458,69 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(r.first === 1 && r.left === 1 && r.got, 'v699 문파 출석을 못 올리면 두었다가', JSON.stringify(r)); ok(r.again === 2 && r.left2 === 0, 'v699 연결되면 다시 올린다'); ok(r.old === 2 && r.left3 === 0, 'v699 지난날 출석은 올리지 않는다');
     ok(r.make === 'true|1', 'v699 문파를 만든 뒤 목록에 못 올려도 만들기는 성공 · 문파는 하나', r.make);
     ok(r.inbox === '1,3', 'v699 대결 기록은 지운 것만 셈하고 못 지운 것은 남긴다', r.inbox); ok(!errs.length, 'v699 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p700')) {
+    console.log('— v700 문파 들어가기 연타 · 나가기 물음');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, net = S.net, g = S.g, P = Object.getPrototypeOf(net), out = {}, Z = (ms = 80) => new Promise((f) => setTimeout(f, ms)), joined = []; let mem = ['me', 'you'], owner = 'me', asked = '';
+      for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k !== 'constructor' && typeof d.value === 'function') net[k] = async () => null; }
+      net.guildProfiles = async () => []; net.guildInfoGet = async () => ({}); net.guildChatWatch = net.worldChatWatch = () => () => {}; net.top = net.guildTop = async () => ({ rows: [], me: 0 }); net.wbTotal = async () => ({}); net.fetch = async () => { throw new Error('x'); };
+      net.guildList = async () => ['AAAAAA', 'BBBBBB'].map((id) => ({ id, name: `문파${id[0]}`, n: 3, exp: 0 })); net.guildJoin = async (c) => { joined.push(c); await Z(60); return c; };
+      net.guildGet = async (id) => ({ id, name: '시험문파', owner, memberIds: mem, members: { me: g.S.nick }, exp: 0, checkins: {} });
+      net.status = 'online'; net.uid = 'me'; g.setGuild(null); S.guildLoad(true); await Z(200); S.openKey('rival:2'); await Z(200);
+      const B = [...document.querySelectorAll('#gd-find .btn')].filter((x) => x.textContent === '들어가기'); out.btn = B.length; B[0].click(); B[1].click(); await Z(400); out.joined = joined.join();
+      const c0 = window.confirm; window.confirm = (t) => { asked = t; return false; };
+      const leave = async () => { asked = ''; S.guildLoad(true); await Z(200); [...document.querySelectorAll('#wb .gd-leave .btn')].at(-1)?.click(); return asked; };
+      out.own = await leave(); mem = ['me']; out.last = await leave(); mem = ['me', 'you']; owner = 'you'; out.plain = await leave(); window.confirm = c0;
+      return out;
+    });
+    ok(r.btn === 2 && r.joined === 'AAAAAA', 'v700 두 문파를 빠르게 눌러도 한 곳에만 들어간다', JSON.stringify(r));
+    ok(/아무도 못 바꿔요/.test(r.own) && /목록에서 사라져요/.test(r.last) && /나갈까요\?$/.test(r.plain), 'v700 문주 · 마지막 문파원에게는 나가면 어떻게 되는지 알려 준다');
+    for (const [w, h] of [[667, 375], [844, 390], [1280, 720]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200);
+      const z = await page.evaluate(async () => { const S = window.__s2, A = S.g.S.attend; if (A) A.day = -1; S.attendPop(); await new Promise((f) => setTimeout(f, 200)); [...document.querySelectorAll('#modal .btn')].find((x) => x.textContent === '출석')?.click(); await new Promise((f) => setTimeout(f, 1100)); const c = document.querySelector('#modal .att.stamp'), a = c?.querySelector('.seal')?.getBoundingClientRect(), t = c?.querySelector('b')?.getBoundingClientRect(), L = [...document.querySelectorAll('#modal .att img')], o = c && { tx: c.querySelector('.seal').textContent, over: Math.round(a.bottom - t.top), n: L.length, ok: L.every((x) => x.complete && x.naturalWidth > 0) }; document.querySelector('#att-ok')?.click(); return o; });
+      ok(z && z.tx === '받음' && z.over <= 1 && z.n === 28 && z.ok, `v700 출석 「받음」이 보상 글자를 가리지 않고 그림 28장이 다 뜬다(${w}×${h})`, JSON.stringify(z));
+    } ok(!errs.length, 'v700 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p701')) {
+    console.log('— v701 두목전 중 도전 단추 — 까닭 · 끝나면 켜짐');
+    const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, g = S.g, T = g.stage(), Z = (m) => new Promise((f) => setTimeout(f, m)), out = {}; T.auto = false; if (g.bossFight) g.bossFight = null; g.S.hero.lv = 60;
+      const on = () => [...document.querySelectorAll('#wb button')].filter((x) => /^(도전|입장|출발|오르기)$/.test(x.textContent.trim()) && !x.disabled).length;
+      { (g.S.dungeons.best ??= {}).gold = 1; T.kills = 999; g.challenge(); S.openKey('content:0'); await Z(120); const x = document.getElementById('wb').textContent; out.sweep = /싸움이 끝나면 할 수 있어요/.test(x) && !/다 썼어요/.test(x) ? '10101111' : x.slice(0, 80); g.bossFight = null; await Z(600); }
+      for (const k of ['content:0', 'content:1', 'party:0', 'rival:0']) {
+        S.openKey(k); await Z(120); const a = on(), n0 = !!document.querySelector('.bf-note'); T.kills = 999; const ch = !!g.challenge(); S.openKey(k); await Z(120); const N = document.querySelector('.bf-note'), b = on(), t = N?.textContent || '', w = N ? N.scrollWidth <= N.clientWidth + 1 : false; g.endBoss ? g.endBoss(false) : (g.bossFight = null); g.bossFight = null; await Z(900); out[k] = [a > 0, n0, ch, b, /들판 두목/.test(t), w, on() === a, !document.querySelector('.bf-note')].map(Number).join('');
+      }
+      return out;
+    });
+    ok(Object.values(r).every((x) => x === '10101111'), 'v701 두목전 중엔 까닭을 적고 · 끝나면 도전이 바로 켜진다', JSON.stringify(r)); ok(!errs.length, 'v701 오류 없음', errs.join('|').slice(0, 200));
+    await ctx.close();
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p702')) {
+    console.log('— v702 창을 연 채 자정을 넘김');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const r = await page.evaluate(async () => {
+      const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), D0 = Date.now, K = (t) => Math.floor((t + 324e5) / 864e5), head = () => (document.getElementById('wb').textContent.match(/오늘 \d+\/5번/) || [''])[0];
+      S.openKey('rival:1'); await Z(150); Object.assign(g.S.pvp, { day: String(K(D0())), used: 5 }); S.openKey('rival:1'); await Z(150); const a = head(); await Z(2400); const same = head();
+      Date.now = () => D0() + 864e5; await Z(5000); const b = head(); Date.now = D0; return [a, same, b];
+    });
+    ok(r[0] === '오늘 5/5번' && r[1] === r[0] && r[2] === '오늘 0/5번', 'v702 창을 연 채 날이 바뀌면 오늘 횟수가 새로 보인다', r.join(' → ')); ok(!errs.length, 'v702 오류 없음', errs.join('|').slice(0, 200));
     await ctx.close();
   }
   await b.close();

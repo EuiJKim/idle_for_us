@@ -439,9 +439,10 @@ function gdView(tab, G, h) {
   cB(note(`이기면 뽑기권 ${GWAR.rew.win.tix} · 비기면 ${GWAR.rew.draw.tix} · 지면 ${GWAR.rew.lose.tix}(그 주에 점수를 낸 사람) · 승점은 이기면 ${GUILD.war.winPts} · 비기면 ${GUILD.war.drawPts}`));
 }
 function guildDo(fn, msg) {
+  if (guildState.doing) return; guildState.doing = true;   // v700 빠르게 두 번 누르면 두 문파에 들어갔다
   guildState.busy = true; paintWin();
   const was = g.S.guildId;
-  fn().then((code) => { g.setGuild(code || null); save(); rankPush(); toast(msg); if (code && code !== was) net.guildSay(code, g.S.nick, `${g.S.nick} 님이 문파에 들어왔어요`, 'system').catch(() => {}); }).catch((e) => toast(e?.message || '할 수 없어요')).finally(() => { guildState.busy = false; guildState.at = 0; guildLoad(true); });
+  fn().then((code) => { g.setGuild(code || null); save(); rankPush(); toast(msg); if (code && code !== was) net.guildSay(code, g.S.nick, `${g.S.nick} 님이 문파에 들어왔어요`, 'system').catch(() => {}); }).catch((e) => toast(e?.message || '할 수 없어요')).finally(() => { guildState.doing = false; guildState.busy = false; guildState.at = 0; guildLoad(true); });
 }
 async function rankLoad(mode) {
   const k = `${mode}:${wkStr(Date.now())}`, c = rankCache[k];
@@ -1222,6 +1223,19 @@ for (const id of ['panel', 'modal']) {
 }
 addEventListener('pointerup', () => { if (winPress) setTimeout(() => { if (winPress) winFlush(); }, 0); }, true);
 addEventListener('pointercancel', () => { if (winPress) winFlush(); }, true);
+// v702 창을 연 채 자정(한국 시각)을 넘기면 어제 횟수 · 임무가 그대로 보였다 → 날이 바뀌면 열린 창과 점을 다시 그린다(엔진이 새 날로 넘긴 뒤에)
+let dayAt = dayKey(Date.now());
+setInterval(() => { const d = dayKey(now()); if (!g || d === dayAt || dayKey(g.now) !== d) return; dayAt = d; paintWin(); navDots(); }, 2000);
+// v701 들판 두목과 싸우는 동안은 도전 단추가 모두 쉰다 — 까닭 · 남은 시간을 창 위에 적고, 끝나면 바로 다시 그려 켠다(전엔 흐린 채로 남았다)
+const BF_KEYS = new Set(['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0', 'rival:2', 'fest:0']);
+let bfIv = null;
+function bfNote(B, key) {
+  clearInterval(bfIv); bfIv = null; if (!g.bossFight || !BF_KEYS.has(key)) return;
+  const el = document.createElement('div'); el.className = 'bf-note'; el.setAttribute('role', 'status');
+  const tx = () => { const F = g.bossFight, l = Math.max(0, Math.ceil(((F.limitMs || 0) - F.t) / 1000)); return `들판 두목과 싸우는 중 — ${l ? `길어도 ${l}초 뒤` : '곧'} 도전이 열려요`; };
+  el.textContent = tx(); B.prepend(el);
+  bfIv = setInterval(() => { if (!open || !el.isConnected) { clearInterval(bfIv); bfIv = null; return; } if (!g.bossFight) { clearInterval(bfIv); bfIv = null; paintWin(); return; } const t = tx(); if (el.textContent !== t) el.textContent = t; }, 400);
+}
 function paintWin() {
   if (winPress && Date.now() - winPress < 1500) { if (!winPend) setTimeout(() => { if (winPend) paintWin(); }, 1510 - (Date.now() - winPress)); winPend = true; return; }   // v679 클릭이 안 오면(밀어서 스크롤 · 손가락을 밖에서 뗌) 1.5초 뒤 스스로 다시 그림
   winPend = false;
@@ -1243,7 +1257,7 @@ function paintWin() {
     seg.addEventListener('scroll', segMore, { passive: true });
     requestAnimationFrame(() => { const on = seg.querySelector('button.on'); if (on && seg.scrollWidth > seg.clientWidth + 2) seg.scrollLeft = Math.max(0, on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2); segMore(); });
   }
-  const B = document.createElement('div'); B.id = 'wb'; PB.append(B);
+  const B = document.createElement('div'); B.id = 'wb'; PB.append(B); queueMicrotask(() => { if (B.isConnected) bfNote(B, keyOf()); });
   requestAnimationFrame(() => { PB.scrollTop = keepScroll; });
   const W = g.S.wallet, add = (...e) => B.append(...e);
   const key = keyOf();
@@ -1807,7 +1821,7 @@ function paintWin() {
     top.innerHTML = `<div class="dg-tix"><img src="art/s2/ui/gate.webp" alt="" loading="lazy"><div><small>입장권</small><b>${tix}<em>/${STAMINA.daily.max}</em></b></div><div class="dg-rg"><span class="dg-regen">${regen()}</span><span>2시간마다 1</span></div></div>`;
     // v581 모두 소탕
     { const canAny = Object.keys(DAILY_DUNGEONS).some((k) => g.S.dungeons.best?.[k] && !g.canDungeon('daily', k));
-      const sw = R('모두 소탕', canAny ? '깬 수련동을 입장권만큼 바로 끝내요' : Object.keys(DAILY_DUNGEONS).some((k) => g.S.dungeons.best?.[k]) ? '입장권이나 오늘 횟수를 다 썼어요' : '한 번 깬 수련동부터 소탕할 수 있어요', [['모두 소탕', act(() => { const r = g.sweepAll(); if (r) pop('모두 소탕', `<div class="ea-sum"><span>소탕 <b>${r.n}</b>번</span>${r.fail ? `<span>실패 <b>${r.fail}</b></span>` : ''}</div><div class="td-got">${r.gold ? `<span><i class="coin s"></i>은자 <b>${unit(r.gold)}</b></span>` : ''}${r.exp ? `<span>경험치 <b>${unit(r.exp)}</b></span>` : ''}${r.tix ? `<span><i class="coin t"></i>뽑기권 <b>${r.tix}</b></span>` : ''}${r.stones ? `<span>강화석 <b>${r.stones}</b></span>` : ''}${r.heart ? `<span>심법 구슬 <b>${r.heart}</b></span>` : ''}</div>`); return r; }), !canAny]], 'i:sweep:掃');
+      const sw = R('모두 소탕', canAny ? '깬 수련동을 입장권만큼 바로 끝내요' : g.bossFight || g.dg ? '싸움이 끝나면 할 수 있어요' : Object.keys(DAILY_DUNGEONS).some((k) => g.S.dungeons.best?.[k]) ? '입장권이나 오늘 횟수를 다 썼어요' : '한 번 깬 수련동부터 소탕할 수 있어요', [['모두 소탕', act(() => { const r = g.sweepAll(); if (r) pop('모두 소탕', `<div class="ea-sum"><span>소탕 <b>${r.n}</b>번</span>${r.fail ? `<span>실패 <b>${r.fail}</b></span>` : ''}</div><div class="td-got">${r.gold ? `<span><i class="coin s"></i>은자 <b>${unit(r.gold)}</b></span>` : ''}${r.exp ? `<span>경험치 <b>${unit(r.exp)}</b></span>` : ''}${r.tix ? `<span><i class="coin t"></i>뽑기권 <b>${r.tix}</b></span>` : ''}${r.stones ? `<span>강화석 <b>${r.stones}</b></span>` : ''}${r.heart ? `<span>심법 구슬 <b>${r.heart}</b></span>` : ''}</div>`); return r; }), !canAny]], 'i:sweep:掃');
       sw.classList.add('dg-sweep'); if (canAny) sw.classList.add('dg-can'); top.append(sw); }
     const BG = { gold: ['c2', '70% 42%'], gear: ['c5', '60% 32%'], stone: ['c14', '42% 48%'], growth: ['c1', '84% 46%'], surge: ['c9', '55% 40%'] }, IC = { gold: 'silver', gear: 'equip', stone: 'enhance', growth: 'training', surge: 'realm' };
     const GOAL = { kills: (D) => `${D.need}마리 처치`, boss: () => '두목 처치', wipe: () => '모두 처치', survive: () => '버티기', score: () => '기세 쌓고 두목' };
@@ -2260,7 +2274,7 @@ function paintWin() {
       cM(R('가입 레벨', I.minLv ? `Lv ${I.minLv}부터 들어올 수 있어요` : '누구나', [['바꾸기', () => { play('click'); const t = prompt('가입 레벨(0이면 누구나)', String(I.minLv || 0)); if (t != null) set({ minLv: +t || 0 }, '가입 레벨을 바꿨어요'); }]], '級'));
       cM(R('모집', I.open === false ? '닫힘 — 찾기 목록에 안 보여요(코드로는 들어와요)' : '열림 — 찾기 목록에 보여요', [[I.open === false ? '열기' : '닫기', () => { play('click'); set({ open: I.open === false }, I.open === false ? '모집을 열었어요' : '모집을 닫았어요'); }]], '募'));
     }
-    { const lv = R('문파 나가기', '나가면 다시 코드로 들어와야 해요', [['나가기', () => { play('click'); if (!confirm(`「${G.name}」에서 나갈까요?`)) return; guildDo(() => net.guildLeave(G.id).then(() => null), '문파에서 나왔어요'); }]], '出'); lv.classList.add('gd-leave'); cM(lv); }
+    { const lv = R('문파 나가기', '나가면 다시 코드로 들어와야 해요', [['나가기', () => { play('click'); if (!confirm(`「${G.name}」에서 나갈까요?${G.memberIds.length < 2 ? '\n마지막 문파원이라 찾기 목록에서 사라져요.' : isOwner ? '\n문주가 나가면 소개 · 가입 레벨 · 모집은 아무도 못 바꿔요.' : ''}`)) return; guildDo(() => net.guildLeave(G.id).then(() => null), '문파에서 나왔어요'); }]], '出'); lv.classList.add('gd-leave'); cM(lv); }
     }
     }
   } else if (key === 'chat:0') {
@@ -6349,13 +6363,14 @@ const attendLabel = (R) => {
   const k = Object.keys(R).find((x) => x.includes(':'));
   return k ? `${(ATTEND_NAME[k] || k).replace(' 뽑기권', '권')} ${R[k]}` : '';
 };
-const attendIcon = (R) => R.gear ? `<img src="${eqIcon(['weapon', 'top', 'neck'][R.gear.g % 3], { g: R.gear.g })}" alt="">` : R.goldMin ? '<i class="coin s"></i>' : R['item:stone'] ? '<i class="coin st"></i>' : R['ticket:time'] ? '<i class="ai">⏳</i>' : R['item:restore'] ? '<i class="ai">卷</i>' : '<i class="coin t"></i>';
+const ATT_PIC = [['goldMin', 'silver'], ['item:stone', 'stone'], ['ticket:gear', 'pull'], ['ticket:weapon', 'pullw'], ['ticket:pal', 'pullp'], ['ticket:relic', 'pullr'], ['ticket:time', 'time'], ['item:restore', 'reset']];   // v700 다른 화면과 같은 그림(전엔 공 · 네모)
+const attendIcon = (R) => `<img src="${R.gear ? eqIcon(['weapon', 'top', 'neck'][R.gear.g % 3], { g: R.gear.g }) : `art/s2/ui/${(ATT_PIC.find(([k]) => R[k]) || [0, 'chest'])[1]}.webp`}" alt="">`;
 function attendGrid(stampDay) {
   const A = g.attendState(), done = A.n % ATTEND_DAYS, today = g.canAttend() ? done + 1 : 0;
   let h = '<div class="attg">';
   for (let d = 1; d <= ATTEND_DAYS; d++) {
     const R = ATTEND[d], got = d <= done && d !== stampDay, isT = d === today;
-    h += `<div class="att${R.big ? ' big' : ''}${got ? ' got' : ''}${isT ? ' today' : ''}" data-d="${d}"><small>${d}일</small>${attendIcon(R)}<b>${attendLabel(R)}</b>${got ? '<span class="seal">出</span>' : ''}</div>`;
+    h += `<div class="att${R.big ? ' big' : ''}${got ? ' got' : ''}${isT ? ' today' : ''}" data-d="${d}"><small>${d}일</small>${attendIcon(R)}<b>${attendLabel(R)}</b>${got ? '<span class="seal">받음</span>' : ''}</div>`;
   }
   return h + '</div>';
 }
@@ -6372,7 +6387,7 @@ function doAttend() {
   sh.innerHTML = `<h2>출석 ${r.day}일째</h2>${attendGrid(r.day)}<div class="btn-row" style="margin-top:10px"><button class="btn primary" id="att-ok">받기 완료</button></div>`;
   sh.classList.add('wide', 'attw'); $('modal').classList.remove('hidden');
   const cell = sh.querySelector(`.att[data-d="${r.day}"]`);
-  setTimeout(() => { cell.classList.add('got', 'stamp'); cell.insertAdjacentHTML('beforeend', '<span class="seal">出</span>'); play('burst'); buzz(80); shakeUntil = now() + 250; }, 250);
+  setTimeout(() => { cell.classList.add('got', 'stamp'); cell.insertAdjacentHTML('beforeend', '<span class="seal">받음</span>'); play('burst'); buzz(80); shakeUntil = now() + 250; }, 250);
   setTimeout(() => { play(ATTEND[r.day].big ? 'rare' : 'coin', 5); const parts = [r.gold ? `은자 ${unit(r.gold)}` : '', ...Object.entries(r.items).map(([k, n]) => `${ATTEND_NAME[k] || k} ${n}`), r.gear ? `${GRADES[r.gear.g]}품${r.gear.up ? '上' : ''} ${SLOT_NAME[r.gear.slot]}` : '', r.title ? `칭호 「${r.title}」` : ''].filter(Boolean); toast(`출석 보상 — ${parts.join(' · ')}`); }, 700);
   $('att-ok').onclick = () => { play('click'); closeModal(); sh.classList.remove('wide', 'attw'); if (open) paintWin(); };
 }
