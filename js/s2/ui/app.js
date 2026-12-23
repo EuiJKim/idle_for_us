@@ -90,6 +90,7 @@ import { STATS } from '../core/stats.js';
 import { pulse } from '../grow/pulse.js';   // v634 강함 진맥
 const statTxt = (o) => Object.entries(o).map(([k2, v]) => `${STATS[k2]?.name || k2} +${STATS[k2]?.kind === 'rate' ? `${(v / 10).toFixed(1)}%` : v}`).join(' · ');
 import { goldPerMob } from '../tables/gearstat.js';
+import { canInstall, install, inAppName, isIOS, isStandalone, openExternal } from '../../appmode.js';   // v808
 
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now();
@@ -262,15 +263,32 @@ function chatWatch(gid) {
   if (!gid || !net.online) return;
   guildState.unsub = net.guildChatWatch(gid, (list) => { guildState.msgs = list; chatPaint(); navDots(); });
 }
+// v809 대화 숨기기 — 이 기기에서만(uid → 이름) · 말 옆 「⋯」에서 신고 · 숨기기(전체 · 문파 대화 같이)
+const MUTE_KEY = 'ifu.s2.mute';
+let mutes = null;
+const muteMap = () => { if (!mutes) { try { mutes = JSON.parse(localStorage.getItem(MUTE_KEY) || '{}') || {}; } catch { mutes = {}; } } return mutes; };
+const muted = (uid) => !!uid && Object.prototype.hasOwnProperty.call(muteMap(), uid);
+function muteSet(uid, name) { const M = muteMap(); if (name == null) delete M[uid]; else M[uid] = String(name).slice(0, 12); try { localStorage.setItem(MUTE_KEY, JSON.stringify(M)); } catch { /* 이번만 */ } worldPaint(); chatPaint(); navDots(); }
+const talkBtn = (m) => (m.uid && m.uid !== net.uid ? `<button class="gc-x" data-mid="${esc(m.id || '')}" aria-label="${esc(m.nick || m.name || '무인')}의 말 신고 · 숨기기">⋯</button>` : '');
+function talkClick(e, list) { const b = e.target.closest?.('.gc-x'); if (!b) return false; const m = list.find((x) => x.id === b.dataset.mid); if (m) { play('click'); talkPop(m); } return true; }
+function talkPop(m) {
+  const nm = m.nick || m.name || '무인';
+  pop(`${nm}의 말`, `<p class="gc-q">${esc(String(m.text || '').slice(0, 200))}</p><p class="note">신고하면 이 말이 운영자에게 가요. 숨기면 이 기기에서 이 무인의 말이 안 보여요.</p>`, [['닫기', null], ['숨기기', () => { muteSet(m.uid, nm); toast(`${nm}의 말을 숨겼어요 — 무림 → 대화에서 되돌릴 수 있어요`); }],
+    ['신고', () => { net.reportTalk(m).then((r) => toast(r === 'dup' ? '이미 신고한 말이에요' : r ? '신고했어요 — 살펴볼게요' : '신고할 수 없는 말이에요')).catch((err) => toast(err?.code === 'permission-denied' ? '신고하지 못했어요' : err?.code ? '신고하지 못했어요 — 잠시 뒤 다시' : err.message)); }]]);
+}
+function mutePop() {
+  const L = Object.entries(muteMap()); if (!L.length) return;
+  pop('숨긴 무인', `<div class="ds-list">${L.map(([, n]) => `<div class="ds-r"><span>${esc(n)}</span></div>`).join('')}</div>`, [['모두 보이기', () => { for (const [u] of L) muteSet(u, null); toast('다시 보여요'); }], ['닫기', null]]);
+}
 function chatHtml() {
-  const L = guildState.msgs;
+  const L = guildState.msgs.filter((m) => !muted(m.uid));
   if (!L.length) return '<p class="note">아직 대화가 없어요 — 첫 인사를 남겨 보세요</p>';
   return L.map((m) => { const t = m.createdAt?.toDate ? m.createdAt.toDate() : null, hm = t ? `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}` : '';
-    return m.type === 'system' ? `<div class="gc-sys">${esc(m.text)}</div>` : `<div class="gc-m ${m.uid === net.uid ? 'me' : ''}"><b>${esc(m.name || '무인')}</b><span>${esc(m.text)}</span><small>${hm}</small></div>`; }).join('');
+    return m.type === 'system' ? `<div class="gc-sys">${esc(m.text)}</div>` : `<div class="gc-m ${m.uid === net.uid ? 'me' : ''}"><b>${esc(m.name || '무인')}</b><span>${esc(m.text)}</span><small>${hm}</small>${talkBtn(m)}</div>`; }).join('');
 }
 const chatReadKey = () => `ifu.s2.chatRead.${g?.S?.guildId || ''}`;
 const chatRead = () => { try { return +localStorage.getItem(chatReadKey()) || 0; } catch { return 0; } };
-const chatLast = () => { const m = [...guildState.msgs].reverse().find((x) => x.uid !== net.uid); return m?.createdAt?.toMillis?.() || 0; };
+const chatLast = () => { const m = [...guildState.msgs].reverse().find((x) => x.uid !== net.uid && !muted(x.uid)); return m?.createdAt?.toMillis?.() || 0; };
 function chatMarkRead() { const t = chatLast(); if (t > chatRead()) { try { localStorage.setItem(chatReadKey(), String(t)); } catch { /* 저장 못 함 */ } navDots(); } }   // v574
 function chatPaint() { const el = document.querySelector('#gchat'); if (!el) return; if (el.isConnected) setTimeout(chatMarkRead, 0); const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40; el.innerHTML = chatHtml(); if (atEnd || !el.dataset.init) { el.scrollTop = el.scrollHeight; el.dataset.init = 1; } guildState.seen = guildState.msgs.length ? (guildState.msgs.at(-1).createdAt?.toMillis?.() || 0) : 0; }
 function chatSend() {
@@ -284,10 +302,10 @@ const worldState = { msgs: [], unsub: null, lastAt: 0, lastText: '', draft: '' }
 function worldWatch() { if (worldState.unsub || !net.online) return; worldState.unsub = net.worldChatWatch((list) => { worldState.msgs = list; worldPaint(); }); }
 function worldStop() { if (worldState.unsub) { worldState.unsub(); worldState.unsub = null; } }
 function worldHtml() {
-  const L = worldState.msgs;
+  const L = worldState.msgs.filter((m) => !muted(m.uid));
   if (!L.length) return `<p class="note">${net.online ? '아직 대화가 없어요 — 첫 인사를 남겨 보세요' : '오프라인이에요 — 연결되면 대화가 보여요.'}</p>`;
   return L.map((m) => { const t = m.at?.toDate ? m.at.toDate() : null, hm = t ? `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}` : '', jn = JOBS[m.job]?.name || '';
-    return `<div class="gc-m wc-m ${m.uid === net.uid ? 'me' : ''}"><b data-uid="${esc(m.uid || '')}"><i>[Lv ${Math.floor(Number(m.lv) || 0)}${jn ? ` ${esc(jn)}` : ''}]</i> ${esc(m.nick || '무인')}${m.guild ? ` <em>${esc(m.guild)}</em>` : ''} :</b><span>${esc(m.text)}</span><small>${hm}</small></div>`; }).join('');
+    return `<div class="gc-m wc-m ${m.uid === net.uid ? 'me' : ''}"><b data-uid="${esc(m.uid || '')}"><i>[Lv ${Math.floor(Number(m.lv) || 0)}${jn ? ` ${esc(jn)}` : ''}]</i> ${esc(m.nick || '무인')}${m.guild ? ` <em>${esc(m.guild)}</em>` : ''} :</b><span>${esc(m.text)}</span><small>${hm}</small>${talkBtn(m)}</div>`; }).join('');
 }
 function worldPaint() { const el = document.querySelector('#wchat'); if (!el) return; const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40; el.innerHTML = worldHtml(); if (atEnd || !el.dataset.init) { el.scrollTop = el.scrollHeight; el.dataset.init = 1; } }
 // 보내기 — 돌려주는 값: true(보냄) · 'off' · 'lv' · 'empty' · 'long' · 'fast' · 'same'(시험에서도 본다)
@@ -2351,7 +2369,7 @@ function paintWin() {
       if (id === net.uid) r.classList.add('gd-me'); r.onclick = (e) => { if (e.target.closest('button')) return; play('click'); playerCard(id); }; c1(r);
     }
     const cc = card('문파 대화', '옛 게임 문파와 같은 방 · 최근 30개'); B.lastElementChild.classList.add('gd-chat');
-    { const bx = document.createElement('div'); bx.id = 'gchat'; bx.className = 'gchat'; bx.innerHTML = chatHtml(); cc(bx);
+    { const bx = document.createElement('div'); bx.id = 'gchat'; bx.className = 'gchat'; bx.innerHTML = chatHtml(); bx.onclick = (e) => { talkClick(e, guildState.msgs); }; cc(bx);
       const fm = document.createElement('div'); fm.className = 'gchat-f'; fm.innerHTML = '<input id="gchat-in" maxlength="200" placeholder="문파원에게 한마디(200자)" autocomplete="off"><button class="btn primary" id="gchat-go">보내기</button>'; cc(fm);
       const gin = fm.querySelector('#gchat-in'); gin.value = guildState.draft || ''; gin.oninput = () => { guildState.draft = gin.value; };   // 문파 자료가 와서 창을 다시 그려도 쓰던 글 그대로
       fm.querySelector('#gchat-go').onclick = () => { play('click'); chatSend(); };
@@ -2375,7 +2393,7 @@ function paintWin() {
     // 전체 대화 — 읽기는 누구나 · 쓰기는 Lv 10부터 · 이름을 누르면 무인 정보
     const cw = card('전체 대화', `모든 무인과 한마디 · 최근 40개 · Lv ${WCHAT.minLv}부터 쓸 수 있어요`);
     const box = document.createElement('div'); box.id = 'wchat'; box.className = 'gchat wchat'; box.innerHTML = worldHtml(); cw(box);
-    box.onclick = (e) => { const n = e.target.closest('b[data-uid]'); if (n?.dataset.uid && net.online) { play('click'); playerCard(n.dataset.uid); } };
+    box.onclick = (e) => { if (talkClick(e, worldState.msgs)) return; const n = e.target.closest('b[data-uid]'); if (n?.dataset.uid && net.online) { play('click'); playerCard(n.dataset.uid); } };
     const can = net.online && g.S.hero.lv >= WCHAT.minLv;
     const fm = document.createElement('div'); fm.className = 'gchat-f'; fm.innerHTML = `<input id="wchat-in" maxlength="${WCHAT.max}" placeholder="${!net.online ? '오프라인' : can ? `모두에게 한마디(${WCHAT.max}자)` : `Lv ${WCHAT.minLv}부터 쓸 수 있어요`}" autocomplete="off"><button class="btn primary" id="wchat-go">보내기</button>`; cw(fm);
     const inp = fm.querySelector('#wchat-in'), go = fm.querySelector('#wchat-go');
@@ -2384,6 +2402,7 @@ function paintWin() {
     go.onclick = () => { play('click'); worldSend(); };
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); worldSend(); } };
     if (wFocus && can) inp.focus();
+    { const nM = Object.keys(muteMap()).length; if (nM) cw(R(`숨긴 무인 ${nM}명`, '이 기기에서만 안 보여요', [['보기', () => { play('click'); mutePop(); }]])); }   // v809
     worldWatch();
     requestAnimationFrame(() => { box.scrollTop = wAt ?? box.scrollHeight; box.dataset.init = 1; });
   } else if (key === 'title:0') {
@@ -2636,6 +2655,7 @@ function paintWin() {
     c1(tg('글자 크게', 'big', '창과 카드의 글자 · 단추를 크게(들판은 그대로)', '大'));   // v762
     c1(R('피해 숫자', { all: '전부', crit: '치명만', off: '끄기' }[opt.nums], [['바꾸기', () => { opt.nums = { all: 'crit', crit: 'off', off: 'all' }[opt.nums]; saveOpt(); paintWin(); }]], '數'));
     c1(tg('화면 흔들림', 'shake', '큰 무공 · 두목 패턴 · 당겨짐', '搖'), tg('피해 측정기', 'dps', '들판 왼쪽 위에 초당 피해 · 분당 처치', '測'), tg('두목전 결과 자동 진행', 'autoNext', '결과 창이 3초 뒤 저절로 닫히고 다음으로', '進'));
+    { const ir = installRow(R); if (ir) c1(ir); }   // v808
     if (document.documentElement.requestFullscreen) c1(R('전체 화면', fsEl() ? '켜짐' : '주소창 없이 화면을 다 쓴다(안드로이드 · 컴퓨터)', [[fsEl() ? '끄기' : '켜기', () => { play('click'); goFull(!fsEl()); setTimeout(paintWin, 300); }]], '全'));
     // v629 컴퓨터 화면 고정 — 가로 틀(높이 720)을 창 크기에 맞춰 키움 / 끄면 창 전체를 그대로(예전처럼)
     if (pcFramed || (matchMedia('(pointer: fine)').matches && matchMedia('(hover: hover)').matches)) c1(R('컴퓨터 화면 고정', pcFramed ? '켜짐 — 가로 화면을 창 크기에 맞춰 키워요' : '꺼짐 — 창 전체를 그대로 써요', [[pcFramed ? '끄기' : '켜기', () => { play('click'); save(); try { localStorage.setItem('ifu-s2-pcfix', pcFramed ? '0' : '1'); } catch { /* 저장 못 하면 이번만 */ } (pcFramed ? window.top : window).location.replace(`${pcFramed ? 'index.html' : 'pc.html'}${location.search}`); }]], '屏'));
@@ -2650,6 +2670,7 @@ function paintWin() {
     c3(R('서버에 저장', net.cloudAt ? `마지막 ${new Date(net.cloudAt).toLocaleString()} · 3분마다 저절로` : '3분마다 저절로 올려요', [['지금 저장', act(() => { cloudPush(true).then((ok) => toast(ok ? '서버에 저장했어요' : '저장하지 못했어요(오프라인?)')); return true; }), !net.online]], '雲'));
     c3(R('서열 이름', g.S.nick ? esc(g.S.nick) : '아직 없음 — 서버에 올릴 때 정해져요', [['바꾸기', () => { play('click'); const n = prompt('서열에 보일 이름(1~12자)', g.S.nick || ''); if (n == null) return; if (g.setNick(n)) { save(); rankPush(); toast('이름을 바꿨어요'); } else toast('1~12자로 적어 주세요'); paintWin(); }]], '名'));   // v547
     if (g.S.guildId) c3(R('함께 상태', togStateTxt(), [['지금 알리기', () => { play('click'); const t = Date.now(); if (t - togForceAt < 10000) { toast('방금 알렸어요 — 조금 뒤에 다시'); return; } togForceAt = t; togBeat(true); }]], '伴'));   // v649 실서버 점검용
+    c3(R('버그 신고', '이상한 것을 적어 보내면 고칠 때 봐요', [['적기', () => { play('click'); bugPop(); }]], 'i:letter:報'));   // v810
     const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { frozen = true; localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.at'); localStorage.removeItem(PREV_KEY); location.reload(); }]])]], 'i:reset:新');
     rs.classList.add('op-danger'); c3(rs);
     c3(R('옛 게임(무림방치)', '예전 진행은 그대로 — 따로 열 수 있어요', [['열기', () => { save(); (pcFramed ? window.top : window).location.href = 'classic.html'; }]], '舊'));
@@ -6691,6 +6712,40 @@ function newsCheck() {
     g.S.newsV = NEWS_V; save(); newsPop(list.slice(0, 8));
   }, 800);
 }
+// v810 버그 신고 — 최근 오류 열 개를 이 화면이 열린 동안만 적어 두었다가, 신고를 보낼 때 함께 보낸다(저절로 보내지 않는다)
+const bugErrs = [];
+const bugNote = (m, st) => { const t = String(m || '').slice(0, 300); if (!t || bugErrs.at(-1)?.m === t) return; bugErrs.push({ at: Date.now(), m: t, st: String(st || '').slice(0, 800) }); if (bugErrs.length > 10) bugErrs.shift(); };
+window.addEventListener('error', (e) => bugNote(e.message || e.error?.message, e.error?.stack));
+window.addEventListener('unhandledrejection', (e) => bugNote(e.reason?.message || e.reason, e.reason?.stack));
+let bugDraft = '';
+function bugPop(withSave = true) {
+  pop('버그 신고', `<textarea class="bug-t" rows="4" maxlength="2000" aria-label="버그 내용" placeholder="무엇이 이상했나요? (어디서 · 무엇을 했더니 · 어떻게 됐나)"></textarea><label class="bug-c"><input type="checkbox"${withSave ? ' checked' : ''}><span>지금 진행도 함께 보내기 — 같은 상황을 다시 열어 고칠 수 있어요</span></label><p class="note">글 · 판 번호 · 기기 종류 · 레벨 · 지금 칸 · 최근 오류가 운영자에게만 가요</p>`, [['닫기', null], ['보내기', () => {
+    const text = bugDraft.trim(), inc = chk.checked; if (text.length < 4) { toast('무엇이 이상했는지 조금만 적어 주세요'); bugPop(inc); return; }
+    if (Date.now() - bugAt < 20000) { toast('방금 보냈어요 — 조금 뒤에 다시'); return; }
+    net.bugReport({ text, build: BUILD, ua: navigator.userAgent, lv: g.S.hero.lv, map: g.stage().idx, save: inc ? g.save() : '', errs: JSON.stringify(bugErrs) })
+      .then(() => { bugAt = Date.now(); bugDraft = ''; toast('보냈어요 — 고마워요!'); }).catch((e) => toast(e?.code ? '보내지 못했어요 — 글은 남겨 뒀어요' : e.message)); }]]);
+  const sh = $('modal').querySelector('.sheet'), ta = sh.querySelector('.bug-t'), chk = sh.querySelector('.bug-c input'); ta.value = bugDraft; ta.oninput = () => { bugDraft = ta.value; };
+}
+let bugAt = 0;
+// v808 앱으로 설치 — 켤 때 이미 앱인지 적어 둔다(브라우저에서 전체 화면으로 바꾸면 display-mode가 앱과 같아진다)
+const APPED = isStandalone();
+function outside() {
+  play('click'); save(); if (openExternal()) return;
+  pop('바깥 브라우저로 열기', '<p class="note">화면의 「⋯」이나 공유 단추에서 「Safari로 열기」(또는 「다른 브라우저로 열기」)를 눌러 주세요.</p>', [['닫기', null]]);
+}
+function installHow() {
+  const L = isIOS() ? ['Safari 아래쪽(또는 위쪽)의 공유 단추를 누르고', '「홈 화면에 추가」를 고른 뒤', '홈 화면에 생긴 아이콘으로 열어요'] : ['브라우저 메뉴(⋮)를 누르고', '「앱 설치」나 「홈 화면에 추가」를 고른 뒤', '홈 화면에 생긴 아이콘으로 열어요'];
+  pop('앱으로 설치', `<div class="ds-list">${L.map((t, i) => `<div class="ds-r op-do ih"><span>${i + 1}</span><b>${t}</b></div>`).join('')}</div>${isIOS() ? `<p class="note">아이폰은 홈 화면 앱의 저장이 Safari와 따로예요. ${net.isGoogle() ? '앱에서 같은 Google로 들어오면 이어서 해요.' : '먼저 설정에서 「Google 연결」을 하거나 「저장 코드 → 복사」를 해 두면 앱에서 이어서 해요.'}</p>` : ''}`, [['닫기', null]]);
+}
+function installRow(R) {
+  if (APPED || pcFramed) return null;
+  const ia = inAppName(); if (ia) return R('바깥 브라우저로 열기', `${ia} 안에서는 Google 연결과 설치가 안 돼요`, [['열기', outside]], 'i:gate:出');
+  if (canInstall()) return R('앱으로 설치', '홈 화면 아이콘으로 주소창 없이 바로 열려요', [['설치', () => { play('click'); install().then((ok) => { if (ok) toast('설치했어요 — 홈 화면 아이콘으로 열어요'); paintWin(); }); }]], 'i:screen:設');
+  return matchMedia('(pointer: coarse)').matches ? R('앱으로 설치', '홈 화면 아이콘으로 주소창 없이 바로 열려요', [['방법', () => { play('click'); installHow(); }]], 'i:screen:設') : null;
+}
+// 카카오톡 · 인스타 … 안에서 열렸으면 위에 띠 하나 — 거기서 시작하면 저장이 그 앱 안에만 남는다
+{ const ia = inAppName(); if (ia) { const d = document.createElement('div'); d.className = 'inapp'; d.setAttribute('role', 'status'); d.innerHTML = `<span>${ia} 안에서 열렸어요 — 여기서 한 진행은 다른 브라우저로 이어지지 않아요</span>`;
+  const mk = (t, fn, c = '') => { const b = document.createElement('button'); b.className = `btn ${c}`; b.textContent = t; b.onclick = fn; d.append(b); }; mk('바깥으로 열기', () => outside(), 'primary'); mk('닫기', () => d.remove()); document.body.append(d); } }
 function boot() {
   closeModal();
   // v778 출석 · 돌아옴 카드보다 먼저 알린다
@@ -6782,6 +6837,8 @@ Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 
 Object.assign(window.__s2, { bfPop, lvbPop, paintBf, paintLvb, opt });   // v634 단약 · 성장 봇짐 시험 손잡이
 Object.assign(window.__s2, { idlPop, paintIdl, navDots });   // v636 방치 쌓임 · 점 셋 시험 손잡이
 Object.assign(window.__s2, { runeT: (at, j) => runeAt(seedOf(at), j), wipeT: (title, sub, boss) => { stageFadeAt = now(); stageBanner = title; stageSub = sub; stageBoss = !!boss; }, scSt, tellT: (id, q) => tells.set(id, { at: now(), ...q }) });   // v791
+Object.assign(window.__s2, { talkT: { world: (l) => { worldState.msgs = l; worldPaint(); }, guild: (l) => { guildState.msgs = l; }, gHtml: () => chatHtml() } });   // v809
+Object.assign(window.__s2, { bugNote, bugErrs });   // v810
 Object.assign(window.__s2, { rl2Open, openKey, frErr, updCheck, sleepTest: (ms) => { last -= ms; const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; } });
 Object.assign(window.__s2, { winPressState: () => ({ press: winPress, pend: winPend }), paintWinNow: () => paintWin() });
 Object.assign(window.__s2, { cheerRead, cheerNew });

@@ -195,6 +195,14 @@ async function device(b) {
   const seen = await D.page.evaluate(([t, ua]) => ({ dom: (document.querySelector('#wchat')?.textContent || '').includes(t), tag: !!document.querySelector('#wchat span b'), msg: window.__s2.worldMsgs().some((m) => m.text === t && m.uid === ua && m.lv >= 10), over: window.__s2.worldMsgs().some((m) => m.text.length > 80) }), [WM, uidA]);
   assert(seen.dom && seen.msg && !seen.over, `D: A의 말이 실시간으로 보임 ${JSON.stringify(seen)}`);
   assert(!seen.tag, 'D: 전체 대화 글은 글자 그대로(꺾쇠 안 먹힘)');
+  // v809 신고 — D가 A의 말을 신고(규칙 통과) · 한 말은 한 번만 · 제 말은 못 함
+  const rp = await D.page.evaluate(async ([t]) => { const n = window.__s2.net, add = n.fs.addDoc, sent = [], Z = (m) => new Promise((r) => setTimeout(r, m)); n.fs = { ...n.fs, addDoc: (c, d) => { sent.push(d); return add(c, d); } };
+    const T = () => document.querySelector('#toast').textContent, press = async (want) => { const b = [...document.querySelectorAll('#wchat .gc-m')].find((x) => x.textContent.includes(t))?.querySelector('.gc-x'); b?.click(); await Z(120); [...document.querySelectorAll('#modal:not(.hidden) .btn')].find((x) => x.textContent === '신고')?.click(); for (let i = 0; i < 60 && !T().includes(want); i++) await Z(100); return [b?.dataset.mid || '', T().includes(want)]; };
+    const one = await press('신고했어요'), two = await press('이미 신고한'); return { one, two, n: sent.length, mid: sent[0]?.mid, uid: sent[0]?.uid, text: sent[0]?.text === t, own: await n.reportTalk({ id: 'x', uid: n.uid, nick: 'x', text: 'x' }) }; }, [WM]);
+  assert(rp.one[0] && rp.one[1] && rp.two[1] && rp.n === 1 && rp.mid === `s2:${rp.one[0]}` && rp.uid === uidA && rp.text && rp.own === false, `D: 대화 신고 ${JSON.stringify(rp)}`);
+  // v810 버그 신고 — 규칙 통과 · 보낸 사람은 읽지 못한다(운영자만)
+  const bug = await D.page.evaluate(async () => { const n = window.__s2.net, add = n.fs.addDoc; let sent = null; n.fs = { ...n.fs, addDoc: (c, d) => { sent = d; return add(c, d); } }; const id = await n.bugReport({ text: '시험 신고', build: 'ifu-test', ua: navigator.userAgent, lv: 12.7, map: 3, save: window.__s2.g.save(), errs: '[]' }); let read = 'ok'; try { await n.fs.getDoc(n.fs.doc(n.db, 'bugs', id)); } catch (e) { read = e?.code; } return [!!id, read, sent?.build, typeof sent?.save === 'string' && !!JSON.parse(sent.save).body?.hero]; });
+  assert(bug[0] && bug[1] === 'permission-denied' && bug[2] === 'ifu-test 새 게임' && bug[3] === true, `D: 버그 신고 ${JSON.stringify(bug)}`);
   await D.page.click('#panel-close'); await sleep(300);
   assert(await D.page.evaluate(() => !window.__s2.worldOn()), 'D: 창을 닫으면 구독 끊김');
   const lowLv = await E.page.evaluate(() => window.__s2.worldSend('안녕하세요'));

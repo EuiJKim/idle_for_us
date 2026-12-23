@@ -181,6 +181,21 @@ export class S2Net {
     if (!this.online) return () => {};
     return this.fs.onSnapshot(this.worldChatQ(), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), (e) => console.warn('[s2net] world chat', e?.code || e));
   }
+  // v809 대화 신고 — reports/{자동}(옛 게임과 같은 신고함 · 운영자만 읽는다). 한 말은 한 번만
+  async reportTalk(m) {
+    if (!this.online) throw new Error('인터넷에 연결되면 보낼 수 있어요');
+    if (!m?.uid || m.uid === this.uid) return false;
+    this.reported ??= new Set(); if (this.reported.has(m.id)) return 'dup';
+    await this.fs.addDoc(this.fs.collection(this.db, 'reports'), { by: this.uid, uid: String(m.uid).slice(0, 128), name: String(m.nick || m.name || '무인').slice(0, 12), text: String(m.text || '').slice(0, 200), mid: `${m.nick ? 's2' : 's2g'}:${m.id || ''}`.slice(0, 64), at: this.fs.serverTimestamp() });   // s2: 새 게임 전체 대화 · s2g: 문파 대화 — 신고함이 가려 본다
+    this.reported.add(m.id); return true;
+  }
+  // v810 버그 신고 — bugs/{자동}(옛 게임과 같은 신고함 · 운영자만 읽는다) · 사람이 누를 때만. 판 번호 뒤에 「새 게임」을 붙여 신고함에서 옛 게임 신고와 가려 본다
+  async bugReport(o) {
+    if (!this.online) throw new Error('인터넷에 연결되면 보낼 수 있어요');
+    const cut = (v, n) => String(v ?? '').slice(0, n), int = (v) => Math.floor(Number(v) || 0);
+    const r = await this.fs.addDoc(this.fs.collection(this.db, 'bugs'), { by: this.uid, kind: 'user', text: cut(o.text, 2000), build: cut(`${o.build} 새 게임`, 24), ua: cut(o.ua, 240), lv: int(o.lv), map: int(o.map), save: String(o.save || '').length > 600000 ? '' : String(o.save || ''), notes: cut(o.notes, 20000), errs: cut(o.errs, 12000), shot: '', at: this.fs.serverTimestamp() });
+    return r.id;
+  }
   // v552 문파 수련 — guilds/{코드}/s2/train { data: JSON{ week, pts{uid}, names{uid} }, at } · 내 점수만 고친다
   // v751 바로 지난주 문서만 새 주 문서 안에 남긴다(last) — 못 받은 보상을 한 주 더 받게. 그보다 오래된 것은 버린다
   static prevWeek(D, wk) { if (!D || D.week !== new Date(Date.parse(wk) - 7 * 86400000).toISOString().slice(0, 10)) return null; const { last, ...rest } = D; return rest; }

@@ -5,6 +5,7 @@
 //      SECS=60 node tests/replay.cjs save.json               (더 오래 돌려 본다)
 //   세이브 파일: 운영자 🐞 신고함의 「세이브 받기」로 받은 글 · 신고 문서 JSON({ save: "…" }) · 에뮬레이터 REST 문서 · tests/shots/soak-fail-*.json
 //   사진·보고서: tests/shots/replay/
+//   v810 새 게임 세이브(「새 게임」 신고 · js/s2/core/save.js pack)도 받는다 — 첫 화면(index.html)에 넣고 켜서 창마다 열어 본다
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
@@ -33,13 +34,42 @@ function saveText(raw) {
   if (typeof j === 'string') j = JSON.parse(j);
   if (j?.fields?.save) j = JSON.parse(j.fields.save.stringValue);        // 에뮬레이터 REST 문서
   else if (typeof j?.save === 'string') j = JSON.parse(j.save);          // 신고 문서
+  if (j?.body?.hero) return { s2: JSON.stringify(j) };                     // v810 새 게임
   if (!j || typeof j !== 'object' || !('level' in j)) throw new Error('세이브가 아니에요(level 없음)');
   if (!j.nickname) j.nickname = '재현무인';   // 이름 없는 세이브(몽키 봇)면 이름 묻는 창이 화면을 가린다
   return JSON.stringify(j);
 }
 
+// v810 새 게임 — 가로 화면에 세이브를 넣고 켜서, 창을 하나씩 열고 SECS초 돌린 뒤 화면 오류와 깨진 글을 본다
+async function replayS2(text) {
+  const meta = JSON.parse(text), H = meta.body.hero;
+  console.log(`— 새 게임 세이브: ${meta.body.nick || '무명'} · ${H.job || '?'} Lv ${H.lv} · ${(text.length / 1024).toFixed(1)}KB`);
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  await ctx.route(/gstatic\.com|googleapis\.com/, (r) => r.abort());   // 오프라인 — 남의 세이브로 서버를 건드리지 않는다
+  const page = await ctx.newPage(), errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript((t) => { try { if (sessionStorage.getItem('ifu.replayed')) return; localStorage.clear(); localStorage.setItem('ifu.s2.save', t); sessionStorage.setItem('ifu.replayed', '1'); } catch { /* */ } }, text);
+  await page.goto(new URL('index.html', BASE).href, { waitUntil: 'domcontentloaded' });
+  const up = await page.waitForFunction(() => !!window.__s2?.g?.S?.hero, null, { timeout: 20000 }).then(() => true, () => false);
+  let bad = up ? 0 : 1; const say = (n, L) => { if (L.length) bad++; console.log(`  ${L.length ? '✗' : '✓'} ${n}${L.length ? ` — ${L.join(' · ')}` : ''}`); };
+  say('켜짐', up ? [] : ['켜지지 않음', ...errors]); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, 's2-0.png') });
+  if (up) {
+    const lv = await page.evaluate(() => window.__s2.g.S.hero.lv); say(`이어 하기 Lv ${lv}`, lv >= H.lv ? [] : [`세이브는 Lv ${H.lv}`]);
+    // 창 이름은 화면 코드의 창 표(TABS)에서 그대로 — 새 창이 생겨도 저절로 돈다
+    const keys = [...fs.readFileSync(path.join(__dirname, '..', 'js', 's2', 'ui', 'app.js'), 'utf-8').match(/^const TABS = \[[\s\S]*?^\];/m)[0].matchAll(/'([a-z]+:\d)'/g)].map((m) => m[1]);
+    for (const k of keys) {
+      const n = errors.length, txt = await page.evaluate(async (k) => { const Z = (m) => new Promise((r) => setTimeout(r, m)); for (let i = 0; i < 4 && document.querySelector('#modal:not(.hidden) .btn'); i++) { document.querySelector('#modal:not(.hidden) .btn').click(); await Z(80); } window.__s2.openKey(k); await Z(300); const w = document.querySelector('#wb'); return w ? [...new Set(w.textContent.match(/undefined|NaN|\[object Object\]|Infinity/g) || [])] : ['창이 없음']; }, k).catch((e) => [e.message]);
+      say(`창 ${k}`, [...errors.slice(n), ...txt]); await page.screenshot({ path: path.join(OUT, `s2-${k.replace(':', '-')}.png`) });
+    }
+    await page.evaluate(() => document.querySelector('#panel-close')?.click());
+    const n = errors.length; await page.waitForTimeout(SECS * 1000); say(`${SECS}초 돌린 뒤 화면 오류 없음`, errors.slice(n)); await page.screenshot({ path: path.join(OUT, 's2-9.png') });
+  }
+  await browser.close(); console.log(bad ? `\n✗ 재현: ${bad}곳에서 문제 — ${OUT}` : `\n✓ 재현: 문제 없음 — 사진 ${OUT}`); process.exit(bad ? 1 : 0);
+}
+
 (async () => {
   const save = saveText(fs.readFileSync(file, 'utf-8'));
+  if (save.s2) { await replayS2(save.s2); return; }
   const meta = JSON.parse(save);
   console.log(`— 세이브: ${meta.nickname || '무명'} · ${meta.job || '?'} Lv ${meta.level} · 사냥터 ${meta.map} · ${(save.length / 1024).toFixed(1)}KB`);
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});

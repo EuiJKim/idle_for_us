@@ -167,17 +167,19 @@ async function openReports() {
     for (const r of rows) { const k = r.mid || r.id; const o = by.get(k) || { ...r, ids: [], n: 0 }; o.ids.push(r.id); o.n++; by.set(k, o); }
     const items = [...by.values()];
     if (!items.length) { list.replaceChildren(h('p', { class: 'muted' }, '신고가 없어요 👍')); return; }
+    const src = (r) => (/^s2g:/.test(r.mid || '') ? '새 게임 문파' : /^s2:/.test(r.mid || '') ? '새 게임' : '');   // v809 새 게임에서 온 신고 — 그쪽 말은 서버 규칙이 지우기를 막아 「말 지우기」를 두지 않는다(입막음은 새 게임 전체 대화에도 듣는다)
     const done = async (r, fn, msg) => { try { await fn(); for (const id of r.ids) await net.dropReport(id); toast(msg); } catch (err) { toast(err?.message || '하지 못했어요'); } paint(); };
     list.replaceChildren(...items.map((r) => h('div', { class: 'report-row' },
-      h('div', {}, h('b', {}, r.name || '무명'), h('small', { class: 'muted' }, ` · 신고 ${r.n}명 · ${r.at?.toDate ? r.at.toDate().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}`)),
+      h('div', {}, h('b', {}, r.name || '무명'), h('small', { class: 'muted' }, ` · 신고 ${r.n}명${src(r) ? ` · ${src(r)}` : ''} · ${r.at?.toDate ? r.at.toDate().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}`)),
       h('p', { class: 'report-text' }, r.text || '(빈 말)'),
       h('div', { class: 'btn-row' },
         ...[['1시간', 3600e3], ['1일', 86400e3], ['영구', Infinity]].map(([t, ms]) => h('button', { class: 'btn', style: 'padding:4px 8px', onclick: () => done(r, () => net.mute(r.uid, r.name, ms, r.text), `${r.name} — ${t} 입막음`) }, t)),
-        h('button', { class: 'btn danger', style: 'padding:4px 8px', onclick: () => done(r, () => (r.mid ? net.deleteWorld(r.mid) : Promise.resolve()), '말을 지웠어요') }, '말 지우기'),
+        src(r) ? null : h('button', { class: 'btn danger', style: 'padding:4px 8px', onclick: () => done(r, () => (r.mid ? net.deleteWorld(r.mid) : Promise.resolve()), '말을 지웠어요') }, '말 지우기'),
         h('button', { class: 'btn', style: 'padding:4px 8px', onclick: () => done(r, () => Promise.resolve(), '넘겼어요') }, '넘기기')))));
   };
   paint();
 }
+window.__test_reports = openReports;   // v809 시험용
 // v320 저장 코드
 import * as W from './world/wdata.js';
 import * as DN from './world/wdan.js';   // v457 영약
@@ -2452,6 +2454,8 @@ const fsBtn = $('btn-fs');
 if (!AM.isStandalone() && AM.canFullscreen()) fsBtn.classList.remove('hidden');
 fsBtn.addEventListener('click', () => { AM.toggleFullscreen(); game.mark('app'); });
 if (AM.isStandalone()) setTimeout(() => { if (!game.s.did?.app) game.mark('app'); }, 3000);
+// v808 설치한 앱은 새 게임에 맞춰 가로로 열린다(manifest) — 옛 게임은 세로로 만든 화면이라 이 화면에서만 세로로 잡는다(떠나면 저절로 풀린다)
+if (AM.isStandalone()) try { screen.orientation?.lock?.('portrait')?.catch?.(() => {}); } catch { /* 안 되는 기기 */ }
 // 설정 창의 '앱으로' 줄 — 설치할 수 있으면 설치, 아이폰은 홈 화면에 추가 안내, 이미 앱이면 안내만
 function appRow() {
   const inApp = AM.inAppName();
