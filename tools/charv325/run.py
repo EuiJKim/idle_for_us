@@ -10,7 +10,7 @@ def run(j):
     for attempt in range(4):
         if j.get('refs'):
             args = ['curl', '-sS', '-N', '-m', '400', 'https://api.openai.com/v1/images/edits', '-F', 'model=gpt-image-2.5-sunburst', '-F', 'stream=true', '-F', 'partial_images=2',
-                    *sum([['-F', f'image[]=@{r}'] for r in j['refs']], []), '-F', f"background={j.get('bg', 'transparent')}",
+                    *sum([['-F', f'image[]=@{r}' + (';type=image/webp' if r.endswith('.webp') else '')] for r in j['refs']], []), '-F', f"background={j.get('bg', 'transparent')}",
                     '-F', f"quality={j.get('q', 'high')}", '-F', f"size={j.get('size', '1024x1024')}", '-F', f"prompt={j['prompt']}"]
         else:
             req = {"model": "gpt-image-2.5-sunburst", "prompt": j['prompt'], "size": j.get('size', '1024x1024'), "background": j.get('bg', 'transparent'), "output_format": "png", "quality": j.get('q', 'high'), "n": 1, "stream": True, "partial_images": 2}

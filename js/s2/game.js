@@ -1889,7 +1889,7 @@ export class Game {
     const B = this.bountySt(), gold = this.bountyGold(), all = B.list.every((x) => x.done);
     const list = B.list.map((x, i) => {
       const o = { i, kind: x.kind, target: x.target, need: x.need, n: x.n, done: x.done, got: x.got, gold, rew: { ...x.rew }, can: x.done && !x.got };
-      if (x.kind === 'stage') { const ch = Math.ceil(x.target / 10), R = ROSTER[ch - 1] || ROSTER[0], m = R.mobs.find((a) => a[1].startsWith('s2:')) || R.mobs[0]; Object.assign(o, { ch, k: ((x.target - 1) % 10) + 1, mob: m[0], art: m[1] }); }
+      if (x.kind === 'stage') { const ch = Math.ceil(x.target / 10), R = ROSTER[ch - 1] || ROSTER[0], m = R.mobs.find((a) => a[1].startsWith('s2:c')) || R.mobs[0]; Object.assign(o, { ch, k: ((x.target - 1) % 10) + 1, mob: m[0], art: m[1] }); }
       else if (x.kind === 'boss') { const ch = Math.max(1, Math.min(ROSTER.length, Math.ceil((this.stage().top || 1) / 10))); Object.assign(o, { ch, mob: ROSTER[ch - 1].boss[0], art: ROSTER[ch - 1].boss[1] }); }
       return o;
     });

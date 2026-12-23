@@ -10,6 +10,7 @@ export const UI_ICONS = [
   'equip', 'enhance', 'starsoul', 'dismantle', 'shard', 'bag',
   'shake', 'meter', 'dodge', 'cloud', 'key', 'vib', 'screen', 'moon', 'lantern',
   'fame', 'merit', 'blood',   // v635 교환소 재화
+  'fate', 'pillx', 'rest',   // v804 기연 · 단약 · 쉼
 ];
 export const GLY_ICON = {
   // 뽑기 · 가게
@@ -33,6 +34,8 @@ export const GLY_ICON = {
   '魁': 'raid', '武': 'skill', '息': 'time', '財': 'silver', '大': 'letter', '屏': 'screen', '鍵': 'key', '戰': 'duel', '亂': 'wboss', '心': 'realm',
   // v635 교환소 재화 — 명성 · 공적 · 혈전패
   '譽': 'fame', '勳': 'merit', '血': 'blood',
+  // v804 남은 글자들
+  '緣': 'fate', '丹': 'pillx', '休': 'rest', '兌': 'chest', '洗': 'reset', '級': 'guild', '破': 'shard', '新': 'gate',
 };
 // 줄 글자 → [그림 이름('' = 그림 없음), 대신 보일 글자]
 export function uiIcon(gly) {

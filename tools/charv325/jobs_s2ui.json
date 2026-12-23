@@ -273,5 +273,30 @@
   "name": "blood",
   "prompt": "Single game menu icon for a Korean wuxia (martial arts fantasy) idle RPG. Hand-painted, crisp clean silhouette, soft studio rim light, fully transparent background, no text, no letters, no numbers, no calligraphy, no border, no frame. 3/4 view, one object or emblem centered and filling about 85% of a square frame, no character, only the object. It will be shown very small (36 pixels): bold chunky shape, thick forms, strong light-dark contrast, few large details, no tiny ornaments, no thin lines. Warm palette of gold, jade green, crimson and dark lacquer wood, with a thin soft light outline so it reads on a dark background. Object: a hexagonal dark iron battle token with a crimson enamel centre showing a small dragon claw mark, glowing red edge.",
   "q": "medium"
+ },
+ {
+  "name": "fate",
+  "prompt": "Single game menu icon for a Korean wuxia (martial arts fantasy) idle RPG. Hand-painted, crisp clean silhouette, soft studio rim light, fully transparent background, no text, no letters, no numbers, no calligraphy, no border, no frame. 3/4 view, one object or emblem centered and filling about 85% of a square frame, no character, only the object. It will be shown very small (36 pixels): bold chunky shape, thick forms, strong light-dark contrast, few large details, no tiny ornaments, no thin lines. Warm palette of gold, jade green, crimson and dark lacquer wood, with a thin soft light outline so it reads on a dark background. Object: a thick crimson red silk cord tied in one large round lucky knot with a glowing golden bead in the middle and two short tassels.",
+  "q": "medium"
+ },
+ {
+  "name": "pillx",
+  "prompt": "Single game menu icon for a Korean wuxia (martial arts fantasy) idle RPG. Hand-painted, crisp clean silhouette, soft studio rim light, fully transparent background, no text, no letters, no numbers, no calligraphy, no border, no frame. 3/4 view, one object or emblem centered and filling about 85% of a square frame, no character, only the object. It will be shown very small (36 pixels): bold chunky shape, thick forms, strong light-dark contrast, few large details, no tiny ornaments, no thin lines. Warm palette of gold, jade green, crimson and dark lacquer wood, with a thin soft light outline so it reads on a dark background. Object: one big round glossy jade green medicine pill with a soft inner glow, resting on a small open golden lotus-shaped cup.",
+  "q": "medium"
+ },
+ {
+  "name": "pillg",
+  "prompt": "Single game menu icon for a Korean wuxia (martial arts fantasy) idle RPG. Hand-painted, crisp clean silhouette, soft studio rim light, fully transparent background, no text, no letters, no numbers, no calligraphy, no border, no frame. 3/4 view, one object or emblem centered and filling about 85% of a square frame, no character, only the object. It will be shown very small (36 pixels): bold chunky shape, thick forms, strong light-dark contrast, few large details, no tiny ornaments, no thin lines. Warm palette of gold, jade green, crimson and dark lacquer wood, with a thin soft light outline so it reads on a dark background. Object: one big round shiny golden medicine pill with a bright highlight, resting on a small open dark lacquer cup with gold rim.",
+  "q": "medium"
+ },
+ {
+  "name": "pilla",
+  "prompt": "Single game menu icon for a Korean wuxia (martial arts fantasy) idle RPG. Hand-painted, crisp clean silhouette, soft studio rim light, fully transparent background, no text, no letters, no numbers, no calligraphy, no border, no frame. 3/4 view, one object or emblem centered and filling about 85% of a square frame, no character, only the object. It will be shown very small (36 pixels): bold chunky shape, thick forms, strong light-dark contrast, few large details, no tiny ornaments, no thin lines. Warm palette of gold, jade green, crimson and dark lacquer wood, with a thin soft light outline so it reads on a dark background. Object: one big round deep crimson red medicine pill with a fiery inner glow, resting on a small open bronze cup.",
+  "q": "medium"
+ },
+ {
+  "name": "rest",
+  "prompt": "Single game menu icon for a Korean wuxia (martial arts fantasy) idle RPG. Hand-painted, crisp clean silhouette, soft studio rim light, fully transparent background, no text, no letters, no numbers, no calligraphy, no border, no frame. 3/4 view, one object or emblem centered and filling about 85% of a square frame, no character, only the object. It will be shown very small (36 pixels): bold chunky shape, thick forms, strong light-dark contrast, few large details, no tiny ornaments, no thin lines. Warm palette of gold, jade green, crimson and dark lacquer wood, with a thin soft light outline so it reads on a dark background. Object: a small clay teapot with a gentle curl of steam beside a round tea cup, seen from the side.",
+  "q": "medium"
  }
 ]

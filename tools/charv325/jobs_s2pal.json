@@ -1,0 +1,252 @@
+[
+{
+"name": "p0",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a legendary sword saint with long white hair, white and gold robe, holding a long straight sword.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-0.webp"
+]
+},
+{
+"name": "p1",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a poison sect queen in a long modest black and purple robe, holding an open black folding fan.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-1.webp"
+]
+},
+{
+"name": "p2",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: an old sect leader with a long white beard, blue-grey robe, holding a wooden staff.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-2.webp"
+]
+},
+{
+"name": "p3",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a snow mountain sword maiden with white fur collar robe, long dark hair, holding a slim sword.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-3.webp"
+]
+},
+{
+"name": "p4",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: an iron-blood general in dark red and black armor, holding a long spear.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-4.webp"
+]
+},
+{
+"name": "p5",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a laughing drunken old master with white hair, loose dark robe, wine gourd in one hand, other hand in a fist.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-5.webp"
+]
+},
+{
+"name": "p6",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a flying-dagger lady in a long red martial robe, throwing daggers between her fingers.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-6.webp"
+]
+},
+{
+"name": "p7",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a bald golden-skinned arhat monk, gold and purple kasaya, big prayer beads, fists raised.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-7.webp"
+]
+},
+{
+"name": "p8",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: an escort agency chief in a navy cape and robe, holding a broad saber.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-8.webp"
+]
+},
+{
+"name": "p9",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a herbal doctor in blue and white clothes, herb basket on the back, wooden medicine box in hand.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-9.webp"
+]
+},
+{
+"name": "p10",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a wandering swordsman with a wide bamboo hat and tattered dark cloak, hand on a long sword.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-10.webp"
+]
+},
+{
+"name": "p11",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a bandit chief with an eye patch, black fur collar coat, carrying a huge axe.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-11.webp"
+]
+},
+{
+"name": "p12",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a cheerful tavern hostess in a long modest blue and white dress with an apron, carrying a wine jar.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-12.webp"
+]
+},
+{
+"name": "p13",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a village warrior in dark green leather armor, holding a spear.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-13.webp"
+]
+},
+{
+"name": "p14",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a hunter with a grey fur hat and fur vest, holding a bow, quiver on the back.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-14.webp"
+]
+},
+{
+"name": "p15",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a woodcutter with a white headband, brown vest, carrying a wood axe on the shoulder.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-15.webp"
+]
+},
+{
+"name": "p16",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a fisherman with a wide straw hat and straw cape, holding a fishing spear.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-16.webp"
+]
+},
+{
+"name": "p17",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a Korean scholar with a black gat hat, black and white robe, holding a book.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-17.webp"
+]
+},
+{
+"name": "p18",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall, but child-like proportions. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a cheerful village boy with a straw hat, simple brown clothes, small wooden stick.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-18.webp"
+]
+},
+{
+"name": "p19",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a peddler with a huge backpack of goods, brown clothes, walking stick.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-19.webp"
+]
+},
+{
+"name": "p20",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a smiling inn waiter with a headband, apron and a white towel on the shoulder.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-20.webp"
+]
+},
+{
+"name": "p21",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a ragged beggar with messy hair, patched grey robe, holding a bowl and a stick.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-21.webp"
+]
+},
+{
+"name": "p22",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a farmer with a wide straw hat, brown work clothes, carrying a hoe.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-22.webp"
+]
+},
+{
+"name": "p23",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: a young shepherd with a headband, beige robe, holding a bamboo flute.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-23.webp"
+]
+},
+{
+"name": "p24",
+"prompt": "Turn the person in the reference bust portrait into a full-body 2D side-view character sprite for a wuxia (martial arts fantasy) side-scrolling action RPG: the SAME face, hair, hat, clothing colors and carried item as the reference. Full body from head to feet, walking-ready light combat stance, body and face turned toward the RIGHT side of the image (right-facing three-quarter profile), feet flat at the bottom edge, whole figure inside the frame with a small margin, natural adult proportions about seven heads tall. Hand-painted semi-realistic anime mobile game art, clean dark outline, soft cel shading, rich saturated colors, readable silhouette. Fully transparent background: no aura, no glow, no smoke, no ground, no cast shadow, no scenery, no text, no frame, only ONE character. Character: an old boatman with a grey beard and wide straw hat, holding a wooden oar.",
+"size": "1024x1536",
+"bg": "transparent",
+"q": "medium",
+"refs": [
+"art/s2/coll/pal-24.webp"
+]
+}
+]

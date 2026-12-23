@@ -3,7 +3,7 @@
 import { drawFighter } from '../../battle.js';
 import { lazyArt2, loadArt, registerArt, OUTFIT_BODY, OUTFIT_WEAPON, WEAPON_FIT, HEAD_FIT, FIT } from '../../art.js';
 import { HEAD_ANCHOR } from '../../headanchor.js';
-import { drawCreature } from '../../creatures.js';
+import { stride, legGap, backLine, BEAST, drawBeast } from './beast.js';
 import { bossImg } from '../../bossfx.js';
 import { ZONES_W } from '../../world/wdata.js';
 import { ZONES, RANKS } from '../../data.js';
@@ -134,9 +134,7 @@ function artImg(path) {
 }
 const artPath = (src, key) => (src === 's2' ? `art/s2/mob/${key}.webp` : src === 'chb' ? `art/s2/chb/${key}.webp` : `art/boss/${key}.png`);
 export const chbImg = (ch) => artImg(`art/s2/chb/chb${ch}.webp`);   // v532 장 두목 그림(등장 컷에도)
-export function preloadMobs(ch) { const R = ROSTER[ch - 1]; if (!R) return; for (const [, a] of [...R.mobs, R.elite, R.boss]) { const [src, key] = a.split(':'); if (src !== 'cr') artImg(artPath(src, key)); } }
-// 짐승 그림 크기 맞춤(작은 것 · 큰 것)
-const CR_SIZE = { crab: 0.8, crow: 0.75, eagle: 0.9, vbat: 0.85, bat: 0.85, scorpion: 0.85, bscorp: 0.9, pspider: 0.85, ispider: 0.9, isnake: 0.9, python: 1.1, bear: 1.15, panda: 1.1, sape: 1.1, ape: 1.0, gape: 1.0, cloud: 1.1, h3: 1.1 };
+export function preloadMobs(ch) { const R = ROSTER[ch - 1]; if (!R) return; for (const [, a] of [...R.mobs, R.elite, R.boss]) { const [src, key] = a.split(':'); artImg(artPath(src, key)); } }
 export function drawMob(cx, x, y, m, z, o = {}) {
   const t = o.t || 0, flip = !!o.flip, ch = o.ch || 1;
   const [, art] = mobLook(ch, m), [src, key] = art.split(':');
@@ -150,20 +148,20 @@ export function drawMob(cx, x, y, m, z, o = {}) {
   const sqy = 1 - hurt * 0.09 + (atk > 0 ? (wind < 0 ? wind * 0.14 : wind * 0.05) : 0), sqx = 1 + hurt * 0.07 + (atk > 0 && wind < 0 ? -wind * 0.08 : 0);
   // 정예: 발밑 보랏빛 기운이 숨 쉬듯
   // v614 o.filt: 번쩍임 등 filter — 그림 몹은 filter를 구워 둔 판으로 그린다(그릴 때마다 filter를 걸지 않게). 짐승(선 그림)은 예전처럼 filter
-  const filt = o.filt || '', im = src === 'cr' ? null : artImg(artPath(src, key)), fim = filt && im ? filtImg(im, filt) : null;
+  const filt = o.filt || '', im = artImg(artPath(src, key)), fim = filt && im ? filtImg(im, filt) : null;
   if (filt && !fim && filtered(cx, filt, x, y, 170 * sc, 280 * sc, 40 * sc, (c) => drawMob(c, x, y, m, z, { ...o, filt: '' }))) return;   // 선 그림 짐승: 한 판에 그려 filter를 한 번만
+  if (im && !o.once && (cx.globalAlpha < 0.995 || cx.globalCompositeOperation !== 'source-over')) {   // v806 옅은 몹(사라짐 · 나타남 · 얼음 · 성난 두목)은 한 판에 그려 한 번에
+    const B = BEAST[key], hh = (B ? B[0] : src === 'chb' ? (key === 'wb1' ? 230 : 165) : m.kind === 'boss' ? 118 : 100) * sc;
+    if (filtered(cx, 'none', x, y, hh * im.width / im.height * 0.62 + 34 * sc, hh * 1.2 + ((B?.[2] || 0) + 16) * sc, 26 * sc, (c) => drawMob(c, x, y, m, z, { ...o, once: 1 }), true)) return;
+  }
   const setF = filt && !fim;
   if (setF) cx.filter = filt;
-  if (m.kind === 'elite') { cx.save(); if (filt) cx.filter = filt; cx.globalAlpha = 0.28 + 0.12 * Math.sin(t * 4); cx.fillStyle = '#a855f7'; cx.beginPath(); cx.ellipse(x, y, 34 * sc, 10 * sc, 0, 0, 7); cx.fill(); cx.restore(); }
-  if (src === 'cr') {
-    cx.save(); cx.translate(x + dir * lunge, y); cx.rotate(dir * lean * 0.6); cx.scale(sqx, sqy); cx.translate(-x, -y);
-    drawCreature(cx, key, x, y, { t, moving: !!o.moving, flip, scale: 0.86 * (CR_SIZE[key] || 1) * sc });   // v506 사람 몹 옆에서 너무 작았다(0.62)
-    cx.restore(); if (setF) cx.filter = 'none'; return;
-  }
+  if (m.kind === 'elite' && !o.noSh) { cx.save(); if (filt) cx.filter = filt; cx.globalAlpha = 0.28 + 0.12 * Math.sin(t * 4); cx.fillStyle = '#a855f7'; cx.beginPath(); cx.ellipse(x, y, 34 * sc, 10 * sc, 0, 0, 7); cx.fill(); cx.restore(); }
   const H0 = src === 'chb' ? (key === 'wb1' ? 230 : 165) : m.kind === 'boss' ? 118 : 100;   // v535 월드보스는 더 크게   // 화면 키(배율 1일 때) · v532 장 두목은 크게
+  if (im && BEAST[key]) { drawBeast(cx, fim || im, key, x, y, BEAST[key][0] * sc, { t, moving: !!o.moving, flip, wind, atk, hurt, sc, sqx, sqy, noSh: o.noSh }); if (setF) cx.filter = 'none'; return; }   // v799 짐승
   const h = H0 * sc;
-  // 발밑 그림자
-  cx.save(); if (fim && filt.includes('invert')) cx.filter = filt; cx.fillStyle = 'rgba(0,0,0,0.26)'; cx.beginPath(); cx.ellipse(x + dir * lunge * 0.5, y + 1, h * 0.2, h * 0.05, 0, 0, 7); cx.fill(); cx.restore();   // 검은 그림자는 밝히기 · 채도에도 그대로 검다(뒤집기만 다르다)
+  // 발밑 그림자 — v800 noSh: 돌며 날아가는 주검은 부르는 쪽이 땅에 그린다(몸과 함께 돌아 세로로 섰다)
+  if (!o.noSh) { cx.save(); if (fim && filt.includes('invert')) cx.filter = filt; cx.fillStyle = 'rgba(0,0,0,0.26)'; cx.beginPath(); cx.ellipse(x + dir * lunge * 0.5, y + 1, h * 0.2, h * 0.05, 0, 0, 7); cx.fill(); cx.restore(); }   // 검은 그림자는 밝히기 · 채도에도 그대로 검다(뒤집기만 다르다)
   if (!im) { drawFighter(cx, x, y, {}, { t, scale: sc, flip, run: !!o.moving }); if (setF) cx.filter = 'none'; return; }
   const w = h * im.width / im.height, pic = fim || im;
   const breathe = o.moving ? 0 : Math.sin(t * 2.3) * 0.018, bob = o.moving ? -Math.abs(Math.sin(t * 11)) * 3 * sc : 0;
@@ -171,24 +169,27 @@ export function drawMob(cx, x, y, m, z, o = {}) {
   const fl = src === 's2' || src === 'chb' ? flip : false;
   // v506 한 장 그림을 허리(위 46%)에서 둘로 — 아래(다리)는 걸음마다 앞뒤로 엇갈려 기울고, 위(몸통 · 무기)는 치거나 맞을 때 허리를 축으로 돈다
   const iw = im.width, ih = im.height, wy = 0.46, cut = ih * wy;
-  const step = o.moving ? Math.sin(t * 11) : 0, legShear = step * 0.2, upRot = (atk > 0 ? wind * 0.32 : 0) - hurt * 0.22 + (!o.moving && !atk && !hurt ? Math.sin(t * 1.6) * 0.014 : 0);   // v597 서 있을 때 윗몸이 느리게 흔들림
+  const big = src === 'chb', step = o.moving ? Math.sin(t * 11) : 0, legShear = step * (big ? 0.12 : 0.05) - (atk > 0 && wind > 0 ? wind * 0.14 : 0), op = o.moving ? Math.abs(Math.cos(t * 11)) : 1, upRot = (atk > 0 ? wind * 0.32 : 0) - hurt * 0.22 + (!o.moving && !atk && !hurt ? Math.sin(t * 1.6) * 0.014 : 0);   // v597 서 있을 때 윗몸이 느리게 흔들림
   cx.save();
-  cx.translate(x + dir * lunge, y + bob);
+  cx.translate(x + dir * lunge, y + (o.moving && !big ? (op - 1) * 3.4 * sc : bob));   // v803 다리가 모일 때 몸이 솟는다
   cx.rotate(dir * lean * 0.5);
   cx.scale((fl ? -1 : 1) * sqx, (1 + breathe) * sqy);
   // 아래: 허리를 축으로 발이 앞뒤로 쓸린다(밀어 기울이기)
   cx.save(); cx.translate(0, -h * (1 - wy)); cx.transform(1, 0, legShear, 1, 0, 0);
-  cx.drawImage(pic, 0, cut - 2, iw, ih - cut + 2, -w / 2, -2 * (h / ih), w, h * (1 - wy) + 2 * (h / ih));
+  stride(cx, pic, cut, w, h, 0, (legGap(art, im) - 0.5) * w, 1 - (1 - op) * (big ? 0.12 : 0.4), op > 0.99 ? 1 : 14);   // v803 벌린 다리가 모였다 벌어진다(전엔 아랫몸이 통째로 기울어 미끄러지듯 걸었다)
   cx.restore();
   // 위: 허리를 축으로 돈다 · 걸을 때 반 박자씩 오르내림
   cx.save(); cx.translate(0, -h * (1 - wy) - Math.abs(step) * 1.5 * sc); cx.rotate((fl ? -1 : 1) * dir * upRot);
-  cx.drawImage(pic, 0, 0, iw, cut + 3, -w / 2, -h * wy, w, h * wy + 3 * (h / ih));
+  cx.drawImage(pic, 0, 0, iw, cut + ih * 0.02, -w / 2, -h * wy, w, h * (wy + 0.02));
   cx.restore();
   cx.restore();
   if (setF) cx.filter = 'none';
 }
+// v807 쓰러질 때 등을 대고 눕는 몹 — 옆으로 긴 그림을 사람처럼 83° 돌리면 꼬리로 섰다. [꼴(0 사람꼴 · 1 네발 · 뱀 · 물고기 · 2 새), 누웠을 때 몸 가운데 높이(키 절반의 몫), 납작]
+export const mobLie = (m, ch = 1) => { const [src, key] = mobLook(ch, m)[1].split(':'), B = BEAST[key]; if (!B || B[1] === 'biped') return [0, 0.7, 1];
+  const im = artImg(artPath(src, key)), sy = B[1] === 'wing' ? 0.62 : 1; return [sy < 1 ? 2 : 1, (1 - 2 * (im ? backLine(key, im) : 0.15) * B[0] / (B[0] + (B[2] || 0))) * sy, sy]; };
 export const mobName = (m, z, ch = 1) => mobLook(ch, m)[0] || '';
-export const mobHeight = (m, ch = 1) => { const [, a] = mobLook(ch, m); const src = a.split(':')[0]; return (src === 'cr' ? 66 * (CR_SIZE[a.split(':')[1]] || 1) : src === 'chb' ? 165 : m.kind === 'boss' ? 118 : 100) * (m.kind === 'elite' ? 1.25 : 1); };
+export const mobHeight = (m, ch = 1) => { const [, a] = mobLook(ch, m), [src, key] = a.split(':'), B = BEAST[key]; return (B ? B[0] + (B[2] || 0) : src === 'chb' ? 165 : m.kind === 'boss' ? 118 : 100) * (m.kind === 'elite' ? 1.25 : 1); };
 
 // ── 옆보기 사냥터(S9 재설계) ── 하늘 · 먼 산(수묵) · 나무 그림자 · 층층 발판(이끼 돌 · 나무 난간)
 export function drawSideBack(cx, W, H, z, camX, t) {
@@ -279,8 +280,9 @@ const darkImg = (im) => filtImg(im, 'brightness(0.45)');
 // v614 선으로 그리는 무인 · 짐승에 filter(번쩍임 · 잔상) — 선마다 filter를 거는 대신 작은 판에 그대로 그려 filter를 한 번만 건다.
 //   (x, y) 둘레 좌우 rx · 위 up · 아래 down(지금 변환 기준)만큼의 판. 화면 밖이거나 판을 못 만들면 false(그리는 쪽이 예전처럼)
 let scr = null, scx = null;
-export function filtered(cx, filt, x, y, rx, up, down, fn) {
-  if (typeof document === 'undefined' || cx.globalCompositeOperation !== 'source-over') return false;   // 겹쳐 그리기(source-over)는 결합 법칙이 서서 판에 먼저 그려도 같다 — 다른 섞기는 예전처럼
+//   once(v806): 판에는 또렷하게 그리고 옅기 · 섞기는 얹을 때 한 번만 — 여러 조각으로 나눠 그리는 몹이 옅어질 때 겹친 자리(허리)가 띠처럼 진해지지 않게
+export function filtered(cx, filt, x, y, rx, up, down, fn, once = false) {
+  if (typeof document === 'undefined' || (scx && cx === scx) || (!once && cx.globalCompositeOperation !== 'source-over')) return false;   // 겹쳐 그리기(source-over)는 결합 법칙이 서서 판에 먼저 그려도 같다 — 다른 섞기는 예전처럼
   const T = cx.getTransform(), cs = [[x - rx, y - up], [x + rx, y - up], [x - rx, y + down], [x + rx, y + down]].map(([u, v]) => [T.a * u + T.c * v + T.e, T.b * u + T.d * v + T.f]);
   const W = cx.canvas.width, H = cx.canvas.height;
   const x0 = Math.max(0, Math.floor(Math.min(...cs.map((p) => p[0])))), x1 = Math.min(W, Math.ceil(Math.max(...cs.map((p) => p[0]))));
@@ -289,10 +291,10 @@ export function filtered(cx, filt, x, y, rx, up, down, fn) {
   if (!scr) { scr = document.createElement('canvas'); scx = scr.getContext('2d'); if (!scx) return false; }
   if (scr.width < w || scr.height < h) { scr.width = Math.max(scr.width, w); scr.height = Math.max(scr.height, h); }
   scx.setTransform(1, 0, 0, 1, 0, 0); scx.globalCompositeOperation = 'source-over'; scx.filter = 'none'; scx.clearRect(0, 0, w, h);
-  scx.globalAlpha = cx.globalAlpha;   // 흐림은 선마다(예전과 같게) — 판은 그대로 얹는다
+  scx.globalAlpha = once ? 1 : cx.globalAlpha;   // 흐림은 선마다(예전과 같게) — 판은 그대로 얹는다
   scx.setTransform(T.a, T.b, T.c, T.d, T.e - x0, T.f - y0);
   fn(scx);
-  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.filter = filt; cx.drawImage(scr, 0, 0, w, h, x0, y0, w, h); cx.restore();
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); if (!once) cx.globalAlpha = 1; cx.filter = filt; cx.drawImage(scr, 0, 0, w, h, x0, y0, w, h); cx.restore();
   return true;
 }
 function sideImg(kind, ch) {
