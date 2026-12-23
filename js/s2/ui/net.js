@@ -181,6 +181,12 @@ export class S2Net {
     if (!this.online) return () => {};
     return this.fs.onSnapshot(this.worldChatQ(), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), (e) => console.warn('[s2net] world chat', e?.code || e));
   }
+  // v811 운영자 입막음(mutes/{uid}) — 내가 막혔으면 풀리는 시각(ms) · 아니면 0. 말이 거부됐을 때만 읽는다
+  async mutedUntil() {
+    if (!this.online) return 0;
+    const d = await this.fs.getDoc(this.fs.doc(this.db, 'mutes', this.uid)), u = d.exists() ? d.data().until?.toMillis?.() || 0 : 0;
+    return u > Date.now() ? u : 0;
+  }
   // v809 대화 신고 — reports/{자동}(옛 게임과 같은 신고함 · 운영자만 읽는다). 한 말은 한 번만
   async reportTalk(m) {
     if (!this.online) throw new Error('인터넷에 연결되면 보낼 수 있어요');

@@ -291,10 +291,16 @@ const chatRead = () => { try { return +localStorage.getItem(chatReadKey()) || 0;
 const chatLast = () => { const m = [...guildState.msgs].reverse().find((x) => x.uid !== net.uid && !muted(x.uid)); return m?.createdAt?.toMillis?.() || 0; };
 function chatMarkRead() { const t = chatLast(); if (t > chatRead()) { try { localStorage.setItem(chatReadKey(), String(t)); } catch { /* 저장 못 함 */ } navDots(); } }   // v574
 function chatPaint() { const el = document.querySelector('#gchat'); if (!el) return; if (el.isConnected) setTimeout(chatMarkRead, 0); const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40; el.innerHTML = chatHtml(); if (atEnd || !el.dataset.init) { el.scrollTop = el.scrollHeight; el.dataset.init = 1; } guildState.seen = guildState.msgs.length ? (guildState.msgs.at(-1).createdAt?.toMillis?.() || 0) : 0; }
+// v811 말이 거부된 까닭 — 운영자 입막음이면 언제 풀리는지(전체 · 문파 대화가 같이 쓴다)
+async function talkFail(e, why) {
+  if (e?.code !== 'permission-denied') { toast('보내지 못했어요'); return; }
+  const m = Math.ceil((await net.mutedUntil().catch(() => 0) - Date.now()) / 60000);
+  toast(m <= 0 ? why : m > 1e6 ? '운영자가 입을 막았어요 — 대화를 쓸 수 없어요' : `운영자가 입을 막았어요 — ${m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`} 뒤에 말할 수 있어요`);
+}
 function chatSend() {
   const inp = document.querySelector('#gchat-in'); if (!inp || !g.S.guildId) return;
   const t = inp.value.trim(); if (!t) return; inp.value = ''; guildState.draft = ''; ensureNick();
-  net.guildSay(g.S.guildId, g.S.nick, t).catch((e) => toast(e?.code === 'permission-denied' ? '보낼 수 없어요(문파원만)' : '보내지 못했어요'));
+  net.guildSay(g.S.guildId, g.S.nick, t).catch((e) => { if (!guildState.draft) { guildState.draft = t; const i2 = document.querySelector('#gchat-in'); if (i2 && !i2.value) i2.value = t; } talkFail(e, '보낼 수 없어요(문파원만)'); });   // v811 못 보낸 글은 돌려준다
 }
 // 전체 대화 — 무림 → 대화 칸이 열린 동안만 실시간 구독(닫기 · 다른 칸 · 절전이면 끊는다) · Lv 10부터 쓴다 · 5초에 하나
 const WCHAT = { minLv: 10, gap: 5000, max: 80 };
@@ -321,7 +327,7 @@ function worldSend(text) {
   const prevAt = worldState.lastAt, prevText = worldState.lastText;
   worldState.lastAt = Date.now(); worldState.lastText = t; worldState.draft = ''; if (inp) inp.value = ''; ensureNick();
   net.worldSay(g.S.nick, t, { lv: g.S.hero.lv, job: g.S.hero.job, guild: g.S.guildId ? guildState.g?.name : '' })
-    .catch((e) => { worldState.lastAt = prevAt; worldState.lastText = prevText; if (!worldState.draft) { worldState.draft = t; const i2 = document.querySelector('#wchat-in'); if (i2 && !i2.value) i2.value = t; } toast(e?.code === 'permission-denied' ? '보낼 수 없어요(잠시 뒤 다시)' : '보내지 못했어요'); });
+    .catch((e) => { worldState.lastAt = prevAt; worldState.lastText = prevText; if (!worldState.draft) { worldState.draft = t; const i2 = document.querySelector('#wchat-in'); if (i2 && !i2.value) i2.value = t; } talkFail(e, '보낼 수 없어요(잠시 뒤 다시)'); });
   return true;
 }
 function guildLoad(force) {

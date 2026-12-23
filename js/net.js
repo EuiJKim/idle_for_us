@@ -964,7 +964,7 @@ export class Net {
         await b.commit();
       } catch (err) {
         // v321 입막음이면 다시 보내지 않는다
-        if (await this.checkMute()) { const left = this.muteUntil - Date.now(); throw new Error(left > 1e11 ? '운영자가 입을 막았어요 — 전체 채팅을 쓸 수 없어요' : `운영자가 입을 막았어요 — ${Math.ceil(left / 60000)}분 뒤에 말할 수 있어요`); }
+        if (await this.checkMute()) throw new Error(this.muteSay());
         // 2초 막이에 걸렸다(다른 기기와 겹침) — 한 번만 조금 뒤에 다시
         if (retry) { await new Promise((r) => setTimeout(r, 2300)); return this.postWorld(clean, type, false); }
         throw new Error(type === 'chat' ? '너무 빨라요 — 잠깐 뒤에 보내 주세요' : (err?.message || '보내지 못했어요'));
@@ -1016,6 +1016,15 @@ export class Net {
     return true;
   }
   async unmute(uid) { if (this.isAdmin()) await this.fs.deleteDoc(this.ref('mutes', uid)); }
+  // v811 지금 막힌 무인 — 운영자가 신고함에서 보고 푼다(기한이 지난 것은 빼고 · 오래 막힌 순)
+  async mutes() {
+    if (!this.isAdmin()) return [];
+    const { collection, query, where, orderBy, limit, getDocs, Timestamp } = this.fs;
+    const snap = await getDocs(query(collection(this.db, 'mutes'), where('until', '>', Timestamp.now()), orderBy('until', 'desc'), limit(40)));
+    return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  }
+  // 막힌 까닭 한 줄(checkMute 뒤에)
+  muteSay(where = '전체 채팅') { const left = this.muteUntil - Date.now(); return left > 1e11 ? `운영자가 입을 막았어요 — ${where}을 쓸 수 없어요` : `운영자가 입을 막았어요 — ${Math.ceil(left / 60000)}분 뒤에 말할 수 있어요`; }
   // 내가 막혔나 — 막힌 끝 시각(ms) · 안 막혔으면 0
   async checkMute() {
     if (!this.online) return this.muteUntil || 0;
@@ -1030,9 +1039,14 @@ export class Net {
   async sendChat(text, type = 'chat') {
     const clean = text.trim().slice(0, 200);
     if (!clean || !this.guild) return;
-    await this.fs.addDoc(this.fs.collection(this.db, 'guilds', this.guild.id, 'messages'), {
-      uid: this.uid, name: this.game.s.nickname, text: clean, type, createdAt: this.fs.serverTimestamp(),
-    });
+    try {
+      await this.fs.addDoc(this.fs.collection(this.db, 'guilds', this.guild.id, 'messages'), {
+        uid: this.uid, name: this.game.s.nickname, text: clean, type, createdAt: this.fs.serverTimestamp(),
+      });
+    } catch (err) {
+      if (type === 'chat' && await this.checkMute()) throw new Error(this.muteSay('문파 채팅'));   // v811
+      throw err;
+    }
   }
 
   checkedInToday() {

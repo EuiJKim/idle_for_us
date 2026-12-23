@@ -38,6 +38,7 @@ const profile = (extra = {}) => ({ world: 1, nickname: '무인', level: 10, job:
   const boss_ = boss;
   const friend = await user();    // 문파원
   const bad = await user();       // 나쁜 사람(규칙을 다 안다)
+  let adminDb = null;             // 운영자 눈(아래 「운영자」에서 들어온다)
 
   console.log('# 프로필(서열)');
   ok(await allowed(F.setDoc(boss.ref('players', boss.uid), profile(), { merge: true })), '정상 프로필은 올라간다');
@@ -61,7 +62,7 @@ const profile = (extra = {}) => ({ world: 1, nickname: '무인', level: 10, job:
     const adb = F.getFirestore(app);
     F.connectFirestoreEmulator(adb, '127.0.0.1', 8080);
     const { user: au } = await A.signInWithCustomToken(auth, tok);
-    ok(au.uid === ADMIN, '운영자로 들어감');
+    ok(au.uid === ADMIN, '운영자로 들어감'); adminDb = adb;
     const victim = await user();
     ok(await allowed(F.setDoc(victim.ref('players', victim.uid), profile(), { merge: true })), '(테스트 계정 서열 문서)');
     ok(await denied(F.deleteDoc(friend.ref('players', victim.uid))), '운영자 아니면 남의 서열 지우기 거부');
@@ -233,6 +234,26 @@ const profile = (extra = {}) => ({ world: 1, nickname: '무인', level: 10, job:
   ok(await denied(F.addDoc(F.collection(friend.db, 'guilds', gid, 'messages'), { uid: boss.uid, name: '문주', text: '내가 문주다', type: 'chat' })), '남인 척 채팅 거부');
   ok(await denied(F.addDoc(F.collection(friend.db, 'guilds', gid, 'messages'), { uid: friend.uid, name: '가'.repeat(40), text: 'x', type: 'chat' })), '긴 이름 채팅 거부');
   ok(await denied(F.addDoc(F.collection(bad.db, 'guilds', gid, 'messages'), { uid: bad.uid, name: '나', text: 'x', type: 'chat' })), '문파원 아니면 채팅 거부');
+  // v811 입막음은 문파 대화 · 새 게임 전체 대화에도 듣는다
+  {
+    const gsay = (u, o = {}) => F.addDoc(F.collection(u.db, 'guilds', gid, 'messages'), { uid: u.uid, name: '친구', text: '안녕', type: 'chat', createdAt: F.serverTimestamp(), ...o });
+    const wsay = async (u) => { await new Promise((r) => setTimeout(r, 3200)); const b = F.writeBatch(u.db); b.set(u.ref('s2_chatlimit', u.uid), { at: F.serverTimestamp() }); b.set(F.doc(F.collection(u.db, 's2_chat', 'world', 'msgs')), { uid: u.uid, nick: '친구', text: '안녕', lv: 30, job: 'sword', at: F.serverTimestamp() }); await b.commit(); };
+    const hold = (ms) => F.setDoc(F.doc(adminDb, 'mutes', friend.uid), { until: F.Timestamp.fromMillis(Date.now() + ms), by: 'x', reason: '욕', name: '친구' });
+    const list = () => F.getDocs(F.query(F.collection(adminDb, 'mutes'), F.where('until', '>', F.Timestamp.now()), F.orderBy('until', 'desc'), F.limit(40))).then((s) => s.docs.map((d) => d.id));
+    ok(await allowed(wsay(friend)), '(막히기 전 — 새 게임 전체 대화)');
+    ok(await allowed(hold(3600e3)), '(운영자가 문파원을 1시간 입막음)');
+    ok(await denied(gsay(friend)), '입막힌 동안은 문파 대화 거부(서버)');
+    ok(await denied(gsay(friend, { type: 'system' })), '알림 글로 바꿔 말하기도 거부');
+    { const { type, ...m } = { uid: friend.uid, name: '친구', text: '안녕', type: 'chat', createdAt: F.serverTimestamp() }; ok(await denied(F.addDoc(F.collection(friend.db, 'guilds', gid, 'messages'), m)), '종류를 빼고 말하기도 거부'); }
+    ok(await denied(wsay(friend)), '입막힌 동안은 새 게임 전체 대화도 거부');
+    ok(await allowed(F.getDocs(F.collection(friend.db, 'guilds', gid, 'messages'))), '막혀도 문파 대화는 읽는다');
+    ok(await allowed(gsay(boss, { name: '문주' })), '막히지 않은 문파원은 그대로 말한다');
+    ok((await list()).includes(friend.uid), '운영자가 막힌 무인 목록을 본다');
+    ok(await allowed(hold(-1000)), '(기한이 지난 것으로)');
+    ok(!(await list()).includes(friend.uid), '기한이 지나면 목록에서 빠진다');
+    ok(await allowed(gsay(friend)), '기한이 지나면 문파 대화를 다시 쓴다');
+    ok(await allowed(hold(3600e3)) && await denied(gsay(friend)) && await allowed(F.deleteDoc(F.doc(adminDb, 'mutes', friend.uid))) && await allowed(gsay(friend)), '운영자가 풀면 바로 다시 말한다');
+  }
 
   console.log('# 토벌');
   const rk = 'wk-2026-11-02';

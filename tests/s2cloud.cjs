@@ -155,6 +155,15 @@ async function device(b) {
   await D.page.fill('#gchat-in', '안녕하세요 <b>반가워요</b>'); await D.page.press('#gchat-in', 'Enter'); await sleep(1200);
   const msgs = await A.page.evaluate(async (c) => (await window.__s2.net.guildChatGet(c)).map((m) => `${m.type}:${m.name}:${m.text}`), gcode);
   assert(msgs.some((m) => /^chat:[^:]+:안녕하세요 <b>반가워요<\/b>$/.test(m)), 'D: 문파 대화 보내기 → A가 받음 ' + msgs.slice(-3).join(' / '));
+  // v811 운영자 입막음 — D가 막히면 문파 대화를 서버가 받지 않는다 · 언제 풀리는지 알려 주고 쓰던 글은 남는다 · 풀리면 다시
+  { const url = `http://127.0.0.1:8080/v1/projects/idle-69772/databases/(default)/documents/mutes/${await D.page.evaluate(() => window.__s2.net.uid)}`, H = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
+    await fetch(url, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { until: { timestampValue: new Date(Date.now() + 90 * 60e3).toISOString() }, by: { stringValue: 'x' }, reason: { stringValue: '시험' }, name: { stringValue: 'D무인' } } }) });
+    await D.page.fill('#gchat-in', '막힌 말'); await D.page.press('#gchat-in', 'Enter');
+    const say = await D.page.waitForFunction(() => /운영자가 입을 막았어요 — 1시간 (29|30)분 뒤에 말할 수 있어요/.exec(document.querySelector('#toast').textContent)?.[0], null, { timeout: 8000 }).then((x) => x.jsonValue(), () => null), left = await D.page.inputValue('#gchat-in');
+    const sys = await D.page.evaluate(async (c) => { try { await window.__s2.net.guildSay(c, 'D', '돌아서 말하기', 'system'); return 'sent'; } catch (e) { return e?.code; } }, gcode);
+    const texts = () => A.page.evaluate(async (c) => (await window.__s2.net.guildChatGet(c)).map((m) => m.text).filter((t) => /막힌 말|돌아서/.test(t)), gcode), none = await texts();
+    await fetch(url, { method: 'DELETE', headers: H }); await D.page.press('#gchat-in', 'Enter'); await sleep(1200); const back = await texts();
+    assert(say && left === '막힌 말' && sys === 'permission-denied' && !none.length && back.join() === '막힌 말', `D: 입막음 — 문파 대화도 막히고 풀리면 다시 ${JSON.stringify([say, left, sys, none, back])}`); }
   // v574 A: 안 읽은 문파 대화 → 무림 빨간 점 · 문파 창을 열면 꺼짐
   await A.page.evaluate(() => { window.__s2.g.S.gChk = window.__s2.dayKey(Date.now()); window.__s2.guildLoad(true); }); await sleep(2000);
   const dot1 = await A.page.evaluate(() => document.querySelector('.nb[data-tab="social"]').classList.contains('dot-on'));

@@ -200,7 +200,7 @@ async function tab(page, name) {
   await sleep(2600);
   await shot(p, '05g-ending.png');
   await p.click('#modal .btn:has-text("강호로 돌아가기")');
-  await G(p, () => { for (const it of Object.values(window.__game.s.equip)) if (it) { it.plus = 0; it.epity = 1; } window.__game._stats = null; window.__app.refresh(); });   // 아래 강화 시험은 +0부터 · v540 천장을 채워 성공 확정(옛 게임 강화는 확률이라 가끔 실패해 시험이 흔들렸다)
+  await G(p, () => { for (const it of Object.values(window.__game.s.equip)) if (it) { it.plus = 0; it.epity = 1; } const g = window.__game, gain = g.gainItem; g.gainItem = function (it, made) { return it.slot === 'weapon' ? this.stash(it, made) : gain.call(this, it, made); }; g._stats = null; window.__app.refresh(); });   // 아래 강화 시험은 +0부터 · v540 천장을 채워 성공 확정(옛 게임 강화는 확률이라 가끔 실패해 시험이 흔들렸다) · v811 강화 시험이 끝날 때까지 주운 무기를 저절로 끼지 않는다(창에 열린 무기와 낀 무기가 달라져 걸렸다)
 
   await p.click('#panel .subtabs button[data-key="gear"]');
   await p.locator('#panel .gear-tile:has-text("무기")').click();
@@ -236,7 +236,7 @@ async function tab(page, name) {
   await p.waitForSelector('#modal .enh-ask.danger');
   assert(true, '-2가 될 수 있는 강화(+11부터)는 붉게 경고한다');
   await p.click('#modal button:has-text("그만두기")');
-  await G(p, () => { window.__game.s.equip.weapon.plus = 1; });
+  await G(p, () => { window.__game.s.equip.weapon.plus = 1; delete window.__game.gainItem; });
   await p.click('#modal button:has-text("닫기")');
   await shot(p, '04-bag.png');
 
@@ -661,7 +661,7 @@ async function tab(page, name) {
     while (Date.now() - t0 < 1500) { window.__game.s.mats.hc = (window.__game.s.mats.hc || 0) + 1; window.__app.net.changed('guild'); await new Promise((r) => setTimeout(r, 60)); if (pick() !== a || !a.isConnected) same = false; } const my = [...document.querySelectorAll('#panel .bank-mine .bank-row')].find((x) => /현철/.test(x.textContent)); return same && !!my && Number(my.querySelector('.n').textContent.replace(/[^0-9]/g, '')) > 5; }), '재료가 들어오는 동안에도 창고 단추가 바뀌지 않는다 · 내 재료 수는 오른다');
   const m0 = await G(q, () => window.__game.s.mats.hc || 0);
   await q.click('#panel .bank-in .bank-row:has-text("현철") button:has-text("전부 꺼내기")');
-  await q.waitForFunction((m) => (window.__game.s.mats.hc || 0) >= m + 50, m0, { timeout: 10000 });
+  await q.waitForFunction((m) => (window.__game.s.mats.hc || 0) >= m + 50, m0, { timeout: 30000 });   // v811 거래(트랜잭션)라 기계가 바쁘면 10초를 넘기도 한다
   assert(true, '다른 문파원이 창고에서 재료를 꺼낸다');
   await q.click('#panel .guild-seg button[data-key="chat"]');
   await p.click('#panel .guild-seg button[data-key="chat"]');
@@ -669,6 +669,16 @@ async function tab(page, name) {
   await q.click('#panel button:has-text("전송")');
   await p.waitForSelector('#panel .msg:has-text("같이 해요")', { timeout: 10000 });
   assert(true, '문파 채팅이 오간다');
+  // v811 운영자 입막음은 문파 채팅에도 — 까닭을 알려 주고 쓰던 글은 남는다 · 풀면 다시
+  {
+    const url = `http://127.0.0.1:8080/v1/projects/idle-69772/databases/(default)/documents/mutes/${await G(q, () => window.__app.net.uid)}`, H = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, box = '#panel input[placeholder="메시지 보내기"]';
+    await fetch(url, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { until: { timestampValue: new Date(Date.now() + 3600e3).toISOString() }, by: { stringValue: 'x' }, reason: { stringValue: '시험' }, name: { stringValue: '막힌이' } } }) });
+    await q.fill(box, '막혔나요'); await q.click('#panel button:has-text("전송")');
+    await q.waitForSelector('#toast:has-text("운영자가 입을 막았어요")', { timeout: 10000 });
+    assert(await q.inputValue(box) === '막혔나요' && !(await p.isVisible('#panel .msg:has-text("막혔나요")')), '입막힌 무인은 문파 채팅도 못 쓴다(까닭 알림 · 쓰던 글은 그대로)');
+    await fetch(url, { method: 'DELETE', headers: H }); await q.click('#panel button:has-text("전송")');
+    await p.waitForSelector('#panel .msg:has-text("막혔나요")', { timeout: 10000 }); assert(true, '운영자가 풀면 문파 채팅을 다시 쓴다');
+  }
   await shot(p, '09-guild.png');
 
   console.log('# 온라인: 문파 토벌 (v128)');

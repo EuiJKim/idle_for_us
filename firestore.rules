@@ -19,6 +19,12 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/guilds/$(gid)).data.memberIds;
     }
 
+    // v811 입막음 — 운영자가 막은 동안(mutes/{uid}.until까지)은 말하지 못한다. 전체 채팅 · 새 게임 전체 대화 · 문파 대화가 함께 쓴다
+    function notMuted() {
+      return !exists(/databases/$(database)/documents/mutes/$(request.auth.uid))
+        || get(/databases/$(database)/documents/mutes/$(request.auth.uid)).data.until < request.time;
+    }
+
     // v309 규칙 판 표 — 앱이 rulesv/{판}을 읽어 본다. 지금 판만 읽히고 옛 판은 거부된다(없는 문서라 읽혀도 비어 있다).
     //   규칙을 고치면 여기 숫자와 js/net.js의 RULES_VER를 같이 올린다 → 게시를 잊으면 운영자에게 '다시 게시' 알림.
     match /rulesv/{v} {
@@ -311,8 +317,7 @@ service cloud.firestore {
         // v315 2초에 하나 — 같은 묶음에서 chatlimit/{uid}.at을 지금으로 바꿔야 한다(그 문서는 2초가 지나야 바뀐다)
         && getAfter(/databases/$(database)/documents/chatlimit/$(request.auth.uid)).data.at == request.time
         // v321 입막음 — 운영자가 막은 동안은 말하지 못한다
-        && (!exists(/databases/$(database)/documents/mutes/$(request.auth.uid))
-          || get(/databases/$(database)/documents/mutes/$(request.auth.uid)).data.until < request.time);
+        && notMuted();
       allow update: if false;
       allow delete: if isAdmin();
     }
@@ -362,8 +367,7 @@ service cloud.firestore {
         // 같은 묶음에서 s2_chatlimit/{uid}.at을 지금으로 바꿔야 한다(그 문서는 3초가 지나야 바뀐다)
         && getAfter(/databases/$(database)/documents/s2_chatlimit/$(request.auth.uid)).data.at == request.time
         // 입막음 — 운영자가 막은 동안은 말하지 못한다
-        && (!exists(/databases/$(database)/documents/mutes/$(request.auth.uid))
-          || get(/databases/$(database)/documents/mutes/$(request.auth.uid)).data.until < request.time);
+        && notMuted();
       allow update, delete: if false;
     }
     match /s2_players/{uid} {
@@ -511,7 +515,9 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 200
           && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 12))
-          && (!('type' in request.resource.data) || request.resource.data.type in ['chat', 'system']);
+          && (!('type' in request.resource.data) || request.resource.data.type in ['chat', 'system'])
+          // v811 입막음 — 알림 글(system)도 앱이 보내는 글이라 같이 막는다(말을 알림으로 바꿔 보내지 못하게)
+          && notMuted();
       }
 
       // 토벌 — v268: 만들 땐 빈 상태로, 칠 땐 자기 피해만 늘리고 그만큼만 합계를 올린다. 보상 받음 표시는 쓰러진 뒤 자기 것만.
