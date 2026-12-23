@@ -8,6 +8,7 @@ import { scoreDelta as pvpDelta } from '../online/pvp.js';   // 대결 카드 �
 import { PVP_TIERS, pvpEdge, PVP_COUNTER, PVP_COUNTER_P } from '../tables/online.js';
 import { SAVE_KEY } from '../core/save.js';
 import { S2Net } from './net.js';
+import { reportList } from '../../operator.js';   // v813
 import { encodeSave, decodeAny } from '../../savecode.js';
 import { SLOTS, SLOT_NAME, GRADES, gachaExpNeed, gachaWeights, PITY_N, pityGrade } from '../tables/gear.js';
 import { DANYAK, LVBOX } from '../game.js';   // v634 단약 · 성장 봇짐
@@ -174,7 +175,7 @@ let cloudHold = false;   // 서버 것이 더 새로워 「어느 것을 쓸까�
 function save() { if (frozen) return; try { localStorage.setItem(SAVE_KEY, g.save()); if (!atHold) localStorage.setItem(SAVE_KEY + '.at', String(Date.now())); }
   catch (e) { if (Date.now() - saveFailAt > 600000) { saveFailAt = Date.now(); console.warn('[s2] save', e?.name || e); toast('이 기기에 저장하지 못했어요(저장 공간 부족) — 설정의 「저장 코드」를 복사해 두세요'); } } }   // v685 10분에 한 번 알림
 // v525 계정 · 서버 저장 — 3분마다 · 화면을 떠날 때 올린다(기기를 잃거나 지워도 Google로 되살린다)
-const net = new S2Net((w) => { if (w === 'account' && net.uid !== cloudUid) { cloudOk = false; bootAt = 0; atHold = true; } if (w === 'status' && net.online) cloudCheck(); if (open === 'opt' || (w === 'status' && open === 'social' && keyOf() === 'chat:0')) paintWin(); });
+const net = new S2Net((w) => { if (w === 'account' && net.uid !== cloudUid) { cloudOk = false; bootAt = 0; atHold = true; } if (w === 'status' && net.online) cloudCheck(); if (w !== 'push') repCheck(); if (open === 'opt' || (w === 'status' && open === 'social' && keyOf() === 'chat:0')) paintWin(); });
 let cloudBusy = null;   // 올리는 중인 약속 — 꼭 올려야 할 때(force)는 그것을 기다렸다 다시 올린다
 let cloudOk = false, cloudChk = null, cloudRe = 0, cloudUid = null;   // v693 서버 것을 한 번 읽어 견준 뒤에만 올린다 — 읽기가 실패했거나 아직 오는 중이면 더 새 진행을 덮을 수 있었다
 async function cloudPush(force) {
@@ -1025,6 +1026,7 @@ function dotSubs() {
     if (EX_IDS.some((c) => g.exState(c).some((x) => x.can))) put('shop:1', 'gold', `${weekKey(now())}`);
   }
   socialDots(put);
+  if (repN) put('mission:3', 'red');   // v813 운영자 — 기다리는 신고
   return D;
 }
 const dotWin = (D, id) => { let best = ''; for (const [, k] of TABS.find((t) => t[0] === id)?.[2] || []) if ((DOT_RANK[D[k]] || 0) > (DOT_RANK[best] || 0)) best = D[k]; return best; };
@@ -1037,6 +1039,7 @@ function navDots() {
   if (!g) return;
   const D = dotSubs();
   for (const b of document.querySelectorAll('.nb[data-tab], #ptabs button[data-tab]')) dotSet(b, dotWin(D, b.dataset.tab));
+  dotSet($('b-opt'), dotWin(D, 'opt'));   // v813
   for (const b of document.querySelectorAll('.nb[data-key]')) dotSet(b, D[b.dataset.key] || '');   // 아래 「무공」 단추 = 무공 칸
   const M = open && TABS.find((t) => t[0] === open);
   if (M) for (const b of document.querySelectorAll('#panel-body .subtabs button[data-key]')) { const lv = D[M[2][+b.dataset.key]?.[1]] || ''; dotSet(b, lv); b.title = lv ? DOT_TIP[lv] : ''; }
@@ -2646,6 +2649,7 @@ function paintWin() {
     const sec = (title, sub, id) => { const c = card(title, sub); const el = B.lastElementChild; el.classList.add('op-sec'); el.dataset.op = id; return c; };
     const sw = (r, on) => { const b = r.querySelector('.btn'); b.classList.add('op-sw'); b.classList.toggle('on', on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); const t = b.textContent; b.innerHTML = `<i class="op-kn" aria-hidden="true"></i><span class="op-st">${t}</span>`; r.classList.add('op-tg'); return r; };
     const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); if (k === 'big') bigSync(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
+    if (net.isAdmin()) { const r = R('신고함', repN ? `확인할 신고 ${repN}건` : '전체 · 문파 대화에서 신고된 말 — 지우기 · 입막음 · 풀기', [['열기', () => { play('click'); repPop(); }]], '告'); r.classList.toggle('can', repN > 0); sec('운영자', '', 'op')(r); }   // v813
     const cI = sec('방치 · 절전', '', 'idle');
     // v779 하는 일이 여덟 줄이라 안 읽혔다 → 두 줄 + 「하는 일 모두」
     cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 알아서 — 보상 받기 · 소탕 · 뽑기권 · 강화 · 전직까지 <button type="button" class="op-more">하는 일 모두</button>', '育'));
@@ -6693,6 +6697,17 @@ function newsPop(list = NEWS.slice(0, 8), all = false) {
   pop(all ? '업데이트 소식' : '새로 생긴 것', `<div class="news">${list.map((n) => `<div class="news-i"><b>${esc(n.title)}</b>${n.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</div>`).join('')}</div>`);
 }
 // v688 새 판 알림 — 켜 둔 채 며칠 방치하면 옛 판 그대로였다. 20분마다 · 돌아왔을 때 sw.js의 판 번호를 보고, 새것이면 한가할 때 한 번 묻는다(설정에도 줄)
+// v813 운영자 신고함 — 목록은 옛 게임과 함께 쓴다(js/operator.js). 기다리는 신고가 있으면 설정 단추에 빨간 점(운영자 계정에서만 · 들어올 때와 5분마다 · 창을 닫을 때 센다)
+let repN = 0;
+async function repCheck() {
+  let n; try { n = await net.reportCount(); } catch { return; /* 못 셌으면 그대로 */ }
+  if (n === repN) return;
+  repN = n; navDots(); if (open === 'opt') paintWin();
+}
+function repPop() {
+  pop('신고함', '', [['닫기', repCheck]]);
+  const sh = $('modal').querySelector('.sheet'); sh.classList.add('wide'); sh.children[1].append(reportList(net, toast));
+}
 let updV = 0, updAt = 0;
 const updAsked = () => { try { return Number(sessionStorage.getItem('ifu.s2.upd') || 0); } catch { return 0; } };
 async function updCheck(force = false) {
@@ -6765,6 +6780,7 @@ function boot() {
   g.achSync();   // v704 길잡이 · 업적을 들어오자마자 맞춘다 — 전엔 첫 1분 동안 이미 한 단계가 0/1로 보였다
   setInterval(nudgeTick, 1000);   // v614 길잡이 살짝 빛남
   setInterval(updCheck, 1200000);   // v688
+  setInterval(repCheck, 300000);   // v813
   setInterval(featTick, 1000);   // v634 기능 열림 띠
   wakeSync();   // v586 화면 켜 두기
   last = now(); lastMin = now();
@@ -6845,6 +6861,7 @@ Object.assign(window.__s2, { idlPop, paintIdl, navDots });   // v636 방치 쌓�
 Object.assign(window.__s2, { runeT: (at, j) => runeAt(seedOf(at), j), wipeT: (title, sub, boss) => { stageFadeAt = now(); stageBanner = title; stageSub = sub; stageBoss = !!boss; }, scSt, tellT: (id, q) => tells.set(id, { at: now(), ...q }) });   // v791
 Object.assign(window.__s2, { talkT: { world: (l) => { worldState.msgs = l; worldPaint(); }, guild: (l) => { guildState.msgs = l; }, gHtml: () => chatHtml() } });   // v809
 Object.assign(window.__s2, { bugNote, bugErrs });   // v810
+Object.assign(window.__s2, { repCheck });   // v813
 Object.assign(window.__s2, { rl2Open, openKey, frErr, updCheck, sleepTest: (ms) => { last -= ms; const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; } });
 Object.assign(window.__s2, { winPressState: () => ({ press: winPress, pend: winPend }), paintWinNow: () => paintWin() });
 Object.assign(window.__s2, { cheerRead, cheerNew });

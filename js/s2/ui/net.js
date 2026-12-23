@@ -1,6 +1,7 @@
 // v525 새 시즌 계정 · 서버 저장 — 옛 게임과 같은 Firebase 계정(익명 → Google 잇기)을 쓰고, 새 시즌 진행은 saves/{uid}/s2/main 한 곳에.
 //   옛 게임의 진행(saves/{uid})과 따로라 섞이지 않는다. 오프라인 · 막힘이면 조용히 기기에만 둔다.
 import { firebaseConfig, FIREBASE_SDK_VERSION } from '../../firebase-config.js';
+import { operatorNet } from '../../operator.js';   // v813 운영자 일(신고함 · 입막음)
 import { newResDoc, resTick, resDonate, helpPrune, askHelp, giveHelp, newWarDoc, warRoll } from '../online/guild.js';
 
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
@@ -365,3 +366,4 @@ export class S2Net {
     return this.fetch();
   }
 }
+Object.assign(S2Net.prototype, operatorNet);

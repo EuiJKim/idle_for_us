@@ -24,7 +24,15 @@ async function device(b) {
   await page.waitForFunction(() => window.__s2?.net?.online, null, { timeout: 20000 });
   return { ctx, page, errs };
 }
-// v812 운영자 — 옛 게임(classic.html)에 운영자 계정으로 들어간 화면(에뮬레이터는 서명 없는 토큰을 받는다)
+// 운영자 계정으로 들어가는 토큰 — 에뮬레이터는 서명 없는 것을 받는다
+function adminToken() {
+  const uid = /ADMIN_UID = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../js/firebase-config.js'), 'utf8'))[1], b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000);
+  return `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, iss: 'x@x', sub: 'x@x', uid })}.`;
+}
+// 신고함에서 그 말의 줄을 찾아 단추를 누른다 → [누르기 전 줄, 누른 뒤 줄(사라졌으면 null)]
+const presser = (page) => (t, btn) => page.evaluate(async ([t, btn]) => { const Z = (m) => new Promise((r) => setTimeout(r, m)), row = () => [...document.querySelectorAll('#modal .report-row')].find((x) => x.querySelector('.report-text').textContent === t && [...x.querySelectorAll('.btn')].some((y) => y.textContent === btn)) || [...document.querySelectorAll('#modal .report-row:not(.held)')].find((x) => x.querySelector('.report-text').textContent === t), look = () => row()?.innerText.replace(/\s+/g, ' ').trim() || null;
+  for (let i = 0; i < 100 && !row(); i++) { if (i % 25 === 0) window.__test_reports(); await Z(100); } const a = look(); [...(row()?.querySelectorAll('.btn') || [])].find((x) => x.textContent === btn)?.click(); for (let i = 0; i < 80 && look() === a; i++) await Z(100); return [a, look()]; }, [t, btn]);
+// v812 운영자 — 옛 게임(classic.html)에 운영자 계정으로 들어간 화면
 async function operator(b) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -32,13 +40,17 @@ async function operator(b) {
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(BASE.replace('index.html', 'classic.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__app?.net?.online && window.__test_reports, null, { timeout: 30000 });
-  const uid = /ADMIN_UID = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../js/firebase-config.js'), 'utf8'))[1], b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000);
-  const tok = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, iss: 'x@x', sub: 'x@x', uid })}.`;
-  await page.evaluate(async (t) => { const n = window.__app.net; n.uid = (await n.authM.signInWithCustomToken(n.auth, t)).user.uid; }, tok);
-  // 신고함에서 그 말의 줄을 찾아 단추를 누른다 → [누르기 전 줄, 누른 뒤 줄(사라졌으면 null)]
-  const press = (t, btn) => page.evaluate(async ([t, btn]) => { const Z = (m) => new Promise((r) => setTimeout(r, m)), row = () => [...document.querySelectorAll('#modal .report-row')].find((x) => x.querySelector('.report-text').textContent === t && [...x.querySelectorAll('.btn')].some((y) => y.textContent === btn)) || [...document.querySelectorAll('#modal .report-row:not(.held)')].find((x) => x.querySelector('.report-text').textContent === t), look = () => row()?.innerText.replace(/\s+/g, ' ').trim() || null;
-    for (let i = 0; i < 100 && !row(); i++) { if (i % 25 === 0) window.__test_reports(); await Z(100); } const a = look(); [...(row()?.querySelectorAll('.btn') || [])].find((x) => x.textContent === btn)?.click(); for (let i = 0; i < 80 && look() === a; i++) await Z(100); return [a, look()]; }, [t, btn]);
-  return { page, errs, press };
+  await page.evaluate(async (t) => { const n = window.__app.net; n.uid = (await n.authM.signInWithCustomToken(n.auth, t)).user.uid; }, adminToken());
+  return { page, errs, press: presser(page) };
+}
+// v813 운영자 — 새 게임. 로그인은 브라우저에 남으므로 운영자로 들어간 뒤 다시 열면 이어진다 · 신고함은 설정의 「열기」로
+async function operatorNew(b) {
+  const O = await device(b);
+  await O.page.evaluate(async (t) => { const n = window.__s2.net; await n.A.signInWithCustomToken(n.auth, t); }, adminToken());
+  await O.page.reload(); await O.page.waitForFunction(() => window.__s2?.net?.online && window.__s2.net.isAdmin(), null, { timeout: 30000 }); await skipAttend(O.page);
+  await O.page.evaluate(() => { window.__test_reports = () => { window.__s2.openKey('mission:3'); document.querySelector('#wb [data-op="op"] .btn').click(); }; });
+  const mark = () => O.page.evaluate(() => { window.__s2.openKey('mission:3'); return [document.querySelector('#b-opt').dataset.dot || '', +(/확인할 신고 (\d+)건/.exec(document.querySelector('#wb [data-op="op"]').textContent)?.[1] || 0)]; });
+  return { ...O, press: presser(O.page), mark };
 }
 (async () => {
   if (!PKG) throw new Error('FIREBASE_PKG 필요');
@@ -46,6 +58,7 @@ async function operator(b) {
   const A = await device(b);
   assert(await A.page.evaluate(() => !!window.__s2.net.uid), 'A: 익명 계정으로 연결');
   await A.page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 37; g.S.wallet.gold = 123456; });
+  await A.page.waitForFunction(() => window.__s2.cloudT.ok(), null, { timeout: 20000 });
   assert(await A.page.evaluate((t) => window.__s2.linkTest(t), TOKEN) === 'linked', 'A: Google 잇기 → 서버에 올림');
   const at = await A.page.evaluate(() => window.__s2.net.cloudAt);
   assert(at > 0, 'A: 서버 저장 시각');
@@ -232,8 +245,10 @@ async function operator(b) {
     const T = () => document.querySelector('#toast').textContent, press = async (want) => { const b = [...document.querySelectorAll('#wchat .gc-m')].find((x) => x.textContent.includes(t))?.querySelector('.gc-x'); b?.click(); await Z(120); [...document.querySelectorAll('#modal:not(.hidden) .btn')].find((x) => x.textContent === '신고')?.click(); for (let i = 0; i < 60 && !T().includes(want); i++) await Z(100); return [b?.dataset.mid || '', T().includes(want)]; };
     const one = await press('신고했어요'), two = await press('이미 신고한'); return { one, two, n: sent.length, mid: sent[0]?.mid, uid: sent[0]?.uid, text: sent[0]?.text === t, own: await n.reportTalk({ id: 'x', uid: n.uid, nick: 'x', text: 'x' }) }; }, [WM]);
   assert(rp.one[0] && rp.one[1] && rp.two[1] && rp.n === 1 && rp.mid === `s2:${rp.one[0]}` && rp.uid === uidA && rp.text && rp.own === false, `D: 대화 신고 ${JSON.stringify(rp)}`);
-  { const cut = await O.press(WM, '말 지우기'), gone = await D.page.waitForFunction((t) => !document.querySelector('#wchat').textContent.includes(t), WM, { timeout: 8000 }).then(() => true, () => false), skip = await O.press(WM, '넘기기');   // v812
-    assert(/· 새 게임 ·/.test(cut[0]) && /지워진 말/.test(cut[1]) && gone && skip[1] === null, `운영자: 신고된 전체 대화의 말을 지우면 보던 화면에서 사라짐 ${JSON.stringify([cut, gone, skip])}`); }
+  { const N = await operatorNew(b), m0 = await N.page.waitForFunction(() => document.querySelector('#b-opt').dataset.dot === 'red', null, { timeout: 8000 }).then(N.mark, () => null);   // v813 새 게임 설정의 신고함으로
+    const cut = await N.press(WM, '말 지우기'), gone = await D.page.waitForFunction((t) => !document.querySelector('#wchat').textContent.includes(t), WM, { timeout: 8000 }).then(() => true, () => false), skip = await N.press(WM, '넘기기'); await N.page.click('#modal .btn:text-is("닫기")'); await sleep(1200); const m1 = await N.mark(), other = await D.page.evaluate(async () => { const S = window.__s2, n = S.net; let asked = 0; const c = n.fs.getCountFromServer; n.fs = { ...n.fs, getCountFromServer: (...a) => { asked++; return c(...a); } }; await S.repCheck(); S.openKey('mission:3'); const r = [asked, !!document.querySelector('#wb [data-op="op"]'), document.querySelector('#b-opt').dataset.dot || '']; S.openKey('chat:0'); return r; });
+    assert(/· 새 게임 ·/.test(cut[0]) && /지워진 말/.test(cut[1]) && gone && skip[1] === null, `운영자: 신고된 전체 대화의 말을 지우면 보던 화면에서 사라짐 ${JSON.stringify([cut, gone, skip])}`);
+    assert(m0 && m0[1] >= 1 && m1[1] === m0[1] - 1 && m1[0] === (m1[1] ? 'red' : '') && other.join() === '0,false,' && !N.errs.length, `v813 운영자: 새 게임 설정의 신고함 — 빨간 점과 신고 수 · 처리하면 줄어듦 · 보통 무인은 묻지도 보이지도 않음 ${JSON.stringify([m0, m1, other, N.errs])}`); await N.ctx.close(); }
   // v810 버그 신고 — 규칙 통과 · 보낸 사람은 읽지 못한다(운영자만)
   const bug = await D.page.evaluate(async () => { const n = window.__s2.net, add = n.fs.addDoc; let sent = null; n.fs = { ...n.fs, addDoc: (c, d) => { sent = d; return add(c, d); } }; const id = await n.bugReport({ text: '시험 신고', build: 'ifu-test', ua: navigator.userAgent, lv: 12.7, map: 3, save: window.__s2.g.save(), errs: '[]' }); let read = 'ok'; try { await n.fs.getDoc(n.fs.doc(n.db, 'bugs', id)); } catch (e) { read = e?.code; } return [!!id, read, sent?.build, typeof sent?.save === 'string' && !!JSON.parse(sent.save).body?.hero]; });
   assert(bug[0] && bug[1] === 'permission-denied' && bug[2] === 'ifu-test 새 게임' && bug[3] === true, `D: 버그 신고 ${JSON.stringify(bug)}`);

@@ -1,6 +1,7 @@
 // Firebase 연동: 익명 로그인, 프로필·서열, 문파·채팅, 문파 토벌.
 // SDK를 동적으로 불러오므로 실패해도 혼자 하기는 그대로 동작한다.
-import { firebaseConfig, FIREBASE_SDK_VERSION, ADMIN_UID } from './firebase-config.js';
+import { firebaseConfig, FIREBASE_SDK_VERSION } from './firebase-config.js';
+import { operatorNet } from './operator.js';   // v813 운영자 일(신고함 · 입막음)
 import * as CLK from './clock.js';   // v475 서버 시각
 // v309 이 앱이 바라는 규칙 판 — firestore.rules의 rulesv 숫자와 같아야 한다(규칙을 고치면 둘 다 올린다)
 export const RULES_VER = '525';   // v525 새 시즌 진행(saves/{uid}/s2/main) ·   // v486 새 시즌 서열·월드보스·대결·문파 콘텐츠·명예의 전당 · v476 서열 점검(flags) · 주간 두목 처치 수 상한 · v436 버그 신고(bugs) · 그 앞 v421~v432 규칙도 이 판에 든다
@@ -334,7 +335,6 @@ export class Net {
   // 여기서 참이라고 **허락되는 건 아니다.** 서버 규칙이 같은 값을 다시 본다.
   // 이건 '버튼을 보여 줄까'만 정한다 — 누가 코드를 고쳐 true로 만들어도
   // 쓰기는 서버에서 거부된다.
-  isAdmin() { return !!this.uid && this.uid === ADMIN_UID; }
 
   // 광고 제거를 켜고 끈다. 끌 때는 문서를 지운다 — 꺼진 흔적을 남길 이유가 없다.
   async setNoAds(uid, on) {
@@ -1001,37 +1001,6 @@ export class Net {
     this.reported.add(m.id);
     return true;
   }
-  async reports() {
-    if (!this.isAdmin()) return [];
-    const { collection, query, orderBy, limit, getDocs } = this.fs;
-    const snap = await getDocs(query(collection(this.db, 'reports'), orderBy('at', 'desc'), limit(60)));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  }
-  async dropReport(id) { if (this.isAdmin()) await this.fs.deleteDoc(this.ref('reports', id)); }
-  // v812 신고(mid)가 가리키는 말 — 옛 전체 채팅은 id 그대로 · s2:id(새 게임 전체) · s2g:문파/id(새 게임 문파). 문파가 안 적힌 v811까지의 신고(s2g:id)는 찾을 수 없다(null)
-  talkRef(mid) {
-    const m = /^(s2g?):(?:([^/]+)\/)?([^/]+)$/.exec(mid || '');
-    if (!m) return mid && !/[:/]/.test(mid) ? this.ref('chat', mid) : null;
-    return m[1] === 's2' ? this.ref('s2_chat', 'world', 'msgs', m[3]) : m[2] ? this.ref('guilds', m[2], 'messages', m[3]) : null;
-  }
-  // 서버에 있는 그 말 — 지워졌으면 false · 찾을 수 없으면 null
-  async talkGet(mid) { const r = this.talkRef(mid); if (!r) return null; const d = await this.fs.getDoc(r); return d.exists() ? d.data() : false; }
-  async deleteTalk(mid) { const r = this.talkRef(mid); if (this.isAdmin() && r) await this.fs.deleteDoc(r); }
-  // ms: 막을 시간(밀리초) · Infinity면 영구
-  async mute(uid, name, ms, reason = '') {
-    if (!this.isAdmin() || !uid || uid === this.uid) return false;
-    const until = this.fs.Timestamp.fromMillis(Number.isFinite(ms) ? Date.now() + ms : 253402300799000);
-    await this.fs.setDoc(this.ref('mutes', uid), { until, by: this.uid, reason: String(reason).slice(0, 60), name: String(name || '').slice(0, 12) });
-    return true;
-  }
-  async unmute(uid) { if (this.isAdmin()) await this.fs.deleteDoc(this.ref('mutes', uid)); }
-  // v811 지금 막힌 무인 — 운영자가 신고함에서 보고 푼다(기한이 지난 것은 빼고 · 오래 막힌 순)
-  async mutes() {
-    if (!this.isAdmin()) return [];
-    const { collection, query, where, orderBy, limit, getDocs, Timestamp } = this.fs;
-    const snap = await getDocs(query(collection(this.db, 'mutes'), where('until', '>', Timestamp.now()), orderBy('until', 'desc'), limit(40)));
-    return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
-  }
   // 막힌 까닭 한 줄(checkMute 뒤에)
   muteSay(where = '전체 채팅') { const left = this.muteUntil - Date.now(); return left > 1e11 ? `운영자가 입을 막았어요 — ${where}을 쓸 수 없어요` : `운영자가 입을 막았어요 — ${Math.ceil(left / 60000)}분 뒤에 말할 수 있어요`; }
   // 내가 막혔나 — 막힌 끝 시각(ms) · 안 막혔으면 0
@@ -1168,3 +1137,4 @@ export class Net {
     return this.game.grant(raidReward(this.game.s.maxStage));
   }
 }
+Object.assign(Net.prototype, operatorNet);

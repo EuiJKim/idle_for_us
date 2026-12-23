@@ -659,9 +659,10 @@ async function tab(page, name) {
   // v728 사냥으로 재료가 들어와도 누르던 단추가 그대로 남는다(전엔 통째로 다시 그려 누름이 사라졌다)
   assert(await G(q, async () => { const pick = () => [...document.querySelectorAll('#panel .bank-in .bank-row')].find((x) => /현철/.test(x.textContent)), a = pick(), t0 = Date.now(); let same = true;
     while (Date.now() - t0 < 1500) { window.__game.s.mats.hc = (window.__game.s.mats.hc || 0) + 1; window.__app.net.changed('guild'); await new Promise((r) => setTimeout(r, 60)); if (pick() !== a || !a.isConnected) same = false; } const my = [...document.querySelectorAll('#panel .bank-mine .bank-row')].find((x) => /현철/.test(x.textContent)); return same && !!my && Number(my.querySelector('.n').textContent.replace(/[^0-9]/g, '')) > 5; }), '재료가 들어오는 동안에도 창고 단추가 바뀌지 않는다 · 내 재료 수는 오른다');
-  const m0 = await G(q, () => window.__game.s.mats.hc || 0);
+  const m0 = await G(q, () => { const S = window.__game.s; S.autoEnh = S.autoInf = false; return S.mats.hc || 0; });   // v813 꺼내는 사이 자동 강화가 현철을 쓰면 아래 셈에 닿지 못한다 — 잠시 끈다
   await q.click('#panel .bank-in .bank-row:has-text("현철") button:has-text("전부 꺼내기")');
   await q.waitForFunction((m) => (window.__game.s.mats.hc || 0) >= m + 50, m0, { timeout: 30000 });   // v811 거래(트랜잭션)라 기계가 바쁘면 10초를 넘기도 한다
+  await G(q, () => { const S = window.__game.s; S.autoEnh = S.autoInf = true; });
   assert(true, '다른 문파원이 창고에서 재료를 꺼낸다');
   await q.click('#panel .guild-seg button[data-key="chat"]');
   await p.click('#panel .guild-seg button[data-key="chat"]');

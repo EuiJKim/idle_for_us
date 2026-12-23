@@ -126,6 +126,7 @@ const profile = (extra = {}) => ({ world: 1, nickname: '무인', level: 10, job:
     ok(await denied(F.addDoc(F.collection(friend.db, 'reports'), rep(friend, { text: '가'.repeat(201) }))), '긴 신고 거부');
     ok(await denied(F.getDocs(F.collection(friend.db, 'reports'))), '보통 무인은 신고함을 못 본다');
     ok(await allowed(F.getDocs(F.collection(adb, 'reports'))), '운영자는 신고함을 본다');
+    ok(await allowed(F.getCountFromServer(F.collection(adb, 'reports'))) && await denied(F.getCountFromServer(F.collection(friend.db, 'reports'))), '신고 수도 운영자만 센다');   // v813
     const muteDoc = (ms) => ({ until: F.Timestamp.fromMillis(Date.now() + ms), by: 'x', reason: '욕', name: '나쁜이' });
     ok(await denied(F.setDoc(friend.ref('mutes', bad.uid), muteDoc(3600e3))), '보통 무인은 입막음 못 한다');
     ok(await denied(F.setDoc(bad.ref('mutes', bad.uid), muteDoc(-1000))), '스스로 입막음 풀기 거부');
