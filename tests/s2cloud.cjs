@@ -24,6 +24,22 @@ async function device(b) {
   await page.waitForFunction(() => window.__s2?.net?.online, null, { timeout: 20000 });
   return { ctx, page, errs };
 }
+// v812 운영자 — 옛 게임(classic.html)에 운영자 계정으로 들어간 화면(에뮬레이터는 서명 없는 토큰을 받는다)
+async function operator(b) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(PKG, path.basename(new URL(r.request().url()).pathname))) }));
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto(BASE.replace('index.html', 'classic.html'), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__app?.net?.online && window.__test_reports, null, { timeout: 30000 });
+  const uid = /ADMIN_UID = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../js/firebase-config.js'), 'utf8'))[1], b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000);
+  const tok = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, iss: 'x@x', sub: 'x@x', uid })}.`;
+  await page.evaluate(async (t) => { const n = window.__app.net; n.uid = (await n.authM.signInWithCustomToken(n.auth, t)).user.uid; }, tok);
+  // 신고함에서 그 말의 줄을 찾아 단추를 누른다 → [누르기 전 줄, 누른 뒤 줄(사라졌으면 null)]
+  const press = (t, btn) => page.evaluate(async ([t, btn]) => { const Z = (m) => new Promise((r) => setTimeout(r, m)), row = () => [...document.querySelectorAll('#modal .report-row')].find((x) => x.querySelector('.report-text').textContent === t && [...x.querySelectorAll('.btn')].some((y) => y.textContent === btn)) || [...document.querySelectorAll('#modal .report-row:not(.held)')].find((x) => x.querySelector('.report-text').textContent === t), look = () => row()?.innerText.replace(/\s+/g, ' ').trim() || null;
+    for (let i = 0; i < 100 && !row(); i++) { if (i % 25 === 0) window.__test_reports(); await Z(100); } const a = look(); [...(row()?.querySelectorAll('.btn') || [])].find((x) => x.textContent === btn)?.click(); for (let i = 0; i < 80 && look() === a; i++) await Z(100); return [a, look()]; }, [t, btn]);
+  return { page, errs, press };
+}
 (async () => {
   if (!PKG) throw new Error('FIREBASE_PKG 필요');
   const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -164,6 +180,13 @@ async function device(b) {
     const texts = () => A.page.evaluate(async (c) => (await window.__s2.net.guildChatGet(c)).map((m) => m.text).filter((t) => /막힌 말|돌아서/.test(t)), gcode), none = await texts();
     await fetch(url, { method: 'DELETE', headers: H }); await D.page.press('#gchat-in', 'Enter'); await sleep(1200); const back = await texts();
     assert(say && left === '막힌 말' && sys === 'permission-denied' && !none.length && back.join() === '막힌 말', `D: 입막음 — 문파 대화도 막히고 풀리면 다시 ${JSON.stringify([say, left, sys, none, back])}`); }
+  // v812 문파 대화에서 신고된 말 — 운영자가 지우면 보고 있던 문파원 화면에서도 사라진다 · 이어서 입막음까지 하면 신고가 끝난다 · 풀기
+  const O = await operator(b), GM = `지울 문파 말 ${RUN}`;
+  await A.page.evaluate(([c, t]) => window.__s2.net.guildSay(c, '시험무인', t), [gcode, GM]);
+  await D.page.click(`#gchat .gc-m:has-text("${GM}") .gc-x`); await D.page.click('#modal .btn:has-text("신고")'); await D.page.waitForFunction(() => /신고했어요/.test(document.querySelector('#toast').textContent), null, { timeout: 8000 });
+  { const cut = await O.press(GM, '말 지우기'), gone = await D.page.waitForFunction((t) => !document.querySelector('#gchat').textContent.includes(t), GM, { timeout: 8000 }).then(() => true, () => false), rest = await D.page.evaluate(() => document.querySelector('#gchat').textContent.includes('안녕하세요'));
+    const hush = await O.press(GM, '1시간'), say = () => A.page.evaluate(async (c) => { try { await window.__s2.net.guildSay(c, '시험무인', '다시 말하기'); return 'ok'; } catch (e) { return e?.code; } }, gcode), shut = await say(), free = await O.press(GM, '풀기'), open = await say();
+    assert(/· 새 게임 문파 ·/.test(cut[0]) && /말 지우기/.test(cut[0]) && /지워진 말/.test(cut[1]) && !/말 지우기/.test(cut[1]) && gone && rest && /입막음 중 1명|1시간/.test(hush[0]) && shut === 'permission-denied' && free[0] && open === 'ok' && !O.errs.length, `운영자: 신고된 문파 말을 지우고 이어서 입막음 · 풀기 ${JSON.stringify([cut, gone, rest, hush, shut, free, open, O.errs])}`); }
   // v574 A: 안 읽은 문파 대화 → 무림 빨간 점 · 문파 창을 열면 꺼짐
   await A.page.evaluate(() => { window.__s2.g.S.gChk = window.__s2.dayKey(Date.now()); window.__s2.guildLoad(true); }); await sleep(2000);
   const dot1 = await A.page.evaluate(() => document.querySelector('.nb[data-tab="social"]').classList.contains('dot-on'));
@@ -209,6 +232,8 @@ async function device(b) {
     const T = () => document.querySelector('#toast').textContent, press = async (want) => { const b = [...document.querySelectorAll('#wchat .gc-m')].find((x) => x.textContent.includes(t))?.querySelector('.gc-x'); b?.click(); await Z(120); [...document.querySelectorAll('#modal:not(.hidden) .btn')].find((x) => x.textContent === '신고')?.click(); for (let i = 0; i < 60 && !T().includes(want); i++) await Z(100); return [b?.dataset.mid || '', T().includes(want)]; };
     const one = await press('신고했어요'), two = await press('이미 신고한'); return { one, two, n: sent.length, mid: sent[0]?.mid, uid: sent[0]?.uid, text: sent[0]?.text === t, own: await n.reportTalk({ id: 'x', uid: n.uid, nick: 'x', text: 'x' }) }; }, [WM]);
   assert(rp.one[0] && rp.one[1] && rp.two[1] && rp.n === 1 && rp.mid === `s2:${rp.one[0]}` && rp.uid === uidA && rp.text && rp.own === false, `D: 대화 신고 ${JSON.stringify(rp)}`);
+  { const cut = await O.press(WM, '말 지우기'), gone = await D.page.waitForFunction((t) => !document.querySelector('#wchat').textContent.includes(t), WM, { timeout: 8000 }).then(() => true, () => false), skip = await O.press(WM, '넘기기');   // v812
+    assert(/· 새 게임 ·/.test(cut[0]) && /지워진 말/.test(cut[1]) && gone && skip[1] === null, `운영자: 신고된 전체 대화의 말을 지우면 보던 화면에서 사라짐 ${JSON.stringify([cut, gone, skip])}`); }
   // v810 버그 신고 — 규칙 통과 · 보낸 사람은 읽지 못한다(운영자만)
   const bug = await D.page.evaluate(async () => { const n = window.__s2.net, add = n.fs.addDoc; let sent = null; n.fs = { ...n.fs, addDoc: (c, d) => { sent = d; return add(c, d); } }; const id = await n.bugReport({ text: '시험 신고', build: 'ifu-test', ua: navigator.userAgent, lv: 12.7, map: 3, save: window.__s2.g.save(), errs: '[]' }); let read = 'ok'; try { await n.fs.getDoc(n.fs.doc(n.db, 'bugs', id)); } catch (e) { read = e?.code; } return [!!id, read, sent?.build, typeof sent?.save === 'string' && !!JSON.parse(sent.save).body?.hero]; });
   assert(bug[0] && bug[1] === 'permission-denied' && bug[2] === 'ifu-test 새 게임' && bug[3] === true, `D: 버그 신고 ${JSON.stringify(bug)}`);

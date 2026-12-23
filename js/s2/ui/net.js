@@ -188,11 +188,11 @@ export class S2Net {
     return u > Date.now() ? u : 0;
   }
   // v809 대화 신고 — reports/{자동}(옛 게임과 같은 신고함 · 운영자만 읽는다). 한 말은 한 번만
-  async reportTalk(m) {
+  async reportTalk(m, gid) {
     if (!this.online) throw new Error('인터넷에 연결되면 보낼 수 있어요');
     if (!m?.uid || m.uid === this.uid) return false;
     this.reported ??= new Set(); if (this.reported.has(m.id)) return 'dup';
-    await this.fs.addDoc(this.fs.collection(this.db, 'reports'), { by: this.uid, uid: String(m.uid).slice(0, 128), name: String(m.nick || m.name || '무인').slice(0, 12), text: String(m.text || '').slice(0, 200), mid: `${m.nick ? 's2' : 's2g'}:${m.id || ''}`.slice(0, 64), at: this.fs.serverTimestamp() });   // s2: 새 게임 전체 대화 · s2g: 문파 대화 — 신고함이 가려 본다
+    await this.fs.addDoc(this.fs.collection(this.db, 'reports'), { by: this.uid, uid: String(m.uid).slice(0, 128), name: String(m.nick || m.name || '무인').slice(0, 12), text: String(m.text || '').slice(0, 200), mid: (m.nick ? `s2:${m.id}` : `s2g:${gid}/${m.id}`).slice(0, 64), at: this.fs.serverTimestamp() });   // s2:말 — 새 게임 전체 대화 · s2g:문파/말 — 문파 대화(v812 운영자가 그 말을 찾아 지운다)
     this.reported.add(m.id); return true;
   }
   // v810 버그 신고 — bugs/{자동}(옛 게임과 같은 신고함 · 운영자만 읽는다) · 사람이 누를 때만. 판 번호 뒤에 「새 게임」을 붙여 신고함에서 옛 게임 신고와 가려 본다

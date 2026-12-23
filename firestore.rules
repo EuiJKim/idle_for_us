@@ -339,7 +339,7 @@ service cloud.firestore {
         && (!('signed' in d) || d.signed is bool)
         && d.updatedAt == request.time;
     }
-    // 전체 대화(새 시즌) — 자기 이름으로만 한 줄씩 · 고치기 · 지우기 없음
+    // 전체 대화(새 시즌) — 자기 이름으로만 한 줄씩 · 고치기 없음 · 지우기는 운영자만(v812 신고된 말)
     //   빠르기 막이: 한 사람 문서 하나, at은 늘 '지금'이고 앞 값보다 3초 넘게 뒤여야 한다(화면은 5초에 하나)
     match /s2_chatlimit/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
@@ -368,7 +368,8 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/s2_chatlimit/$(request.auth.uid)).data.at == request.time
         // 입막음 — 운영자가 막은 동안은 말하지 못한다
         && notMuted();
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
     match /s2_players/{uid} {
       allow read: if signedIn();
@@ -508,7 +509,10 @@ service cloud.firestore {
       }
 
       match /messages/{mid} {
-        allow read: if isMember(gid);
+        allow list: if isMember(gid);
+        // v812 신고된 말 — 운영자는 그 말 하나를 찾아 읽고 지운다(대화 목록은 문파원만 · 쓴 사람과 문주도 지우지 못한다)
+        allow get: if isAdmin() || isMember(gid);
+        allow delete: if isAdmin();
         allow create: if isMember(gid)
           && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'type', 'createdAt'])
           && request.resource.data.uid == request.auth.uid

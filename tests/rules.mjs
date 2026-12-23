@@ -255,6 +255,20 @@ const profile = (extra = {}) => ({ world: 1, nickname: '무인', level: 10, job:
     ok(await allowed(hold(3600e3)) && await denied(gsay(friend)) && await allowed(F.deleteDoc(F.doc(adminDb, 'mutes', friend.uid))) && await allowed(gsay(friend)), '운영자가 풀면 바로 다시 말한다');
   }
 
+  // v812 신고된 말 지우기 — 새 게임 전체 · 문파 대화도 운영자만
+  {
+    const gm = await F.addDoc(F.collection(friend.db, 'guilds', gid, 'messages'), { uid: friend.uid, name: '친구', text: '지울 말', type: 'chat', createdAt: F.serverTimestamp() });
+    await new Promise((r) => setTimeout(r, 3200)); const wm = F.doc(F.collection(friend.db, 's2_chat', 'world', 'msgs')), b = F.writeBatch(friend.db);
+    b.set(friend.ref('s2_chatlimit', friend.uid), { at: F.serverTimestamp() }); b.set(wm, { uid: friend.uid, nick: '친구', text: '지울 말', lv: 30, job: 'sword', at: F.serverTimestamp() }); await b.commit();
+    const as = (db, r) => F.doc(db, r.path), has = async (r) => (await F.getDoc(as(friend.db, r))).exists();
+    ok(await denied(F.deleteDoc(gm)) && await denied(F.deleteDoc(wm)), '쓴 사람은 올린 말을 못 지운다(문파 · 새 게임 전체)');
+    ok(await denied(F.deleteDoc(as(boss.db, gm))), '문주도 문파 말을 못 지운다');
+    ok(await denied(F.getDoc(as(bad.db, gm))) && await denied(F.deleteDoc(as(bad.db, gm))), '문파원이 아니면 말 하나도 못 읽고 못 지운다');
+    ok(await allowed(F.getDoc(as(adminDb, gm))) && await denied(F.getDocs(F.collection(adminDb, 'guilds', gid, 'messages'))), '운영자는 신고된 말 하나만 읽고 문파 대화 목록은 못 본다');
+    ok(await denied(F.updateDoc(as(adminDb, gm), { text: '고침' })) && await denied(F.updateDoc(as(adminDb, wm), { text: '고침' })), '운영자도 남의 말을 고치지는 못한다');
+    ok(await has(gm) && await has(wm) && await allowed(F.deleteDoc(as(adminDb, gm))) && await allowed(F.deleteDoc(as(adminDb, wm))) && !(await has(gm)) && !(await has(wm)), '운영자는 문파 말과 새 게임 전체 대화의 말을 지운다');
+  }
+
   console.log('# 토벌');
   const rk = 'wk-2026-11-02';
   ok(await denied(F.setDoc(friend.ref('guilds', gid, 'raids', rk), { kind: 'world', maxHp: 1000, total: 1000, damage: { [friend.uid]: 1000 }, names: {}, claimed: {}, killedAt: null })), '처음부터 쓰러진 토벌 만들기 거부');

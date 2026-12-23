@@ -1008,6 +1008,15 @@ export class Net {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
   async dropReport(id) { if (this.isAdmin()) await this.fs.deleteDoc(this.ref('reports', id)); }
+  // v812 신고(mid)가 가리키는 말 — 옛 전체 채팅은 id 그대로 · s2:id(새 게임 전체) · s2g:문파/id(새 게임 문파). 문파가 안 적힌 v811까지의 신고(s2g:id)는 찾을 수 없다(null)
+  talkRef(mid) {
+    const m = /^(s2g?):(?:([^/]+)\/)?([^/]+)$/.exec(mid || '');
+    if (!m) return mid && !/[:/]/.test(mid) ? this.ref('chat', mid) : null;
+    return m[1] === 's2' ? this.ref('s2_chat', 'world', 'msgs', m[3]) : m[2] ? this.ref('guilds', m[2], 'messages', m[3]) : null;
+  }
+  // 서버에 있는 그 말 — 지워졌으면 false · 찾을 수 없으면 null
+  async talkGet(mid) { const r = this.talkRef(mid); if (!r) return null; const d = await this.fs.getDoc(r); return d.exists() ? d.data() : false; }
+  async deleteTalk(mid) { const r = this.talkRef(mid); if (this.isAdmin() && r) await this.fs.deleteDoc(r); }
   // ms: 막을 시간(밀리초) · Infinity면 영구
   async mute(uid, name, ms, reason = '') {
     if (!this.isAdmin() || !uid || uid === this.uid) return false;

@@ -160,9 +160,11 @@ async function openReports() {
   const list = h('div', { class: 'report-list' }, h('p', { class: 'muted' }, '불러오는 중…'));
   openModal((s) => s.append(h('h2', {}, '신고함'), list, h('button', { class: 'btn primary', style: 'width:100%;margin-top:8px', onclick: closeModal }, '닫기')));
   // v811 지금 막힌 무인 — 새 게임에서 온 신고는 눌러서 풀 말이 옛 게임에 없어 여기서 푼다
+  let now = new Set();   // 막힌 uid(신고 줄에 「입막음 중」)
   const held = async () => {
     let L = [];
     try { L = await net.mutes(); } catch (err) { return [h('p', { class: 'muted' }, `입막음 목록을 불러오지 못했어요 — ${err?.code || err?.message || ''}`)]; }
+    now = new Set(L.map((m) => m.uid));
     const till = (t) => { const d = t?.toDate?.(); return !d ? '' : d.getFullYear() > 9000 ? '영구' : `${d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}까지`; };
     return !L.length ? [] : [h('b', {}, `입막음 중 ${L.length}명`), ...L.map((m) => h('div', { class: 'report-row held' },
       h('div', {}, h('b', {}, m.name || '무명'), h('small', { class: 'muted' }, ` · ${till(m.until)}`)),
@@ -176,16 +178,21 @@ async function openReports() {
     const by = new Map();
     for (const r of rows) { const k = r.mid || r.id; const o = by.get(k) || { ...r, ids: [], n: 0 }; o.ids.push(r.id); o.n++; by.set(k, o); }
     const items = [...by.values()];
-    const H = await held();
+    // v812 신고마다 서버에 있는 실제 말을 읽는다 — 지워졌는지(false) · 못 찾는지(null) · 신고 글과 같은지(신고 글은 보낸 사람이 적은 것이다)
+    const [H] = await Promise.all([held(), ...items.map(async (r) => { r.real = await net.talkGet(r.mid).catch(() => null); })]);
     if (!items.length) { list.replaceChildren(h('p', { class: 'muted' }, '신고가 없어요 👍'), ...H); return; }
-    const src = (r) => (/^s2g:/.test(r.mid || '') ? '새 게임 문파' : /^s2:/.test(r.mid || '') ? '새 게임' : '');   // v809 새 게임에서 온 신고 — 그쪽 말은 서버 규칙이 지우기를 막아 「말 지우기」를 두지 않는다(입막음은 두 게임의 전체 · 문파 대화에 모두 듣는다)
-    const done = async (r, fn, msg) => { try { await fn(); for (const id of r.ids) await net.dropReport(id); toast(msg); } catch (err) { toast(err?.message || '하지 못했어요'); } paint(); };
+    const src = (r) => (/^s2g:/.test(r.mid || '') ? '새 게임 문파' : /^s2:/.test(r.mid || '') ? '새 게임' : '');   // v809 새 게임에서 온 신고(입막음은 두 게임의 전체 · 문파 대화에 모두 듣는다)
+    const state = (r) => `${now.has(r.uid) ? ' · 입막음 중' : ''}${r.real === false ? ' · 지워진 말' : r.real ? '' : ' · 지울 말을 못 찾음'}`;
+    const other = (r) => !!r.real && (r.real.uid !== r.uid || String(r.real.text || '').slice(0, 200) !== r.text);
+    // v812 지우기와 입막음을 이어서 할 수 있게, 하나가 남아 있으면(left) 신고를 남겨 둔다 — 둘 다 했거나 넘기면 사라진다
+    const done = async (r, fn, msg, left) => { try { await fn(); if (!left) for (const id of r.ids) await net.dropReport(id); toast(msg); } catch (err) { toast(err?.message || '하지 못했어요'); } paint(); };
     list.replaceChildren(...items.map((r) => h('div', { class: 'report-row' },
-      h('div', {}, h('b', {}, r.name || '무명'), h('small', { class: 'muted' }, ` · 신고 ${r.n}명${src(r) ? ` · ${src(r)}` : ''} · ${r.at?.toDate ? r.at.toDate().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}`)),
+      h('div', {}, h('b', {}, r.name || '무명'), h('small', { class: 'muted' }, ` · 신고 ${r.n}명${src(r) ? ` · ${src(r)}` : ''} · ${r.at?.toDate ? r.at.toDate().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}${state(r)}`)),
       h('p', { class: 'report-text' }, r.text || '(빈 말)'),
+      other(r) ? h('p', { class: 'report-text' }, h('b', {}, '신고 글이 실제 말과 달라요'), ` — 실제는 ${r.real.name || r.real.nick || '무명'}: ${r.real.text}`) : null,
       h('div', { class: 'btn-row' },
-        ...[['1시간', 3600e3], ['1일', 86400e3], ['영구', Infinity]].map(([t, ms]) => h('button', { class: 'btn', style: 'padding:4px 8px', onclick: () => done(r, () => net.mute(r.uid, r.name, ms, r.text), `${r.name} — ${t} 입막음`) }, t)),
-        src(r) ? null : h('button', { class: 'btn danger', style: 'padding:4px 8px', onclick: () => done(r, () => (r.mid ? net.deleteWorld(r.mid) : Promise.resolve()), '말을 지웠어요') }, '말 지우기'),
+        ...[['1시간', 3600e3], ['1일', 86400e3], ['영구', Infinity]].map(([t, ms]) => h('button', { class: 'btn', style: 'padding:4px 8px', onclick: () => done(r, () => net.mute(r.uid, r.name, ms, r.text), `${r.name} — ${t} 입막음`, !!r.real) }, t)),
+        r.real ? h('button', { class: 'btn danger', style: 'padding:4px 8px', onclick: () => done(r, () => net.deleteTalk(r.mid), '말을 지웠어요', !now.has(r.uid)) }, '말 지우기') : null,
         h('button', { class: 'btn', style: 'padding:4px 8px', onclick: () => done(r, () => Promise.resolve(), '넘겼어요') }, '넘기기')))), ...H);
   };
   paint();

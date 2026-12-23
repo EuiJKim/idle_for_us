@@ -2328,6 +2328,7 @@ body.hunt-noui #exp-warn, body.hunt-noui #boss-wait { visibility: hidden !import
 .report-list { display: grid; gap: 8px; max-height: calc(60 * var(--vh, 1vh)); overflow: auto; }
 .report-row { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
 .report-row .btn-row { flex-wrap: wrap; gap: 4px; }
+.report-row .btn-row > .btn { flex: 1 1 auto; font-size: 13px; white-space: nowrap; }   /* v812 단추 글자가 단어 중간에서 꺾이지 않게 */
 .report-text { margin: 4px 0 6px; font-size: 13px; word-break: break-word; }
 
 /* v321 얻은 것 모음 — 들판 왼쪽 가운데. 두목·조각·자동 정리를 '이름 ×수'로 쌓는다 */

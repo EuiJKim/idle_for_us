@@ -272,9 +272,9 @@ function muteSet(uid, name) { const M = muteMap(); if (name == null) delete M[ui
 const talkBtn = (m) => (m.uid && m.uid !== net.uid ? `<button class="gc-x" data-mid="${esc(m.id || '')}" aria-label="${esc(m.nick || m.name || '무인')}의 말 신고 · 숨기기">⋯</button>` : '');
 function talkClick(e, list) { const b = e.target.closest?.('.gc-x'); if (!b) return false; const m = list.find((x) => x.id === b.dataset.mid); if (m) { play('click'); talkPop(m); } return true; }
 function talkPop(m) {
-  const nm = m.nick || m.name || '무인';
+  const nm = m.nick || m.name || '무인', gid = guildState.chatGid;
   pop(`${nm}의 말`, `<p class="gc-q">${esc(String(m.text || '').slice(0, 200))}</p><p class="note">신고하면 이 말이 운영자에게 가요. 숨기면 이 기기에서 이 무인의 말이 안 보여요.</p>`, [['닫기', null], ['숨기기', () => { muteSet(m.uid, nm); toast(`${nm}의 말을 숨겼어요 — 무림 → 대화에서 되돌릴 수 있어요`); }],
-    ['신고', () => { net.reportTalk(m).then((r) => toast(r === 'dup' ? '이미 신고한 말이에요' : r ? '신고했어요 — 살펴볼게요' : '신고할 수 없는 말이에요')).catch((err) => toast(err?.code === 'permission-denied' ? '신고하지 못했어요' : err?.code ? '신고하지 못했어요 — 잠시 뒤 다시' : err.message)); }]]);
+    ['신고', () => { net.reportTalk(m, gid).then((r) => toast(r === 'dup' ? '이미 신고한 말이에요' : r ? '신고했어요 — 살펴볼게요' : '신고할 수 없는 말이에요')).catch((err) => toast(err?.code === 'permission-denied' ? '신고하지 못했어요' : err?.code ? '신고하지 못했어요 — 잠시 뒤 다시' : err.message)); }]]);
 }
 function mutePop() {
   const L = Object.entries(muteMap()); if (!L.length) return;
