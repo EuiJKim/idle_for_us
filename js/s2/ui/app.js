@@ -1090,16 +1090,24 @@ function outfitSame(P) {
   if (!P) return false; const s = g.outfitSnap();
   return SLOTS.every((sl) => (P.gear?.[sl] ?? null) === (s.gear[sl] ?? null) || P.gear?.[sl] == null) && (P.kit?.slots || []).join() === s.kit.slots.join() && (P.kit?.off || []).join() === s.kit.off.join();
 }
+// v821 차림 카드는 Lv 24부터(소개 띠와 함께) — 이미 적어 둔 차림이 있으면 그대로 보인다. 자동 시험(webdriver)에서는 window.__s2hud가 켜져 있을 때만
+const OUTFIT_LV = 24;
+const ofWait = () => hudGated() && g.S.hero.lv < OUTFIT_LV && !g.outfitSt().sets.some(Boolean);
+// v821 두목에게 졌을 때 — 걸어 둔 두목 차림이 낡았으면(없어졌거나 지금 낀 것보다 낮은 칸) 「가장 뒤처진 것」 대신 그 한 줄
+function ofTip() { const O = g.outfitSt(), n = O.boss >= 0 ? g.outfitStale(O.boss) : 0; return n ? `<span class="rpz"><span>두목 차림 <b>${n}칸</b>이 지금 낀 장비보다 낮아요</span> <button class="btn rpz-go" id="rof">차림</button></span>` : ''; }
+function ofTipWire() { const b = document.querySelector('#rof'); if (b) b.onclick = () => { play('click'); closeResult(); openKey('gear:0'); featScroll('#of-card'); }; }
 function outfitBar() {
   const O = g.outfitSt(), busy = !!(g.bossFight || g.dg), wear = O.cur >= 0 ? O.sets[O.cur] : null;
   const c = document.createElement('div'); c.className = 'card of-card'; c.id = 'of-card';
-  const sub = wear ? `「${esc(O.names[O.cur])}」 입는 중${outfitSame(wear) ? '' : ' · 바뀜'} · 새 장비는 가방으로` : '장비 · 무공 · 동료 · 영물 · 병기를 한 벌로';
+  const old = O.sets.map((_, i) => g.outfitStale(i)), oldB = O.boss >= 0 ? old[O.boss] : 0;   // v821 낡은 차림(칸 수)
+  const sub = (wear ? `「${esc(O.names[O.cur])}」 입는 중${outfitSame(wear) ? '' : ' · 바뀜'} · 새 장비는 가방으로` : '장비 · 무공 · 동료 · 영물 · 병기를 한 벌로 — 두목용을 따로 적어 걸어 두면 두목 싸움에 저절로 갈아입어요')
+    + (oldB ? `<b class="of-old">두목 차림 「${esc(O.names[O.boss])}」의 ${oldB}칸이 없어졌거나 지금 낀 것보다 낮아요 — 좋은 것으로 갈아 끼고 「적기」</b>` : '');
   c.innerHTML = `<div class="of-hd"><h3>차림</h3></div><p class="of-sub">${sub}</p>`;
   const row = document.createElement('div'); row.className = 'of-row'; c.append(row);
   const pw = () => unit(g.power());
   O.sets.forEach((P, i) => {
     const sg = document.createElement('div'); sg.className = `sk-seg of-seg${O.cur === i ? ' on' : ''}${P ? '' : ' none'}`; sg.dataset.i = String(i);
-    const tag = [O.hunt === i ? '사냥' : '', O.boss === i ? '두목' : ''].filter(Boolean).map((t) => `<em>${t}</em>`).join('');
+    const tag = [O.hunt === i ? '사냥' : '', O.boss === i ? '두목' : ''].filter(Boolean).map((t) => `<em>${t}</em>`).join('') + (old[i] ? `<em class="old" title="없어졌거나 지금 낀 것보다 낮은 칸 ${old[i]}">↓${old[i]}</em>` : '');
     sg.innerHTML = `<span><b>${esc(O.names[i])}</b>${tag}</span>`;
     const bIn = document.createElement('button'); bIn.textContent = O.cur === i ? '입음' : '입기'; bIn.disabled = !P || busy || O.cur === i;
     bIn.onclick = act(() => { const p0 = pw(), r = g.outfitLoad(i); if (r) setTimeout(() => toast(`${O.names[i]} 입음 · 전투력 ${p0} → ${pw()}${r.miss ? ` · 없어진 장비 ${r.miss}개는 지금 것 그대로` : ''}`), 0); return r; });
@@ -1480,7 +1488,7 @@ function paintWin() {
       if (n1 || n2) { const q = R('남은 점수', [n1 ? `스탯 ${n1}점` : '', n2 ? `내공 특수점 ${n2}점` : ''].filter(Boolean).join(' · ') + ' — 하나씩은 아래에서', [['고르게 찍기', act(() => { const a = g.statAuto(), b = g.stat2Auto(); if (a || b) toast([a ? `스탯 ${a}점` : '', b ? `특수점 ${b}점` : ''].filter(Boolean).join(' · ') + ' 찍음'); return a + b; })]], '均'); q.classList.add('st-quick'); c1(q); } }
     pulseCard(card);   // v634 강함 진맥
     const stIc = (n) => `<span class="ico pic st-ic"><img src="art/s2/ui/${n}.webp" alt="" decoding="async" onerror="this.parentNode?.classList.remove('pic');this.remove()"></span>`;
-    add(outfitBar());   // v634 차림
+    if (!ofWait()) add(outfitBar());   // v634 차림 · v821 Lv 24부터
     const c2 = card('능력치');
     const t2 = document.createElement('div'); t2.className = 'st-tiles';
     t2.innerHTML = [['atk', '공격', unit(st.atk || 0)], ['hp', '체력', unit(st.hp || 0)], ['def', '방어', unit(st.def || 0)], ['crit', '치명 확률', pm(st.crit || 0)]].map(([ic, n, v]) => `<div class="st-t" data-k="${ic}">${stIc(ic)}<span class="st-l">${n}</span><b>${v}</b></div>`).join('');
@@ -1690,7 +1698,7 @@ function paintWin() {
     const cB = card('갈아 끼우기', nb ? `더 좋은 것 ${nb}칸` : '');   // v785 넓으면 오른쪽 위 — 전엔 무인 아래라 휴대폰에서 스크롤해야 보였다
     cB(R('최고 장비 모두 끼기', nb ? `${nb}칸을 더 좋은 것으로 · ▲ 칸을 누르면 비교` : '모두 가장 좋은 것을 끼고 있어요', [['모두 끼기', act(() => { const p0 = g.power(), n = g.equipBest('best'); eqCand = null; if (n) setTimeout(() => toast(`${n}칸 바꿈 · 전투력 ${unit(p0)} → ${unit(g.power())}`), 0); return n > 0; }), !nb]], '裝'));
     gqNewCard(cB);   // v631 새로 낀 것(전 → 새 · 전투력) — 이 창을 떠나면 사라짐
-    add(outfitBar());   // v634 차림
+    if (!ofWait()) add(outfitBar());   // v634 차림 · v821 Lv 24부터
     // v585 장비 창 무인 — 한 번만 그리면 머리 · 옷 그림이 아직 안 받아졌을 때 대신 그린 얼굴이 남았다(얼굴이 깨져 보임) → 창이 열려 있는 동안 계속 그린다(초당 20번) · 외형대로
     // 뒤 빛: 낀 장비 평균 등급 빛깔 · 천천히 숨 쉬듯(높은 등급일수록 조금 진하게)
     { let last = 0; const aura = GX_COL[avgG], aA = Math.round(34 + avgG * 12).toString(16).padStart(2, '0'); const paint = (ts) => {
@@ -6079,7 +6087,7 @@ function showResult(f) {
         <div class="rsub">${ch}장 ${esc(chapterName(f.idx))} · Stage ${st}/10</div>
         <div class="rtitle">도전 실패</div>
         <div class="rmeta"><span>시간 초과 <b>${Math.round((f.limitMs || 0) / 1000)}초</b></span><span>두목 남은 체력 <b>${f.bossLeft}%</b></span>${f.deaths ? `<span>쓰러짐 <b>${f.deaths}</b></span>` : ''}</div>
-        <div class="rtip">${pulseTip()}${g.stage().auto ? '<br>자동 도전은 더 강해지면(레벨업 · 전투력 +5%) 다시 해요 — 그동안은 이 칸에서 사냥' : ''}</div>
+        <div class="rtip">${ofTip() || pulseTip()}${g.stage().auto ? '<br>자동 도전은 더 강해지면(레벨업 · 전투력 +5%) 다시 해요 — 그동안은 이 칸에서 사냥' : ''}</div>
         <div class="racts"><button class="btn" id="rgrow">강해지기</button><button class="btn" id="ragain">다시 도전</button><button class="btn primary rgo" id="rout"><span>사냥 계속</span><i class="rbar"></i></button></div>
         <label class="rauto"><input type="checkbox" id="rautochk" ${auto ? 'checked' : ''}> 3초 뒤 자동 진행</label></div>`;
   // 보상 숫자가 0에서 차오른다
@@ -6092,7 +6100,7 @@ function showResult(f) {
   if (!win) {
     $('ragain').onclick = () => { play('click'); closeResult(); g.stage().kills = STAGE_KILLS; g.challenge(); };
     $('rgrow').onclick = () => { play('click'); closeResult(); openWin('char', 0); };
-    pulseTipWire();   // v634 가장 뒤처진 것 「가기」
+    pulseTipWire(); ofTipWire();   // v634 가장 뒤처진 것 「가기」 · v821 낡은 두목 차림 「차림」
   }
   addLog(win ? `${ch}장 ${st}칸 클리어 · ${sec}초` : `${ch}장 ${st}칸 두목에게 졌어요(${f.bossLeft}% 남음)`);
 }
@@ -6589,6 +6597,7 @@ const FEAT = [
   { id: 'sp2', lv: 14, name: '내공 단계', t: `스탯을 ${SP2_EVERY}점 찍을 때마다 1단 — 특수점으로 두목 · 치명 피해 · 무공`, key: 'hero:0', tab: 'char', at: '.sp2-row' },
   { id: 'mx', lv: 16, name: '요괴록', t: '사냥한 몹이 쌓이면 별 — 별마다 몹 피해 · 은자', key: 'mx:0', tab: 'map' },
   { id: 'reso', lv: 26, name: '영물 공명', t: `같은 무리 영물 ${RESO_NEED}마리를 함께 끼면 공명 효과`, key: 'grow:2', tab: 'comp', at: '.rs-grid' },
+  { id: 'outfit', lv: OUTFIT_LV, name: '차림', t: '사냥용 · 두목용 한 벌씩 적어 두면 두목 싸움에 저절로 갈아입어요', key: 'gear:0', tab: 'bag', at: '#of-card' },   // v821 — 기능은 v634부터 있었는데 소개가 없었다
   { id: 'ex', lv: 34, name: '교환소', t: '대결 명성 · 문파 공적 · 월드보스 혈전패로 고르는 상점', key: 'shop:1', tab: 'town' },
 ].sort((a, b) => a.lv - b.lv);
 const featAllowed = () => !navigator.webdriver || !!window.__s2feat;

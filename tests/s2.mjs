@@ -3227,6 +3227,29 @@ console.log('\n=== v820 익명 플레이 기록 — 보내는 칸 · 운영자 �
   const Z = ST.statSummary([], '2026-12-24'); ok(Z.n === 0 && Z.quitBy.length === 6 && Z.quitBy.every((b) => b.n === 0 && b.lv === 0), '빈 목록도 그대로');
 }
 
+console.log('\n=== v821 낡은 차림 — 적어 둔 장비가 없어졌거나 지금 낀 것보다 뚜렷이 낮은 칸 수 ===');
+{
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 71), T0); g.addExp(EX.cumExp(30)); g.tick(T0); g.S.wallet['ticket:gear'] = 300; for (let i = 0; i < 30; i++) g.pullGear(10);
+  const G = g.S.gear, O = g.outfitSt(), put = (it) => { G.bag.push(it); GR.equip(G, it.uid); g.dirtyStats = true; };
+  ok(g.outfitStale(0) === 0 && g.outfitStale(5) === 0 && g.outfitStale(-1) === 0, '빈 칸 · 없는 칸은 0');
+  g.outfitSave(0); ok(g.outfitStale(0) === 0, '입고 있는 차림은 0');
+  g.outfitOff(); ok(g.outfitStale(0) === 0, '벗어도 낀 것이 그대로면 0');
+  const w0 = G.eq.weapon, a0 = G.eq.top, before = JSON.stringify(g.S);
+  ok(w0 && a0 && w0.g >= 1, '준비: 무기 · 윗옷을 끼고 있다(무기 등급 1 이상)', `${w0?.g}`);
+  put({ ...w0, uid: 9000001, g: w0.g + 1, subs: w0.subs.map((s) => ({ ...s })) });   // 등급만 하나 높은 같은 무기
+  ok(g.outfitStale(0) === 1, '무기를 더 높은 등급(부옵션 같음)으로 바꾸면 그 칸이 낡음', `${g.outfitStale(0)}`);
+  put({ ...a0, uid: 9000002, subs: a0.subs.map((s) => ({ ...s })) });   // 똑같은 윗옷(다른 번호)
+  ok(g.outfitStale(0) === 1, '똑같은 장비로 바꾼 칸은 낡음이 아니다', `${g.outfitStale(0)}`);
+  const side = { ...a0, uid: 9000003, g: a0.g + 1, subs: [] }; const hasSub = a0.subs.length > 0;
+  put(side);   // 등급은 높지만 부옵션이 없다 — 적어 둔 윗옷에 부옵션이 있으면 어느 한 스탯은 적어 둔 쪽이 높다
+  ok(g.outfitStale(0) === (hasSub ? 1 : 2), '한 스탯이라도 적어 둔 쪽이 높으면 낡음이 아니다(부옵션 없는 높은 등급)', `${hasSub} ${g.outfitStale(0)}`);
+  G.bag = G.bag.filter((x) => x.uid !== a0.uid);   // 적어 둔 윗옷이 없어짐(분해)
+  ok(g.outfitStale(0) === 2, '적어 둔 장비가 없어지면 그 칸도 센다', `${g.outfitStale(0)}`);
+  const mid = JSON.stringify(g.S); g.outfitStale(0); g.outfitStale(1); ok(JSON.stringify(g.S) === mid && before !== mid, '세기만 한다 — 상태를 바꾸지 않는다');
+  g.outfitUse('boss', 0); ok(O.boss === 0 && g.outfitStale(O.boss) === 2, '두목 차림으로 걸어도 같은 수');
+  const r = g.outfitLoad(0); ok(r && r.miss === 1 && g.outfitStale(0) === 0 && G.eq.weapon.uid === w0.uid, '입으면 0(없어진 한 칸은 지금 것 그대로)', JSON.stringify(r));
+}
+
 console.log('\n=== v656 상점 — Lv 150부터 은자로 복구 주문서 ===');
 {
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 9), T0); g.addExp(EX.cumExp(149)); g.tick(T0); g.S.wallet.gold = 1e12;

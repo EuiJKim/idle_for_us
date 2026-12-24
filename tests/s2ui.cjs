@@ -4854,6 +4854,59 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p821')) {
+    console.log('— v821 차림 — Lv 24 소개 띠 · 카드는 Lv 24부터 · 낡은 두목 차림 알림(카드 · 두목전 실패 창)');
+    for (const [VW, VH] of [[844, 390], [568, 320]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      await ctx.addInitScript(() => { window.__s2hud = true; window.__s2feat = true; });
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
+      const until = async (fn, pred, ms = 5000) => { const t = Date.now(); for (;;) { const v = await fn(); if (pred(v) || Date.now() - t > ms) return v; await page.waitForTimeout(100); } };
+      const lvTo = (L) => page.evaluate(async (L) => { const { cumExp } = await import(new URL('js/s2/tables/exp.js', location.href).href), g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); g.addExp(cumExp(L) - cumExp(g.S.hero.lv) - g.S.hero.exp + 1); }, L);
+      const card = (k) => page.evaluate((k) => { window.__s2.openKey(k); return !!document.querySelector('#of-card'); }, k);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; });
+      const c1 = [await card('gear:0'), await card('hero:0')];
+      await lvTo(23); const c23 = [await card('gear:0'), await card('hero:0')];
+      await page.evaluate(() => { document.getElementById('panel-close')?.click(); });
+      ok(!c1[0] && !c1[1] && !c23[0] && !c23[1], `v821 ${VW} Lv 1 · Lv 23 — 장비 · 캐릭터 창에 차림 카드가 아직 없다`, JSON.stringify([c1, c23]));
+      // Lv 24 — 소개 띠 → 가 보기 → 장비 창 「장착」 · 차림 카드가 보인다
+      await lvTo(24);
+      await page.evaluate(() => { const g = window.__s2.g; if (g.bossFight) g.bossFight = null; document.getElementById('res').className = ''; localStorage.setItem('ifu.s2.feat', JSON.stringify(window.__s2pz.featList().map((f) => f.id).filter((x) => x !== 'outfit'))); window.__s2pz.featReset(); });
+      const f1 = await until(() => page.evaluate(() => (window.__s2pz.featTick(), document.querySelector('#feat')?.dataset.id || null)), (v) => !!v);
+      const ban = await page.evaluate(() => document.querySelector('#feat .ft-ban')?.textContent || '');
+      const L0 = await page.evaluate(() => window.__s2pz.featList().find((f) => f.id === 'outfit'));
+      ok(f1 === 'outfit' && /차림/.test(ban) && L0 && L0.lv === 24 && L0.key === 'gear:0' && L0.tab === 'bag', `v821 ${VW} Lv 24 — 「차림」 소개 띠`, JSON.stringify({ f1, ban, L0 }));
+      await page.click('#feat .co-next'); await page.waitForSelector('#of-card'); await page.waitForTimeout(600);
+      const v1 = await page.evaluate(() => { const c = document.querySelector('#of-card').getBoundingClientRect(), pb = document.getElementById('panel-body').getBoundingClientRect(); return { sub: document.querySelector('#panel-body .subtabs button.on')?.textContent, in: c.top >= pb.top - 2 && c.top < pb.bottom - 20, txt: document.querySelector('#of-card .of-sub').textContent, old: !!document.querySelector('#of-card .of-old'), feat: !!document.querySelector('#feat'), over: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }; });
+      ok(v1.sub === '장착' && v1.in && /두목용을 따로 적어 걸어 두면/.test(v1.txt) && !v1.old && !v1.feat && v1.over <= 1, `v821 ${VW} 가 보기 → 장비 창 「장착」 · 차림 카드가 보인다(무엇인지 한 줄) · 띠 사라짐`, JSON.stringify(v1));
+      // 낡은 두목 차림 — 둘째 칸을 두목 차림으로 걸고, 그 무기를 한 등급 낮은 것으로 · 윗옷을 없는 것으로 바꿔 적는다
+      const st = await page.evaluate(() => { const g = window.__s2.g, G = g.S.gear; g.S.wallet['ticket:gear'] = 200; for (let i = 0; i < 20; i++) g.pullGear(10); g.equipBest('best'); g.feed = [];
+        g.outfitSave(1); g.outfitOff(); g.outfitUse('boss', 1); const O = g.outfitSt(), w = G.eq.weapon, s0 = g.outfitStale(1);
+        const worse = { ...w, uid: 9000001, g: w.g - 1, up: 0, subs: w.subs.map((s) => ({ ...s })) }; G.bag.push(worse); O.sets[1].gear.weapon = worse.uid; O.sets[1].gear.top = 9999999;
+        return { wg: w.g, s0, s1: g.outfitStale(1), boss: O.boss, cur: O.cur }; });
+      await page.evaluate(() => window.__s2.openKey('gear:0')); await page.waitForSelector('#of-card .of-old');
+      const v2 = await page.evaluate(() => { const c = document.querySelector('#of-card'), segs = [...c.querySelectorAll('.of-seg')], pb = document.getElementById('panel-body'); return { old: c.querySelector('.of-old').textContent, tags: segs.map((s) => [...s.querySelectorAll('em')].map((e) => e.textContent).join('/')), over: pb.scrollWidth - pb.clientWidth, w: c.querySelector('.of-old').getBoundingClientRect().width > 40 }; });
+      ok(st.wg >= 1 && st.s0 === 0 && st.s1 === 2 && st.boss === 1 && st.cur === -1 && /두목 차림 「차림 2」의 2칸이 없어졌거나 지금 낀 것보다 낮아요/.test(v2.old) && v2.tags[1] === '두목/↓2' && v2.tags[0] === '' && v2.over <= 1 && v2.w, `v821 ${VW} 낡은 두목 차림 — 카드에 「2칸이 … 낮아요」 · 그 칸에 「↓2」`, JSON.stringify({ st, v2 }));
+      // 두목에게 지면 — 「가장 뒤처진 것」 대신 낡은 차림 한 줄 · 「차림」 → 장비 창 차림 카드
+      await page.evaluate(() => { document.getElementById('panel-close')?.click(); const g = window.__s2.g; g.stage().kills = 99; g.stage().auto = false; g.challenge(); });
+      const inB = await page.evaluate(() => { const g = window.__s2.g; return { boss: !!g.bossFight, cur: g.S.outfit.cur, w: g.S.gear.eq.weapon.uid }; });
+      await page.evaluate(() => { const g = window.__s2.g; if (g.bossFight) g.endChallenge(false); }); await page.waitForSelector('#res.open');
+      await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((an) => { const tg = an.effect?.target, tm = an.effect?.getTiming?.(); return tg?.closest?.('#res') && tm && tm.iterations !== Infinity && (Number(tm.duration) || 0) <= 1500 && an.animationName !== 'rbar'; }).map((an) => an.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]));
+      const r1 = await page.evaluate(() => { const R = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }, g = window.__s2.g; return { tip: document.querySelector('#res .rtip')?.textContent || '', rof: !!document.querySelector('#res #rof'), rpz: !!document.querySelector('#res #rpz'), rp: R(document.querySelector('#res .rp')), go: document.querySelector('#rof') ? R(document.querySelector('#rof')) : null, H: innerHeight, W: innerWidth, cur: g.S.outfit.cur, w: g.S.gear.eq.weapon.uid, stale: g.outfitStale(1) }; });
+      ok(inB.boss && inB.cur === 1 && inB.w === 9000001 && r1.cur === -1 && r1.w !== 9000001 && r1.stale === 2 && r1.rof && !r1.rpz && /두목 차림 2칸이 지금 낀 장비보다 낮아요/.test(r1.tip), `v821 ${VW} 두목전은 두목 차림으로(낮은 무기) · 지면 되돌아오고 실패 창에 낡은 차림 한 줄(가장 뒤처진 것 대신)`, JSON.stringify({ inB, tip: r1.tip, cur: r1.cur }));
+      ok(r1.rp[1] >= 0 && r1.rp[3] <= r1.H && r1.rp[0] >= 0 && r1.rp[2] <= r1.W && r1.go && r1.go[3] <= r1.rp[3] && r1.go[3] - r1.go[1] >= 36, `v821 ${VW} 실패 창이 화면 안 · 「차림」 단추 크기`, JSON.stringify({ rp: r1.rp.map(Math.round), go: r1.go?.map(Math.round), H: r1.H }));
+      await page.click('#rof'); await page.waitForSelector('#of-card'); await page.waitForTimeout(600);
+      const r2 = await page.evaluate(() => { const c = document.querySelector('#of-card').getBoundingClientRect(), pb = document.getElementById('panel-body').getBoundingClientRect(); return { res: document.getElementById('res').classList.contains('open'), sub: document.querySelector('#panel-body .subtabs button.on')?.textContent, in: c.top >= pb.top - 2 && c.top < pb.bottom - 20 }; });
+      ok(!r2.res && r2.sub === '장착' && r2.in, `v821 ${VW} 「차림」 → 실패 창 닫힘 · 장비 창 차림 카드`, JSON.stringify(r2));
+      // 고치면 사라진다 — 지금 차림을 그 칸에 다시 적기 · 두목 차림이 낡지 않았으면 실패 창은 전처럼 「가장 뒤처진 것」
+      await page.click('#of-card .of-seg[data-i="1"] button:text-is("적기")'); await page.waitForSelector('#modal:not(.hidden)'); await page.click('#modal .btn-row .btn.primary'); await page.waitForTimeout(250);
+      const r3 = await page.evaluate(() => { const g = window.__s2.g; g.outfitOff(); window.__s2.openKey('gear:0'); return { stale: g.outfitStale(1), old: !!document.querySelector('#of-card .of-old'), tag: [...document.querySelectorAll('#of-card .of-seg[data-i="1"] em')].map((e) => e.textContent).join('/') }; });
+      await page.evaluate(() => { document.getElementById('panel-close')?.click(); const g = window.__s2.g; g.stage().kills = 99; g.stage().auto = false; g.challenge(); if (g.bossFight) g.endChallenge(false); }); await page.waitForSelector('#res.open');
+      const r4 = await page.evaluate(() => ({ rof: !!document.querySelector('#res #rof'), rpz: !!document.querySelector('#res #rpz'), tip: document.querySelector('#res .rtip')?.textContent || '' }));
+      ok(r3.stale === 0 && !r3.old && r3.tag === '두목' && !r4.rof && (r4.rpz || /전투력을 올려 보세요/.test(r4.tip)) && !errs.length, `v821 ${VW} 다시 적으면 알림이 사라진다 · 실패 창은 전처럼 · 오류 없음`, JSON.stringify({ r3, r4, errs }));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

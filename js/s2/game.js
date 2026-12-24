@@ -948,6 +948,17 @@ export class Game {
     return true;
   }
   outfitHold() { const O = this.S.outfit; return !!O && Number.isInteger(O.cur) && O.cur >= 0 && !!O.sets?.[O.cur]; }
+  // v821 낡은 차림 — 적어 둔 장비가 없어졌거나(분해 등), 지금 낀 것보다 뚜렷이 낮은(등급이 높지 않고 스탯이 모두 같거나 낮으며 똑같지는 않은) 칸 수. 입고 있는 차림은 0
+  outfitStale(i) {
+    const O = this.outfitSt(), P = O.sets[i]; if (!P || O.cur === i) return 0;
+    const G = this.S.gear; let n = 0;
+    for (const s of SLOTS) {
+      const uid = P.gear?.[s], cur = G.eq[s]; if (uid == null || cur?.uid === uid) continue;
+      const it = G.bag.find((x) => x.uid === uid);
+      if (!it || it.slot !== s || (cur && this.gearDom(it, cur) && !this.gearDom(cur, it))) n++;
+    }
+    return n;
+  }
   outfitUids() { const u = new Set(); for (const p of this.S.outfit?.sets || []) for (const v of Object.values(p?.gear || {})) if (v != null) u.add(v); return u; }
   // 두목 싸움 들어갈 때(makeBoss · enterDungeon) — 두목 차림이 걸려 있으면 지금 것을 적어 두고 갈아입는다
   outfitGo() {
