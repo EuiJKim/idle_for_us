@@ -2710,7 +2710,7 @@ $('btn-settings').addEventListener('click', () => openModal((s) => {
         h('button', { class: 'btn', style: 'padding:6px 10px', onclick: () => { closeModal(); askSaveCode(); } }, '불러오기'))),
     // v488 새 시즌 미리보기 — 설치한 앱에도 주소창이 없으니 여기서 연다(세이브는 따로 · 지금 진행은 그대로)
     h('div', { class: 'row' }, h('div', { class: 'info' }, h('div', { class: 'name' }, '새 시즌으로'),
-      h('div', { class: 'desc' }, '지금 게임은 새 시즌이에요 — 이 옛 게임 진행은 여기 그대로 남아요')),
+      h('div', { class: 'desc' }, '지금 게임은 새 시즌이에요 — 이 옛 게임은 그대로 열리지만 새 기능은 새 시즌에만 들어가요')),   // v816
       h('button', { class: 'btn primary', style: 'padding:6px 10px', onclick: () => { save(); location.href = './'; } }, '열기')),
     ...accountRows(),
     h('div', { class: 'btn-row', style: 'margin-top:8px' },
