@@ -3224,6 +3224,12 @@ console.log('\n=== v820 익명 플레이 기록 — 보내는 칸 · 운영자 �
   ok(M.quitBy[0].n === 3 && M.quitBy[0].lv === 5 && M.quitBy[0].st === 4 && M.quitBy[1].n === 1 && M.quitBy[1].lv === 30 && M.quitBy.slice(2).every((b) => b.n === 0), '그만둔 기기 — 첫날 셋(가운데 Lv 5 · 4칸) · 2~3일째 하나', JSON.stringify(M.quitBy));
   ok(M.liveBy[3].n === 1 && M.liveBy[5].n === 1 && M.liveBy[5].st === 203, '하는 기기 — 8~14일째 하나 · 31일째부터 하나(203칸)');
   ok(M.wins['hero:0'] === 5 && M.wins['gear:0'] === 3 && M.wins['rank:0'] === 1 && M.wins1['hero:0'] === 2 && M.wins1['gear:0'] === 1 && !M.wins1['today:0'], '창마다 열어 본 기기 수(한 기기는 한 번만) · 첫날 그만둔 기기 몫');
+  { const NW = await import('../js/s2/tables/news.js');
+    ok(ST.STAT_ASK.lv === 5 && ST.STAT_ASK.ms === 600000 && ST.STAT_NEWS.join() === '820,822' && ST.STAT_NEWS.every((v) => v > NW.NEWS_V || NW.NEWS.some((n) => n.v === v && /익명/.test(n.title + n.lines.join('')) && /끌 수 있어요/.test(n.lines.join('')))), 'v822 안내 창 — Lv 5나 10분 뒤 · 안내로 치는 소식 글은 익명 기록과 끄는 곳을 말한다');
+    const ls0 = globalThis.localStorage, put = (o) => { globalThis.localStorage = { getItem: () => (o == null ? null : JSON.stringify(o)), setItem() {} }; };
+    put(null); const s0 = ST.statLoad(); put({ ok: 1, rid: 'zz' }); const s1 = ST.statLoad(); put({ ok: 0, w: ['hero:0'] }); const s2 = ST.statLoad();
+    if (ls0 === undefined) delete globalThis.localStorage; else globalThis.localStorage = ls0;
+    ok(s0.ok === 0 && s1.ok === 1 && s1.rid === '' && s2.ok === 0 && s2.w.join() === 'hero:0', 'v822 안내를 봤는지(ok)는 기기에 적힌다 — 없으면 0', JSON.stringify([s0, s1, s2])); }
   const Z = ST.statSummary([], '2026-12-24'); ok(Z.n === 0 && Z.quitBy.length === 6 && Z.quitBy.every((b) => b.n === 0 && b.lv === 0), '빈 목록도 그대로');
 }
 

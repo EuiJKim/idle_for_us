@@ -4799,7 +4799,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       if (flag) await ctx.addInitScript(() => { window.__s2stat = true; });
       const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
-      await page.evaluate(() => { const S = window.__s2, net = S.net, g = S.g; g.stage().auto = false; g.S.hero.lv = 37; g.stage().top = 41; g.dirtyStats = true; Object.defineProperty(net, 'online', { get: () => !window.__off, configurable: true }); net.uid = 'me'; net.status = 'online';
+      await page.evaluate(() => { const S = window.__s2, net = S.net, g = S.g; g.stage().auto = false; g.S.hero.lv = 37; g.stage().top = 41; g.dirtyStats = true; Object.defineProperty(net, 'online', { get: () => !window.__off, configurable: true }); net.uid = 'me'; net.status = 'online'; S.statT.st().ok = 1;   // v822 안내를 이미 본 기기
         window.__sent = []; window.__del = []; net.statPush = async (rid, d) => { window.__sent.push({ rid, d }); return true; }; net.statDel = async (rid) => { window.__del.push(rid); return true; };
         net.pushProfile = async () => true; net.top = net.guildTop = async () => ({ rows: [], me: 0 }); net.wbTotal = async () => ({}); net.guildGet = async () => null; });
       const tick = async (lv) => { await page.evaluate((lv) => window.__s2.statT.tick(lv), lv); await page.waitForFunction(() => !window.__s2.statT.busy()); return page.evaluate(() => ({ sent: window.__sent, del: window.__del, st: window.__s2.statT.st(), ls: localStorage.getItem('ifu.s2.stat') })); };
@@ -4904,6 +4904,96 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => { document.getElementById('panel-close')?.click(); const g = window.__s2.g; g.stage().kills = 99; g.stage().auto = false; g.challenge(); if (g.bossFight) g.endChallenge(false); }); await page.waitForSelector('#res.open');
       const r4 = await page.evaluate(() => ({ rof: !!document.querySelector('#res #rof'), rpz: !!document.querySelector('#res #rpz'), tip: document.querySelector('#res .rtip')?.textContent || '' }));
       ok(r3.stale === 0 && !r3.old && r3.tag === '두목' && !r4.rof && (r4.rpz || /전투력을 올려 보세요/.test(r4.tip)) && !errs.length, `v821 ${VW} 다시 적으면 알림이 사라진다 · 실패 창은 전처럼 · 오류 없음`, JSON.stringify({ r3, r4, errs }));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p822')) {
+    console.log('— v822 익명 플레이 기록 — 안내 창을 닫은 기기에서만 보낸다');
+    for (const [VW, VH, pick] of [[844, 390, 'ok'], [568, 320, 'off'], [740, 360, 'out']]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      await ctx.addInitScript(() => { window.__s2stat = true; });
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
+      const wire = () => page.evaluate(() => { const S = window.__s2, net = S.net, g = S.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; Object.defineProperty(net, 'online', { get: () => true, configurable: true }); net.uid = 'me'; net.status = 'online';
+        window.__sent = window.__sent || []; window.__del = window.__del || []; net.statPush = async (rid, d) => { window.__sent.push({ rid, d }); return true; }; net.statDel = async (rid) => { window.__del.push(rid); return true; };
+        net.pushProfile = async () => true; net.top = net.guildTop = async () => ({ rows: [], me: 0 }); net.wbTotal = async () => ({}); net.guildGet = async () => null; });
+      await wire();
+      const tick = async (lv) => { await page.evaluate((lv) => window.__s2.statT.tick(lv), lv); await page.waitForFunction(() => !window.__s2.statT.busy()); return page.evaluate(() => ({ sent: window.__sent.length, del: window.__del.length, ok: window.__s2.statT.st().ok, saved: JSON.parse(localStorage.getItem('ifu.s2.stat') || '{}').ok || 0, modal: !document.getElementById('modal').classList.contains('hidden'), h: document.querySelector('#modal h2')?.textContent || '', on: JSON.parse(localStorage.getItem('ifu.s2.opt') || '{}').stat })); };
+      const ask = (x) => x.modal && /익명 플레이 기록/.test(x.h);
+      const lv5 = () => page.evaluate(async () => { const { cumExp } = await import(new URL('js/s2/tables/exp.js', location.href).href), g = window.__s2.g; g.addExp(cumExp(5) - cumExp(g.S.hero.lv) - g.S.hero.exp + 1); return g.S.hero.lv; });
+      for (const k of ['hero:0', 'gear:0']) { await page.evaluate((k) => window.__s2.openKey(k), k); await page.waitForTimeout(100); }
+      await page.evaluate(() => document.getElementById('panel-close')?.click());
+      const a1 = await tick(), a2 = await tick(true);
+      ok(a1.ok === 0 && a1.sent === 0 && !a1.modal && a2.sent === 0 && !a2.modal, `v822 ${VW} 새로 시작한 판(Lv 1) — 안내 전에는 보내지 않는다 · 아직 창도 안 뜬다`, JSON.stringify([a1, a2]));
+      if (pick === 'ok') {
+        // 두목전 · 결과 창 · 화면을 떠날 때는 기다린다 → 싸움이 끝나고 한가할 때 안내 창
+        const L = await lv5(); await page.evaluate(() => { const g = window.__s2.g; g.stage().kills = 99; g.challenge(); });
+        const b0 = await page.evaluate(() => !!window.__s2.g.bossFight), b1 = await tick();
+        await page.evaluate(() => { const g = window.__s2.g; if (g.bossFight) g.endChallenge(false); }); await page.waitForSelector('#res.open');
+        const b2 = await tick(true), b2b = await tick();
+        await page.click('#rout'); await page.waitForFunction(() => !document.getElementById('res').classList.contains('open'));
+        const b2c = await tick(true), b3 = await tick();
+        ok(L >= 5 && b0 && !b1.modal && !b2.modal && !b2b.modal && !b2c.modal && ask(b3) && b3.ok === 0 && b3.saved === 0 && b3.sent === 0, `v822 ${VW} Lv 5 — 두목전 · 결과 창 · 화면을 떠날 때는 안 띄우고, 한가할 때 안내 창(뜬 동안은 아직 안 본 것 · 안 보냄)`, JSON.stringify([L, b0, b1, b2, b2b, b2c, b3]));
+      } else if (pick === 'off') {
+        // 레벨이 낮아도 시작한 지 10분이 지나면
+        await page.evaluate(() => { window.__s2.g.S.created -= 9 * 60000; }); const t1 = await tick();
+        await page.evaluate(() => { window.__s2.g.S.created -= 2 * 60000; }); const t2 = await tick();
+        ok(!t1.modal && ask(t2) && t2.ok === 0 && t2.sent === 0 && await page.evaluate(() => window.__s2.g.S.hero.lv < 5), `v822 ${VW} Lv 5 아래여도 시작한 지 10분이 지나면 안내 창(9분에는 아직)`, JSON.stringify([t1, t2]));
+      } else {
+        const L = await lv5(); await page.waitForTimeout(300); const t1 = await tick();
+        ok(L >= 5 && ask(t1) && t1.ok === 0 && t1.sent === 0, `v822 ${VW} Lv 5 — 안내 창`, JSON.stringify([L, t1]));
+      }
+      const pop = await page.evaluate(() => { const sh = document.querySelector('#modal .sheet'), r = sh.getBoundingClientRect(); return { txt: sh.textContent, btns: [...sh.querySelectorAll('.btn-row .btn')].map((x) => x.textContent), in: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1, scroll: sh.scrollHeight - sh.clientHeight, minH: Math.min(...[...sh.querySelectorAll('.btn-row .btn')].map((x) => x.getBoundingClientRect().height)) }; });
+      ok(/이름 없는/.test(pop.txt) && /며칠째인지 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 날짜/.test(pop.txt) && /이름 · 계정은 담지 않아요/.test(pop.txt) && /언제든 끌 수 있어요/.test(pop.txt) && pop.btns.join() === '끄기,알겠어요' && pop.in && pop.scroll <= 1 && pop.minH >= 36, `v822 ${VW} 안내 창 — 무엇을 보내는지 · 끄는 곳 · 「끄기」 「알겠어요」 · 화면 안`, JSON.stringify({ ...pop, txt: pop.txt.slice(0, 60) }));
+      const w1 = await tick(), w2 = await tick(true);   // 창이 뜬 동안 — 다시 띄우지도 보내지도 않는다 · 아직 본 것으로 적지 않는다(이대로 닫으면 다음에 다시)
+      ok(ask(w1) && w1.ok === 0 && w1.saved === 0 && w1.sent === 0 && w2.sent === 0 && w2.saved === 0, `v822 ${VW} 창이 뜬 동안 — 보내지 않고, 본 것으로 적지도 않는다(이대로 게임을 닫으면 다음에 다시)`, JSON.stringify([w1, w2]));
+      if (pick === 'ok') {
+        await page.click('#modal .btn-row .btn.primary'); await page.waitForSelector('#modal', { state: 'hidden' });
+        const c1 = await tick(), c2 = await tick();
+        const sent = await page.evaluate(() => window.__sent[0]);
+        ok(c1.ok === 1 && c1.saved === 1 && c1.sent === 1 && c2.sent === 1 && !c1.modal && !c2.modal && c1.on !== false && /^[a-f0-9]{24}$/.test(sent.rid) && sent.d.lv >= 5 && sent.d.w === 'gear:0,hero:0', `v822 ${VW} 「알겠어요」 → 그 뒤부터 보낸다(안내 전에 연 창도 함께) · 창은 다시 안 뜬다`, JSON.stringify([c1, sent]));
+        await page.evaluate(() => window.__s2.openKey('mission:3')); await page.waitForSelector('#wb .op-sec[data-op="acct"]');
+        const desc = await page.evaluate(() => { const r = [...document.querySelectorAll('#wb .row')].find((e) => e.querySelector('.name')?.textContent === '익명 플레이 기록'); return r ? r.querySelector('.desc')?.textContent || '' : ''; });
+        ok(/며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 날짜만 보내요/.test(desc), `v822 ${VW} 설정 줄 — 보내는 것 여섯을 빠짐없이`, desc);
+        await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__s2 && window.__s2.g); await page.waitForTimeout(900); await wire();
+        const d1 = await tick();
+        ok(d1.ok === 1 && d1.saved === 1 && !ask(d1), `v822 ${VW} 다시 열어도 안내는 한 번뿐(본 것이 기기에 적혀 있다)`, JSON.stringify(d1));
+      } else if (pick === 'off') {
+        await page.click('#modal .btn-row .btn:not(.primary)'); await page.waitForSelector('#modal', { state: 'hidden' });
+        await page.evaluate(() => { window.__s2.g.S.hero.lv = 9; window.__s2.statT.age(99 * 60000); });
+        const c1 = await tick(), c2 = await tick(true);
+        await page.evaluate(() => window.__s2.openKey('mission:3')); await page.waitForSelector('#wb .op-sec[data-op="acct"]');
+        const row = await page.evaluate(() => { const r = [...document.querySelectorAll('#wb .row')].find((e) => e.querySelector('.name')?.textContent === '익명 플레이 기록'); return r ? r.querySelector('.btn').textContent : ''; });
+        ok(c1.sent === 0 && c2.sent === 0 && c1.del === 0 && c1.on === false && c1.ok === 1 && !c1.modal && row === '꺼짐', `v822 ${VW} 「끄기」 → 아무것도 보내지 않는다 · 설정 스위치도 꺼짐 · 지울 기록도 없다`, JSON.stringify([c1, row]));
+        // 설정에서 다시 켜면 그때부터 보낸다(안내는 이미 봤다)
+        await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForTimeout(150); await page.evaluate(() => document.getElementById('panel-close')?.click());
+        const e1 = await tick();
+        ok(e1.on === true && e1.sent === 1 && !ask(e1), `v822 ${VW} 설정에서 다시 켜면 그때부터 보낸다 · 안내 창은 다시 안 뜬다`, JSON.stringify(e1));
+      } else {
+        // 바깥(어두운 곳)을 누르면 「알겠어요」와 같다
+        await page.waitForTimeout(350); await page.mouse.click(6, 6); await page.waitForSelector('#modal', { state: 'hidden' });
+        const c1 = await tick();
+        ok(c1.ok === 1 && c1.saved === 1 && c1.on !== false && c1.sent === 1 && !c1.modal, `v822 ${VW} 바깥을 눌러 닫아도 「알겠어요」와 같다 → 보낸다`, JSON.stringify(c1));
+        // 설정 스위치를 만진 기기는 안내를 본 것 — 안내를 못 본 기기로 되돌리고 스위치를 껐다 켠다
+        await page.evaluate(() => { window.__s2.statT.st().ok = 0; window.__s2.openKey('mission:3'); }); await page.waitForSelector('#wb .op-sec[data-op="acct"]');
+        await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForTimeout(150);
+        const s1 = await page.evaluate(() => window.__s2.statT.st().ok);
+        await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForTimeout(150); await page.evaluate(() => document.getElementById('panel-close')?.click());
+        // 소식 창에서 익명 기록 글을 본 기기도 안내를 본 것 — 안내를 못 본 기기 · 바로 앞 판(821)에서 올라온 세이브
+        await page.evaluate(() => { const S = window.__s2; S.statT.st().ok = 0; S.g.S.newsV = 821; S.newsCheck(); }); await page.waitForSelector('#modal:not(.hidden) .news-i', { timeout: 15000 });
+        const n1 = await page.evaluate(() => ({ ok: window.__s2.statT.st().ok, first: document.querySelector('#modal .news-i b')?.textContent || '', txt: document.querySelector('#modal .news-i')?.textContent || '' }));
+        await page.click('#modal .btn-row .btn'); await page.waitForSelector('#modal', { state: 'hidden' });
+        const n2 = await tick();
+        ok(s1 === 1 && n1.ok === 1 && /익명 플레이 기록/.test(n1.first) && /판 번호 · 날짜/.test(n1.txt) && /끌 수 있어요/.test(n1.txt) && !ask(n2), `v822 ${VW} 설정 스위치를 만졌거나 소식 창에서 익명 기록 글을 본 기기는 안내를 본 것(안내 창은 안 뜬다)`, JSON.stringify([s1, n1, n2]));
+        // 소식을 이미 본 세이브를 안내를 못 본 기기에서 열면(다른 기기 · 여러 판을 건너뜀) 안내 창이 뜬다
+        await page.evaluate(() => { const S = window.__s2; S.statT.st().ok = 0; S.newsCheck(); }); await page.waitForTimeout(1200);
+        const m1 = await tick();
+        ok(ask(m1) && m1.ok === 0, `v822 ${VW} 소식을 이미 본 세이브를 안내를 못 본 기기에서 열면 안내 창이 뜬다`, JSON.stringify(m1));
+        await page.keyboard.press('Escape'); await page.waitForSelector('#modal', { state: 'hidden' });
+        const m2 = await page.evaluate(() => window.__s2.statT.st().ok);
+        ok(m2 === 1, `v822 ${VW} Esc로 닫아도 「알겠어요」와 같다`, String(m2));
+      }
+      ok(!errs.length, `v822 ${VW} 오류 없음`, JSON.stringify(errs));
       await ctx.close();
     }
   }

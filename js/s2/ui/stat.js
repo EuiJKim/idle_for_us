@@ -1,17 +1,20 @@
 // 새 시즌 익명 플레이 기록(v820) — 어디서 그만두는지 · 어느 창을 안 여는지 알려고 모은다.
 //   기기마다 임의 번호 하나(문서 이름 · 계정과 이어지지 않는다). 이름 · 계정 · 기기 정보는 담지 않는다.
 //   보내는 것: 며칠째(d) · 레벨(lv) · 가장 멀리 간 칸(st) · 열어 본 창(w) · 판 번호(v) · 보낸 날(day). 설정에서 끄면 보낸 기록도 지운다.
+//   안내를 본 기기에서만 보낸다(ok · v822) — 소식 창의 익명 기록 글 · 안내 창 · 설정 스위치 가운데 하나를 거친 기기
 export const STAT_KEY = 'ifu.s2.stat';
 export const STAT_GAP = { day: 30 * 60000, leave: 5 * 60000 };   // 같은 날에는 30분에 한 번 · 화면을 떠날 때는 5분에 한 번(바뀐 것이 있을 때만)
 export const STAT_WINS = 60;   // 열어 본 창은 60개까지(지금 37개)
+export const STAT_ASK = { lv: 5, ms: 10 * 60000 };   // v822 안내 창 — 새로 시작한 판은 Lv 5가 되거나 10분이 지난 뒤(첫 몇 분은 길 안내에 맡긴다)
+export const STAT_NEWS = [820, 822];   // 익명 기록을 알린 소식 글 — 소식 창에서 이 글을 본 기기는 안내를 본 것
 const RID = /^[a-f0-9]{24}$/, WKEY = /^[a-z0-9]+:[0-9]+$/;
 export const newRid = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); };
-const blank = () => ({ rid: '', day: '', at: 0, sig: '', w: [], del: [] });
+const blank = () => ({ rid: '', day: '', at: 0, sig: '', w: [], del: [], ok: 0 });
 export function statLoad() {
   try {
     const o = JSON.parse(localStorage.getItem(STAT_KEY) || '{}');
     return { rid: RID.test(o.rid) ? o.rid : '', day: typeof o.day === 'string' ? o.day : '', at: +o.at || 0, sig: typeof o.sig === 'string' ? o.sig : '',
-      w: Array.isArray(o.w) ? o.w.filter((k) => WKEY.test(k)).slice(0, STAT_WINS) : [], del: Array.isArray(o.del) ? o.del.filter((r) => RID.test(r)).slice(-5) : [] };
+      w: Array.isArray(o.w) ? o.w.filter((k) => WKEY.test(k)).slice(0, STAT_WINS) : [], del: Array.isArray(o.del) ? o.del.filter((r) => RID.test(r)).slice(-5) : [], ok: o.ok ? 1 : 0 };
   } catch { return blank(); }
 }
 export function statSave(o) { try { localStorage.setItem(STAT_KEY, JSON.stringify(o)); } catch { /* 못 쓰면 이번만 */ } }
