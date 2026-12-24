@@ -1369,7 +1369,7 @@ const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : unit(n));   //
 function goldShort(need) { if (need <= (g.S.wallet.gold || 0)) return false; play('click'); gqMatPop('gold', need); return true; }
 // v717 칸 옮기기 — 싸우는 중이면 까닭을 알린다(전엔 「재료 · 조건」이라 했다)
 const cellName = (i) => `${Math.ceil(i / 10)}장 ${((i - 1) % 10) + 1}칸`;   // v819 칸 이름(21장부터는 끝없는 길)
-// ── v820 익명 플레이 기록 ── 기기마다 임의 번호 하나(계정과 이어지지 않는다) · 며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 날짜만. 설정에서 끄면 보낸 기록도 지운다(stat.js)
+// ── v820 익명 플레이 기록 ── 기기마다 임의 번호 하나(계정과 이어지지 않는다) · 며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 보낸 날짜와 시각만. 설정에서 끄면 보낸 기록도 지운다(stat.js)
 //   자동 시험(webdriver)에서는 window.__s2stat가 켜져 있을 때만 — 다른 시험 흐름은 그대로
 const ST = statLoad();
 let statBusy = false;
@@ -1384,7 +1384,7 @@ function statKnown() { if (!ST.ok && statLive()) { ST.ok = 1; statSave(ST); } }
 function statAsk() {
   if (g.S.hero.lv < STAT_ASK.lv && Date.now() - g.S.created < STAT_ASK.ms) return;   // 첫 몇 분은 길 안내에 맡긴다
   if (popBusy() || coachStep >= 0 || g.bossFight || g.dg || document.querySelector('#feat')) return;   // 싸움 · 다른 창 · 길 안내 · 기능 띠가 끝난 뒤에
-  pop('알려요 — 익명 플레이 기록', '<p>게임을 고치려고 <b>이름 없는</b> 플레이 기록을 모아요.</p><p class="note">보내는 것: 며칠째인지 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 날짜. 이름 · 계정은 담지 않아요.<br>설정 → 계정 · 저장 → 「익명 플레이 기록」에서 언제든 끌 수 있어요(끄면 보낸 기록도 지워요).</p>',
+  pop('알려요 — 익명 플레이 기록', '<p>게임을 고치려고 <b>이름 없는</b> 플레이 기록을 모아요.</p><p class="note">보내는 것: 며칠째인지 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 보낸 날짜와 시각. 이름 · 계정은 담지 않아요.<br>설정 → 계정 · 저장 → 「익명 플레이 기록」에서 언제든 끌 수 있어요(끄면 보낸 기록도 지워요).</p>',
     [['끄기', () => { statKnown(); opt.stat = false; saveOpt(); statOff(); toast('익명 기록을 껐어요 — 아무것도 보내지 않아요'); }], ['알겠어요', statKnown]]);
   modalOne = () => $('modal').querySelector('.btn-row .btn.primary').click();
 }
@@ -2784,7 +2784,7 @@ function paintWin() {
     if (g.S.guildId) c3(R('함께 상태', togStateTxt(), [['지금 알리기', () => { play('click'); const t = Date.now(); if (t - togForceAt < 10000) { toast('방금 알렸어요 — 조금 뒤에 다시'); return; } togForceAt = t; togBeat(true); }]], '伴'));   // v649 실서버 점검용
     c3(R('버그 신고', '이상한 것을 적어 보내면 고칠 때 봐요', [['적기', () => { play('click'); bugPop(); }]], 'i:letter:報'));   // v810
     { const on = statOn();   // v820
-      c3(sw(R('익명 플레이 기록', on ? '며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 날짜만 보내요 — 이름 · 계정은 담지 않고, 게임을 고치는 데만 써요' : '보내지 않아요 — 보냈던 기록도 지워요', [[on ? '켜짐' : '꺼짐', () => { play('click'); opt.stat = !on; saveOpt(); statKnown(); if (on) statOff(); toast(on ? '익명 기록을 껐어요 — 보냈던 기록도 지워요' : '익명 기록을 켰어요'); paintWin(); }]], 'i:meter:錄'), on)); }
+      c3(sw(R('익명 플레이 기록', on ? '며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 보낸 날짜와 시각만 보내요 — 이름 · 계정은 담지 않고, 게임을 고치는 데만 써요' : '보내지 않아요 — 보냈던 기록도 지워요', [[on ? '켜짐' : '꺼짐', () => { play('click'); opt.stat = !on; saveOpt(); statKnown(); if (on) statOff(); toast(on ? '익명 기록을 껐어요 — 보냈던 기록도 지워요' : '익명 기록을 켰어요'); paintWin(); }]], 'i:meter:錄'), on)); }
     const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { frozen = true; localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.at'); localStorage.removeItem(PREV_KEY); location.reload(); }]])]], 'i:reset:新');
     rs.classList.add('op-danger'); c3(rs);
     c3(R('옛 게임(무림방치)', '예전 진행은 그대로 열려요 — 새 기능은 여기 새 시즌에만 들어가요', [['열기', () => { save(); (pcFramed ? window.top : window).location.href = 'classic.html'; }]], '舊'));

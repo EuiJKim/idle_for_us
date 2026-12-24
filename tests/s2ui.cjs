@@ -1679,7 +1679,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await page.mouse.click(422, 200);
     const lw2 = await until(live, (v) => !v.trans && !v.skip && !v.ban);
     const c0 = (await page.evaluate(() => window.__s2.skTier())).casts;
-    const lc = await until(() => page.evaluate(() => window.__s2.skTier()), (v) => v.casts >= c0 + 2, 12000);
+    const lc = await until(() => page.evaluate(() => window.__s2.skTier()), (v) => v.casts >= c0 + 2, 30000);   // v823 12초 → 30초: 여러 묶음을 함께 돌려 기계가 바쁘면 12초 안에 한 번만 나가 가끔 놓쳤다(조건이 맞으면 바로 넘어가므로 평소엔 그대로)
     ok(!lw2.trans && !lw2.ban && lc.casts >= c0 + 2 && lc.last?.sparks === 0, 'v628 그래픽 낮음 — 넘김 · 무공은 덧그림 없이(불티 0)', JSON.stringify({ casts: lc.casts - c0, last: lc.last }));
     if (lowOn) await gfx();
     ok(errs.length === 0, 'v628 무공 · 오라 — 콘솔 오류 없음', errs.slice(0, 3).join(' | '));
@@ -4944,7 +4944,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         ok(L >= 5 && ask(t1) && t1.ok === 0 && t1.sent === 0, `v822 ${VW} Lv 5 — 안내 창`, JSON.stringify([L, t1]));
       }
       const pop = await page.evaluate(() => { const sh = document.querySelector('#modal .sheet'), r = sh.getBoundingClientRect(); return { txt: sh.textContent, btns: [...sh.querySelectorAll('.btn-row .btn')].map((x) => x.textContent), in: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1, scroll: sh.scrollHeight - sh.clientHeight, minH: Math.min(...[...sh.querySelectorAll('.btn-row .btn')].map((x) => x.getBoundingClientRect().height)) }; });
-      ok(/이름 없는/.test(pop.txt) && /며칠째인지 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 날짜/.test(pop.txt) && /이름 · 계정은 담지 않아요/.test(pop.txt) && /언제든 끌 수 있어요/.test(pop.txt) && pop.btns.join() === '끄기,알겠어요' && pop.in && pop.scroll <= 1 && pop.minH >= 36, `v822 ${VW} 안내 창 — 무엇을 보내는지 · 끄는 곳 · 「끄기」 「알겠어요」 · 화면 안`, JSON.stringify({ ...pop, txt: pop.txt.slice(0, 60) }));
+      ok(/이름 없는/.test(pop.txt) && /며칠째인지 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 보낸 날짜와 시각/.test(pop.txt) && /이름 · 계정은 담지 않아요/.test(pop.txt) && /언제든 끌 수 있어요/.test(pop.txt) && pop.btns.join() === '끄기,알겠어요' && pop.in && pop.scroll <= 1 && pop.minH >= 36, `v822 ${VW} 안내 창 — 무엇을 보내는지 · 끄는 곳 · 「끄기」 「알겠어요」 · 화면 안`, JSON.stringify({ ...pop, txt: pop.txt.slice(0, 60) }));
       const w1 = await tick(), w2 = await tick(true);   // 창이 뜬 동안 — 다시 띄우지도 보내지도 않는다 · 아직 본 것으로 적지 않는다(이대로 닫으면 다음에 다시)
       ok(ask(w1) && w1.ok === 0 && w1.saved === 0 && w1.sent === 0 && w2.sent === 0 && w2.saved === 0, `v822 ${VW} 창이 뜬 동안 — 보내지 않고, 본 것으로 적지도 않는다(이대로 게임을 닫으면 다음에 다시)`, JSON.stringify([w1, w2]));
       if (pick === 'ok') {
@@ -4954,7 +4954,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         ok(c1.ok === 1 && c1.saved === 1 && c1.sent === 1 && c2.sent === 1 && !c1.modal && !c2.modal && c1.on !== false && /^[a-f0-9]{24}$/.test(sent.rid) && sent.d.lv >= 5 && sent.d.w === 'gear:0,hero:0', `v822 ${VW} 「알겠어요」 → 그 뒤부터 보낸다(안내 전에 연 창도 함께) · 창은 다시 안 뜬다`, JSON.stringify([c1, sent]));
         await page.evaluate(() => window.__s2.openKey('mission:3')); await page.waitForSelector('#wb .op-sec[data-op="acct"]');
         const desc = await page.evaluate(() => { const r = [...document.querySelectorAll('#wb .row')].find((e) => e.querySelector('.name')?.textContent === '익명 플레이 기록'); return r ? r.querySelector('.desc')?.textContent || '' : ''; });
-        ok(/며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 날짜만 보내요/.test(desc), `v822 ${VW} 설정 줄 — 보내는 것 여섯을 빠짐없이`, desc);
+        ok(/며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 보낸 날짜와 시각만 보내요/.test(desc), `v822 ${VW} 설정 줄 — 보내는 것을 빠짐없이(날짜와 시각)`, desc);
         await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__s2 && window.__s2.g); await page.waitForTimeout(900); await wire();
         const d1 = await tick();
         ok(d1.ok === 1 && d1.saved === 1 && !ask(d1), `v822 ${VW} 다시 열어도 안내는 한 번뿐(본 것이 기기에 적혀 있다)`, JSON.stringify(d1));
@@ -4984,7 +4984,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const n1 = await page.evaluate(() => ({ ok: window.__s2.statT.st().ok, first: document.querySelector('#modal .news-i b')?.textContent || '', txt: document.querySelector('#modal .news-i')?.textContent || '' }));
         await page.click('#modal .btn-row .btn'); await page.waitForSelector('#modal', { state: 'hidden' });
         const n2 = await tick();
-        ok(s1 === 1 && n1.ok === 1 && /익명 플레이 기록/.test(n1.first) && /판 번호 · 날짜/.test(n1.txt) && /끌 수 있어요/.test(n1.txt) && !ask(n2), `v822 ${VW} 설정 스위치를 만졌거나 소식 창에서 익명 기록 글을 본 기기는 안내를 본 것(안내 창은 안 뜬다)`, JSON.stringify([s1, n1, n2]));
+        ok(s1 === 1 && n1.ok === 1 && /익명 플레이 기록/.test(n1.first) && /판 번호 · 보낸 날짜와 시각/.test(n1.txt) && /끌 수 있어요/.test(n1.txt) && !ask(n2), `v822 ${VW} 설정 스위치를 만졌거나 소식 창에서 익명 기록 글을 본 기기는 안내를 본 것(안내 창은 안 뜬다)`, JSON.stringify([s1, n1, n2]));
         // 소식을 이미 본 세이브를 안내를 못 본 기기에서 열면(다른 기기 · 여러 판을 건너뜀) 안내 창이 뜬다
         await page.evaluate(() => { const S = window.__s2; S.statT.st().ok = 0; S.newsCheck(); }); await page.waitForTimeout(1200);
         const m1 = await tick();

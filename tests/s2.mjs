@@ -3225,11 +3225,17 @@ console.log('\n=== v820 익명 플레이 기록 — 보내는 칸 · 운영자 �
   ok(M.liveBy[3].n === 1 && M.liveBy[5].n === 1 && M.liveBy[5].st === 203, '하는 기기 — 8~14일째 하나 · 31일째부터 하나(203칸)');
   ok(M.wins['hero:0'] === 5 && M.wins['gear:0'] === 3 && M.wins['rank:0'] === 1 && M.wins1['hero:0'] === 2 && M.wins1['gear:0'] === 1 && !M.wins1['today:0'], '창마다 열어 본 기기 수(한 기기는 한 번만) · 첫날 그만둔 기기 몫');
   { const NW = await import('../js/s2/tables/news.js');
-    ok(ST.STAT_ASK.lv === 5 && ST.STAT_ASK.ms === 600000 && ST.STAT_NEWS.join() === '820,822' && ST.STAT_NEWS.every((v) => v > NW.NEWS_V || NW.NEWS.some((n) => n.v === v && /익명/.test(n.title + n.lines.join('')) && /끌 수 있어요/.test(n.lines.join('')))), 'v822 안내 창 — Lv 5나 10분 뒤 · 안내로 치는 소식 글은 익명 기록과 끄는 곳을 말한다');
+    ok(ST.STAT_ASK.lv === 5 && ST.STAT_ASK.ms === 600000 && ST.STAT_NEWS.join() === '820,822,823' && ST.STAT_NEWS.every((v) => v > NW.NEWS_V || NW.NEWS.some((n) => n.v === v && /익명/.test(n.title + n.lines.join('')) && /끌 수 있어요/.test(n.lines.join('')))), 'v822 안내 창 — Lv 5나 10분 뒤 · 안내로 치는 소식 글은 익명 기록과 끄는 곳을 말한다');
     const ls0 = globalThis.localStorage, put = (o) => { globalThis.localStorage = { getItem: () => (o == null ? null : JSON.stringify(o)), setItem() {} }; };
     put(null); const s0 = ST.statLoad(); put({ ok: 1, rid: 'zz' }); const s1 = ST.statLoad(); put({ ok: 0, w: ['hero:0'] }); const s2 = ST.statLoad();
     if (ls0 === undefined) delete globalThis.localStorage; else globalThis.localStorage = ls0;
     ok(s0.ok === 0 && s1.ok === 1 && s1.rid === '' && s2.ok === 0 && s2.w.join() === 'hero:0', 'v822 안내를 봤는지(ok)는 기기에 적힌다 — 없으면 0', JSON.stringify([s0, s1, s2])); }
+  { // v823 화면에 적는 글이 보내는 칸을 빠짐없이 말한다 — 며칠째(d) · 레벨(lv) · 칸(st) · 창(w) · 판(v) · 날짜(day) · 시각(at)
+    const app = fs.readFileSync(new URL('../js/s2/ui/app.js', import.meta.url), 'utf8'), NW = await import('../js/s2/tables/news.js');
+    const all = (t) => ['며칠째', '레벨', '가장 멀리 간 칸', '열어 본 창', '판 번호', '날짜', '시각'].filter((w) => !t.includes(w));
+    const popT = (app.match(/pop\('알려요 — 익명 플레이 기록', '([^']*)'/) || [])[1] || '', rowT = (app.match(/R\('익명 플레이 기록', on \? '([^']*)'/) || [])[1] || '';
+    const news = NW.NEWS.filter((n) => ST.STAT_NEWS.includes(n.v)).map((n) => [n.v, all(n.lines.join(' '))]);
+    ok(ST.STAT_KEYS.length === 7 && popT && rowT && !all(popT).length && !all(rowT).length && news.every(([, miss]) => !miss.length), 'v823 안내 창 · 설정 줄 · 소식 글이 보내는 일곱 칸을 빠짐없이 말한다(날짜와 시각)', JSON.stringify([all(popT), all(rowT), news])); }
   const Z = ST.statSummary([], '2026-12-24'); ok(Z.n === 0 && Z.quitBy.length === 6 && Z.quitBy.every((b) => b.n === 0 && b.lv === 0), '빈 목록도 그대로');
 }
 
