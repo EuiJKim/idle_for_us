@@ -28,8 +28,14 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const hold = async () => { const r = await page.evaluate(() => { const g = window.__s2.g, was = !!g.bossFight; if (was) g.endChallenge(false); const T = g.stage(), a = T.auto; T.auto = false; return { was, a }; }); if (r.was) await page.waitForTimeout(500); if (await page.isVisible('#res.open')) await page.click('#rout').catch(() => {}); return r.a; };
     const free = (a) => page.evaluate((x) => { window.__s2.g.stage().auto = x; }, a);
     // v815 임무 창은 묶음을 합친 다섯 칸 — 옛 칸 이름으로 부르면 그 칸을 열고 묶음 단추를 눌러 그 묶음까지 내려간다
-    const SUBSEC = { 출석: ['오늘', 'attend:0'], 일일: ['오늘', 'mission:1'], 현상수배: ['오늘', 'bounty:0'], 길잡이: ['목표', 'mission:0'], 주간: ['목표', 'mission:2'], 업적: ['목표', 'ach:0'], 패스: ['행사', 'pass:0'], 축제: ['행사', 'fest:0'], 교환소: ['상점', 'shop:1'] };
-    const sub = async (name) => { const [tn, sec] = SUBSEC[name] || [name]; await page.click(`#panel-body .subtabs button:text-is("${tn}")`); await page.waitForFunction((n) => document.querySelector('#panel-body .subtabs button.on')?.textContent === n, tn); if (sec) { await page.click(`#wb > .jump button[data-sec="${sec}"]`); await page.waitForTimeout(450); } };
+    const SUBSEC = { 출석: ['오늘', 'attend:0'], 일일: ['오늘', 'mission:1'], 현상수배: ['오늘', 'bounty:0'], 길잡이: ['목표', 'mission:0'], 주간: ['목표', 'mission:2'], 업적: ['목표', 'ach:0'], 패스: ['행사', 'pass:0'], 축제: ['행사', 'fest:0'], 교환소: ['상점', 'shop:1'],
+      무공: ['무공', 'hero:1'], '무공 강화': ['무공', 'hero:4'], 마스터리: ['무공', 'hero:2'], 경지: ['경지', 'grow:3'], 강호행: ['경지', 'grow:4'], 기록: ['기록', 'rec:0'], 칭호: ['기록', 'title:0'], '두목 도감': ['도감', 'dex:0'], 요괴록: ['도감', 'mx:0'] };   // v818 성장 창의 묶은 칸 — 열면 칸 줄 안에서 펼쳐진다
+    const sub = async (name) => { const [tn, sec] = SUBSEC[name] || [name], SB = '#panel-body .subtabs button';
+      if (sec && await page.$(`${SB}[data-sec="${sec}"]`)) { await page.click(`${SB}[data-sec="${sec}"]`); await page.waitForFunction((k) => document.querySelector('#panel-body .subtabs button.on')?.dataset.sec === k, sec); return; }   // 이미 펼쳐진 묶음
+      await page.click(`${SB}:text-is("${tn}")`);
+      if (!sec) { await page.waitForFunction((n) => document.querySelector('#panel-body .subtabs button.on')?.textContent === n, tn); return; }
+      await page.waitForSelector(`#panel-body button[data-sec="${sec}"]`); await page.click(`#panel-body button[data-sec="${sec}"]`);
+      if (await page.$(`${SB}[data-sec="${sec}"]`)) await page.waitForFunction((k) => document.querySelector('#panel-body .subtabs button.on')?.dataset.sec === k, sec); else await page.waitForTimeout(450); };
     // v645 창 안 단추 — 그 순간의 것을 직접 누르고(DOM click) 결과가 안 보이면 한 번 더. 장비 창에서 누른 뒤 비교 · 강화 창이 8초 넘게 안 뜬 일이 두 번(따로 20번 되풀이하면 재현 안 됨 — 사냥 중 창이 다시 그려지는 때와 겹친 것으로 본다)
     const tap = async (sel, want) => { for (let k = 0; k < 3 && !(await page.isVisible(want)); k++) { if (k && /^#wb/.test(want)) { const mt = await page.evaluate(() => { const m = document.getElementById('modal'); if (m.classList.contains('hidden')) return ''; const t = m.querySelector('h2')?.textContent || '?'; m.classList.add('hidden'); return t; }); if (mt) console.log('    tap: 저절로 뜬 창을 닫음 —', mt); }   // v666 창 뒤 칸을 누르려는데 저절로 뜬 창(출석 · 봇짐 …)이 가리던 흔들림
       await page.evaluate((x) => document.querySelector(x)?.click(), sel); await page.waitForSelector(want, { timeout: 3000 }).catch(() => {}); } if (!(await page.isVisible(want))) console.log('    tap 실패 상태', JSON.stringify(await page.evaluate(() => ({ key: document.getElementById('panel-body')?.dataset.key, modal: !document.getElementById('modal').classList.contains('hidden'), res: document.getElementById('res').className, boss: !!window.__s2.g.bossFight, gx: !!document.querySelector('.gx') })))); await page.waitForSelector(want); };
@@ -1154,13 +1160,12 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     let tabsSeen = 0; const empty = [], outside = [], picTabs = [], picBad = []; let picN = 0, picUp = 0;
     await page.click('.nb[data-tab] >> nth=0');
     ok((await page.$$('#ptabs button')).length === 7 && await page.evaluate(() => document.getElementById('panel').classList.contains('open')), '아래에서 창이 올라오고 창 머리에 창 줄 일곱');
-    for (let i = 0; i < 7; i++) {
-      await page.click(`#ptabs button >> nth=${i}`);
-      const n = Math.max(1, (await page.$$('#panel-body .subtabs button')).length);
-      for (let t = 0; t < n; t++) {
-        if (n > 1) await page.click(`#panel-body .subtabs button >> nth=${t}`);
+    for (let i = 0; i < 7; i++) await page.click(`#ptabs button >> nth=${i}`);   // 창 줄 단추는 눌러 본다
+    { const KEYS = await page.evaluate(() => window.__s2.tabKeys().filter(([id]) => id !== 'opt').map((x) => x[1]));   // v818 묶은 칸은 열면 칸 줄 안에서 펼쳐져 번호가 밀린다 → 열쇠마다 연다
+      for (const k of KEYS) {
+        await page.evaluate((k) => window.__s2.openKey(k), k); await page.waitForTimeout(80);
         tabsSeen++;
-        const name = `${await page.textContent('#panel-title')}/${n > 1 ? await page.textContent(`#panel-body .subtabs button >> nth=${t}`) : '-'}`;
+        const name = `${await page.textContent('#panel-title')}/${await page.evaluate(() => document.querySelector('#panel-body .subtabs button.on')?.textContent || '-')}`;
         if (!(await page.$$('#wb > *')).length) empty.push(name);
         const sc = await scan();   // v610 이상한 글자([object Object]도) · 줄 그림 아이콘
         if (sc.txt) empty.push(`${name}:글자(${sc.txt})`);
@@ -1175,7 +1180,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(picBad.length === 0, 'v610 창을 다 훑어도 깨진 그림 없음', picBad.slice(0, 5).join(' '));
     // v613 두목 도감 — 카드 15장(못 만난 두목은 그림자) · 드러난 수 = 엔진 · 그림이 뜬다 · 누르면 자세히 · 바깥을 누르면 닫힘 · 「도감 보상」 줄은 맨 위
     { const top0 = await page.evaluate(() => { const g = window.__s2.g, T = g.stage(), t = T.top; T.top = Math.max(t, 52); g.S.chb = { ...(g.S.chb || {}), 1: 1, 2: 1, 3: 1 }; return t; });
-      await page.click('#ptabs button[data-tab="map"]'); await page.click('#panel-body .subtabs button:text-is("두목 도감")'); await page.waitForSelector('#wb .dex-grid');
+      await page.click('#ptabs button[data-tab="map"]'); await sub('두목 도감'); await page.waitForSelector('#wb .dex-grid');
       const d = await page.evaluate(() => ({ n: document.querySelectorAll('#wb .dex-c').length, known: document.querySelectorAll('#wb .dex-c:not(.unk)').length, unk: document.querySelectorAll('#wb .dex-c.unk').length, found: window.__s2.g.dex().found,
         first: document.querySelector('#wb .card .row .name')?.textContent || '', btn: !!document.querySelector('#wb .card .row .btn')?.textContent.includes('받기'), sw: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }));
       ok(d.n === 20 && d.known === d.found && d.found >= 5 && d.unk === 20 - d.found, 'v613 두목 도감: 카드 20장(v655) · 드러난 수 = 엔진', JSON.stringify(d));
@@ -3324,7 +3329,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
       await page.evaluate(async () => { const { weekKey } = await import(new URL('js/s2/game.js', location.href).href), g = window.__s2.g; g.stage().auto = false; g.addExp(5e7); g.pvpWeekReward(); g.S.pvp.lastWk = weekKey(Date.now()) - 7; g.S.pvp.lastBest = 5616; g.S.pvp.lastGot = null; g.S.raid = { star: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 }, best: {} }; for (const id of ['g1', 'g2', 'g3']) g.S.q.guide[id] = { p: 1, done: true, got: true }; window.__s2.openKey('content:3'); });
-      await page.waitForTimeout(400); const dot = () => page.evaluate(() => [...document.querySelectorAll('#panel-body .seg.wide button')].find((x) => x.textContent === '두목 도감')?.classList.contains('dot-on'));
+      await page.waitForTimeout(400); const dot = () => page.evaluate(() => window.__s2.dots()['dex:0'] === 'red' && !![...document.querySelectorAll('#panel-body .seg.wide button')].find((x) => x.textContent === '도감')?.classList.contains('dot-on'));   // v818 「도감」 칸 = 두목 도감 · 요괴록
       const d0 = await dot(); await page.evaluate(() => { const g = window.__s2.g; while (g.claimDex()); window.__s2.openKey('content:3'); }); await page.waitForTimeout(400); const d1 = await dot();
       ok(d0 && !d1, `v691 ${W} 도감 보상이 있으면 점 · 받으면 꺼짐`, `${d0} ${d1}`);
       await page.evaluate(() => window.__s2.openKey('mission:0')); await page.waitForSelector('#wb .quest-row');
@@ -4692,6 +4697,54 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(1300);
       const p = await page.evaluate(() => ({ chips: ['nx', 'fc', 'bf', 'idl', 'ev'].filter((id) => document.getElementById(id).offsetParent).join(), lock: [...document.querySelectorAll('#slots .sk.locked')].filter((e) => e.offsetParent).length }));
       ok(p.chips === 'nx,fc,bf,idl,ev' && p.lock === 5, 'v817 깃발 없는 자동 시험 — Lv 1에도 칩 다섯 · 잠긴 칸 다섯(예전 그대로)', JSON.stringify(p)); await ctx.close(); }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p818')) {
+    console.log('— v818 성장 창 묶기 — 캐릭터 다섯 칸 · 지도 두 칸 · 묶은 칸은 칸 줄 안에서 펼쳐진다');
+    for (const [VW, VH] of [[844, 390], [568, 320]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; g.S.hero.lv = 60; g.S.wallet.gold = 5e7; g.dirtyStats = true; });
+      const strip = () => page.evaluate(() => { const st = document.querySelector('#panel-body .seg.wide'), bs = [...st.querySelectorAll('button')];
+        return { t: bs.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join('|'), grp: bs.filter((x) => x.classList.contains('grp')).length, off: bs.filter((x) => x.classList.contains('grp-off')).map((x) => x.textContent).join(), over: st.scrollWidth - st.clientWidth, top: document.getElementById('panel-body').scrollTop }; });
+      await page.click('.nb[data-tab="char"]'); await page.waitForTimeout(250);
+      const s0 = await strip();
+      ok(s0.t === '스탯*|무공|전직|경지|기록' && s0.off === '무공,경지,기록' && s0.grp === 0 && s0.over <= 1, `v818 ${VW} 캐릭터 창 — 다섯 칸(묶은 칸 셋은 닫혀 있다) · 넘침 없음`, JSON.stringify(s0));
+      await page.click('#panel-body .subtabs button:text-is("무공")'); await page.waitForSelector('#wb .sk-top');
+      const s1 = await strip();
+      ok(s1.t === '스탯|무공*|무공 강화|마스터리|전직|경지|기록' && s1.grp === 3 && s1.over <= 1, `v818 ${VW} 「무공」을 열면 칸 줄 안에서 셋으로 펼쳐진다 · 넘침 없음`, JSON.stringify(s1));
+      await page.evaluate(() => { document.getElementById('panel-body').scrollTop = 200; });
+      await page.click('#panel-body .subtabs button[data-sec="hero:4"]'); await page.waitForSelector('#wb .sk-tree');
+      const s2 = await strip();
+      ok(s2.t === '스탯|무공|무공 강화*|마스터리|전직|경지|기록' && s2.top === 0, `v818 ${VW} 묶음을 바꾸면 그 화면이 맨 위부터`, JSON.stringify(s2));
+      const keep = await page.evaluate(() => { const pb = document.getElementById('panel-body'); pb.scrollTop = 120; const was = pb.scrollTop; window.__s2.openKey('hero:4'); return [was, pb.scrollTop]; });
+      ok(keep[0] > 0 && keep[1] === keep[0], `v818 ${VW} 같은 묶음을 다시 그리면 보던 자리 그대로`, keep.join(' → '));
+      await page.click('#panel-body .subtabs button:text-is("전직")'); await page.waitForTimeout(250);
+      const s3 = await strip();
+      await page.click('#panel-body .subtabs button:text-is("무공")'); await page.waitForSelector('#wb .sk-tree');
+      const s4 = await strip();
+      ok(s3.t === '스탯|무공|전직*|경지|기록' && s4.t === '스탯|무공|무공 강화*|마스터리|전직|경지|기록', `v818 ${VW} 다른 칸으로 가면 접히고 · 다시 열면 보던 묶음(무공 강화)`, `${s3.t} / ${s4.t}`);
+      const dl = [];
+      for (const [k, want, tt] of [['grow:4', '강호행', '캐릭터'], ['title:0', '칭호', '캐릭터'], ['hero:2', '마스터리', '캐릭터'], ['mx:0', '요괴록', '지도'], ['dex:0', '두목 도감', '지도'], ['rec:0', '기록', '캐릭터'], ['grow:3', '경지', '캐릭터']]) {
+        await page.evaluate((k) => window.__s2.openKey(k), k); await page.waitForTimeout(200);
+        const on = await page.evaluate(() => [document.querySelector('#panel-body .subtabs button.on')?.textContent, document.getElementById('panel-title').textContent, document.querySelectorAll('#wb > *').length, document.querySelector('#panel-body .seg.wide').scrollWidth - document.querySelector('#panel-body .seg.wide').clientWidth]);
+        if (on[0] !== want || !on[1].includes(tt) || !on[2] || on[3] > 1) dl.push(`${k}→${on.join('/')}`);
+      }
+      ok(!dl.length, `v818 ${VW} 열쇠로 열면 그 묶음이 펼쳐져 보인다(강호행 · 칭호 · 마스터리 · 요괴록 · 두목 도감 · 기록 · 경지) · 넘침 없음`, dl.join(' '));
+      await page.evaluate(() => window.__s2.openKey('content:3')); await page.waitForTimeout(250);
+      const m0 = await strip();
+      await page.click('#panel-body .subtabs button:text-is("도감")'); await page.waitForSelector('#wb .dex-grid');
+      const m1 = await strip();
+      ok(m0.t === '스테이지*|도감' && m0.off === '도감' && m1.t === '스테이지|두목 도감*|요괴록' && m1.grp === 2, `v818 ${VW} 지도 창 — 두 칸 · 「도감」을 열면 두목 도감 · 요괴록`, `${m0.t} / ${m1.t}`);
+      const dots = await page.evaluate(async () => { const S = window.__s2, Z = (m) => new Promise((f) => setTimeout(f, m)), a = {}, grp = () => [...document.querySelectorAll('#panel-body .subtabs button')].find((x) => x.textContent === '무공');
+        for (const k of Object.keys(JSON.parse(localStorage.getItem('ifu.s2.dots') || '{}'))) if (/^hero:/.test(k)) localStorage.removeItem('ifu.s2.dots');
+        S.g.S.wallet.gold = 5e7; S.g.S.hero.lv = 61; S.g.dirtyStats = true;   // 레벨이 올라 무공 점수가 새로 생김 → 무공 강화에 금빛
+        S.openKey('hero:0'); await Z(200); S.navDots(); a.d4 = S.dots()['hero:4'] || ''; a.g = grp()?.dataset.dot || '';
+        S.openKey('hero:1'); await Z(200); S.navDots(); const sec = document.querySelector('#panel-body .subtabs button[data-sec="hero:4"]'); a.s4 = sec?.classList.contains('dot-on') ? sec.dataset.dot : '';
+        S.openKey('hero:4'); await Z(200); S.navDots(); S.openKey('hero:0'); await Z(200); S.navDots(); a.after = S.dots()['hero:4'] || ''; return a; });
+      ok(dots.d4 === 'gold' && dots.g === 'gold' && dots.s4 === 'gold' && dots.after === '' && !errs.length, `v818 ${VW} 점 — 닫힌 묶음은 안의 것 가운데 가장 급한 빛 · 펼치면 묶음마다 · 본 묶음은 꺼짐 · 오류 없음`, JSON.stringify([dots, errs]));
+      await ctx.close();
+    }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');

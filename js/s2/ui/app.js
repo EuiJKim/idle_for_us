@@ -755,11 +755,12 @@ function fatePop() {
 
 // ── 창 — 지금 게임과 같은 일곱 창(들판 양옆 단추 · 창 머리 줄) + 설정(⚙). 칸은 붉은 알약(.subtabs .seg.wide) ──
 const TABS = [
-  ['char', '캐릭터', [['스탯', 'hero:0'], ['무공', 'hero:1'], ['무공 강화', 'hero:4'], ['마스터리', 'hero:2'], ['전직', 'hero:3'], ['경지', 'grow:3'], ['강호행', 'grow:4'], ['칭호', 'title:0'], ['기록', 'rec:0']]],
+  // v818 아홉 칸을 다섯으로 — 넷째 값 'pick': 그 칸을 열면 칸 줄 안에서 묶음이 펼쳐지고 하나씩 본다(화면이 큰 것들 · 임무 창처럼 한 쪽에 쌓지 않는다)
+  ['char', '캐릭터', [['스탯', 'hero:0'], ['무공', 'hero:1', [['무공', 'hero:1'], ['무공 강화', 'hero:4'], ['마스터리', 'hero:2']], 'pick'], ['전직', 'hero:3'], ['경지', 'grow:3', [['경지', 'grow:3'], ['강호행', 'grow:4']], 'pick'], ['기록', 'rec:0', [['기록', 'rec:0'], ['칭호', 'title:0']], 'pick']]],
   ['bag', '장비', [['장착', 'gear:0'], ['뽑기', 'gear:1'], ['강화·성혼', 'gear:2'], ['가방', 'gear:3'], ['외형', 'look:0']]],
   ['comp', '동료', [['병기', 'grow:0'], ['동료', 'grow:1'], ['영물', 'grow:2']]],
   ['dgn', '던전', [['수련동', 'content:0'], ['토벌', 'raid:0'], ['무한 탑', 'content:1'], ['원정', 'content:2'], ['동행', 'party:0']]],
-  ['map', '지도', [['스테이지', 'content:3'], ['두목 도감', 'dex:0'], ['요괴록', 'mx:0']]],
+  ['map', '지도', [['스테이지', 'content:3'], ['도감', 'dex:0', [['두목 도감', 'dex:0'], ['요괴록', 'mx:0']], 'pick']]],
   // v815 열두 칸을 다섯으로 — 날마다 도는 것 · 오래 걸리는 목표 · 철마다 도는 것 · 사는 곳 · 우편. 셋째 값이 그 칸에 차례로 그리는 묶음(이름 · 열쇠)
   ['town', '임무', [
     ['오늘', 'today:0', [['할 일', 'today:0'], ['출석', 'attend:0'], ['일일', 'mission:1'], ['현상수배', 'bounty:0']]],
@@ -784,15 +785,19 @@ const ICON = {
   opt: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 const ico = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ''}</svg>`;
-const keyOf = () => TABS.find((t) => t[0] === open)?.[2][tab]?.[1];
+// v818 고르는 칸('pick')에서 지금 보는 묶음 — '창:칸 번호' → 열쇠(이 판 동안만 기억)
+const secSel = {};
+const subOf = () => TABS.find((t) => t[0] === open)?.[2][tab];
+const pickOf = (s, id = open, i = tab) => (s?.[3] === 'pick' ? (s[2].some((x) => x[1] === secSel[`${id}:${i}`]) ? secSel[`${id}:${i}`] : s[1]) : null);
+const keyOf = () => { const s = subOf(); return pickOf(s) || s?.[1]; };
 // v815 합친 칸 — 칸 하나가 묶음 여럿을 차례로 보여 준다: [칸 이름, 첫 열쇠, [[묶음 이름, 열쇠], …]] · 묶음이 없으면 예전처럼 열쇠 하나
 const subKeys = (s) => (s?.[2] ? s[2].map((x) => x[1]) : s ? [s[1]] : []);
-const keysOf = () => subKeys(TABS.find((t) => t[0] === open)?.[2][tab]);
+const keysOf = () => { const s = subOf(), p = pickOf(s); return p ? [p] : subKeys(s); };   // 쌓는 칸은 묶음 모두 · 고르는 칸은 고른 것 하나
 const onKey = (k) => !!open && keysOf().includes(k);
 // 끝낸 길잡이는 그 칸 맨 뒤로 — 다 끝낸 스물여덟 줄이 주간 · 업적을 밀어내지 않게
 const secOrder = (secs) => (guideCurrent(g.S.q.guide) ? secs : [...secs.filter((x) => x[1] !== 'mission:0'), ...secs.filter((x) => x[1] === 'mission:0')]);
 // 내용 열쇠(예: 'hero:1')로 그 창 · 그 칸 열기(합친 칸이면 그 묶음까지 내려간다)
-function openKey(key) { if (key === 'lvbox:0') { lvbPop(); return; } for (const [id, , subs] of TABS) { const i = subs.findIndex((x) => subKeys(x).includes(key)); if (i >= 0) { openWin(id, i); if (subs[i][2]) secScroll(key); return; } } }
+function openKey(key) { if (key === 'lvbox:0') { lvbPop(); return; } for (const [id, , subs] of TABS) { const i = subs.findIndex((x) => subKeys(x).includes(key)); if (i >= 0) { const pick = subs[i][3] === 'pick'; if (pick) secSel[`${id}:${i}`] = key; openWin(id, i); if (subs[i][2] && !pick) secScroll(key); return; } } }
 // 합친 칸 안의 묶음으로 내려가기 — 창이 곧바로 한 번 더 그려지면 맨 위로 돌아가므로 잠깐 뒤에 두 번 더 맞춘다(featScroll과 같은 까닭) · hit: 그 묶음 첫 카드를 한 번 빛낸다
 function secScroll(key, hit) {
   const go1 = () => { const pb = $('panel-body'), a = pb.querySelector(`#wb > [data-sec="${key}"]`); if (!a) return null; const st = pb.querySelector('.subtabs');
@@ -1064,7 +1069,7 @@ function navDots() {
   for (const b of document.querySelectorAll('.nb[data-key]')) dotSet(b, D[b.dataset.key] || '');   // 아래 「무공」 단추 = 무공 칸
   const M = open && TABS.find((t) => t[0] === open);
   if (M) for (const b of document.querySelectorAll('#panel-body .subtabs button[data-key]')) { const lv = dotBest(D, subKeys(M[2][+b.dataset.key])); dotSet(b, lv); b.title = lv ? DOT_TIP[lv] : ''; }
-  for (const b of document.querySelectorAll('#wb > .jump button[data-sec]')) { const lv = D[b.dataset.sec] || ''; dotSet(b, lv); b.title = lv ? DOT_TIP[lv] : ''; }   // v815 합친 칸의 묶음 줄
+  for (const b of document.querySelectorAll('#wb > .jump button[data-sec], #panel-body .subtabs button[data-sec]')) { const lv = D[b.dataset.sec] || ''; dotSet(b, lv); b.title = lv ? DOT_TIP[lv] : ''; }   // v815 합친 칸의 묶음 줄
   const ds = JSON.stringify(dotSeen); if (ds !== dotSaved) { dotSaved = ds; try { localStorage.setItem('ifu.s2.dots', ds); } catch { /* 저장 못 해도 */ } }
 }
 // 무공 아이콘(art/s2/skill/<id>.webp) — 그림이 안 뜨면 빛깔 동그라미에 첫 글자
@@ -1368,11 +1373,19 @@ function paintWin() {
   const wFocus = document.activeElement?.id === 'wchat-in', gFocus = document.activeElement?.id === 'gchat-in';
   const chatAt = (id) => { const el = document.querySelector(id); return el && el.dataset.init && el.scrollHeight - el.scrollTop - el.clientHeight >= 40 ? el.scrollTop : null; };   // 대화를 올려 읽던 자리(맨 아래였으면 null) — 창을 다시 그려도 그대로
   const wAt = chatAt('#wchat'), gAt = chatAt('#gchat');
-  const passX = $('panel-body').dataset.key === `${open}:${tab}` ? document.querySelector('#pass-track')?.scrollLeft ?? null : null;   // 패스 줄을 옆으로 넘겨 보던 자리
-  const PB = $('panel-body'), keepScroll = PB.dataset.key === `${open}:${tab}` ? PB.scrollTop : 0; PB.innerHTML = ''; PB.dataset.key = `${open}:${tab}`;
+  const pkey = `${open}:${tab}${subOf()?.[3] === 'pick' ? `:${keyOf()}` : ''}`;   // v818 고르는 칸은 묶음을 바꾸면 맨 위부터
+  const passX = $('panel-body').dataset.key === pkey ? document.querySelector('#pass-track')?.scrollLeft ?? null : null;   // 패스 줄을 옆으로 넘겨 보던 자리
+  const PB = $('panel-body'), keepScroll = PB.dataset.key === pkey ? PB.scrollTop : 0; PB.innerHTML = ''; PB.dataset.key = pkey;
   if (M[2].length > 1) {
     const st = document.createElement('div'); st.className = 'subtabs'; const seg = document.createElement('div'); seg.className = 'seg wide';
-    M[2].forEach(([n], i) => { const b = document.createElement('button'); b.dataset.key = String(i); b.textContent = n; b.className = i === tab ? 'on' : ''; b.onclick = () => { play('click'); tab = i; paintWin(); paintNav(); winIn(); }; seg.append(b); });
+    M[2].forEach((s, i) => {
+      if (i === tab && s[3] === 'pick') {   // v818 펼친 묶음 — 옅은 띠로 한 덩어리임을 보인다
+        const cur = keyOf();
+        s[2].forEach(([sn, sk], j) => { const b = document.createElement('button'); b.dataset.sec = sk; b.textContent = sn; b.className = `grp${j === 0 ? ' g0' : ''}${j === s[2].length - 1 ? ' g1' : ''}${sk === cur ? ' on' : ''}`; b.onclick = () => { play('click'); secSel[`${open}:${i}`] = sk; paintWin(); paintNav(); winIn(); }; seg.append(b); });
+        return;
+      }
+      const b = document.createElement('button'); b.dataset.key = String(i); b.textContent = s[0]; b.className = i === tab ? 'on' : ''; if (s[3] === 'pick') b.classList.add('grp-off'); b.onclick = () => { play('click'); tab = i; paintWin(); paintNav(); winIn(); }; seg.append(b);
+    });
     st.append(seg); PB.append(st); navDots();   // v636 칸 점
     // v644 좁은 화면에서 칸 줄이 넘치면 — 열린 칸이 보이게 밀어 두고 · 양끝에 더 있으면 흐리게
     const segMore = () => { const o = seg.scrollWidth - seg.clientWidth; seg.classList.toggle('more-l', o > 2 && seg.scrollLeft > 2); seg.classList.toggle('more-r', o > 2 && seg.scrollLeft < o - 2); };
@@ -2717,7 +2730,7 @@ function paintWin() {
     B.append(ft);
   }
   };
-  const secs = M[2][tab]?.[2];
+  const secs = M[2][tab]?.[3] === 'pick' ? null : M[2][tab]?.[2];   // 고르는 칸은 key(고른 묶음) 하나만 그린다
   if (!secs) paintKey(key);
   else {   // v815 합친 칸 — 맨 위에 묶음 이름 줄(누르면 그 묶음으로 · 점은 묶음마다) · 그 아래 묶음을 차례로
     const jr = document.createElement('nav'); jr.className = 'jump'; jr.setAttribute('aria-label', '이 칸의 묶음'); B.append(jr);   // nav — div면 「둘째 div」 셈에 걸려 카드 하나짜리 칸도 두 단이 된다(v738)
@@ -3230,7 +3243,7 @@ function mxWin(B, card, R) {
   c1(grid);
   if (mxCh !== cur && g.stage().top > (mxCh - 1) * 10) c1(R('이 장에서 사냥', `${mxCh}장 ${((g.mxCell(mxCh) - 1) % 10) + 1}칸으로 가요`, [['가기', goCh(mxCh)]], 'i:map:地'));
   const tl = X.title, has = (g.S.titles || []).includes(tl), n3 = X.cells.filter((c) => c.got >= 3).length;
-  c1(R(`칭호 「${esc(tl)}」`, has ? '얻었어요 — 캐릭터 › 칭호에서 달 수 있어요' : `여섯 칸 모두 ★3을 새기면(지금 ${n3} / 6) · 칭호 하나마다 공격 · 보스 피해 +1%`, [], 'i:title:稱'));
+  c1(R(`칭호 「${esc(tl)}」`, has ? '얻었어요 — 캐릭터 › 기록 › 칭호에서 달 수 있어요' : `여섯 칸 모두 ★3을 새기면(지금 ${n3} / 6) · 칭호 하나마다 공격 · 보스 피해 +1%`, [], 'i:title:稱'));
   // 짐승 그림(선 그림)은 작은 판에 한 번 그린다
 }
 const mxEntryName = (r) => g.mxList()[r.ch - 1]?.cells[r.slot]?.name || '';
@@ -6894,7 +6907,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, dots: () => dotSubs(), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다

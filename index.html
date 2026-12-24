@@ -1423,6 +1423,10 @@
     #panel-body .seg.wide { display: flex; gap: 2px; background: none; border-radius: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
     #panel-body .seg.wide button { flex: 0 0 auto; padding: 11px 14px 9px; border-radius: 0; background: none; color: rgba(255,255,255,.55); font-size: 13.5px; font-weight: 700; border-bottom: 2px solid transparent; }
     #panel-body .seg.wide button.on { background: none; color: #fff; border-bottom-color: var(--gold); }
+    /* v818 묶은 칸 — 열면 칸 줄 안에서 펼쳐진다: 옅은 띠로 한 덩어리 · 닫힌 묶음은 이름 뒤에 작은 점 셋 */
+    #panel-body .seg.wide button.grp, #panel-body .seg.wide button.grp.on { background: rgba(255,255,255,.055); }
+    #panel-body .seg.wide button.grp.g0 { border-top-left-radius: 9px; margin-left: 3px; } #panel-body .seg.wide button.grp.g1 { border-top-right-radius: 9px; margin-right: 3px; }
+    #panel-body .seg.wide button.grp-off::before { content: '⋯'; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); font-size: 12px; line-height: 1; color: rgba(255,255,255,.42); pointer-events: none; }
     #panel-body > #wb { padding-top: 2px; }
     /* v815 합친 칸 — 맨 위 묶음 이름 줄(누르면 그 묶음으로 · 점은 묶음마다) */
     #wb > .jump { column-span: all; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
