@@ -760,7 +760,14 @@ const TABS = [
   ['comp', '동료', [['병기', 'grow:0'], ['동료', 'grow:1'], ['영물', 'grow:2']]],
   ['dgn', '던전', [['수련동', 'content:0'], ['토벌', 'raid:0'], ['무한 탑', 'content:1'], ['원정', 'content:2'], ['동행', 'party:0']]],
   ['map', '지도', [['스테이지', 'content:3'], ['두목 도감', 'dex:0'], ['요괴록', 'mx:0']]],
-  ['town', '임무', [['오늘', 'today:0'], ['우편', 'mail:0'], ['출석', 'attend:0'], ['길잡이', 'mission:0'], ['일일', 'mission:1'], ['주간', 'mission:2'], ['업적', 'ach:0'], ['상점', 'shop:0'], ['교환소', 'shop:1'], ['패스', 'pass:0'], ['축제', 'fest:0'], ['현상수배', 'bounty:0']]],
+  // v815 열두 칸을 다섯으로 — 날마다 도는 것 · 오래 걸리는 목표 · 철마다 도는 것 · 사는 곳 · 우편. 셋째 값이 그 칸에 차례로 그리는 묶음(이름 · 열쇠)
+  ['town', '임무', [
+    ['오늘', 'today:0', [['할 일', 'today:0'], ['출석', 'attend:0'], ['일일', 'mission:1'], ['현상수배', 'bounty:0']]],
+    ['목표', 'mission:0', [['길잡이', 'mission:0'], ['주간', 'mission:2'], ['업적', 'ach:0']]],
+    ['행사', 'pass:0', [['패스', 'pass:0'], ['축제', 'fest:0']]],
+    ['상점', 'shop:0', [['상점', 'shop:0'], ['교환소', 'shop:1']]],
+    ['우편', 'mail:0'],
+  ]],
   ['social', '무림', [['서열', 'rank:0'], ['월드보스', 'rival:0'], ['대결', 'rival:1'], ['문파', 'rival:2'], ['대화', 'chat:0']]],
   ['opt', '설정', [['설정', 'mission:3']]],
 ];
@@ -778,8 +785,21 @@ const ICON = {
 };
 const ico = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ''}</svg>`;
 const keyOf = () => TABS.find((t) => t[0] === open)?.[2][tab]?.[1];
-// 내용 열쇠(예: 'hero:1')로 그 창 · 그 칸 열기
-function openKey(key) { if (key === 'lvbox:0') { lvbPop(); return; } for (const [id, , subs] of TABS) { const i = subs.findIndex((x) => x[1] === key); if (i >= 0) { openWin(id, i); return; } } }
+// v815 합친 칸 — 칸 하나가 묶음 여럿을 차례로 보여 준다: [칸 이름, 첫 열쇠, [[묶음 이름, 열쇠], …]] · 묶음이 없으면 예전처럼 열쇠 하나
+const subKeys = (s) => (s?.[2] ? s[2].map((x) => x[1]) : s ? [s[1]] : []);
+const keysOf = () => subKeys(TABS.find((t) => t[0] === open)?.[2][tab]);
+const onKey = (k) => !!open && keysOf().includes(k);
+// 끝낸 길잡이는 그 칸 맨 뒤로 — 다 끝낸 스물여덟 줄이 주간 · 업적을 밀어내지 않게
+const secOrder = (secs) => (guideCurrent(g.S.q.guide) ? secs : [...secs.filter((x) => x[1] !== 'mission:0'), ...secs.filter((x) => x[1] === 'mission:0')]);
+// 내용 열쇠(예: 'hero:1')로 그 창 · 그 칸 열기(합친 칸이면 그 묶음까지 내려간다)
+function openKey(key) { if (key === 'lvbox:0') { lvbPop(); return; } for (const [id, , subs] of TABS) { const i = subs.findIndex((x) => subKeys(x).includes(key)); if (i >= 0) { openWin(id, i); if (subs[i][2]) secScroll(key); return; } } }
+// 합친 칸 안의 묶음으로 내려가기 — 창이 곧바로 한 번 더 그려지면 맨 위로 돌아가므로 잠깐 뒤에 두 번 더 맞춘다(featScroll과 같은 까닭) · hit: 그 묶음 첫 카드를 한 번 빛낸다
+function secScroll(key, hit) {
+  const go1 = () => { const pb = $('panel-body'), a = pb.querySelector(`#wb > [data-sec="${key}"]`); if (!a) return null; const st = pb.querySelector('.subtabs');
+    pb.scrollTop = a === pb.querySelector('#wb > [data-sec]') ? 0 : pb.scrollTop + a.getBoundingClientRect().top - pb.getBoundingClientRect().top - (st ? st.getBoundingClientRect().height : 0) - 6; return a; };
+  if (hit) { const a = go1(); if (a) { a.classList.remove('sec-hit'); void a.offsetWidth; a.classList.add('sec-hit'); } }
+  requestAnimationFrame(go1); setTimeout(go1, 160); setTimeout(go1, 420);
+}
 let dgIv = 0;   // v6xx 수련동 · 원정 — 창이 열려 있는 동안만 1초마다 남은 시간을 고친다(닫으면 멈춤)
 const dgStop = () => { clearInterval(dgIv); dgIv = 0; };
 let open = null, tab = 0, treeSel = null, eqSel = null, lkPrev = {};   // lkPrev: 외형 창에서 눌러 입혀 보는 중인 것(부위 → 등급) · 「이 외형으로」 전에는 보이기만
@@ -943,7 +963,7 @@ function shopLeftTxt() { const t = now(), ms = Math.max(0, (dayKey(t) + 1) * 864
 function shopClockOff() { if (shopClock) { clearInterval(shopClock); shopClock = 0; } }
 function shopClockOn() {
   shopClockOff(); const d0 = dayKey(now());
-  shopClock = setInterval(() => { const el = document.querySelector('#sh-clock'); if (!open || keyOf() !== 'shop:0' || !el) { shopClockOff(); return; } if (dayKey(now()) !== d0) { paintWin(); return; } el.textContent = shopLeftTxt(); }, 1000);
+  shopClock = setInterval(() => { const el = document.querySelector('#sh-clock'); if (!onKey('shop:0') || !el) { shopClockOff(); return; } if (dayKey(now()) !== d0) { paintWin(); return; } el.textContent = shopLeftTxt(); }, 1000);
 }
 // v635 교환소 — 지금 보는 재화 · 다음 월요일 0시(한국 시각)까지 남은 시간(창이 교환소일 때만 30초마다 · 주가 바뀌면 다시 그림)
 let exCur = 'fame', exClock = 0;
@@ -951,7 +971,7 @@ function exLeftTxt() { const t = now(), ms = Math.max(0, (weekKey(t) + 7) * 864e
 function exClockOff() { if (exClock) { clearInterval(exClock); exClock = 0; } }
 function exClockOn() {
   exClockOff(); const w0 = weekKey(now());
-  exClock = setInterval(() => { const el = document.querySelector('#ex-clock'); if (!open || keyOf() !== 'shop:1' || !el) { exClockOff(); return; } if (weekKey(now()) !== w0) { paintWin(); return; } el.textContent = exLeftTxt(); }, 30000);
+  exClock = setInterval(() => { const el = document.querySelector('#ex-clock'); if (!onKey('shop:1') || !el) { exClockOff(); return; } if (weekKey(now()) !== w0) { paintWin(); return; } el.textContent = exLeftTxt(); }, 30000);
 }
 function closeWin() { shopClockOff(); exClockOff(); open = null; gqShown = null; lkPrev = {}; bagIn = false; bagAsk = false; worldStop(); dgStop(); ptStop(); document.body.classList.remove('winopen'); $('panel').classList.remove('open'); $('panel-dim').classList.remove('open'); paintNav(); }
 function paintNav() {
@@ -983,9 +1003,9 @@ function socialDots(put) {
   }
 }
 function dotSubs() {
-  const S = g.S, h = g.hero, W = S.wallet, D = {}, cur = keyOf();
+  const S = g.S, h = g.hero, W = S.wallet, D = {}, curK = open ? keysOf() : [];   // v815 합친 칸은 그 칸의 묶음 모두가 「보고 있는 것」
   const put = (key, lv, sig, sk = key) => {   // sk: 한 칸에 알릴 것이 둘이면 본 기록을 따로(v683)
-    if (lv === 'gold' && sig !== undefined) { if (open && cur === key) dotSeen[sk] = sig; if (dotSeen[sk] === sig) return; }   // 본 금빛은 끔
+    if (lv === 'gold' && sig !== undefined) { if (curK.includes(key)) dotSeen[sk] = sig; if (dotSeen[sk] === sig) return; }   // 본 금빛은 끔
     if ((DOT_RANK[lv] || 0) > (DOT_RANK[D[key]] || 0)) D[key] = lv;
   };
   // 캐릭터 — 스탯 점수 · 올릴 수 있는 무공 · 무공 강화 점수 · 전직(할 수 있는 것)
@@ -1029,7 +1049,8 @@ function dotSubs() {
   if (repN) put('mission:3', 'red');   // v813 운영자 — 기다리는 신고
   return D;
 }
-const dotWin = (D, id) => { let best = ''; for (const [, k] of TABS.find((t) => t[0] === id)?.[2] || []) if ((DOT_RANK[D[k]] || 0) > (DOT_RANK[best] || 0)) best = D[k]; return best; };
+const dotBest = (D, ks) => { let best = ''; for (const k of ks) if ((DOT_RANK[D[k]] || 0) > (DOT_RANK[best] || 0)) best = D[k]; return best; };
+const dotWin = (D, id) => dotBest(D, (TABS.find((t) => t[0] === id)?.[2] || []).flatMap(subKeys));
 const DOT_TIP = { red: '받을 것이 있어요', gold: '할 수 있는 것이 있어요', new: '새것이 있어요' };
 function dotSet(b, lv) {
   b.classList.toggle('dot-on', !!lv);
@@ -1042,7 +1063,8 @@ function navDots() {
   dotSet($('b-opt'), dotWin(D, 'opt'));   // v813
   for (const b of document.querySelectorAll('.nb[data-key]')) dotSet(b, D[b.dataset.key] || '');   // 아래 「무공」 단추 = 무공 칸
   const M = open && TABS.find((t) => t[0] === open);
-  if (M) for (const b of document.querySelectorAll('#panel-body .subtabs button[data-key]')) { const lv = D[M[2][+b.dataset.key]?.[1]] || ''; dotSet(b, lv); b.title = lv ? DOT_TIP[lv] : ''; }
+  if (M) for (const b of document.querySelectorAll('#panel-body .subtabs button[data-key]')) { const lv = dotBest(D, subKeys(M[2][+b.dataset.key])); dotSet(b, lv); b.title = lv ? DOT_TIP[lv] : ''; }
+  for (const b of document.querySelectorAll('#wb > .jump button[data-sec]')) { const lv = D[b.dataset.sec] || ''; dotSet(b, lv); b.title = lv ? DOT_TIP[lv] : ''; }   // v815 합친 칸의 묶음 줄
   const ds = JSON.stringify(dotSeen); if (ds !== dotSaved) { dotSaved = ds; try { localStorage.setItem('ifu.s2.dots', ds); } catch { /* 저장 못 해도 */ } }
 }
 // 무공 아이콘(art/s2/skill/<id>.webp) — 그림이 안 뜨면 빛깔 동그라미에 첫 글자
@@ -1308,8 +1330,8 @@ setInterval(() => { const d = dayKey(now()); if (!g || d === dayAt || dayKey(g.n
 // v701 들판 두목과 싸우는 동안은 도전 단추가 모두 쉰다 — 까닭 · 남은 시간을 창 위에 적고, 끝나면 바로 다시 그려 켠다(전엔 흐린 채로 남았다)
 const BF_KEYS = new Set(['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0', 'rival:2', 'fest:0']);
 let bfIv = null;
-function bfNote(B, key) {
-  clearInterval(bfIv); bfIv = null; if (!g.bossFight || !BF_KEYS.has(key) || (key === 'fest:0' && g.festBossWhy()) || (key === 'rival:2' && !guildState.g)) return;   // v706 쉬는 주 · 오늘 다 한 축제엔 도전할 것이 없다
+function bfNote(B, keys) {   // v815 keys: 지금 칸의 묶음 열쇠들
+  clearInterval(bfIv); bfIv = null; if (!g.bossFight || !keys.some((key) => BF_KEYS.has(key) && !(key === 'fest:0' && g.festBossWhy()) && !(key === 'rival:2' && !guildState.g))) return;   // v706 쉬는 주 · 오늘 다 한 축제엔 도전할 것이 없다
   const el = document.createElement('p'); el.className = 'bfw-note';   // v738 div면 카드가 하나뿐인 창도 「둘째 div」로 세어 두 단으로 갈라졌다(왼쪽 절반이 빔)
   el.setAttribute('role', 'status');   // v710 이름이 단약 창 설명(.bf-note)과 겹쳐 그쪽이 빨간 띠로 보였다
   const tx = () => { const F = g.bossFight, l = Math.max(0, Math.ceil(((F.limitMs || 0) - F.t) / 1000)); return `들판 두목과 싸우는 중 — ${l ? `길어도 ${l}초 뒤` : '곧'} 도전이 열려요`; };
@@ -1357,7 +1379,7 @@ function paintWin() {
     seg.addEventListener('scroll', segMore, { passive: true });
     requestAnimationFrame(() => { const on = seg.querySelector('button.on'); if (on && seg.scrollWidth > seg.clientWidth + 2) seg.scrollLeft = Math.max(0, on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2); segMore(); });
   }
-  const B = document.createElement('div'); B.id = 'wb'; PB.append(B); queueMicrotask(() => { if (B.isConnected) bfNote(B, keyOf()); });
+  const B = document.createElement('div'); B.id = 'wb'; PB.append(B); queueMicrotask(() => { if (B.isConnected) bfNote(B, keysOf()); });
   requestAnimationFrame(() => { PB.scrollTop = keepScroll; });
   const W = g.S.wallet, add = (...e) => B.append(...e);
   const key = keyOf();
@@ -1384,6 +1406,7 @@ function paintWin() {
   const statGrid = (pairs) => { const d = document.createElement('div'); d.className = 'stat-grid'; d.innerHTML = pairs.map(([n, v]) => `<div>${n}<b>${v}</b></div>`).join(''); return d; };
   const GCOL = ['#a8a29e', '#7cc47a', '#6aa8e0', '#b27ae0', '#e8c26a', '#e06a5a', '#ffffff'];
   const pm = (v) => `${(v / 10).toFixed(1)}%`;
+  const paintKey = (key) => {   // v815 열쇠 하나의 내용을 B 끝에 그린다 — 합친 칸은 묶음마다 한 번씩
   if (key === 'hero:0') {
     // v6xx 스탯(st-) — 전투력 띠(작은 모습 · 큰 수 · 사냥/대결) · 능력치 네 칸(그림) · 최종 피해 네 칸(어디서 오는지) · 아래 스탯 배분은 그대로
     const H0 = g.S.hero, c1 = card('전투력', JOBS[H0.job].name + (H0.adv ? ` ${H0.adv}차` : ''));
@@ -2692,6 +2715,18 @@ function paintWin() {
     const ft = document.createElement('div'); ft.className = 'op-foot';
     ft.innerHTML = `<b class="op-name">${esc(document.title || '방치형키우기')}</b><span class="op-ver">${esc(BUILD)}</span><small>새 시즌은 계속 고쳐 가요 — 숫자 · 화면이 바뀔 수 있어요.</small>`;
     B.append(ft);
+  }
+  };
+  const secs = M[2][tab]?.[2];
+  if (!secs) paintKey(key);
+  else {   // v815 합친 칸 — 맨 위에 묶음 이름 줄(누르면 그 묶음으로 · 점은 묶음마다) · 그 아래 묶음을 차례로
+    const jr = document.createElement('nav'); jr.className = 'jump'; jr.setAttribute('aria-label', '이 칸의 묶음'); B.append(jr);   // nav — div면 「둘째 div」 셈에 걸려 카드 하나짜리 칸도 두 단이 된다(v738)
+    for (const [nm, k] of secOrder(secs)) {
+      const n0 = B.children.length; paintKey(k); const a = B.children[n0]; if (!a) continue;
+      for (let i = n0; i < B.children.length; i++) B.children[i].dataset.sk = k;   // 어느 묶음의 것인지(시험 · 꾸밈이 묶음 하나만 고를 때)
+      a.dataset.sec = k; const b = document.createElement('button'); b.dataset.sec = k; b.textContent = nm; b.onclick = () => { play('click'); secScroll(k, true); }; jr.append(b);
+    }
+    navDots();
   }
   rl2Pv(key, B);   // v634 전투력 미리보기
 }
@@ -6852,7 +6887,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, dots: () => dotSubs(), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다

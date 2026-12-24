@@ -27,7 +27,9 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const until = async (fn, pred, ms = 5000) => { const t = Date.now(); for (;;) { const v = await fn(); if (pred(v) || Date.now() - t > ms) return v; await page.waitForTimeout(100); } };
     const hold = async () => { const r = await page.evaluate(() => { const g = window.__s2.g, was = !!g.bossFight; if (was) g.endChallenge(false); const T = g.stage(), a = T.auto; T.auto = false; return { was, a }; }); if (r.was) await page.waitForTimeout(500); if (await page.isVisible('#res.open')) await page.click('#rout').catch(() => {}); return r.a; };
     const free = (a) => page.evaluate((x) => { window.__s2.g.stage().auto = x; }, a);
-    const sub = async (name) => { await page.click(`#panel-body .subtabs button:text-is("${name}")`); await page.waitForFunction((n) => document.querySelector('#panel-body .subtabs button.on')?.textContent === n, name); };
+    // v815 임무 창은 묶음을 합친 다섯 칸 — 옛 칸 이름으로 부르면 그 칸을 열고 묶음 단추를 눌러 그 묶음까지 내려간다
+    const SUBSEC = { 출석: ['오늘', 'attend:0'], 일일: ['오늘', 'mission:1'], 현상수배: ['오늘', 'bounty:0'], 길잡이: ['목표', 'mission:0'], 주간: ['목표', 'mission:2'], 업적: ['목표', 'ach:0'], 패스: ['행사', 'pass:0'], 축제: ['행사', 'fest:0'], 교환소: ['상점', 'shop:1'] };
+    const sub = async (name) => { const [tn, sec] = SUBSEC[name] || [name]; await page.click(`#panel-body .subtabs button:text-is("${tn}")`); await page.waitForFunction((n) => document.querySelector('#panel-body .subtabs button.on')?.textContent === n, tn); if (sec) { await page.click(`#wb > .jump button[data-sec="${sec}"]`); await page.waitForTimeout(450); } };
     // v645 창 안 단추 — 그 순간의 것을 직접 누르고(DOM click) 결과가 안 보이면 한 번 더. 장비 창에서 누른 뒤 비교 · 강화 창이 8초 넘게 안 뜬 일이 두 번(따로 20번 되풀이하면 재현 안 됨 — 사냥 중 창이 다시 그려지는 때와 겹친 것으로 본다)
     const tap = async (sel, want) => { for (let k = 0; k < 3 && !(await page.isVisible(want)); k++) { if (k && /^#wb/.test(want)) { const mt = await page.evaluate(() => { const m = document.getElementById('modal'); if (m.classList.contains('hidden')) return ''; const t = m.querySelector('h2')?.textContent || '?'; m.classList.add('hidden'); return t; }); if (mt) console.log('    tap: 저절로 뜬 창을 닫음 —', mt); }   // v666 창 뒤 칸을 누르려는데 저절로 뜬 창(출석 · 봇짐 …)이 가리던 흔들림
       await page.evaluate((x) => document.querySelector(x)?.click(), sel); await page.waitForSelector(want, { timeout: 3000 }).catch(() => {}); } if (!(await page.isVisible(want))) console.log('    tap 실패 상태', JSON.stringify(await page.evaluate(() => ({ key: document.getElementById('panel-body')?.dataset.key, modal: !document.getElementById('modal').classList.contains('hidden'), res: document.getElementById('res').className, boss: !!window.__s2.g.bossFight, gx: !!document.querySelector('.gx') })))); await page.waitForSelector(want); };
@@ -429,7 +431,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const tc = g.todayChest.bind(g); g.todayChest = () => ({ ...tc(), can: false }); g.books.ach.claimable = () => []; g.bountyCan = () => 0;   // 현상수배도 g.mailCan = () => 0; g.festCan = () => 0; g.mxCan = () => 0; g.books.daily.claimable = () => []; g.books.weekly.claimable = () => []; g.canAttend = () => false; g.passCan = () => 0;   // v637 우편 · 축제 · 요괴록 · 임무 점도
         const G = g.S.q.guide; for (const k of Object.keys(G)) { G[k].done = true; G[k].got = true; } for (let i = 1; i <= 40; i++) G[`g${i}`] = { p: 99, done: true, got: true }; });
       await page.click('.nb[data-tab="town"]'); await sub('상점'); await page.waitForSelector('#wb .row:has(.name:text-is("오늘의 덤"))');
-      const shop = () => page.evaluate(() => { const g = window.__s2.g, W = g.S.wallet, rows = [...document.querySelectorAll('#wb .row')], row = (n) => rows.find((r) => r.querySelector('.name')?.textContent === n), d = (n) => row(n)?.querySelector('.desc')?.textContent || '', b = (n, i = 0) => row(n)?.querySelectorAll('.btn')[i];
+      const shop = () => page.evaluate(() => { const g = window.__s2.g, W = g.S.wallet, rows = [...document.querySelectorAll('#wb > [data-sk="shop:0"] .row')], row = (n) => rows.find((r) => r.querySelector('.name')?.textContent === n), d = (n) => row(n)?.querySelector('.desc')?.textContent || '', b = (n, i = 0) => row(n)?.querySelectorAll('.btn')[i];
         return { rows: rows.length, list: g.shopState().length, free: d('오늘의 덤'), freeOff: !!b('오늘의 덤')?.disabled, can: g.shopFreeCan(), dot: document.querySelector('.nb[data-tab="town"]').classList.contains('dot-on'), dot2: !!document.querySelector('#ptabs button[data-tab="town"]')?.classList.contains('dot-on'), tk: W['ticket:gear'] || 0, gold: W.gold, stone: W['item:stone'] || 0, st: d('강화석 꾸러미'), stOff: !!b('강화석 꾸러미')?.disabled, allOff: !!b('강화석 꾸러미', 1)?.disabled, cost: g.shopState().find((x) => x.id === 'stone').cost, bought: g.shopSt().bought.stone || 0, head: document.querySelector('#wb .card h3')?.textContent || '' }; });
       const f0 = await until(shop, (v) => v.dot && !v.freeOff);
       ok(f0.rows === f0.list && f0.rows === 9 && /하루 한 번/.test(f0.free) && !f0.freeOff && f0.can && /오늘의 상점/.test(f0.head), 'v604 상점 — 물건 아홉 줄(v656 만렙 주문서 잠김 포함) · 맨 위는 덤(받기)', f0.free);
@@ -455,7 +457,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.click('.nb[data-tab="town"]'); await sub('상점'); await page.waitForSelector('#wb .sh-grid .row.sh-card');
       const sh = () => page.evaluate(() => { const PB = document.getElementById('panel-body'), card = (n) => [...document.querySelectorAll('#wb .sh-card')].find((r) => r.querySelector('.name')?.textContent === n);
         const st = card('강화석 꾸러미'), gr = card('장비 뽑기권'), pr = gr?.querySelector('.sh-price');
-        return { cards: document.querySelectorAll('#wb .sh-grid .row.sh-card').length, pics: document.querySelectorAll('#wb .sh-card .ico.pic img').length, free: !!document.querySelector('#wb .row.sh-free .ico.pic'), clock: document.querySelector('#sh-clock')?.textContent || '',
+        return { cards: document.querySelectorAll('#wb > [data-sk="shop:0"] .sh-grid .row.sh-card').length, pics: document.querySelectorAll('#wb > [data-sk="shop:0"] .sh-card .ico.pic img').length, free: !!document.querySelector('#wb .row.sh-free .ico.pic'), clock: document.querySelector('#sh-clock')?.textContent || '',
           pips: st?.querySelectorAll('.sh-pips b.on').length ?? -1, stamp: st?.querySelector('.sh-stamp')?.textContent || '', out: !!st?.classList.contains('sh-out'), short: !!pr?.classList.contains('sh-short'), col: pr ? getComputedStyle(pr).color : '', sw: PB.scrollWidth - PB.clientWidth }; });
       const s0 = await sh();
       ok(s0.cards === 8 && s0.pics === 8 && s0.free && s0.pips === 3 && !s0.stamp && !s0.short && /^\d\d:\d\d:\d\d 남음$/.test(s0.clock) && s0.sw <= 1, `상점 진열대 — 카드 여덟(v656) · 그림 · 점 3 · 자정까지 시계 · 넘침 없음 @${W}`, `${s0.clock} sw ${s0.sw}`);
@@ -539,8 +541,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => { const g = window.__s2.g; window.__t = { wallet: JSON.stringify(g.S.wallet), mail: JSON.stringify(g.S.mail || null) }; g.S.mail = undefined;
         const m = g.mailPush('missed', '어제 일일 임무 — 못 받은 보상 2개', { exp: 1234, gold: 5678, 'ticket:time': 4 }); m.at = g.now - 12.5 * 86400000; m.exp = g.now + 1.5 * 86400000; });
       await page.click('.nb[data-tab="town"]');
-      const tabs = await page.evaluate(() => [...document.querySelectorAll('#panel-body .subtabs button')].slice(0, 3).map((b) => b.textContent).join(','));
-      ok(tabs === '오늘,우편,출석', 'v635 우편 — 임무 칸: 오늘 다음 우편', tabs);
+      const tabs = await page.evaluate(() => [...document.querySelectorAll('#panel-body .subtabs button')].map((b) => b.textContent).join(','));
+      ok(tabs === '오늘,목표,행사,상점,우편', 'v815 임무 칸 다섯 — 오늘 · 목표 · 행사 · 상점 · 우편', tabs);
       await sub('우편'); await page.waitForSelector('#wb .row.ml-row');
       const ml = () => page.evaluate(() => { const g = window.__s2.g, rs = [...document.querySelectorAll('#wb .row.ml-row')], W = g.S.wallet;
         return { n: rs.length, head: document.querySelector('#wb .card h3')?.textContent || '', all: !!document.querySelector('#wb .row.ml-all'), names: rs.map((r) => r.querySelector('.name').textContent), when: rs.map((r) => r.querySelector('.ml-when')?.textContent || ''),
@@ -600,17 +602,17 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         Object.assign(D.get('d_gacha'), { p: 12, done: false, got: false }); });
       await page.click('.nb[data-tab="town"]'); await sub('일일'); await page.waitForSelector('#wb .ms-row .ms-chip');
       for (const c of await page.$$('#wb .ms-chip img')) await c.scrollIntoViewIfNeeded();
-      const ms = () => page.evaluate(() => { const rows = [...document.querySelectorAll('#wb .ms-row')], imgs = [...document.querySelectorAll('#wb .ms-row .ms-chip img')];
+      const ms = () => page.evaluate(() => { const Q = '#wb > [data-sk="mission:1"]', rows = [...document.querySelectorAll(`${Q} .ms-row`)], imgs = [...document.querySelectorAll(`${Q} .ms-row .ms-chip img`)];
         const r = (t) => rows.find((x) => x.querySelector('.name')?.textContent === t);
         return { n: rows.length, chips: rows.filter((x) => x.querySelector('.ms-chip')).length, bars: rows.filter((x) => x.querySelector('.ms-bar') || x.querySelector('.ms-ok')).length, imgs: imgs.length, up: imgs.filter((i) => i.complete && i.naturalWidth > 0).length,
-          kill: r('몹 500마리 잡기')?.className || '', killBtn: r('몹 500마리 잡기')?.querySelector('.btn')?.disabled, gacha: r('장비 뽑기 30번')?.className || '', all: !!document.querySelector('#wb .ms-all .btn:not(:disabled)'), allTxt: document.querySelector('#wb .ms-all .btn')?.textContent || '',
+          kill: r('몹 500마리 잡기')?.className || '', killBtn: r('몹 500마리 잡기')?.querySelector('.btn')?.disabled, gacha: r('장비 뽑기 30번')?.className || '', all: !!document.querySelector(`${Q} .ms-all .btn:not(:disabled)`), allTxt: document.querySelector(`${Q} .ms-all .btn`)?.textContent || '',
           toast: [...document.querySelectorAll('#toast .toast')].map((x) => x.textContent).join(' | '), can: window.__s2.g.books.daily.claimable().length, sw: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }; });
       const m0 = await until(ms, (v) => v.up === v.imgs && v.imgs > 0);
       ok(m0.n === 7 && m0.chips === 7 && m0.bars === 7 && m0.up === m0.imgs && m0.up >= 7 && m0.sw <= 1, '임무 창 — 일일 일곱 줄 · 진행 막대 · 보상 칩 그림이 뜬다', JSON.stringify(m0));
       ok(/ms-can/.test(m0.kill) && m0.killBtn === false && /ms-on/.test(m0.gacha) && !/ms-can/.test(m0.gacha), '받을 수 있는 줄은 ms-can(받기 열림) · 하는 중은 ms-on', `${m0.kill} / ${m0.gacha}`);
       ok(m0.all && m0.allTxt === '모두 받기', '받을 임무 둘 이상 → 「모두 받기」', m0.allTxt);
       await page.screenshot({ path: path.join(OUT, `s2-mission-${W}.png`) });
-      await page.click('#wb .ms-all .btn');
+      await page.click('#wb > [data-sk="mission:1"] .ms-all .btn');
       const m1 = await until(ms, (v) => v.can === 0 && /일일 임무 2개 받음/.test(v.toast));
       ok(m1.can === 0 && /일일 임무 2개 받음 — 은자 \+/.test(m1.toast) && /시간 티켓 \+4/.test(m1.toast) && /ms-done/.test(m1.kill) && !m1.all, '「모두 받기」 → 둘 다 받음 · 알림(은자 · 시간 티켓 합) · 줄은 끝(ms-done)', m1.toast);
       // 하루 상자 — 닫힘 → (오늘 할 일을 다 한 셈) 빛남 → 누르면 열림
@@ -2166,7 +2168,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.click('#ev'); await page.waitForSelector('#panel.open');
       const P = await page.evaluate(() => { const wb = document.querySelector('#wb'), hs = [...wb.querySelectorAll('.card h3')].map((h) => h.firstChild.textContent.trim());
         return { sub: document.querySelector('#panel-body .subtabs button.on')?.textContent, hs, rows: wb.querySelectorAll('.ms-row').length, cal: wb.querySelectorAll('.ev-cal > div').length, bad: (/undefined|NaN|null|\[object Object\]/.exec(wb.textContent) || [''])[0], over: wb.scrollWidth - wb.clientWidth }; });
-      ok(P.sub === '축제' && P.hs.includes('축제 두목') && P.hs.includes('축제 임무') && P.hs.includes('축제 교환소') && P.hs.includes('축제 달력') && P.rows === 10 && P.cal === 4 && !P.bad && P.over <= 1, `v636 ${VW} 축제 칸 — 두목 · 임무 10줄 · 교환소 · 달력 넷 · 이상한 글자 · 넘침 없음`, JSON.stringify(P));
+      ok(P.sub === '행사' && P.hs.includes('축제 두목') && P.hs.includes('축제 임무') && P.hs.includes('축제 교환소') && P.hs.includes('축제 달력') && P.rows === 10 && P.cal === 4 && !P.bad && P.over <= 1, `v636 ${VW} 축제 칸 — 두목 · 임무 10줄 · 교환소 · 달력 넷 · 이상한 글자 · 넘침 없음`, JSON.stringify(P));
       if (I0.on) {
         const f0 = await page.evaluate(() => window.__s2.g.festSt().fc);
         await page.click('#wb .ms-row.can .btn'); await page.waitForTimeout(200);
@@ -2215,8 +2217,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => window.__s2.openKey('gear:0')); await page.waitForTimeout(300);
       ok(await dot('#ptabs button[data-tab="bag"]') === '' && await dot('.nb[data-tab="bag"]') === '', `v636 ${VW} 장착 칸을 보면 파랑도 꺼짐 → 장비 점 없음`);
       await page.evaluate(() => window.__s2.openKey('attend:0')); await page.waitForTimeout(250);
-      const s2 = await page.evaluate(() => { const b2 = [...document.querySelectorAll('#panel-body .subtabs button')].find((x) => x.textContent === '출석'), r = b2.getBoundingClientRect(), a = getComputedStyle(b2, '::after'); return { dot: b2.dataset.dot, on: b2.classList.contains('dot-on'), bg: a.backgroundColor, w: a.width, tip: b2.title }; });
-      ok(s2.on && s2.dot === 'red' && s2.bg === 'rgb(239, 68, 68)' && s2.w === '7px' && /받을/.test(s2.tip), `v636 ${VW} 출석 칸 빨강(보고 있어도 받을 때까지)`, JSON.stringify(s2));
+      const s2 = await page.evaluate(() => { const b2 = document.querySelector('#wb > .jump button[data-sec="attend:0"]'), r = b2.getBoundingClientRect(), a = getComputedStyle(b2, '::after'); return { dot: b2.dataset.dot, on: b2.classList.contains('dot-on'), bg: a.backgroundColor, w: a.width, tip: b2.title }; });
+      ok(s2.on && s2.dot === 'red' && s2.bg === 'rgb(239, 68, 68)' && s2.w === '7px' && /받을/.test(s2.tip), `v636 ${VW} 출석 묶음 빨강(보고 있어도 받을 때까지)`, JSON.stringify(s2));
       const gc = await page.evaluate(() => { const nb = document.querySelector('.nb[data-tab="char"]'); nb.dataset.dot = 'gold'; nb.classList.add('dot-on'); const c = getComputedStyle(nb, '::after').backgroundColor; nb.dataset.dot = 'new'; const n = getComputedStyle(nb, '::after'); const r = [c, n.backgroundColor, n.width]; window.__s2.navDots(); return r; });
       ok(gc[0] === 'rgb(245, 197, 66)' && gc[1] === 'rgb(96, 165, 250)' && gc[2] === '6px', `v636 ${VW} 빛깔 — 금빛 · 파랑(작게)`, gc.join(' / '));
       await page.click('#panel-close'); await page.waitForTimeout(300);
@@ -2267,7 +2269,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(/캐릭터/.test(t1.title) && t1.on === '경지' && t1.subs.includes('강호행'), `v638 ${VW} 경지 · 강호행은 캐릭터 창`, JSON.stringify(t1));
       await page.evaluate(() => window.__s2.openKey('bounty:0')); await page.waitForTimeout(300);
       const t2 = await page.evaluate(() => { const st = document.querySelector('#panel-body .subtabs'), bs = [...st.querySelectorAll('button')]; return { n: bs.length, has: bs.some((x) => /경지|강호행/.test(x.textContent)), sw: st.scrollWidth, cw: st.clientWidth }; });
-      ok(t2.n === 12 && !t2.has && (VW < 800 || t2.sw <= t2.cw + 1), `v638 ${VW} 임무 창 칸 12개 · 844에서는 한 줄에 다 보임`, JSON.stringify(t2));
+      ok(t2.n === 5 && !t2.has && t2.sw <= t2.cw + 1, `v815 ${VW} 임무 창 칸 다섯 · 한 줄에 다 보임`, JSON.stringify(t2));
       // 창 위 알림 — 창 머리 줄 안(칸 줄 위)에만
       const t3 = await page.evaluate(async () => {
         const d = document.createElement('div'); d.className = 'achpop'; d.style.animationDuration = '5000ms'; d.innerHTML = '<i>🏆</i><div><small>업적 달성!</small><b>장비 뽑기 100번</b><span>임무 → 업적에서 받기</span></div>'; document.body.append(d);
@@ -2414,12 +2416,17 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const ctx = await b.newContext({ viewport: { width: 568, height: 320 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
       const page = await ctx.newPage(); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
-      await page.evaluate(() => window.__s2.openKey('bounty:0')); await page.waitForTimeout(400);
+      { await page.evaluate(() => window.__s2.openKey('bounty:0')); await page.waitForTimeout(400);
+        const t5 = await page.evaluate(() => { const st = document.querySelector('#panel-body .seg.wide'); return { n: st.querySelectorAll('button').length, sw: st.scrollWidth, cw: st.clientWidth, cls: st.className }; });
+        ok(t5.n === 5 && t5.sw <= t5.cw + 1 && !/more-[lr]/.test(t5.cls), 'v815 568 — 임무 창 다섯 칸은 좁은 화면에서도 넘치지 않는다', JSON.stringify(t5)); }
+      const wide = await page.addStyleTag({ content: '#panel-body .seg.wide button { min-width: 110px !important; }' });   // v815 이제 어느 창도 568에서 넘치지 않는다 — 글자가 큰 기기처럼 단추를 넓혀 넘침을 만든다
+      await page.evaluate(() => window.__s2.openKey('rec:0')); await page.waitForTimeout(400);
       const tn = await page.evaluate(() => { const st = document.querySelector('#panel-body .seg.wide'), r = st.getBoundingClientRect(), o = st.querySelector('button.on').getBoundingClientRect(); return { on: st.querySelector('button.on').textContent, vis: o.left >= r.left - 1 && o.right <= r.right + 1, cls: st.className }; });
-      ok(tn.on === '현상수배' && tn.vis && /more-l/.test(tn.cls), 'v644 568 — 넘치는 칸 줄은 열린 칸(현상수배)이 보이게 밀림 · 왼쪽 끝 흐림', JSON.stringify(tn));
-      await page.evaluate(() => window.__s2.openKey('today:0')); await page.waitForTimeout(400);
+      ok(tn.on === '기록' && tn.vis && /more-l/.test(tn.cls), 'v644 568 — 넘치는 칸 줄은 열린 칸(기록)이 보이게 밀림 · 왼쪽 끝 흐림', JSON.stringify(tn));
+      await page.evaluate(() => window.__s2.openKey('hero:0')); await page.waitForTimeout(400);
       const t0 = await page.evaluate(() => document.querySelector('#panel-body .seg.wide').className);
       ok(/more-r/.test(t0) && !/more-l/.test(t0), 'v644 568 — 첫 칸이면 오른쪽 끝만 흐림', t0);
+      await wide.evaluate((n) => n.remove());
       await page.evaluate(() => { window.__s2.g.S.hero.lv = 60; window.__s2.openKey('content:0'); }); await page.waitForTimeout(400);
       const dq = await page.evaluate(() => { const gr = document.querySelector('#wb .dg-grid'), pb = document.getElementById('panel-body').getBoundingClientRect(); return { n: gr.children.length, cols: getComputedStyle(gr).gridTemplateColumns.split(' ').length, over: [...gr.children].filter((c) => c.getBoundingClientRect().right > pb.right + 1).length }; });
       ok(dq.n === 5 && dq.cols === 3 && dq.over === 0, 'v644 568 — 수련동 카드 다섯은 세 장씩 두 줄(잘림 없음)', JSON.stringify(dq));
@@ -2461,19 +2468,19 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.screenshot({ path: path.join(OUT, `s2-feat644-${VW}.png`) });
       await page.click('#panel-close'); await page.waitForTimeout(200);
       // 요괴록 · 교환소 — 그 칸으로
-      for (const [id, L, sub] of [['mx', 26, '요괴록'], ['ex', 34, '교환소']]) {
+      for (const [id, L, sub, tabN] of [['mx', 26, '요괴록'], ['ex', 34, '교환소', '상점']]) {
         if (L > 26) await lvTo(L); await showOnly(id);
         const f = await until(() => page.evaluate(() => (window.__s2pz.featTick(), document.querySelector('#feat')?.dataset.id || null)), (v) => !!v);
         await page.click('#feat .co-next'); await page.waitForTimeout(400);
         const on = await page.evaluate(() => document.querySelector('#panel-body .subtabs button.on')?.textContent);
-        ok(f === id && on === sub, `v644 ${VW} 「${sub}」 띠 → ${sub} 칸`, `${f} → ${on}`);
+        ok(f === id && on === (tabN || sub) && (!tabN || await page.evaluate(() => !!document.querySelector('#wb > [data-sec="shop:1"]'))), `v644 ${VW} 「${sub}」 띠 → ${sub} ${tabN ? '묶음' : '칸'}`, `${f} → ${on}`);
         await page.click('#panel-close'); await page.waitForTimeout(200);
       }
       const tq = await page.evaluate(() => { const T = window.__s2.toast; T('성장 봇짐이 생겼어요 — 받을 것 2개'); T('성장 봇짐이 생겼어요 — 받을 것 5개'); T('시간 티켓 1장 — 사냥 15분 몫'); const L = [...document.querySelectorAll('#toast .toast')].map((x) => x.textContent); return { n: L.filter((x) => /성장 봇짐/.test(x)).length, last: L.find((x) => /성장 봇짐/.test(x)), other: L.some((x) => /시간 티켓/.test(x)) }; });
       ok(tq.n === 1 && /5개/.test(tq.last) && tq.other, `v644 ${VW} 같은 종류 알림은 겹쳐 쌓지 않고 바꿔 씀`, JSON.stringify(tq));
       { await page.evaluate(() => window.__s2.openKey('bounty:0')); await page.waitForTimeout(300);
         const tb = await page.evaluate(() => { const st = document.querySelector('#panel-body .seg.wide'); return { n: st.querySelectorAll('button').length, sw: st.scrollWidth, cw: st.clientWidth }; });
-        ok(tb.n === 12 && tb.sw <= tb.cw + 1, `v644 ${VW} 임무 창 12칸이 한 줄에 다 보인다`, JSON.stringify(tb));
+        ok(tb.n === 5 && tb.sw <= tb.cw + 1, `v815 ${VW} 임무 창 다섯 칸이 한 줄에 다 보인다`, JSON.stringify(tb));
         await page.click('#panel-close'); await page.waitForTimeout(200); }
       ok(errs.length === 0, `v644 ${VW} 처음 흐름 — 콘솔 오류 없음`, errs.slice(0, 3).join(' | '));
       await page.evaluate(() => window.__s2.freeze?.());
@@ -2504,7 +2511,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const w1 = await page.evaluate(() => { const nx = document.getElementById('nx'), G = window.__s2.weekGoal(); return { wk: nx.classList.contains('wk'), txt: nx.textContent, go: nx.dataset.go, id: G?.id, vis: !nx.classList.contains('hidden') }; });
       ok(w1.wk && w1.vis && /주간/.test(w1.txt) && /\d+\/\d+/.test(w1.txt) && w1.go === 'mission:2', `v646 ${VW} 주간 목표 한 줄 — 가장 가까운 주간 임무 · 진행 수`, JSON.stringify(w1));
       await page.click('#nx'); await page.waitForTimeout(300);
-      ok(await page.evaluate(() => document.querySelector('#panel-body .subtabs button.on')?.textContent === '주간'), `v646 ${VW} 누르면 주간 임무 칸`);
+      ok(await page.evaluate(() => document.querySelector('#panel-body .subtabs button.on')?.textContent === '목표' && !!document.querySelector('#wb > [data-sec="mission:2"]')), `v646 ${VW} 누르면 주간 임무 묶음(「목표」 칸)`);
       await page.click('#panel-close'); await page.waitForTimeout(200);
       // 갈래 빛깔 — 3차 · 갈래를 고르면 무공 빛깔이 갈래 쪽으로(두 갈래가 서로 다르게)
       const pc = await page.evaluate(async () => { const g = window.__s2.g, A = await import(new URL('js/s2/ui/advfx.js', location.href).href); const c0 = A.advPal('sword', 3).c; g.S.hero.lv = 85; g.S.hero.adv = 3; g.S.wallet.gold = 1e9; g.pathPick('swift'); await new Promise((r) => setTimeout(r, 300)); const c1 = A.advPal('sword', 3).c, t1 = A.pathTintOf(); g.pathPick('heavy'); await new Promise((r) => setTimeout(r, 300)); const c2 = A.advPal('sword', 3).c; g.S.hero.adv = 2; await new Promise((r) => setTimeout(r, 300)); return { c0, c1, c2, t1, t3: A.pathTintOf(), c3: A.advPal('sword', 3).c }; });
@@ -3148,14 +3155,14 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]');
       await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
       const set = (o) => page.evaluate((o) => { const g = window.__s2.g; g.stage().auto = false; g.S.realm.lv = 30; g.S.exped.run = null; g.S.wallet['ticket:exped'] = 0; Object.assign(g.S.wallet, o); g.dirtyStats = true; }, o);
-      const dot = (sub) => page.evaluate((t) => [...document.querySelectorAll('#panel-body .seg.wide button')].find((x) => x.textContent === t)?.classList.contains('dot-on'), sub);
+      const dot = (sub) => page.evaluate((t) => (t.includes(':') ? window.__s2.dots()[t] === 'gold' : [...document.querySelectorAll('#panel-body .seg.wide button')].find((x) => x.textContent === t)?.classList.contains('dot-on')), sub);   // v815 '열쇠:n'이면 그 묶음의 금빛(합친 칸은 칸 점에 다른 묶음 몫이 섞인다)
       const see = async (key, sub) => { await page.evaluate((k) => window.__s2.openKey(k), key); await page.waitForTimeout(300); return dot(sub); };
       await set({ 'item:heart': 0, 'ticket:time': 9, 'coin:fame': 0 });
-      const off = [await see('hero:0', '경지'), await see('content:0', '원정'), await see('today:0', '교환소')];
+      const off = [await see('hero:0', '경지'), await see('content:0', '원정'), await see('mail:0', 'shop:1')];
       await set({ 'item:heart': 40, 'ticket:time': 25, 'coin:fame': 500 });
-      const on = [await see('hero:0', '경지'), await see('content:0', '원정'), await see('today:0', '교환소')];
+      const on = [await see('hero:0', '경지'), await see('content:0', '원정'), await see('mail:0', 'shop:1')];
       for (const k of ['content:2', 'shop:1']) { await page.evaluate((k) => window.__s2.openKey(k), k); await page.waitForTimeout(300); }
-      const seen = [await see('content:0', '원정'), await see('today:0', '교환소')];
+      const seen = [await see('content:0', '원정'), await see('mail:0', 'shop:1')];
       ok(!off.some(Boolean) && on.every(Boolean) && !seen.some(Boolean), `v683 ${W} 알림점 — 없으면 꺼짐 · 있으면 경지 · 원정 · 교환소에 · 보면 꺼짐`, JSON.stringify({ off, on, seen }));
       await page.evaluate(() => window.__s2.openKey('grow:3')); await page.click('#wb .row:has-text("알아서 굴리기") .btn');
       await page.click('#modal .btn:has-text("굴리기")'); await page.waitForFunction(() => window.__s2.g.S.wallet['item:heart'] < 1);
@@ -3910,9 +3917,9 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
     const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
-    const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; const dot = () => { S.navDots(); return [...document.querySelectorAll('#panel-body .subtabs button')].find((b) => b.textContent === '오늘')?.dataset.dot || ''; };
-      S.openKey('mission:1'); await Z(150); o.low = dot(); g.S.hero.lv = 60; g.dirtyStats = true; o.on = dot(); S.openKey('today:0'); await Z(150); S.openKey('mission:1'); await Z(150); o.seen = dot(); return o; });
-    ok(r.low === '' && r.on === 'gold' && r.seen === '' && !errs.length, 'v737 할 일이 남았으면 금빛 점 · 열어 보면 오늘은 꺼짐', JSON.stringify([r, errs])); await ctx.close();
+    const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; const dot = () => S.dots()['today:0'] || '';
+      S.openKey('mail:0'); await Z(150); o.low = dot(); g.S.hero.lv = 60; g.dirtyStats = true; o.on = dot(); o.tab = !![...document.querySelectorAll('#panel-body .subtabs button')].find((b) => b.textContent === '오늘')?.classList.contains('dot-on'); S.openKey('today:0'); await Z(150); S.openKey('mail:0'); await Z(150); o.seen = dot(); return o; });
+    ok(r.low === '' && r.on === 'gold' && r.tab && r.seen === '' && !errs.length, 'v737 할 일이 남았으면 금빛 점 · 열어 보면 오늘은 꺼짐', JSON.stringify([r, errs])); await ctx.close();
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p738')) {
     console.log('— v738 싸우는 중 띠');

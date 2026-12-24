@@ -1419,6 +1419,14 @@
     #panel-body .seg.wide button { flex: 0 0 auto; padding: 11px 14px 9px; border-radius: 0; background: none; color: rgba(255,255,255,.55); font-size: 13.5px; font-weight: 700; border-bottom: 2px solid transparent; }
     #panel-body .seg.wide button.on { background: none; color: #fff; border-bottom-color: var(--gold); }
     #panel-body > #wb { padding-top: 2px; }
+    /* v815 합친 칸 — 맨 위 묶음 이름 줄(누르면 그 묶음으로 · 점은 묶음마다) */
+    #wb > .jump { column-span: all; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+    #wb > .jump button { position: relative; min-height: 34px; padding: 5px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: rgba(255,255,255,.8); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    #wb > .jump button:active { background: rgba(232,200,122,.18); }
+    #wb > .jump button.dot-on::after { content: ''; position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5); }
+    #wb > .jump button[data-dot="gold"]::after { background: #f5c542; } #wb > .jump button[data-dot="new"]::after { background: #60a5fa; }
+    #wb > .sec-hit { animation: sechit 1s ease-out; } @keyframes sechit { from { box-shadow: 0 0 0 2px rgba(232,200,122,.95); } to { box-shadow: 0 0 0 2px rgba(232,200,122,0); } }
+    @media (prefers-reduced-motion: reduce) { #wb > .sec-hit { animation: none; } }
     #panel-body:not(:has(.subtabs)) > #wb { padding-top: 12px; }
     /* 카드 · 줄 · 단추 — 평평하게 */
     #panel .card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; box-shadow: none; padding: 11px 12px; margin-bottom: 10px; }
