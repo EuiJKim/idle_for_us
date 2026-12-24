@@ -12,10 +12,8 @@ export const REWARD_UNITS = {
 // 은자 소비 몫(하루 수입 대비) — 비용을 이 몫에 맞춘다
 export const GOLD_SINK_SHARE = { gearGacha: 0.5, starEnhance: 0.3, skill: 0.1, realm: 0.1 };
 
-// 오프라인
+// 오프라인 — v814 주간 상한(84시간 · 넘으면 절반)은 없앴다: 하루 두세 번 들르는 사람이 주 후반마다 절반만 받았다
 export const OFFLINE_CAP_H = 12;
-export const OFFLINE_WEEK_CAP_H = 84;
-export const OFFLINE_OVER_X = 0.5;   // v761 주 84시간을 다 채운 뒤에는 0이 아니라 절반
 export const OFFLINE_AD_X = 2, OFFLINE_AD_PER_DAY = 3;
 
 // 대기 시간(분)

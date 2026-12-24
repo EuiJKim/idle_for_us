@@ -2234,7 +2234,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const h1 = await hud(); ok(/can/.test(h1.cls) && /원정 보내기/.test(h1.t) && !h1.over.length, `v636 ${VW} 원정권 있음 → 금빛 「원정 보내기」`, JSON.stringify(h1));
       await page.click('#idl'); await page.waitForSelector('#modal:not(.hidden) .idl-l');
       const p0 = await page.evaluate(() => ({ rows: document.querySelectorAll('#modal .idl-r').length, txt: document.querySelector('#modal .idl-l').textContent, btn: [...document.querySelectorAll('#modal .btn-row .btn')].map((x) => x.textContent).join('/') }));
-      ok(p0.rows === 2 && /최대 12시간/.test(p0.txt) && /이번 주 남은 84시간/.test(p0.txt) && p0.btn === '닫기/원정 창/12시간 보내기', `v636 ${VW} 누르면 설명 창 — 원정 · 자리 비움 · 보내기`, JSON.stringify(p0));
+      ok(p0.rows === 2 && /최대 12시간/.test(p0.txt) && /몇 번을 비워도 줄지 않아요/.test(p0.txt) && !/이번 주|84시간|절반/.test(p0.txt) && p0.btn === '닫기/원정 창/12시간 보내기', `v636 ${VW} 누르면 설명 창 — 원정 · 자리 비움 · 보내기`, JSON.stringify(p0));
       await page.click('#modal .btn:has-text("12시간 보내기")'); await page.waitForTimeout(300);
       const h2 = await hud(); const run = await page.evaluate(() => window.__s2.g.S.exped.run?.hours);
       ok(run === 12 && /^원정 1[12]:\d\d$/.test(h2.t) && h2.pic === 'exped.webp' && !/can|red/.test(h2.cls) && !h2.over.length, `v636 ${VW} 보내면 「원정 남은 시간」`, `${run} ${JSON.stringify(h2)}`);
@@ -4125,16 +4125,19 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(v.a.filter((x) => /에서 사냥해요/.test(x)).length === 1 && /^17장 10칸에서 사냥해요 — 더 빨리/.test(v.a[0]) && /^몹이 세서 17장 9칸으로/.test(v.b[0]), `v759 ${VW} 잇따라 옮기면 한 줄 · 까닭대로`, JSON.stringify([v.a, v.b])); ok(/전투력 [\d,.만]+이면 다시 나아가요/.test(v.t) && v.fit && !errs.length, `v759 ${VW} 지도가 언제 다시 나아가는지 알려 준다`, JSON.stringify([v.t, v.fit, errs])); await ctx.close();
     }
   }
-  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p761')) {
-    console.log('— v761 주 84시간을 채운 뒤');
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p814')) {
+    console.log('— v814 주간 상한이 없다(전에는 84시간을 채우면 절반)');
     for (const [VW, VH] of [[667, 375], [844, 390]]) {
       const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
       const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
       await page.evaluate(async () => { const { weekKey } = await import(new URL('js/s2/game.js', location.href).href), g = window.__s2.g, o = g.S.offline, T = Date.now(); g.S.hero.lv = 30; o.week = String(weekKey(T)); o.weekUsedMs = 84 * 3600e3; o.lastSeen = o.clockMax = T - 5 * 3600e3; localStorage.setItem('ifu.s2.save', g.save()); window.__s2.freeze(); });
       await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .ret'); await page.waitForTimeout(300);
-      const v = await page.evaluate(() => { const s = document.querySelector('#modal .ret-t span'), b = document.querySelector('#modal .sheet').getBoundingClientRect(); return { t: s.textContent, fit: s.scrollWidth <= s.clientWidth + 1 && b.bottom <= innerHeight && b.top >= 0, n: [...document.querySelectorAll('#modal .ret-n')].map((e) => +e.dataset.n) }; });
-      ok(/주 84시간을 채워 절반/.test(v.t) && v.fit && v.n[0] > 0 && !errs.length, `v761 ${VW} 한도를 다 써도 절반은 받고 까닭이 보인다`, JSON.stringify([v, errs])); await ctx.close();
+      const v = await page.evaluate(() => { const s = document.querySelector('#modal .ret-t span'), b = document.querySelector('#modal .sheet').getBoundingClientRect(), p = window.__s2.g.S.offline.pending; return { t: s.textContent, fit: s.scrollWidth <= s.clientWidth + 1 && b.bottom <= innerHeight && b.top >= 0, n: [...document.querySelectorAll('#modal .ret-n')].map((e) => +e.dataset.n), hm: p.huntMin, over: 'over' in p }; });
+      ok(!/절반|84시간/.test(v.t) && v.fit && v.n[0] > 0 && Math.abs(v.hm - 5 * 60 * 0.7) < 1 && !v.over && !errs.length, `v814 ${VW} 이번 주에 84시간을 비웠어도 다섯 시간 몫을 온전히(사냥 210분)`, JSON.stringify([v, errs]));
+      await page.click('#modal .btn:has-text("받기")'); await page.waitForTimeout(500);
+      const c = await page.evaluate(() => { window.__s2.g.S.wallet['ticket:exped'] = 0; window.__s2.paintIdl(true); const t = document.getElementById('idl-t').textContent, w = document.getElementById('idl-f').style.width; document.getElementById('idl').click(); return { t, w, pop: document.querySelector('#modal .idl-l')?.textContent || '', bars: document.querySelectorAll('#modal .idl-r .idl-pb').length }; });
+      ok(c.t === '방치 최대 12시간' && /^100(\.0)?%$/.test(c.w) && /몇 번을 비워도 줄지 않아요/.test(c.pop) && !/이번 주|84시간|절반/.test(c.pop) && c.bars === 1 && !errs.length, `v814 ${VW} 방치 칩 · 설명 창에 주 몫이 없다`, JSON.stringify([c, errs])); await ctx.close();
     }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p762')) {

@@ -130,7 +130,7 @@ console.log('\n=== S0 숫자 초안 표 ===');
   ok(OP.PULL_P.reduce((a, b) => a + b, 0) === 1000 && OP.PULL_PITY === 200, '동료·병기·영물 뽑기 합 100% · 천장 200');
   // 경제
   ok(Math.abs(Object.values(EC.GOLD_SINK_SHARE).reduce((a, b) => a + b, 0) - 1) < 1e-9, '은자 소비 몫 합 100%');
-  ok(EC.OFFLINE_CAP_H === 12 && EC.OFFLINE_WEEK_CAP_H === 84, '오프라인 12시간 · 주간 84시간');
+  ok(EC.OFFLINE_CAP_H === 12 && EC.OFFLINE_WEEK_CAP_H === undefined && EC.OFFLINE_OVER_X === undefined, 'v814 오프라인 한 번에 12시간 · 주간 상한 없음');
 }
 
 
@@ -549,12 +549,13 @@ console.log('\n=== S7 방치 · 대기열 · 시간 티켓 · 길잡이 · 미�
   const O2 = OF.newOffline(); OF.checkReturn(O2, 100 * H, 'w1', 30);
   ok(OF.checkReturn(O2, 50 * H, 'w1', 30) === null, '시계를 뒤로 돌리면 받을 몫 없음');
   ok(OF.checkReturn(O2, 102 * H, 'w1', 30).ms === 2 * H, '다시 앞으로 와도 본 가장 늦은 시각부터만(미래 몫 두 번 없음)');
-  // 주간 84시간
+  // v814 주간 상한 없음 — 12시간씩 열 번을 비워도 모두 온전히(전에는 84시간 뒤 절반)
   const O3 = OF.newOffline(); let u = 1; OF.checkReturn(O3, u, 'w1', 30); let sum = 0;
-  for (let i = 0; i < 10; i++) { u += 12 * H; const q = OF.checkReturn(O3, u, 'w1', 30); sum += q ? q.ms : 0; OF.claimOffline(O3, 'd'); }
-  ok(O3.weekUsedMs === EC.OFFLINE_WEEK_CAP_H * H && sum === 120 * H, '일주일 84시간까지 온전히', sum / H);
-  { const M = (x) => x * 60 * 0.7, near = (a, b) => Math.abs(a - b) < 1e-6; const Q = OF.newOffline(); OF.checkReturn(Q, 1, 'w1', 30); Q.weekUsedMs = 80 * H; Q.week = 'w1'; const a = OF.checkReturn(Q, 1 + 10 * H, 'w1', 30), b = OF.checkReturn(Q, 1 + 14 * H, 'w1', 30), c = OF.checkReturn(Q, 1 + 24 * H, 'w2', 30);
-    ok(near(a.huntMin, M(4 + 3)) && a.over === 6 * H && near(b.huntMin, M(2)) && b.over === b.ms && near(c.huntMin, M(10)) && c.over === undefined && Q.weekUsedMs === 10 * H, 'v761 84시간을 채운 뒤는 절반 · 걸친 몫은 나눠 셈 · 다음 주는 온전히', JSON.stringify([a.huntMin, b.huntMin, c.huntMin])); }
+  let hm3 = 0, over3 = 0;
+  for (let i = 0; i < 10; i++) { u += 12 * H; const q = OF.checkReturn(O3, u, 'w1', 30); sum += q ? q.ms : 0; hm3 += q ? q.huntMin : 0; over3 += q && 'over' in q ? 1 : 0; OF.claimOffline(O3, 'd'); }
+  ok(sum === 120 * H && Math.abs(hm3 - 120 * 60 * OF.OFF_RATE) < 1e-6 && !over3 && O3.weekUsedMs === 120 * H, 'v814 한 주에 120시간을 비워도 모두 온전히(주간 상한 없음)', `${sum / H}시간 · 사냥 ${hm3}분`);
+  { const near = (a, b) => Math.abs(a - b) < 1e-6, Q = OF.newOffline(); OF.checkReturn(Q, 1, 'w1', 30); Q.weekUsedMs = 80 * H; Q.week = 'w1'; const a = OF.checkReturn(Q, 1 + 10 * H, 'w1', 30), c = OF.checkReturn(Q, 1 + 20 * H, 'w2', 30);
+    ok(near(a.huntMin, 10 * 60 * OF.OFF_RATE) && !('over' in a) && near(c.huntMin, 10 * 60 * OF.OFF_RATE) && Q.weekUsedMs === 10 * H, 'v814 옛 세이브가 84시간에 다 와 있어도 온전히 · 주가 바뀌면 적어 둔 시간은 0부터', JSON.stringify([a.huntMin, c.huntMin, Q.weekUsedMs / H])); }
   u += 12 * H; ok(OF.checkReturn(O3, u, 'w2', 30).ms === 12 * H, '다음 주는 다시');
   // 대기열
   const q = OF.buildQueue([{ kind: 'sudden', at: 1 }, { kind: 'timer', at: 5 }, { kind: 'offline' }, { kind: 'timer', at: 2 }, { kind: 'attendance' }]);
@@ -2156,7 +2157,7 @@ console.log('\n=== v636 방치 쌓임 — 읽기 전용 모음(idleState) ===');
   const T0 = 1.8e12, H = 3600e3, g = new Game(newGame('sword', T0, 41), T0); g.tick(T0);
   const s0 = JSON.stringify(g.S);
   const I0 = g.idleState();
-  ok(I0.run === null && I0.tix >= 1 && I0.canSend && I0.capH === EC.OFFLINE_CAP_H && I0.capMs === EC.OFFLINE_CAP_H * H && I0.weekLeftMs === EC.OFFLINE_WEEK_CAP_H * H && I0.adLeft === EC.OFFLINE_AD_PER_DAY && I0.rate > 0 && I0.rate < 1, '처음: 원정 없음 · 보낼 수 있음 · 자리 비움 12시간 · 주 84시간 · 광고 셋', JSON.stringify(I0));
+  ok(I0.run === null && I0.tix >= 1 && I0.canSend && I0.capH === EC.OFFLINE_CAP_H && I0.adLeft === EC.OFFLINE_AD_PER_DAY && I0.rate > 0 && I0.rate < 1, '처음: 원정 없음 · 보낼 수 있음 · 자리 비움 12시간 · 광고 셋', JSON.stringify(I0));
   ok(JSON.stringify(g.S) === s0, '읽기만 한다(세이브가 그대로)');
   ok(g.startExped(4), '원정 4시간 보냄');
   g.now = T0 + H; const I1 = g.idleState();
@@ -2164,14 +2165,13 @@ console.log('\n=== v636 방치 쌓임 — 읽기 전용 모음(idleState) ===');
   g.now = T0 + 5 * H; const I2 = g.idleState();
   ok(I2.run.done && I2.run.leftMs === 0 && I2.run.p === 1, '4시간 넘으면 도착 · 100%');
   const r = g.claimExped(); ok(r && g.idleState().run === null, '받으면 원정 없음');
-  // 이번 주에 자리 비움을 80시간 썼으면 한 번에 4시간만
+  // v814 이번 주에 얼마를 비웠든 한 번에 12시간 그대로
   const O = g.S.offline; O.week = String(weekKey(g.now)); O.weekUsedMs = 80 * H;
-  ok(g.idleState().capMs === 4 * H && g.idleState().weekLeftMs === 4 * H, '주 몫이 4시간 남으면 한 번에 4시간', g.idleState().capMs / H);
-  O.week = 'old'; ok(g.idleState().capMs === 12 * H, '지난주 몫은 세지 않는다');
+  { const I9 = g.idleState(); ok(I9.capH === 12 && !('weekLeftMs' in I9) && !('weekH' in I9) && !('capMs' in I9), 'v814 주 몫 · 남은 시간이 없다(한 번에 12시간뿐)', JSON.stringify(I9)); }
   O.adDay = String(dayKey(g.now)); O.adUsed = 2; ok(g.idleState().adLeft === 1, '광고 ×2 오늘 남은 수');
   // 옛 세이브(원정 · 자리 비움 칸 없음)도 읽힌다
   const old = new Game(newGame('sword', T0, 42), T0); delete old.S.exped.run; old.S.wallet['ticket:exped'] = 0;
-  const I3 = Game.load(old.save(), T0).idleState(); ok(I3.run === null && !I3.canSend && I3.capMs === 12 * H, '원정권 없으면 보낼 수 없음 · 옛 세이브 그대로');
+  const I3 = Game.load(old.save(), T0).idleState(); ok(I3.run === null && !I3.canSend && I3.capH === 12, '원정권 없으면 보낼 수 없음 · 옛 세이브 그대로');
 }
 console.log('\n=== v610 창 줄 그림 아이콘 ===');
 {

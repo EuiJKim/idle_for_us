@@ -3311,8 +3311,8 @@ function paintIdl(force) {
   const I = g.idleState(), R = I.run, busy = !!(g.bossFight || g.dg);
   el.classList.toggle('hidden', busy);
   const st = R ? (R.done ? 'red' : 'run') : I.canSend ? 'can' : 'off';
-  const tx = st === 'red' ? '원정 도착 · 받기' : st === 'run' ? `원정 ${idlHm(R.leftMs)}` : st === 'can' ? '원정 보내기' : I.weekLeftMs > 0 ? `방치 최대 ${I.capH}시간` : '방치 — 이번 주는 절반';
-  const p = st === 'red' ? 1 : st === 'run' ? R.p : st === 'can' ? 0 : Math.min(1, I.weekLeftMs / (I.capH * 3600e3));
+  const tx = st === 'red' ? '원정 도착 · 받기' : st === 'run' ? `원정 ${idlHm(R.leftMs)}` : st === 'can' ? '원정 보내기' : `방치 최대 ${I.capH}시간`;
+  const p = st === 'red' ? 1 : st === 'run' ? R.p : st === 'can' ? 0 : 1;
   if (el.dataset.st !== st) { el.dataset.st = st; el.classList.toggle('red', st === 'red'); el.classList.toggle('can', st === 'can'); $('idl-i').firstElementChild.src = `art/s2/ui/${st === 'off' ? 'rest' : 'exped'}.webp`; }
   if ($('idl-t').textContent !== tx) $('idl-t').textContent = tx;
   $('idl-f').style.width = `${(p * 100).toFixed(1)}%`;
@@ -3332,7 +3332,7 @@ function idlPop() {
   const bar = (p, cls = '') => `<b class="idl-pb${cls}"><u style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)}%"></u></b>`;
   const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unit(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
     : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 보내면 몇 시간 뒤 사냥 몫을 들고 와요 · 12시간이면 사냥 ${gain(12).min}분 몫` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
-  const off = `<div class="idl-r"><div><b>자리 비움</b><small>자리를 비우면 사냥의 ${Math.round(I.rate * 100)}%가 쌓여요 · 한 번에 최대 ${I.capH}시간 · 지금 떠나면 ${idlClock(I.capH * H)}에 가득<br>${I.weekLeftMs > 0 ? `이번 주 남은 ${Math.floor(I.weekLeftMs / H)}시간 / ${I.weekH}시간(그 뒤는 절반)` : `이번 주 ${I.weekH}시간을 다 채워 월요일까지 절반`} · 두 배로 받기 오늘 ${I.adLeft}번</small></div>${bar(I.capMs / (I.capH * H))}</div>`;
+  const off = `<div class="idl-r"><div><b>자리 비움</b><small>자리를 비우면 사냥의 ${Math.round(I.rate * 100)}%가 쌓여요 · 한 번에 최대 ${I.capH}시간 · 지금 떠나면 ${idlClock(I.capH * H)}에 가득<br>몇 번을 비워도 줄지 않아요 · 두 배로 받기 오늘 ${I.adLeft}번</small></div></div>`;   // v814 주간 상한이 없어 막대도 없다
   const note = `<p class="bf-note">${opt.autoGrow ? '자동 성장이 켜져 있어 원정은 저절로 받고 12시간으로 다시 보내요' : '자동 성장을 켜면 원정을 저절로 받고 다시 보내요'}</p>`;
   const acts = [['닫기', null]];
   if (R?.done) acts.push(['받기', idlClaim]);
@@ -6671,7 +6671,7 @@ function retHero(cv, small) {
 function retOpen(p2, ag = '') {
     if (!p2 || g.S.offline.pending !== p2) return; retShown = p2;
     const adL = g.idleState().adLeft;   // v723 광고는 없다 — 있는 그대로 「두 배로 받기」
-    retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}${p2.over ? ` · 주 84시간을 채워 ${p2.over >= p2.ms ? '' : `${hmm(p2.over)}은 `}절반` : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
+    retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
       rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
       back: p2.back, ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
     [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ...(adL ? [['두 배로 받기', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '두 배로 받았어요' : '오늘 두 배로 받기는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]] : [])]);

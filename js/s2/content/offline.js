@@ -1,7 +1,7 @@
 // 새 시즌(S7) 방치 · 돌아왔을 때 대기열 · 시간 티켓(계획서 §I).
-// 오프라인: 흐른 시간(최대 12시간) × 70% = 사냥 분 상당 → 그 레벨 사냥 벌이로. 일주일 84시간까지(v761 그 뒤는 절반) · 광고 보면 ×2(하루 3번).
+// 오프라인: 흐른 시간(최대 12시간) × 70% = 사냥 분 상당 → 그 레벨 사냥 벌이로. 한 번에 12시간이 끝 — 주간 상한은 없다(v814) · 광고 보면 ×2(하루 3번).
 // 시계: 「지금까지 본 가장 늦은 시각」(clockMax)부터만 센다(v475 — 시계를 돌려도 미래 몫을 두 번 못 받음).
-import { OFFLINE_OVER_X, OFFLINE_CAP_H, OFFLINE_WEEK_CAP_H, OFFLINE_AD_X, OFFLINE_AD_PER_DAY } from '../tables/economy.js';
+import { OFFLINE_CAP_H, OFFLINE_AD_X, OFFLINE_AD_PER_DAY } from '../tables/economy.js';
 import { KILLS_PER_MIN, mobExp, expToNext } from '../tables/exp.js';
 import { LEVEL_MAX, STAGE_MAX } from '../tables/progress.js';
 import { goldPerMob } from '../tables/gearstat.js';
@@ -17,12 +17,11 @@ export function checkReturn(O, nowMs, weekKey, heroLv, heroExp = 0, zoneLv = 0) 
   O.lastSeen = nowMs;
   if (!from || nowMs - from < MIN_OFFLINE_MS) return null;
   if (O.week !== weekKey) { O.week = weekKey; O.weekUsedMs = 0; }
-  const left = Math.max(0, OFFLINE_WEEK_CAP_H * 3600e3 - O.weekUsedMs);
-  const ms = Math.min(nowMs - from, OFFLINE_CAP_H * 3600e3), full = Math.min(ms, left), over = ms - full;
-  O.weekUsedMs += full;
-  const huntMin = ((full + over * OFFLINE_OVER_X) / 60000) * OFF_RATE;   // v761 하루 16시간쯤 비우는 사람은 금요일이면 다 차, 주말 내내 말없이 0이었다
+  const ms = Math.min(nowMs - from, OFFLINE_CAP_H * 3600e3);
+  O.weekUsedMs += ms;   // v814 상한은 없다 — 이번 주에 쌓인 시간만 적어 둔다(길잡이 「방치 보상」이 읽는다)
+  const huntMin = (ms / 60000) * OFF_RATE;
   const kills = Math.floor(huntMin * KILLS_PER_MIN), w = walk(kills, heroLv, heroExp, zoneLv);
-  O.pending = { ms, huntMin, kills, exp: w.exp, gold: w.gold, capped: nowMs - from > ms, ...(over > 0 ? { over } : {}) };
+  O.pending = { ms, huntMin, kills, exp: w.exp, gold: w.gold, capped: nowMs - from > ms };
   return O.pending;
 }
 // v526 방치 몫은 레벨을 오르며 센다 — 처치를 그 레벨 몹으로 하나씩 쌓다가 레벨이 오르면 다음 레벨 몹으로(곡선 시뮬 sim/progress와 같은 셈).
