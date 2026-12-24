@@ -1,7 +1,7 @@
 // 새 시즌(S8) 서열 기록 · 점검(재현 검증) · 명예의 전당(계획서 §L5 · §A).
 // 점검 작업(Actions)이 서버 세이브 + 입력 기록으로 **같은 엔진을 돌려** 서열 값을 다시 계산한다.
 import { unpack } from '../core/save.js';
-import { LEVEL_MAX } from '../tables/progress.js';
+import { LEVEL_MAX, STAGE_END } from '../tables/progress.js';
 import { RANK_POWER_SLACK, RANK_POWER_SLACK_MAX, COLL, SEASON } from '../tables/online.js';
 import { power, stdPower } from './power.js';
 import { replay } from '../battle/room.js';
@@ -10,7 +10,7 @@ import { gearSources } from '../gear/gear.js';
 
 export { COLL, SEASON };
 // 서열에 올리는 칸(규칙과 같은 목록 — 시험이 둘을 맞춰 본다)
-export const PROFILE_KEYS = ['season', 'nickname', 'lv', 'job', 'power', 'pvpPower', 'pvpScore', 'wbScore', 'guildId', 'tv', 'signed', 'updatedAt'];
+export const PROFILE_KEYS = ['season', 'nickname', 'lv', 'job', 'power', 'pvpPower', 'pvpScore', 'wbScore', 'stage', 'guildId', 'tv', 'signed', 'updatedAt'];   // v819 stage: 가장 멀리 간 칸
 export function buildProfile(f, extra = {}) {
   return { season: SEASON, lv: f.lv, job: f.job, power: power(f, 'pve'), pvpPower: power(f, 'pvp'), ...extra };
 }
@@ -19,6 +19,7 @@ export function checkProfile(p) {
   const why = [];
   if (!(p.lv >= 1 && p.lv <= LEVEL_MAX && Number.isInteger(p.lv))) why.push(`레벨 ${p.lv}`);
   else { const k = p.lv >= LEVEL_MAX ? RANK_POWER_SLACK_MAX : RANK_POWER_SLACK; if (p.power > stdPower(p.lv) * k) why.push(`전투력 ${p.power} > 표준×${k}`); }   // v658 만렙은 더 넓게
+  if ('stage' in p && !(Number.isInteger(p.stage) && p.stage >= 1 && p.stage <= STAGE_END)) why.push(`칸 ${p.stage}`);
   if (p.signed === false) why.push('세이브 서명 불일치');
   return why;
 }

@@ -9,7 +9,7 @@ import { SideFight, makeSideMap } from './battle/side.js';
 import { makeMob } from './battle/ref.js';
 import { youngX, mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
-import { LEVEL_MAX, JOB_LV, STAGE_MAX } from './tables/progress.js';
+import { LEVEL_MAX, JOB_LV, STAGE_MAX, STAGE_END } from './tables/progress.js';
 import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
 import { START_PULLS, COLLECT_LAST, JOURNEY_MAX, REALM_MAX, journeyBossLv } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
@@ -448,7 +448,7 @@ export class Game {
   rankProfile() {
     const S = this.S, f = this.fighter(false);
     return { season: 's2', nickname: S.nick || '무인', lv: S.hero.lv, job: String(S.hero.job).slice(0, 16), power: Math.round(power(f, 'pve')), pvpPower: Math.round(power(f, 'pvp')),
-      ...(S.guildId ? { guildId: S.guildId } : {}), pvpScore: Math.max(0, Math.min(99999, Math.round(S.pvp?.score ?? 1000))), wbScore: Math.max(0, Math.round(S.wb?.week === S.qWeek ? S.wb.total || 0 : 0)), tv: String(TABLE_VER).slice(0, 16), signed: true };
+      ...(S.guildId ? { guildId: S.guildId } : {}), pvpScore: Math.max(0, Math.min(99999, Math.round(S.pvp?.score ?? 1000))), wbScore: Math.max(0, Math.round(S.wb?.week === S.qWeek ? S.wb.total || 0 : 0)), stage: Math.max(1, Math.min(STAGE_END, Math.floor(this.stage().top || 1))), tv: String(TABLE_VER).slice(0, 16), signed: true };   // v819 stage: 가장 멀리 간 칸
   }
   // ── 사건 → 미션 · 길잡이 · 업적 ──
   emit(ev, v = {}) {
@@ -538,7 +538,8 @@ export class Game {
   // ── 사냥(옆보기 · 스테이지) ──
   // 지역(장) 20 × 스테이지 10 = 200칸(v655 — 151칸부터는 몹 Lv 150 × 칸마다 배수 · progress.js DEEP). 칸 번호 = 몹 레벨. 칸마다 STAGE_KILLS마리 잡으면 「도전」 → 칸 두목을 시간 안에 잡으면 다음 칸
   stage() { return (this.S.stage ??= { idx: 1, kills: 0, top: 1, auto: true, failIdx: 0 }); }
-  zoneLv() { return Math.max(1, Math.min(STAGE_MAX, this.stage().idx)); }
+  //   v819 200칸 뒤는 끝없는 길 — 장 두목 없이 칸 두목만 · STAGE_END까지
+  zoneLv() { return Math.max(1, Math.min(STAGE_END, this.stage().idx)); }
   room() {
     const L = this.zoneLv();
     return { lv: L, map: makeSideMap(1000 + L), fams: {
@@ -565,7 +566,7 @@ export class Game {
     }
     return this.fight;
   }
-  canChallenge() { const T = this.stage(); return !this.bossFight && !this.dg && T.kills >= STAGE_KILLS && T.idx < STAGE_MAX; }
+  canChallenge() { const T = this.stage(); return !this.bossFight && !this.dg && T.kills >= STAGE_KILLS && T.idx < STAGE_END; }
   // v526 칸 두목에 지면 자동 재도전은 더 강해진 뒤(레벨업 · 전투력 +AUTO_RETRY_PW‰) — 같은 두목에 계속 지며 접속 시간을 버리지 않게.
   //   그 사이는 그 칸 사냥(반복 사냥). 손으로 누르는 「도전」은 언제든.
   autoReady() {
@@ -576,7 +577,7 @@ export class Game {
   // v759 자동이 기다리는 중이면 다시 나아갈 전투력(안 기다리면 0)
   autoNeed() { const T = this.stage(); return T.auto && !this.autoReady() ? Math.ceil((T.failPw || 0) * (1000 + AUTO_RETRY_PW) / 1000) : 0; }
   // 칸 두목 도전 — 두목 하나 · 제한 시간 · 이기면 다음 칸
-  isChapterBoss(idx = this.stage().idx) { return idx % 10 === 0; }
+  isChapterBoss(idx = this.stage().idx) { return idx % 10 === 0 && idx <= STAGE_MAX; }   // v819 끝없는 길에는 장 두목이 없다
   challenge() {
     if (!this.canChallenge()) return false;
     const L = this.zoneLv(), chb = this.isChapterBoss(L), ch = Math.ceil(L / 10);
@@ -671,7 +672,7 @@ export class Game {
     if (this.bossFight?.def.raid) return this.endRaid(win);
     const T = this.stage(), L = T.idx, BF = this.bossFight, ms = BF ? BF.t : 0, deaths = BF ? BF.deaths : 0, bm = BF?.mobs.find((m) => m.kind === 'boss'), bossLeft = !win && bm ? Math.ceil((bm.hp / bm.st.hp) * 100) : 0;
     this.bossFight = null;
-    if (win) { T.idx = Math.min(STAGE_MAX, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.emit('reach', { n: T.top }); this.bountyHit('boss', L, true); }
+    if (win) { T.idx = Math.min(STAGE_END, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.emit('reach', { n: T.top }); this.bountyHit('boss', L, true); }
     else { T.kills = 0; T.failIdx = L; T.failLv = this.S.hero.lv; T.failPw = this.power(); }   // 지면 그 칸 몹을 다시 채운 뒤 재도전(자동이면 더 강해진 뒤)
     // 칸 보상: 은자 · 뽑기권(경험치는 사냥이 정한다 — 곡선 J1). 결과 창이 실제 숫자 · 걸린 시간 · 진 까닭을 보여 준다(v513)
     const gold0 = win ? Math.round(2 * KILLS_PER_MIN * goldPerMob(L)) : 0, tix = win ? (L % 10 === 0 ? 10 : 1) : 0;

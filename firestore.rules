@@ -325,7 +325,7 @@ service cloud.firestore {
     // ── v486 새 시즌(s2) — 옛 시즌 문서와 따로 쓴다(교체 뒤 옛 서열은 명예의 전당으로) ──
     // 서열 문서: 칸을 못박고(js/s2/online/rank.js PROFILE_KEYS와 같다 — 시험이 맞춰 본다), 값은 있을 수 있는 범위만.
     function s2Keys() {
-      return ['season', 'nickname', 'lv', 'job', 'power', 'pvpPower', 'pvpScore', 'wbScore', 'guildId', 'tv', 'signed', 'updatedAt'];
+      return ['season', 'nickname', 'lv', 'job', 'power', 'pvpPower', 'pvpScore', 'wbScore', 'stage', 'guildId', 'tv', 'signed', 'updatedAt'];
     }
     function s2Ok() {
       let d = request.resource.data;
@@ -335,6 +335,7 @@ service cloud.firestore {
         && numOk(d, 'power', 0, 1000000000000000000000000000000.0) && numOk(d, 'pvpPower', 0, 1000000000000000000000000000000.0)
         && (!('pvpScore' in d) || (d.pvpScore is int && d.pvpScore >= 0 && d.pvpScore <= 99999))
         && numOk(d, 'wbScore', 0, 1000000000000.0)
+        && (!('stage' in d) || (d.stage is int && d.stage >= 1 && d.stage <= 9999))
         && (!('guildId' in d) || d.guildId == null || (d.guildId is string && d.guildId.size() <= 8))
         && (!('signed' in d) || d.signed is bool)
         && d.updatedAt == request.time;

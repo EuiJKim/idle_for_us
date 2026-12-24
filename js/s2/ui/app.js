@@ -83,7 +83,7 @@ function vib(key) {
 const dmgLog = [];   // 피해 측정기: [시각, 피해] 최근 10초
 const killLog = [];
 const killRate = () => { const t0 = now() - 60000; while (killLog.length && killLog[0] < t0) killLog.shift(); return killLog.length; };
-import { chapterOf, chapterName, CHAPTERS } from '../tables/chapters.js';
+import { chapterOf, chapterName, CHAPTERS, ENDLESS_NAME } from '../tables/chapters.js';
 import { BUILD } from '../../data.js';   // 설정 맨 아래 판 번호
 import { BOSS_LORE } from '../tables/bosslore.js';   // v613 두목 도감 한 줄
 import { KIT, SLOT_N, kitCap, kitCost, kitCoef, skillById, treeOf, TREE_GATE, treeResetCost, varsOf, VAR_GATE } from '../tables/kit.js';
@@ -1359,6 +1359,7 @@ const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : unit(n));   //
 // v719 은자가 모자라면 얼마나 모자라고 어디서 얻는지 재료 창으로(전엔 「할 수 없어요(재료 · 조건)」)
 function goldShort(need) { if (need <= (g.S.wallet.gold || 0)) return false; play('click'); gqMatPop('gold', need); return true; }
 // v717 칸 옮기기 — 싸우는 중이면 까닭을 알린다(전엔 「재료 · 조건」이라 했다)
+const cellName = (i) => `${Math.ceil(i / 10)}장 ${((i - 1) % 10) + 1}칸`;   // v819 칸 이름(21장부터는 끝없는 길)
 function goCell(n, msg) {
   if (g.bossFight && !g.shelveBoss()) { toast('토벌 중이에요 — 끝나면 옮길 수 있어요'); return undefined; }   // v765 들판 두목은 그만두고 바로 옮긴다
   const T = g.stage(); T.idx = n; T.kills = 0; if (msg) toast(msg); return true;
@@ -2088,23 +2089,25 @@ function paintWin() {
     const mvBtn = (label, fn, dis) => { const b = document.createElement('button'); b.className = 'btn mp-mv'; b.textContent = label; b.disabled = !!dis; b.onclick = fn; return b; };
     const nodes = document.createElement('div'); nodes.className = 'mp-nodes'; nodes.style.setProperty('--bc', CHBOSS[cur]?.col || '#f87171');
     for (let n = 1; n <= 10; n++) { const i = (cur - 1) * 10 + n, d = document.createElement('span');
-      d.className = `mp-n${n === 10 ? ' boss' : ''}${i < T.top ? ' clr' : ''}${i === T.idx ? ' now' : ''}${i > T.top ? ' lock' : ''}`;
-      d.innerHTML = n === 10 ? `<img src="art/s2/chb/chb${cur}.webp" alt="${esc(CHBOSS[cur]?.name || '두목')}" loading="lazy" decoding="async">` : `<b>${n}</b>`; nodes.append(d); }
+      const cb = n === 10 && !!CHBOSS[cur];   // v819 끝없는 길(21장~)에는 장 두목이 없다
+      d.className = `mp-n${cb ? ' boss' : ''}${i < T.top ? ' clr' : ''}${i === T.idx ? ' now' : ''}${i > T.top ? ' lock' : ''}`;
+      d.innerHTML = cb ? `<img src="art/s2/chb/chb${cur}.webp" alt="${esc(CHBOSS[cur]?.name || '두목')}" loading="lazy" decoding="async">` : `<b>${n}</b>`; nodes.append(d); }
     trk.append(mvBtn('◀ 앞 칸', act(() => T.idx > 1 && goCell(T.idx - 1)), T.idx <= 1), nodes,
       mvBtn('다음 칸 ▶', act(() => T.idx < T.top && goCell(T.idx + 1)), T.idx >= T.top));
     c(trk);
     c(R('두목 자동 도전', g.autoNeed() ? `지금은 이 칸에서 사냥 — 전투력 ${unit(g.autoNeed())}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}이면 다시 나아가요` : T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
-    const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''}`);
+    const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''} · ${CHAPTERS.length}장 뒤는 ${ENDLESS_NAME}`);
     const strip = document.createElement('div'); strip.className = 'mp-strip';
-    for (let ch = 1; ch <= CHAPTERS.length; ch++) {
-      const first = (ch - 1) * 10 + 1, opened = T.top >= first, done = topCh > ch;
+    for (let ch = 1; ch <= CHAPTERS.length + 1; ch++) {
+      const end = ch > CHAPTERS.length, here = end ? cur >= ch : ch === cur;   // v819 맨 끝 카드 하나 = 끝없는 길(21장~ · 20장 두목을 잡으면 열린다)
+      const first = (ch - 1) * 10 + 1, opened = T.top >= first, done = !end && topCh > ch;
       const prog = done ? 10 : opened ? (T.top - 1) % 10 : 0;   // 깬 칸 수(맨 끝 칸은 아직 안 깸)
-      const el = document.createElement('button'); el.type = 'button'; el.className = `mp-ch${ch === cur ? ' cur' : ''}${opened ? '' : ' lock'}${done ? ' done' : ''}`; el.dataset.ch = ch;
-      el.disabled = !opened; el.setAttribute('aria-label', `${ch}장 ${chapterName(first)}${opened ? '' : ' · 잠김'}`);
-      el.innerHTML = `<img class="mp-bg" src="art/s2/bg/c${ch}.webp" alt="" loading="lazy" decoding="async"><img class="mp-boss" src="art/s2/chb/chb${ch}.webp" alt="${opened ? esc(CHBOSS[ch]?.name || '') : ''}" loading="lazy" decoding="async">`
-        + `<span class="mp-t"><i>${ch}장</i><b>${esc(chapterName(first))}</b></span>`
-        + (opened ? `<span class="mp-p"><small>${done ? '다 깸' : `10칸 중 ${prog}`}</small><span class="mp-bar"><i style="width:${prog * 10}%"></i></span></span><span class="mp-go">${ch === cur ? '지금' : '가기'}</span>` : `<span class="mp-lk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>잠김</span>`);
-      if (opened) el.onclick = act(() => goCell(Math.min(T.top, ch * 10)));
+      const el = document.createElement('button'); el.type = 'button'; el.className = `mp-ch${here ? ' cur' : ''}${opened ? '' : ' lock'}${done ? ' done' : ''}${end ? ' mp-end' : ''}`; el.dataset.ch = ch;
+      el.disabled = !opened; el.setAttribute('aria-label', `${end ? `${ch}장부터 ` : `${ch}장 `}${chapterName(first)}${opened ? '' : ' · 잠김'}`);
+      el.innerHTML = `<img class="mp-bg" src="art/s2/bg/c${Math.min(ch, CHAPTERS.length)}.webp" alt="" loading="lazy" decoding="async">${end ? '' : `<img class="mp-boss" src="art/s2/chb/chb${ch}.webp" alt="${opened ? esc(CHBOSS[ch]?.name || '') : ''}" loading="lazy" decoding="async">`}`
+        + `<span class="mp-t"><i>${ch}장${end ? '부터' : ''}</i><b>${esc(chapterName(first))}</b></span>`
+        + (opened ? `<span class="mp-p"><small>${end ? `${topCh}장 ${((T.top - 1) % 10) + 1}칸까지` : done ? '다 깸' : `10칸 중 ${prog}`}</small>${end ? '' : `<span class="mp-bar"><i style="width:${prog * 10}%"></i></span>`}</span><span class="mp-go">${here ? '지금' : '가기'}</span>` : `<span class="mp-lk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>잠김</span>`);
+      if (opened) el.onclick = act(() => goCell(end ? T.top : Math.min(T.top, ch * 10)));
       strip.append(el);
     }
     strip.addEventListener('scroll', () => { mpScroll.x = strip.scrollLeft; }, { passive: true });
@@ -2221,7 +2224,7 @@ function paintWin() {
         [['받기', act(() => { const r = g.claimWbWeek(lastWk, wr?.me); if (r) { play('rare', 4); toast(`지난주 월드보스 ${r.rank}위 — 뽑기권 ${r.tix}${r.blood ? ` · 혈전패 ${r.blood}` : ''}`); } return r; }), !!wbGot || !wr?.me]], 'i:wboss:龍'), !wbGot && wr?.me ? g.wbRankReward(wr.me) : 0, !!wbGot);
       if (!wbGot) wbLastLoad();
     }
-    const MODES = [['power', '전투력'], ['lv', '레벨'], ['wb', '이번 주 월드보스'], ['guild', '문파']];   // v561 문파 서열
+    const MODES = [['power', '전투력'], ['lv', '레벨'], ['stage', '최고 칸'], ['wb', '이번 주 월드보스'], ['guild', '문파']];   // v819 최고 칸(가장 멀리 간 칸)   // v561 문파 서열
     const c0 = card('서열', net.online ? `이름 「${esc(g.S.nick || '(아직 없음)')}」 · 설정에서 바꿔요` : '오프라인');
     const seg = document.createElement('div'); seg.className = 'seg rk-seg'; seg.setAttribute('role', 'tablist');
     for (const [m, nm] of MODES) { const b = document.createElement('button'); b.textContent = nm; b.className = m === rankMode ? 'on' : ''; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(m === rankMode)); b.onclick = () => { play('click'); rankMode = m; paintWin(); }; seg.append(b); }
@@ -2240,7 +2243,7 @@ function paintWin() {
     box.innerHTML = `${pod([])}<p class="note rk-wait">불러오는 중…</p>`;
     if (net.online) {
       rankPush();
-      const mode = rankMode, fmtV = (v) => (mode === 'lv' ? `Lv ${v}` : unit(v || 0));
+      const mode = rankMode, fmtV = (v) => (mode === 'lv' ? `Lv ${v}` : mode === 'stage' ? cellName(v || 1) : unit(v || 0));
       if (mode === 'guild') {   // v561 문파 서열 — 문파 경험치(출석 · 기부) 순
         net.guildTop(g.S.guildId).then((r) => {
           if (!box.isConnected || rankMode !== 'guild') return;
@@ -2863,7 +2866,7 @@ function playerCard(uid) {
     if (!p) { toast('기록이 없어요'); closeModal(); return; }
     const eq = lookOf(p.lk, p.lv);
     const html = `<div class="pc"><canvas width="240" height="260"></canvas><div class="pc-i"><b>${esc(p.nickname || '무인')}${uid === net.uid ? ' <small>(나)</small>' : ''}</b><span>${esc(JOBS[p.job]?.name || '')} · Lv ${p.lv}</span>
-      <div class="pc-g"><span>전투력</span><em>${unit(p.power || 0)}</em><span>대결</span><em>${p.pvpScore ?? p.pvp ?? '-'}${p.pvpScore != null ? ` · ${esc(tierName(p.pvpScore))}` : ''}</em><span>월드보스(주)</span><em>${unit(p.wbScore || 0)}</em><span>문파</span><em>${p.guildId ? esc(p.guildId) : '없음'}</em></div></div></div>`;
+      <div class="pc-g"><span>전투력</span><em>${unit(p.power || 0)}</em><span>대결</span><em>${p.pvpScore ?? p.pvp ?? '-'}${p.pvpScore != null ? ` · ${esc(tierName(p.pvpScore))}` : ''}</em><span>월드보스(주)</span><em>${unit(p.wbScore || 0)}</em>${p.stage ? `<span>가장 멀리</span><em>${cellName(p.stage)}</em>` : ''}<span>문파</span><em>${p.guildId ? esc(p.guildId) : '없음'}</em></div></div></div>`;
     closeModal();
     const acts = uid === net.uid ? [['확인', null]] : [[g.isFav(uid) ? '즐겨찾기 빼기' : '즐겨찾기', () => { const r2 = g.toggleFav(uid, p.nickname); save(); toast(r2 === null ? '즐겨찾기는 20명까지' : r2 ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요'); }], ['친선 대결', () => friendly(uid)], ['확인', null]];   // v569
     pop('무인 정보', html, acts);
@@ -3167,7 +3170,8 @@ function egRows() {
   return [
     ['i:job:超', '초월', `${E.tr}단계 · 공격 · 체력 +${E.trP}% · 다음 단계 ${E.trPct}%`, 'hero:0'],
     ['i:enhance:鍊', '초월 강화', `칸 평균 +${E.enh} / +${E.enhMax} · 강화석 ${unit(g.S.wallet['item:stone'] || 0)}`, 'gear:2'],
-    ['i:map:深', '새 사냥터', `${Math.max(0, E.top - LEVEL_MAX)}/${STAGE_MAX - LEVEL_MAX}칸(151~${STAGE_MAX}) · 16~20장 두목 ${E.deepChb}/5 · 갈수록 은자 · 경험치 더`, 'content:3'],
+    E.top > STAGE_MAX ? ['i:map:深', ENDLESS_NAME, `${cellName(E.top)}까지 · 끝없이 이어져요 · 16~20장 두목 ${E.deepChb}/5 · 갈수록 은자 · 경험치 더`, 'content:3']   // v819
+      : ['i:map:深', '새 사냥터', `${Math.max(0, E.top - LEVEL_MAX)}/${STAGE_MAX - LEVEL_MAX}칸(151~${STAGE_MAX}) · 16~20장 두목 ${E.deepChb}/5 · 갈수록 은자 · 경험치 더 · 그 뒤는 ${ENDLESS_NAME}`, 'content:3'],
     ['i:starsoul:星', '성혼', `평균 ★${E.star} · ★20 넘은 칸 ${E.star20}/10 · 복구 주문서 ${E.restore}장(★${STAR_SCROLL.from}부터 파괴 · 하락 막기)${E.shopRst ? ' · 상점에 오늘 1장' : ''}`, E.shopRst ? 'shop:0' : 'gear:2'],
     ['i:realm:境', '경지 · 강호행', (() => { const lv = g.S.realm.lv, J = g.S.journey, jt = J.step >= JOURNEY_MAX ? `강호행 ${J.step} 끝` : `강호행 ${J.step}/${JOURNEY_MAX}(다음 두목 Lv ${journeyBossLv(J.cleared)})`; return `${lv >= REALM_MAX ? `경지 ${lv} 끝` : (() => { const c = realmCost(lv, goldPerMob(g.S.hero.lv))[0].n, w = g.S.wallet.gold || 0; return `경지 ${lv}/${REALM_MAX} · 다음 은자 ${unit(c)}${w < c ? `(사냥 ${huntFor(c - w)})` : ''}`; })()} · ${jt}`; })(), g.S.realm.lv >= REALM_MAX ? 'grow:4' : 'grow:3'],   // v664 101~150 · v666 강호행(경지가 끝이면 강호행 창)
     ['i:tower:塔', '무한 탑', E.tower >= TOWER_MAX ? `${TOWER_MAX}층 끝` : `${E.tower}/${TOWER_MAX}층${E.towerNext ? ` · 다음 상자 ${E.towerNext}층` : ''}${opt.autoGrow ? ' · 자동 성장이 오르는 중' : ''}`, 'content:1'],   // v681 끝이 보이게

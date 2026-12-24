@@ -3167,13 +3167,43 @@ console.log('\n=== v655 16~20장 — 151~200칸 · 몹 Lv 150 × 칸마다 배�
   ok(PR.STAGE_MAX === 200 && CHP.length === 20 && chOf(151) === 16 && chOf(200) === 20 && chOf(260) === 20, '장 20 · 200칸');
   const m150 = makeMob(150, 'mob'), m151 = makeMob(151, 'mob'), m200 = makeMob(200, 'boss'), b150 = makeMob(150, 'boss');
   ok(m151.lv === 151 && m151.st.def === m150.st.def && m151.st.hp === Math.round(m150.st.hp * PR.DEEP.hp) && m151.st.atk === Math.round(m150.st.atk * PR.DEEP.atk), '151칸 = Lv 150 몸 × 배수 한 번');
-  ok(m200.st.hp === Math.round(b150.st.hp * Math.pow(PR.DEEP.hp, 50)) && PR.deepX(250).hp === PR.deepX(200).hp && PR.deepX(120).hp === 1, '200칸 × 50번 · 그 밖은 늘지 않음');
+  ok(m200.st.hp === Math.round(b150.st.hp * Math.pow(PR.DEEP.hp, 50)) && Math.abs(PR.deepX(250).hp / Math.pow(PR.DEEP.hp, 100) - 1) < 1e-9 && PR.deepX(1e6).hp === PR.deepX(PR.STAGE_END).hp && Number.isFinite(makeMob(PR.STAGE_END, 'boss').st.hp) && PR.deepX(120).hp === 1, '200칸 × 50번 · v819 그 뒤로도 칸마다 · 끝(9999칸)에서도 수가 안 넘침');
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(150)); g.tick(T0);
   const T = g.stage(); T.idx = 150; T.top = 150; T.kills = 20;
   ok(g.canChallenge() && g.zoneLv() === 150, '150칸에서도 도전(예전엔 끝)');
-  T.idx = 200; T.top = 200; T.kills = 20; ok(!g.canChallenge() && g.zoneLv() === 200, '200칸이 끝');
+  T.idx = 200; T.top = 200; T.kills = 20; ok(g.canChallenge() && g.zoneLv() === 200 && g.isChapterBoss(200), 'v819 200칸도 도전(20장 두목 — 전엔 끝이라 못 만났다)');
   T.idx = 175; T.top = 180; ok(g.zoneLv() === 175 && g.room().lv === 175 && g.raidLv(17) === 170 && g.raidLv(3) === 150, '사냥 175칸 · 17장 토벌 170 · 옛 장 토벌은 150');
   g.S.chb = { 17: 1 }; ok(g.dex().list.length === 20 && g.dex().list[16].seen, '도감 20명 · 17장 봄');
+}
+
+console.log('\n=== v819 끝없는 길 — 200칸 뒤로도 · 서열에 최고 칸 ===');
+{
+  const { chapterName: chN, chapterOf: chO, ENDLESS_NAME } = await import('../js/s2/tables/chapters.js');
+  const { walk } = await import('../js/s2/content/offline.js');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 7), T0); g.addExp(EX.cumExp(150)); g.tick(T0);
+  const T = g.stage(); T.idx = 200; T.top = 200; T.kills = 20;
+  ok(g.challenge() && g.bossFight.def.chb === 20, '200칸 두목 = 20장 두목');
+  g.endChallenge(true);
+  ok(T.idx === 201 && T.top === 201 && g.zoneLv() === 201 && g.S.chb[20] === 1 && g.room().lv === 201 && g.dex().list[19].beat, '이기면 201칸 · 20장 두목 도감에 기록');
+  ok(chN(200) !== ENDLESS_NAME && chN(201) === ENDLESS_NAME && chN(5000) === ENDLESS_NAME && chO(201) === 20 && chO(5000) === 20, '201칸부터 이름은 끝없는 길 · 모습은 20장');
+  T.idx = 210; T.top = 210; T.kills = 20;
+  ok(!g.isChapterBoss(210) && g.isChapterBoss(190) && g.challenge() && !g.bossFight.def.chb, '210칸은 장 두목이 아니라 칸 두목');
+  const tix0 = g.S.wallet['ticket:gear'] || 0; g.endChallenge(true);
+  ok(T.idx === 211 && T.top === 211 && (g.S.wallet['ticket:gear'] || 0) - tix0 === 10, '211칸으로 · 10칸째 뽑기권 열 장은 그대로');
+  const m201 = makeMob(201, 'mob'), m150 = makeMob(150, 'mob');
+  ok(m201.lv === 201 && m201.st.hp === Math.round(m150.st.hp * Math.pow(PR.DEEP.hp, 51)) && m201.st.atk === Math.round(m150.st.atk * Math.pow(PR.DEEP.atk, 51)), '201칸 몹 = Lv 150 몸 × 51번');
+  ok(GS.goldPerMob(300) > GS.goldPerMob(200) && EX.mobExp(300, 'mob', 150) > EX.mobExp(200, 'mob', 150), '은자 · 경험치는 칸을 따라 는다');
+  T.idx = PR.STAGE_END; T.top = PR.STAGE_END; T.kills = 20; ok(!g.canChallenge() && g.zoneLv() === PR.STAGE_END, '9999칸이 끝');
+  T.idx = 12345; ok(g.zoneLv() === PR.STAGE_END, '그 너머 값은 끝으로');
+  T.idx = 230; T.top = 237; T.kills = 0;
+  const P = g.rankProfile();
+  ok(P.stage === 237 && RK.PROFILE_KEYS.includes('stage') && RK.checkProfile(P).length === 0 && RK.checkProfile({ ...P, stage: 10000 }).length === 1 && RK.checkProfile({ ...P, stage: 1.5 }).length === 1, '서열 프로필에 최고 칸 · 범위 밖은 걸림', JSON.stringify(RK.checkProfile(P)));
+  ok(walk(100, 150, 0, 230).gold === 100 * GS.goldPerMob(230) && walk(100, 150, 0, 99999).gold === 100 * GS.goldPerMob(PR.STAGE_END) && walk(100, 150, 0, 180).gold === 100 * GS.goldPerMob(180), '방치 몫은 사냥하던 칸(끝없는 길도)');
+  ok(g.treePts().total === 149 + Math.floor(236 / 10) * 3, '무공 점수는 10칸마다 3점 그대로', g.treePts().total);
+  // 끝없는 길에서 사냥 — 몹이 나오고 잡힌 수는 20장 요괴록으로
+  T.idx = 205; T.top = 205; const F = g.ensureFight();
+  ok(F.def.lv === 205 && g.mxHunt(F)?.ch === 20, '205칸 사냥터 · 요괴록은 20장 몫');
+  const g2 = new Game(newGame('sword', T0, 8), T0); g2.tick(T0); ok(g2.rankProfile().stage === 1, '새 무인의 최고 칸 = 1');
 }
 
 console.log('\n=== v656 상점 — Lv 150부터 은자로 복구 주문서 ===');

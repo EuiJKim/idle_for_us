@@ -1086,7 +1086,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         return { off: !!off && off.offsetHeight > 0, txt: off?.textContent || '', sil: off ? off.querySelectorAll('.rk-pod .rk-p canvas[data-sil]').length : 0, seg: [...W.querySelectorAll('.rk-seg button')].map((b) => b.textContent).join('/'),
           names: rows.map((r) => r.querySelector('.name').textContent).join('/'), pics: rows.filter((r) => r.querySelector('.ico.pic img')).length, chips: rows.filter((r) => r.querySelector('.rk-chip img')).length, chip0: rows[0]?.querySelector('.rk-chip')?.textContent || '',
           btn: rows.map((r) => (r.querySelector('.btn')?.disabled ? 'off' : 'on')).join('/'), wide: W.scrollWidth > W.clientWidth + 1 }; });
-      ok(rk.off && /인터넷에 연결되면 보여요/.test(rk.txt) && rk.sil === 3 && rk.seg === '전투력/레벨/이번 주 월드보스/문파', '서열 오프라인 — 빈 단상(그림자 셋) · 「인터넷에 연결되면 보여요」 · 갈래 넷', `${rk.sil} · ${rk.seg}`);
+      ok(rk.off && /인터넷에 연결되면 보여요/.test(rk.txt) && rk.sil === 3 && rk.seg === '전투력/레벨/최고 칸/이번 주 월드보스/문파', '서열 오프라인 — 빈 단상(그림자 셋) · 「인터넷에 연결되면 보여요」 · 갈래 넷', `${rk.sil} · ${rk.seg}`);
       ok(rk.names === '지난주 대결/지난주 월드보스' && rk.pics === 2 && rk.chips === 2 && /× \d+/.test(rk.chip0) && rk.btn === 'on/off' && !rk.wide, '서열 주간 보상 — 그림 · 뽑기권 칩 두 줄 · 대결 받기 켜짐 · 월드보스(오프라인) 꺼짐 · 옆 넘침 없음', `${rk.names} · ${rk.chip0} · ${rk.btn}`);
       // v645 받기 함수가 실제로 준 양을 본다 — 그 0.3초 사이 사냥(칸 클리어 · 정예)으로 들어온 뽑기권이 섞여 +10 · +24로 걸렸다
       const t0 = await page.evaluate(() => { const G = window.__s2.g, f0 = G.claimPvpWeek; window.__rkGot = []; G.claimPvpWeek = function (...a) { const r = f0.apply(this, a); window.__rkGot.push(r); return r; }; return G.S.wallet['ticket:gear'] || 0; }), tix = Number(/\d+/.exec(rk.chip0)?.[0] || 0);
@@ -1201,10 +1201,10 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         return { ch: s.querySelectorAll('.mp-ch').length, lock: s.querySelectorAll('.mp-ch.lock').length, cur: c.dataset.ch, inView: cr.left >= sr.left - 1 && cr.right <= sr.right + 1, prog: c.querySelector('.mp-p small')?.textContent,
           n: document.querySelectorAll('#wb .mp-n').length, now: document.querySelectorAll('#wb .mp-n.now').length, clr: document.querySelectorAll('#wb .mp-n.clr').length, boss: !!document.querySelector('#wb .mp-n.boss:last-child img'),
           btns: [...document.querySelectorAll('#wb .mp-track .btn')].map((b) => b.textContent), auto: /두목 자동 도전/.test(document.getElementById('wb').textContent), sw: document.getElementById('panel-body').scrollWidth - document.getElementById('panel-body').clientWidth }; });
-      ok(m.ch === 20 && m.lock === 14 && m.cur === '6' && m.inView && m.prog === '10칸 중 6' && m.n === 10 && m.now === 1 && m.clr === 6 && m.boss && m.btns.join() === '◀ 앞 칸,다음 칸 ▶' && m.auto && m.sw <= 1, 'v6xx 지도: 칸 길 10칸 · 장 카드 20장(잠김 14 · v655) · 지금 장이 보임', JSON.stringify(m));
+      ok(m.ch === 21 && m.lock === 15 && m.cur === '6' && m.inView && m.prog === '10칸 중 6' && m.n === 10 && m.now === 1 && m.clr === 6 && m.boss && m.btns.join() === '◀ 앞 칸,다음 칸 ▶' && m.auto && m.sw <= 1, 'v6xx 지도: 칸 길 10칸 · 장 카드 20장 + 끝없는 길(잠김 15 · v819) · 지금 장이 보임', JSON.stringify(m));
       for (const c of await page.$$('#wb .mp-ch')) await c.scrollIntoViewIfNeeded();
       const im = await until(() => page.evaluate(() => [...document.querySelectorAll('#wb .mp-strip img, #wb .mp-n img')].map((i) => i.complete && i.naturalWidth > 0)), (v) => v.every(Boolean));
-      ok(im.length === 41 && im.every(Boolean), 'v6xx 지도: 장 배경 · 두목 그림이 뜬다', `${im.filter(Boolean).length}/${im.length}`);
+      ok(im.length === 42 && im.every(Boolean), 'v6xx 지도: 장 배경(끝없는 길 카드까지 21) · 두목 그림이 뜬다', `${im.filter(Boolean).length}/${im.length}`);
       await page.click('#wb .mp-ch[data-ch="5"]'); await page.waitForTimeout(150);
       const i1 = await page.evaluate(() => window.__s2.g.stage().idx);
       await page.click('#wb .mp-track .btn:has-text("다음 칸")'); await page.waitForTimeout(150);
@@ -2805,8 +2805,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         txt: document.getElementById('wb').textContent, boss: document.querySelector('#wb .mp-n.boss img')?.getAttribute('src') }));
       for (const c of await page.$$('#wb .mp-ch')) await c.scrollIntoViewIfNeeded();
       const im = await page.waitForFunction(() => { const a = [...document.querySelectorAll('#wb .mp-strip img, #wb .mp-n img')]; return a.length && a.every((i) => i.complete && i.naturalWidth > 0) ? a.length : 0; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => 0);
-      ok(/^17\. 귀문관/.test(f.chap) && f.lv.length && f.lv.every((v) => v === 165) && m.ch === 20 && m.lock === 3 && m.cur === '17' && /16장부터 몹이 칸마다 더 세다/.test(m.txt) && m.boss === 'art/s2/chb/chb17.webp' && im === 41,
-        `v655 ${VW} 165칸 — 17장 귀문관 · 몹 Lv 165 · 장 카드 20(잠김 3) · 그림 41`, JSON.stringify({ f, m: { ...m, txt: m.txt.slice(0, 80) }, im }));
+      ok(/^17\. 귀문관/.test(f.chap) && f.lv.length && f.lv.every((v) => v === 165) && m.ch === 21 && m.lock === 4 && m.cur === '17' && /16장부터 몹이 칸마다 더 세다/.test(m.txt) && m.boss === 'art/s2/chb/chb17.webp' && im === 42,
+        `v655 ${VW} 165칸 — 17장 귀문관 · 몹 Lv 165 · 장 카드 21(잠김 4 · 끝없는 길 카드까지) · 그림 42`, JSON.stringify({ f, m: { ...m, txt: m.txt.slice(0, 80) }, im }));
       ok(!errs.length, `v655 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
@@ -4743,6 +4743,52 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         S.openKey('hero:1'); await Z(200); S.navDots(); const sec = document.querySelector('#panel-body .subtabs button[data-sec="hero:4"]'); a.s4 = sec?.classList.contains('dot-on') ? sec.dataset.dot : '';
         S.openKey('hero:4'); await Z(200); S.navDots(); S.openKey('hero:0'); await Z(200); S.navDots(); a.after = S.dots()['hero:4'] || ''; return a; });
       ok(dots.d4 === 'gold' && dots.g === 'gold' && dots.s4 === 'gold' && dots.after === '' && !errs.length, `v818 ${VW} 점 — 닫힌 묶음은 안의 것 가운데 가장 급한 빛 · 펼치면 묶음마다 · 본 묶음은 꺼짐 · 오류 없음`, JSON.stringify([dots, errs]));
+      await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p819')) {
+    console.log('— v819 끝없는 길 — 200칸 뒤로도 · 지도 맨 끝 카드 · 서열 「최고 칸」');
+    for (const [VW, VH] of [[844, 390], [568, 320]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
+      const map = () => page.evaluate(() => { const e = document.querySelector('#wb .mp-ch.mp-end'), wb = document.getElementById('wb'), pb = document.getElementById('panel-body');
+        return { n: document.querySelectorAll('#wb .mp-ch').length, lock: !!e && e.classList.contains('lock') && e.disabled, endCur: !!e && e.classList.contains('cur'), t: e?.querySelector('.mp-t')?.textContent || '', p: e?.querySelector('.mp-p')?.textContent || '', go: e?.querySelector('.mp-go')?.textContent || '', endImg: e ? e.querySelectorAll('img').length : -1,
+          boss: !!document.querySelector('#wb .mp-n.boss img'), nodes: document.querySelectorAll('#wb .mp-n').length, now: document.querySelectorAll('#wb .mp-n.now').length, clr: document.querySelectorAll('#wb .mp-n.clr').length, cur: document.querySelector('#wb .mp-ch.cur')?.dataset.ch, done20: document.querySelector('#wb .mp-ch[data-ch="20"]')?.classList.contains('done'),
+          head: wb.querySelector('.card h3')?.textContent || '', txt: wb.textContent, chap: document.getElementById('chap').textContent, sp: document.getElementById('sp-txt').textContent, sw: pb.scrollWidth - pb.clientWidth, idx: window.__s2.g.stage().idx }; });
+      // Lv 150 · 200칸(20장 두목 앞)
+      await page.evaluate(async () => { const EX = await import(new URL('js/s2/tables/exp.js', location.href).href), g = window.__s2.g, T = g.stage(); T.auto = false; g.addExp(EX.cumExp(150)); T.idx = 200; T.top = 200; T.kills = 0; g.dirtyStats = true; window.__s2.openKey('content:3'); });
+      await page.waitForSelector('#wb .mp-strip .mp-ch.cur'); await page.waitForTimeout(300);
+      const a = await map();
+      ok(a.n === 21 && a.lock && /^21장부터끝없는 길$/.test(a.t) && a.endImg === 1 && a.boss && a.cur === '20' && /20장 뒤는 끝없는 길/.test(a.txt) && a.sw <= 1, `v819 ${VW} 200칸 — 장 카드 스물하나(맨 끝 「끝없는 길」은 잠김) · 10칸째는 20장 두목`, JSON.stringify({ ...a, txt: '' }));
+      // 201칸 = 21장 1칸
+      await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); T.idx = 201; T.top = 203; T.kills = 0; g.S.chb = { ...(g.S.chb || {}), 20: 1 }; window.__s2.openKey('content:3'); });
+      await page.waitForFunction(() => /^21\. 끝없는 길/.test(document.getElementById('chap').textContent)); await page.waitForTimeout(300);
+      const c = await map();
+      ok(/^21\. 끝없는 길 · Stage 1\/10/.test(c.head) && /가장 멀리 21장 3칸/.test(c.txt) && /^21\. 끝없는 길/.test(c.chap) && /^Stage 1\/10/.test(c.sp) && !c.boss && c.nodes === 10 && c.now === 1 && c.clr === 2, `v819 ${VW} 201칸 — 위 가운데 · 지도 머리 「21. 끝없는 길 · Stage 1/10」 · 칸 길 10칸에 두목 그림 없음`, JSON.stringify({ ...c, txt: '' }));
+      ok(c.n === 21 && !c.lock && c.endCur && c.cur === '21' && /21장 3칸까지/.test(c.p) && c.go === '지금' && c.done20 && c.sw <= 1, `v819 ${VW} 맨 끝 카드가 열려 「지금」 · 어디까지 갔는지 · 20장은 다 깸`, JSON.stringify({ ...c, txt: '' }));
+      await page.click('#wb .mp-ch[data-ch="5"]'); await page.waitForTimeout(250);
+      const d1 = await map();
+      await page.evaluate(() => document.querySelector('#wb .mp-ch.mp-end').scrollIntoView({ inline: 'center', block: 'nearest' })); await page.click('#wb .mp-ch.mp-end'); await page.waitForTimeout(250);
+      const d2 = await map();
+      ok(d1.idx === 50 && d1.cur === '5' && d1.go === '가기' && d2.idx === 203 && d2.endCur && /^21\. 끝없는 길 · Stage 3\/10/.test(d2.head), `v819 ${VW} 옛 장으로 갔다가 맨 끝 카드를 누르면 가장 멀리 간 칸으로`, `${d1.idx} → ${d2.idx} ${d2.head}`);
+      await page.click('#wb .mp-track .btn >> nth=0'); await page.waitForTimeout(200);
+      const d3 = await map();
+      ok(d3.idx === 202 && /Stage 2\/10/.test(d3.head), `v819 ${VW} 끝없는 길 안에서도 앞 칸 · 다음 칸`, `${d3.idx} ${d3.head}`);
+      // 만렙 뒤 할 일 — 200칸을 넘으면 「끝없는 길」 줄
+      const eg = await page.evaluate(() => { window.__s2.openKey('today:0'); const r = [...document.querySelectorAll('#wb .row.eg-row')].map((e) => [e.querySelector('.name')?.textContent, e.querySelector('.desc')?.textContent]); return r.find((x) => x[0] === '끝없는 길') || r.map((x) => x[0]); });
+      ok(eg[0] === '끝없는 길' && /^21장 3칸까지 · 끝없이 이어져요/.test(eg[1] || ''), `v819 ${VW} 만렙 뒤 할 일 — 「끝없는 길 21장 3칸까지」`, JSON.stringify(eg));
+      // 서열 「최고 칸」 — 서버 대신 가짜 목록
+      await page.evaluate(() => { const S = window.__s2, net = S.net; Object.defineProperty(net, 'online', { get: () => true, configurable: true }); net.uid = 'me'; net.status = 'online'; window.__asked = []; net.pushProfile = async (p) => { window.__pushed = p; return true; };
+        net.guildTop = async () => ({ rows: [], me: 0 }); net.wbTotal = async () => ({}); net.guildGet = async () => null;
+        net.top = async (m) => { window.__asked.push(m); return m === 'stage' ? { rows: [{ uid: 'a', nickname: '멀리간이', job: 'spear', lv: 150, stage: 214, v: 214 }, { uid: 'me', nickname: '나', job: 'sword', lv: 150, stage: 203, v: 203 }, { uid: 'b', nickname: '셋째', job: 'bow', lv: 150, stage: 200, v: 200 }, { uid: 'c', nickname: '넷째', job: 'fist', lv: 88, stage: 87, v: 87 }], me: 2, mine: null } : { rows: [], me: 0 }; };
+        S.openKey('rank:0'); });
+      await page.waitForSelector('#wb .rk-seg button'); await page.click('#wb .rk-seg button:text-is("최고 칸")'); await page.waitForSelector('#wb .rk-list .rk-r.me');
+      const rk = await page.evaluate(() => { const seg = document.querySelector('#wb .rk-seg'), L = document.querySelector('#wb .rk-list');
+        return { seg: [...seg.querySelectorAll('button')].map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join('/'), cut: [...seg.querySelectorAll('button')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent).join(), over: seg.scrollWidth - seg.clientWidth,
+          vals: [...L.querySelectorAll('.rk-r')].map((r) => `${r.querySelector('.rk-nm, span')?.textContent.trim().split(' ')[0]}=${r.querySelector('em')?.textContent}`).join('|'), me: L.querySelector('.rk-r.me em')?.textContent, foot: L.querySelector('.rk-me')?.textContent || '', asked: window.__asked.join(), pushed: window.__pushed?.stage }; });
+      ok(rk.seg === '전투력/레벨/최고 칸*/이번 주 월드보스/문파' && !rk.cut && rk.over <= 1, `v819 ${VW} 서열 칸 다섯 — 「최고 칸」이 켜지고 글자가 잘리지 않는다`, JSON.stringify(rk));
+      ok(/=22장 4칸\|.*=21장 3칸\|.*=20장 10칸\|.*=9장 7칸/.test(rk.vals) && rk.me === '21장 3칸' && /내 등수 2위/.test(rk.foot) && rk.asked.includes('stage') && rk.pushed === 203 && !errs.length, `v819 ${VW} 최고 칸 서열 — 「n장 m칸」으로 · 내 줄 · 내 최고 칸(203)이 올라간다 · 오류 없음`, JSON.stringify([rk, errs]));
       await ctx.close();
     }
   }

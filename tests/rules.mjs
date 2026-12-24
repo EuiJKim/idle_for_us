@@ -333,6 +333,13 @@ const profile = (extra = {}) => ({ world: 1, nickname: '무인', level: 10, job:
     ok(await denied(F.setDoc(bad.ref('s2_players', bad.uid), sp({ gold: 1 }))), '모르는 칸 거부');
     ok(await denied(F.setDoc(bad.ref('s2_players', bad.uid), sp({ updatedAt: 5 }))), '서버 시각 아니면 거부');
     ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ lv: 20 }))), '레벨 줄이기 거부');
+    ok(await allowed(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: 237 }))), 'v819 최고 칸 올리기');
+    ok(await allowed(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: 9999 }))), 'v819 최고 칸 끝(9999)까지');
+    ok(await allowed(F.setDoc(friend.ref('s2_players', friend.uid), sp())), 'v819 최고 칸이 없는 옛 판도 그대로 올라간다');
+    ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: 10000 }))), 'v819 없는 칸(9999 넘음) 거부');
+    ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: 12.5 }))), 'v819 정수가 아닌 칸 거부');
+    ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: 0 }))), 'v819 0칸 거부');
+    ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: '237' }))), 'v819 글자로 된 칸 거부');
     const wk = '2026-11-16', wb = (u, o = {}) => F.setDoc(u.ref('s2_wboss', wk, 'p', u.uid), { name: '새무인', score: 10000, tries: 1, best: 10000, at: F.serverTimestamp(), ...o });
     ok(await allowed(wb(friend)), '월드보스 첫 점수');
     ok(await denied(wb(friend, { score: 20000, tries: 2 })), '월드보스 너무 빨리 다시 치기 거부(60초)');

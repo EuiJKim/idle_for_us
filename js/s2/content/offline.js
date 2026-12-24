@@ -3,7 +3,7 @@
 // 시계: 「지금까지 본 가장 늦은 시각」(clockMax)부터만 센다(v475 — 시계를 돌려도 미래 몫을 두 번 못 받음).
 import { OFFLINE_CAP_H, OFFLINE_AD_X, OFFLINE_AD_PER_DAY } from '../tables/economy.js';
 import { KILLS_PER_MIN, mobExp, expToNext } from '../tables/exp.js';
-import { LEVEL_MAX, STAGE_MAX } from '../tables/progress.js';
+import { LEVEL_MAX, STAGE_END } from '../tables/progress.js';
 import { goldPerMob } from '../tables/gearstat.js';
 
 export const OFF_RATE = 0.7;
@@ -31,7 +31,7 @@ export function walk(kills, L, cur = 0, zoneLv = 0) {
   let exp = 0, gold = 0, left = kills;
   L = Math.max(1, L | 0); cur = Math.max(0, cur);
   while (left > 0) {
-    const M = L >= LEVEL_MAX ? Math.max(L, Math.min(STAGE_MAX, zoneLv | 0)) : L;
+    const M = L >= LEVEL_MAX ? Math.max(L, Math.min(STAGE_END, zoneLv | 0)) : L;   // v819 끝없는 길에서도 사냥하던 칸 그대로
     const per = mobExp(M, 'mob', L), need = L >= LEVEL_MAX ? Infinity : Math.max(0, expToNext(L) - cur), k = Math.min(left, Math.max(1, Math.ceil(need / per)));
     exp += k * per; gold += k * goldPerMob(M); left -= k;
     if (k * per >= need) { L++; cur = 0; } else cur += k * per;

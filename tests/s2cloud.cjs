@@ -63,11 +63,12 @@ async function operatorNew(b) {
   const at = await A.page.evaluate(() => window.__s2.net.cloudAt);
   assert(at > 0, 'A: 서버 저장 시각');
   // v547 서열 — 프로필 · 월드보스 주간 점수가 서버에 올라가고 위 몇 명에 보인다 · 화면
-  await A.page.evaluate(() => { window.__s2.g.setNick('시험무인'); window.__s2.net.lastProfile = null; window.__s2.rankPush(); window.__s2.wbPush(12345); });
+  await A.page.evaluate(() => { window.__s2.g.setNick('시험무인'); window.__s2.g.stage().top = 47; window.__s2.net.lastProfile = null; window.__s2.rankPush(); window.__s2.wbPush(12345); });
   await sleep(1500);
-  const rk = await A.page.evaluate(async () => { const n = window.__s2.net, wk = window.__s2.wkStr(Date.now()); const p = await n.top('power', wk, 50), w = await n.top('wb', wk, 50); return { p: p.rows.find((r) => r.uid === n.uid), w: w.rows.find((r) => r.uid === n.uid), me: p.me }; });
+  const rk = await A.page.evaluate(async () => { const n = window.__s2.net, wk = window.__s2.wkStr(Date.now()); const p = await n.top('power', wk, 50), w = await n.top('wb', wk, 50), s = await n.top('stage', wk, 50); return { p: p.rows.find((r) => r.uid === n.uid), w: w.rows.find((r) => r.uid === n.uid), me: p.me, s: s.rows.find((r) => r.uid === n.uid), sme: s.me }; });
   assert(rk.p && rk.p.nickname === '시험무인' && rk.p.lv === 37 && rk.me >= 1, 'A: 서열 프로필이 올라가 위 목록에 보임');
   assert(rk.w && rk.w.score === 12345 && rk.w.tries === 1, 'A: 월드보스 주간 점수 올라감');
+  assert(rk.s && rk.s.stage === 47 && rk.s.v === 47 && rk.sme >= 1, 'v819 A: 최고 칸이 올라가 「최고 칸」 서열에 보임');
   const wt = await A.page.evaluate(async () => window.__s2.net.wbTotal(window.__s2.wkStr(Date.now())));
   assert(wt.sum >= 12345 && wt.n >= 1, `v576 이번 주 모든 무인 점수 합(${wt.sum} · ${wt.n}명)`);
   await A.page.click('[data-tab="social"] >> nth=0'); await A.page.click('#panel-body .subtabs button:has-text("서열")'); await sleep(1500);
