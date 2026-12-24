@@ -3206,6 +3206,27 @@ console.log('\n=== v819 끝없는 길 — 200칸 뒤로도 · 서열에 최고 �
   const g2 = new Game(newGame('sword', T0, 8), T0); g2.tick(T0); ok(g2.rankProfile().stage === 1, '새 무인의 최고 칸 = 1');
 }
 
+console.log('\n=== v820 익명 플레이 기록 — 보내는 칸 · 운영자 요약 ===');
+{
+  const ST = await import('../js/s2/ui/stat.js');
+  const d = ST.statDoc({ created: 1.8e12, now: 1.8e12 + 2.5 * 86400000, lv: 37, top: 41, w: ['hero:1', 'gear:0', 'hero:0', 'x y', '<b>'], build: 820, day: '2026-12-24' });
+  ok(JSON.stringify(Object.keys({ ...d, at: 0 }).sort()) === JSON.stringify([...ST.STAT_KEYS].sort()) && d.d === 3 && d.lv === 37 && d.st === 41 && d.w === 'gear:0,hero:0,hero:1' && d.v === 820 && d.day === '2026-12-24', '보내는 한 줄 — 며칠째 · 레벨 · 칸 · 열어 본 창(이상한 글자는 뺌) · 판 · 날', JSON.stringify(d));
+  ok(!('uid' in d) && !('nick' in d) && !('nickname' in d) && !('job' in d) && !/[^a-z0-9:,]/.test(d.w), '이름 · 계정 · 직업은 담지 않는다');
+  const e = ST.statDoc({ created: 0, now: 1.8e12, lv: 999, top: 123456, w: Array.from({ length: 200 }, (_, i) => `hero:${i}`), build: 5, day: '2026-12-24' });
+  ok(e.d === 1 && e.lv === 150 && e.st === 9999 && e.w.length <= 600 && e.v === 820, '범위 밖 값은 규칙 범위로', JSON.stringify({ ...e, w: e.w.length }));
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), m = rules.match(/match \/s2_stat\/\{rid\} \{[\s\S]*?hasOnly\(\[([^\]]*)\]\)/);
+  ok(m && m[1].split(',').map((x) => x.trim().replace(/'/g, '')).sort().join() === [...ST.STAT_KEYS].sort().join() && /match \/s2_stat\/\{rid\} \{\s*allow read: if isAdmin\(\);/.test(rules), '서버 규칙의 익명 기록 칸 = 보내는 칸 · 읽기는 운영자만');
+  const rid = ST.newRid(), rid2 = ST.newRid(); ok(/^[a-f0-9]{24}$/.test(rid) && rid !== rid2, '임의 번호 — 16진수 24자 · 매번 다름');
+  const R = (dd, lv, st, day, w) => ({ d: dd, lv, st, day, w });
+  const rows = [R(1, 5, 4, '2026-12-10', 'hero:0'), R(1, 8, 9, '2026-12-11', 'hero:0,gear:0'), R(1, 3, 2, '2026-12-12', ''), R(3, 30, 28, '2026-12-01', 'hero:0,gear:0,today:0'), R(9, 70, 66, '2026-12-22', 'hero:0,gear:0,rank:0'), R(40, 150, 203, '2026-12-24', 'hero:0,hero:0'), { d: 0 }, null, R(2, 10, 10, 'x')];
+  const M = ST.statSummary(rows, '2026-12-24');
+  ok(M.n === 6 && M.live === 2 && M.quit === 4 && M.q1 === 3, '요약 — 기기 여섯(이상한 줄은 뺌) · 최근 3일 안이면 하는 기기', JSON.stringify([M.n, M.live, M.quit, M.q1]));
+  ok(M.quitBy[0].n === 3 && M.quitBy[0].lv === 5 && M.quitBy[0].st === 4 && M.quitBy[1].n === 1 && M.quitBy[1].lv === 30 && M.quitBy.slice(2).every((b) => b.n === 0), '그만둔 기기 — 첫날 셋(가운데 Lv 5 · 4칸) · 2~3일째 하나', JSON.stringify(M.quitBy));
+  ok(M.liveBy[3].n === 1 && M.liveBy[5].n === 1 && M.liveBy[5].st === 203, '하는 기기 — 8~14일째 하나 · 31일째부터 하나(203칸)');
+  ok(M.wins['hero:0'] === 5 && M.wins['gear:0'] === 3 && M.wins['rank:0'] === 1 && M.wins1['hero:0'] === 2 && M.wins1['gear:0'] === 1 && !M.wins1['today:0'], '창마다 열어 본 기기 수(한 기기는 한 번만) · 첫날 그만둔 기기 몫');
+  const Z = ST.statSummary([], '2026-12-24'); ok(Z.n === 0 && Z.quitBy.length === 6 && Z.quitBy.every((b) => b.n === 0 && b.lv === 0), '빈 목록도 그대로');
+}
+
 console.log('\n=== v656 상점 — Lv 150부터 은자로 복구 주문서 ===');
 {
   const T0 = 1.8e12, g = new Game(newGame('sword', T0, 9), T0); g.addExp(EX.cumExp(149)); g.tick(T0); g.S.wallet.gold = 1e12;

@@ -340,6 +340,27 @@ const profile = (extra = {}) => ({ world: 1, nickname: '무인', level: 10, job:
     ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: 12.5 }))), 'v819 정수가 아닌 칸 거부');
     ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: 0 }))), 'v819 0칸 거부');
     ok(await denied(F.setDoc(friend.ref('s2_players', friend.uid), sp({ stage: '237' }))), 'v819 글자로 된 칸 거부');
+    // v820 익명 플레이 기록 — 임의 번호 문서 · 정해진 칸만 · 읽기는 운영자만 · 번호를 알면 지울 수 있다
+    { const RID = 'a1b2c3d4e5f6a1b2c3d4e5f6', st = (extra = {}) => ({ d: 3, lv: 37, st: 41, w: 'gear:0,hero:0', v: 820, day: '2026-12-24', at: F.serverTimestamp(), ...extra });
+      ok(await allowed(F.setDoc(friend.ref('s2_stat', RID), st())), 'v820 익명 기록 만들기');
+      ok(await allowed(F.setDoc(friend.ref('s2_stat', RID), st({ d: 4, lv: 40, st: 9999, w: '' }))), 'v820 익명 기록 고치기');
+      ok(await denied(F.getDoc(friend.ref('s2_stat', RID))), 'v820 익명 기록은 쓴 사람도 못 읽는다(운영자만)');
+      ok(await denied(F.getDocs(F.collection(bad.db, 's2_stat'))), 'v820 익명 기록 목록은 못 읽는다');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', bad.uid), st())), 'v820 계정 번호를 문서 이름으로 못 쓴다(임의 번호 모양만)');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', 'A1B2C3D4E5F6A1B2C3D4E5F6'), st())), 'v820 번호 모양이 다르면 거부');
+      const R2 = 'ffffffffffffffffffffffff';
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ uid: bad.uid }))), 'v820 계정 번호 칸 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ nickname: '이름' }))), 'v820 이름 칸 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ w: 'hero:0,<b>나</b>' }))), 'v820 창 목록에 다른 글자 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ w: 'a'.repeat(601) }))), 'v820 창 목록이 너무 길면 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ lv: 151 }))), 'v820 없는 레벨 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ st: 10000 }))), 'v820 없는 칸 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ d: 0 }))), 'v820 0일째 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ day: '오늘' }))), 'v820 날짜 모양이 아니면 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), st({ at: 5 }))), 'v820 서버 시각 아니면 거부');
+      ok(await denied(F.setDoc(bad.ref('s2_stat', R2), (() => { const o = st(); delete o.w; return o; })())), 'v820 칸이 빠지면 거부');
+      ok(await allowed(F.deleteDoc(friend.ref('s2_stat', RID))), 'v820 번호를 아는 기기는 지울 수 있다(설정에서 끄기)');
+    }
     const wk = '2026-11-16', wb = (u, o = {}) => F.setDoc(u.ref('s2_wboss', wk, 'p', u.uid), { name: '새무인', score: 10000, tries: 1, best: 10000, at: F.serverTimestamp(), ...o });
     ok(await allowed(wb(friend)), '월드보스 첫 점수');
     ok(await denied(wb(friend, { score: 20000, tries: 2 })), '월드보스 너무 빨리 다시 치기 거부(60초)');

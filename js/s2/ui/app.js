@@ -85,6 +85,7 @@ const killLog = [];
 const killRate = () => { const t0 = now() - 60000; while (killLog.length && killLog[0] < t0) killLog.shift(); return killLog.length; };
 import { chapterOf, chapterName, CHAPTERS, ENDLESS_NAME } from '../tables/chapters.js';
 import { BUILD } from '../../data.js';   // 설정 맨 아래 판 번호
+import { statLoad, statSave, statDoc, statSummary, newRid, STAT_GAP, STAT_WINS } from './stat.js';   // v820 익명 플레이 기록
 import { BOSS_LORE } from '../tables/bosslore.js';   // v613 두목 도감 한 줄
 import { KIT, SLOT_N, kitCap, kitCost, kitCoef, skillById, treeOf, TREE_GATE, treeResetCost, varsOf, VAR_GATE } from '../tables/kit.js';
 import { STATS } from '../core/stats.js';
@@ -1360,6 +1361,48 @@ const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : unit(n));   //
 function goldShort(need) { if (need <= (g.S.wallet.gold || 0)) return false; play('click'); gqMatPop('gold', need); return true; }
 // v717 칸 옮기기 — 싸우는 중이면 까닭을 알린다(전엔 「재료 · 조건」이라 했다)
 const cellName = (i) => `${Math.ceil(i / 10)}장 ${((i - 1) % 10) + 1}칸`;   // v819 칸 이름(21장부터는 끝없는 길)
+// ── v820 익명 플레이 기록 ── 기기마다 임의 번호 하나(계정과 이어지지 않는다) · 며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창만. 설정에서 끄면 보낸 기록도 지운다(stat.js)
+//   자동 시험(webdriver)에서는 window.__s2stat가 켜져 있을 때만 — 다른 시험 흐름은 그대로
+const ST = statLoad();
+let statBusy = false;
+const statOn = () => opt.stat !== false;
+const statLive = () => !navigator.webdriver || !!window.__s2stat;
+function statSeen(keys) { if (!statOn() || !statLive()) return; let ch = false; for (const k of keys) if (k && !ST.w.includes(k) && ST.w.length < STAT_WINS) { ST.w.push(k); ch = true; } if (ch) statSave(ST); }
+const statNow = () => statDoc({ created: g.S.created, now: Date.now(), lv: g.S.hero.lv, top: g.stage().top, w: ST.w, build: Number(/(\d+)/.exec(BUILD)?.[1]) || 0, day: S2Net.kstDay() });
+function statTick(leaving = false) {
+  if (!g || !statLive() || statBusy || !net.online) return;
+  if (ST.del.length) {   // 끈 뒤 — 보냈던 기록 지우기(오프라인이었으면 이어질 때)
+    const rid = ST.del[0]; statBusy = true;
+    net.statDel(rid).then(() => { ST.del = ST.del.filter((x) => x !== rid); statSave(ST); }).catch(() => {}).finally(() => { statBusy = false; });
+    return;
+  }
+  if (!statOn()) return;
+  const d = statNow(), sig = JSON.stringify(d), t = Date.now();
+  if (sig === ST.sig) return;   // 바뀐 것이 없다
+  if (ST.day === d.day && t - ST.at < (leaving ? STAT_GAP.leave : STAT_GAP.day)) return;   // 같은 날에는 30분에 한 번(화면을 떠날 때는 5분)
+  if (!ST.rid) ST.rid = newRid();
+  const at0 = ST.at; statBusy = true; ST.at = t; statSave(ST);
+  net.statPush(ST.rid, d).then((ok) => { if (ok) { ST.sig = sig; ST.day = d.day; } else ST.at = at0; statSave(ST); }).catch(() => { ST.at = at0; statSave(ST); }).finally(() => { statBusy = false; });
+}
+function statOff() {   // 끄기 — 보낸 기록을 지우고(오프라인이면 다음에) 이 기기의 번호 · 열어 본 창 목록도 지운다
+  if (ST.rid && ST.at) ST.del = [...ST.del, ST.rid].slice(-5);
+  ST.rid = ''; ST.sig = ''; ST.day = ''; ST.at = 0; ST.w = []; statSave(ST); statTick();
+}
+// 운영자 요약 — 그만둔 기기가 며칠째에 멈췄는지 · 창마다 열어 본 기기 비율(낮은 순)
+function statHtml(M) {
+  const names = Object.fromEntries(TABS.flatMap(([, wn, subs]) => subs.flatMap((s) => (s[2] ? s[2].map((x) => [x[1], `${wn} › ${s[0] === x[0] ? x[0] : `${s[0]} › ${x[0]}`}`]) : [[s[1], `${wn} › ${s[0]}`]]))));
+  const pct = (n, d) => (d ? `${Math.round((n / d) * 100)}%` : '-');
+  const tb = (title, by, tot) => `<h4 class="st-h">${title} <small>${tot}대</small></h4>${by.map((b) => `<div class="st-r"><span>${b.name}</span><b>${b.n}대 · ${pct(b.n, tot)}${b.n ? ` <small>Lv ${b.lv} · ${cellName(b.st)}</small>` : ''}</b></div>`).join('')}`;
+  const keys = Object.keys(names).sort((a, b) => (M.wins[a] || 0) - (M.wins[b] || 0));
+  return `<p class="note">기기 ${M.n}대 — 요즘도 하는 기기 ${M.live}대(최근 3일 안에 보냄) · 그만둔 기기 ${M.quit}대. 레벨 · 칸은 그 묶음의 가운데 값이에요.</p>`
+    + tb('그만둔 기기 — 며칠째에 멈췄나', M.quitBy, M.quit) + tb('하는 기기 — 며칠째인가', M.liveBy, M.live)
+    + `<h4 class="st-h">창을 열어 본 기기 <small>낮은 순 · 괄호는 첫날 그만둔 ${M.q1}대 가운데</small></h4>${keys.map((k) => `<div class="st-r"><span>${esc(names[k])}</span><b>${pct(M.wins[k] || 0, M.n)} <small>(${pct(M.wins1[k] || 0, M.q1)})</small></b></div>`).join('')}`;
+}
+function statPop() {
+  pop('익명 기록 요약', '<p class="note">불러오는 중…</p>', [['닫기', null]]);
+  const sh = $('modal').querySelector('.sheet'), body = sh.children[1]; sh.classList.add('wide');
+  net.statAll().then((rows) => { if (body.isConnected) body.innerHTML = statHtml(statSummary(rows, S2Net.kstDay())); }).catch((e) => { if (body.isConnected) body.innerHTML = `<p class="note">불러오지 못했어요(${esc(e?.code || '연결')})</p>`; });
+}
 function goCell(n, msg) {
   if (g.bossFight && !g.shelveBoss()) { toast('토벌 중이에요 — 끝나면 옮길 수 있어요'); return undefined; }   // v765 들판 두목은 그만두고 바로 옮긴다
   const T = g.stage(); T.idx = n; T.kills = 0; if (msg) toast(msg); return true;
@@ -1393,7 +1436,7 @@ function paintWin() {
     seg.addEventListener('scroll', segMore, { passive: true });
     requestAnimationFrame(() => { const on = seg.querySelector('button.on'); if (on && seg.scrollWidth > seg.clientWidth + 2) seg.scrollLeft = Math.max(0, on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2); segMore(); });
   }
-  const B = document.createElement('div'); B.id = 'wb'; PB.append(B); queueMicrotask(() => { if (B.isConnected) bfNote(B, keysOf()); });
+  const B = document.createElement('div'); B.id = 'wb'; PB.append(B); queueMicrotask(() => { if (B.isConnected) bfNote(B, keysOf()); }); statSeen(keysOf());
   requestAnimationFrame(() => { PB.scrollTop = keepScroll; });
   const W = g.S.wallet, add = (...e) => B.append(...e);
   const key = keyOf();
@@ -2688,7 +2731,7 @@ function paintWin() {
     const sec = (title, sub, id) => { const c = card(title, sub); const el = B.lastElementChild; el.classList.add('op-sec'); el.dataset.op = id; return c; };
     const sw = (r, on) => { const b = r.querySelector('.btn'); b.classList.add('op-sw'); b.classList.toggle('on', on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); const t = b.textContent; b.innerHTML = `<i class="op-kn" aria-hidden="true"></i><span class="op-st">${t}</span>`; r.classList.add('op-tg'); return r; };
     const tg = (label, k, desc, ic) => sw(R(label, desc, [[opt[k] ? '켜짐' : '꺼짐', () => { opt[k] = !opt[k]; saveOpt(); if (k === 'big') bigSync(); play('click'); if (k === 'bgm') bgm(chapterOf(g.zoneLv())); paintWin(); paintHud(); }]], ic), !!opt[k]);
-    if (net.isAdmin()) { const r = R('신고함', repN ? `확인할 신고 ${repN}건` : '전체 · 문파 대화에서 신고된 말 — 지우기 · 입막음 · 풀기', [['열기', () => { play('click'); repPop(); }]], '告'); r.classList.toggle('can', repN > 0); sec('운영자', '', 'op')(r); }   // v813
+    if (net.isAdmin()) { const r = R('신고함', repN ? `확인할 신고 ${repN}건` : '전체 · 문파 대화에서 신고된 말 — 지우기 · 입막음 · 풀기', [['열기', () => { play('click'); repPop(); }]], '告'); r.classList.toggle('can', repN > 0); const cO = sec('운영자', '', 'op'); cO(r); cO(R('익명 기록 요약', '그만둔 기기가 며칠째에 멈췄는지 · 창마다 열어 본 비율', [['보기', () => { play('click'); statPop(); }]], 'i:meter:錄')); }   // v813 · v820
     const cI = sec('방치 · 절전', '', 'idle');
     // v779 하는 일이 여덟 줄이라 안 읽혔다 → 두 줄 + 「하는 일 모두」
     cI(tg('자동 성장(방치)', 'autoGrow', '1분마다 알아서 — 보상 받기 · 소탕 · 뽑기권 · 강화 · 전직까지 <button type="button" class="op-more">하는 일 모두</button>', '育'));
@@ -2720,6 +2763,8 @@ function paintWin() {
     c3(R('서열 이름', g.S.nick ? esc(g.S.nick) : '아직 없음 — 서버에 올릴 때 정해져요', [['바꾸기', () => { play('click'); const n = prompt('서열에 보일 이름(1~12자)', g.S.nick || ''); if (n == null) return; if (g.setNick(n)) { save(); rankPush(); toast('이름을 바꿨어요'); } else toast('1~12자로 적어 주세요'); paintWin(); }]], '名'));   // v547
     if (g.S.guildId) c3(R('함께 상태', togStateTxt(), [['지금 알리기', () => { play('click'); const t = Date.now(); if (t - togForceAt < 10000) { toast('방금 알렸어요 — 조금 뒤에 다시'); return; } togForceAt = t; togBeat(true); }]], '伴'));   // v649 실서버 점검용
     c3(R('버그 신고', '이상한 것을 적어 보내면 고칠 때 봐요', [['적기', () => { play('click'); bugPop(); }]], 'i:letter:報'));   // v810
+    { const on = statOn();   // v820
+      c3(sw(R('익명 플레이 기록', on ? '며칠째 · 레벨 · 가장 멀리 간 칸 · 열어 본 창만 보내요 — 이름 · 계정은 담지 않고, 게임을 고치는 데만 써요' : '보내지 않아요 — 보냈던 기록도 지워요', [[on ? '켜짐' : '꺼짐', () => { play('click'); opt.stat = !on; saveOpt(); if (on) statOff(); toast(on ? '익명 기록을 껐어요 — 보냈던 기록도 지워요' : '익명 기록을 켰어요'); paintWin(); }]], 'i:meter:錄'), on)); }
     const rs = R('새로 시작', '새 시즌 진행을 지우고 처음부터', [['처음부터', () => pop('새로 시작할까요?', '<p class="note">새 시즌 진행을 지워요(서버 저장도 새 진행으로 덮여요). 옛 게임 진행은 그대로예요. 남겨 두려면 먼저 「저장 코드 → 복사」.</p>', [['아니요', null], ['예', () => { frozen = true; localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.at'); localStorage.removeItem(PREV_KEY); location.reload(); }]])]], 'i:reset:新');
     rs.classList.add('op-danger'); c3(rs);
     c3(R('옛 게임(무림방치)', '예전 진행은 그대로 열려요 — 새 기능은 여기 새 시즌에만 들어가요', [['열기', () => { save(); (pcFramed ? window.top : window).location.href = 'classic.html'; }]], '舊'));
@@ -6840,12 +6885,13 @@ function boot() {
   setInterval(nudgeTick, 1000);   // v614 길잡이 살짝 빛남
   setInterval(updCheck, 1200000);   // v688
   setInterval(repCheck, 300000);   // v813
+  setInterval(statTick, 60000);   // v820 익명 플레이 기록(바뀐 것이 있을 때 · 같은 날에는 30분에 한 번)
   setInterval(featTick, 1000);   // v634 기능 열림 띠
   wakeSync();   // v586 화면 켜 두기
   last = now(); lastMin = now();
   requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange', () => { if (!g) return; if (!document.hidden && !tabCheck()) return; if (document.hidden) { save(); cloudPush(true); retAg = { ...agSum }; } else { returnQueue(); last = now(); updCheck(); } });
+document.addEventListener('visibilitychange', () => { if (!g) return; if (!document.hidden && !tabCheck()) return; if (document.hidden) { save(); cloudPush(true); retAg = { ...agSum }; statTick(true); } else { returnQueue(); last = now(); updCheck(); } });
 window.addEventListener('pagehide', () => g && save());
 // 컴퓨터: ← → 움직이기 · Space/↑ 점프 · ↓ 내려가기 · Shift/E 회피 · Q 무공 · Del 자동
 const keyDir = { ArrowLeft: -1, ArrowRight: 1 };
@@ -6911,7 +6957,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다

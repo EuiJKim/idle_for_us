@@ -4792,6 +4792,68 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p820')) {
+    console.log('— v820 익명 플레이 기록 — 임의 번호 · 며칠째 · 레벨 · 칸 · 열어 본 창 · 끄면 지움 · 운영자 요약');
+    for (const flag of [true, false]) {
+      const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      if (flag) await ctx.addInitScript(() => { window.__s2stat = true; });
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(400);
+      await page.evaluate(() => { const S = window.__s2, net = S.net, g = S.g; g.stage().auto = false; g.S.hero.lv = 37; g.stage().top = 41; g.dirtyStats = true; Object.defineProperty(net, 'online', { get: () => !window.__off, configurable: true }); net.uid = 'me'; net.status = 'online';
+        window.__sent = []; window.__del = []; net.statPush = async (rid, d) => { window.__sent.push({ rid, d }); return true; }; net.statDel = async (rid) => { window.__del.push(rid); return true; };
+        net.pushProfile = async () => true; net.top = net.guildTop = async () => ({ rows: [], me: 0 }); net.wbTotal = async () => ({}); net.guildGet = async () => null; });
+      const tick = async (lv) => { await page.evaluate((lv) => window.__s2.statT.tick(lv), lv); await page.waitForFunction(() => !window.__s2.statT.busy()); return page.evaluate(() => ({ sent: window.__sent, del: window.__del, st: window.__s2.statT.st(), ls: localStorage.getItem('ifu.s2.stat') })); };
+      for (const k of ['hero:0', 'gear:0', 'hero:1']) { await page.evaluate((k) => window.__s2.openKey(k), k); await page.waitForTimeout(120); }
+      const a = await tick();
+      if (!flag) { ok(a.sent.length === 0 && a.st.w.length === 0 && !a.st.rid && !errs.length, 'v820 깃발 없는 자동 시험에서는 적지도 보내지도 않는다(다른 시험 흐름 그대로)', JSON.stringify([a.sent.length, a.st])); await ctx.close(); continue; }
+      const d0 = a.sent[0]?.d || {};
+      ok(a.sent.length === 1 && /^[a-f0-9]{24}$/.test(a.sent[0].rid) && Object.keys(d0).sort().join() === 'd,day,lv,st,v,w' && d0.d === 1 && d0.lv === 37 && d0.st === 41 && d0.w === 'gear:0,hero:0,hero:1' && d0.v >= 820 && /^\d{4}-\d{2}-\d{2}$/.test(d0.day), 'v820 처음 — 임의 번호(16진수 24자)로 며칠째 · 레벨 · 칸 · 열어 본 창 · 판 · 날만', JSON.stringify(a.sent));
+      ok(!JSON.stringify(a.sent).includes('me') && a.sent[0].rid !== 'me' && a.st.rid === a.sent[0].rid && a.st.sig && JSON.parse(a.ls).rid === a.st.rid, 'v820 계정 번호는 어디에도 없다 · 번호는 이 기기에만 적어 둔다', a.ls);
+      const b1 = await tick();
+      await page.evaluate(() => window.__s2.openKey('content:3')); await page.waitForTimeout(120);
+      const b2 = await tick(), b3 = await tick(true);
+      ok(b1.sent.length === 1 && b2.sent.length === 1 && b3.sent.length === 1 && b3.st.w.includes('content:3'), 'v820 바뀐 것이 없으면 안 보낸다 · 바뀌어도 같은 날에는 30분(떠날 때는 5분)에 한 번', `${b1.sent.length} ${b2.sent.length} ${b3.sent.length}`);
+      await page.evaluate(() => window.__s2.statT.age(6 * 60000));
+      const c1 = await tick(), c2 = await tick(true);
+      ok(c1.sent.length === 1 && c2.sent.length === 2 && c2.sent[1].rid === c2.sent[0].rid && c2.sent[1].d.w === 'content:3,gear:0,hero:0,hero:1', 'v820 6분 뒤 — 머무는 중에는 아직 · 화면을 떠날 때는 보낸다(같은 번호)', JSON.stringify(c2.sent[1]));
+      await page.evaluate(() => { window.__s2.statT.age(31 * 60000); window.__s2.g.S.hero.lv = 38; });
+      const c3 = await tick();
+      ok(c3.sent.length === 3 && c3.sent[2].d.lv === 38, 'v820 31분 뒤 — 레벨이 올랐으면 다시', JSON.stringify(c3.sent[2]));
+      await page.evaluate(() => { window.__off = true; window.__s2.g.S.hero.lv = 39; window.__s2.statT.age(31 * 60000); });
+      const c4 = await tick();
+      await page.evaluate(() => { window.__off = false; });
+      ok(c4.sent.length === 3, 'v820 오프라인이면 안 보낸다');
+      // 설정에서 끄기 — 보낸 기록을 지우고 번호 · 창 목록도 지운다
+      await page.evaluate(() => window.__s2.openKey('mission:3')); await page.waitForSelector('#wb .op-sec[data-op="acct"]');
+      const row = () => page.evaluate(() => { const r = [...document.querySelectorAll('#wb .row')].find((e) => e.querySelector('.name')?.textContent === '익명 플레이 기록'), bt = r?.querySelector('.btn'); return r ? { on: bt.classList.contains('on'), aria: bt.getAttribute('aria-checked'), t: bt.textContent, desc: r.querySelector('.desc')?.textContent || '', sec: r.closest('.op-sec')?.dataset.op, ic: r.querySelector('.ico')?.textContent || '', pic: !!r.querySelector('.ico img'), opRow: [...document.querySelectorAll('#wb .row .name')].some((e) => e.textContent === '익명 기록 요약') } : null; });
+      const r0 = await row(), rid0 = c3.sent[0].rid;
+      ok(r0 && r0.on && r0.aria === 'true' && r0.t === '켜짐' && r0.pic && !/[\u4e00-\u9fff]/.test(r0.ic) && /이름 · 계정은 담지 않고/.test(r0.desc) && r0.sec === 'acct' && !r0.opRow, 'v820 설정 「계정 · 저장」에 스위치(켜짐) · 무엇을 보내는지 적혀 있다 · 운영자 줄은 운영자에게만', JSON.stringify(r0));
+      await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForFunction((rid) => window.__del.includes(rid), rid0);
+      const r1 = await row(), o1 = await tick();
+      ok(r1 && !r1.on && r1.t === '꺼짐' && /보내지 않아요/.test(r1.desc) && o1.del.join() === rid0 && !o1.st.rid && o1.st.w.length === 0 && o1.st.del.length === 0 && JSON.parse(o1.ls).rid === '', 'v820 끄면 — 보낸 기록 지우기를 서버에 보내고 · 이 기기의 번호 · 창 목록도 지운다', JSON.stringify([r1, o1.del, o1.st]));
+      await page.evaluate(() => { window.__s2.openKey('hero:0'); window.__s2.g.S.hero.lv = 40; window.__s2.statT.age(99 * 60000); });
+      const o2 = await tick(true);
+      ok(o2.sent.length === 3 && o2.st.w.length === 0, 'v820 꺼 둔 동안에는 창을 적지도 보내지도 않는다');
+      // 다시 켜면 새 번호
+      await page.evaluate(() => window.__s2.openKey('mission:3')); await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForTimeout(150);
+      await page.evaluate(() => window.__s2.openKey('gear:0')); const o3 = await tick();
+      ok(o3.sent.length === 4 && o3.sent[3].rid !== rid0 && /^[a-f0-9]{24}$/.test(o3.sent[3].rid) && o3.sent[3].d.w.includes('gear:0'), 'v820 다시 켜면 새 번호로(전 기록과 이어지지 않는다)', JSON.stringify(o3.sent[3]));
+      // 끌 때 오프라인이었으면 — 이어질 때 지운다
+      await page.evaluate(() => { window.__off = true; window.__s2.openKey('mission:3'); }); await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForTimeout(150);
+      const p1 = await page.evaluate(() => ({ del: window.__del.length, wait: window.__s2.statT.st().del.length }));
+      await page.evaluate(() => { window.__off = false; }); const p2 = await tick();
+      ok(p1.del === 1 && p1.wait === 1 && p2.del.length === 2 && p2.del[1] === o3.sent[3].rid && p2.st.del.length === 0, 'v820 오프라인에서 끄면 지우기를 적어 뒀다가 이어질 때 보낸다', JSON.stringify([p1, p2.del]));
+      // 운영자 요약 — 운영자에게만 · 숫자
+      await page.evaluate(() => { const net = window.__s2.net; net.isAdmin = () => true; const R = (d, lv, st, day, w) => ({ d, lv, st, day, w }), t = (n) => new Date(Date.now() + 9 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+        net.statAll = async () => [R(1, 5, 4, t(10), 'hero:0'), R(1, 8, 9, t(9), 'hero:0,gear:0'), R(1, 3, 2, t(8), ''), R(3, 30, 28, t(20), 'hero:0,gear:0,today:0'), R(9, 70, 66, t(2), 'hero:0,gear:0,rank:0'), R(40, 150, 203, t(0), 'hero:0')]; window.__s2.openKey('mission:3'); });
+      await page.waitForSelector('#wb .op-sec[data-op="op"] .row:has(.name:text-is("익명 기록 요약"))'); await page.click('#wb .row:has(.name:text-is("익명 기록 요약")) .btn'); await page.waitForSelector('#modal .st-r');
+      const sm = await page.evaluate(() => { const M = document.querySelector('#modal .sheet'), rows = [...M.querySelectorAll('.st-r')].map((r) => `${r.querySelector('span').textContent}=${r.querySelector('b').textContent}`); return { note: M.querySelector('.note')?.textContent || '', h: [...M.querySelectorAll('.st-h')].map((h) => h.textContent).join('|'), rows, wide: M.classList.contains('wide'), over: M.scrollWidth - M.clientWidth }; });
+      ok(/기기 6대 — 요즘도 하는 기기 2대/.test(sm.note) && /그만둔 기기 4대/.test(sm.note) && sm.rows[0] === '1일째=3대 · 75% Lv 5 · 1장 4칸' && sm.rows[1] === '2~3일째=1대 · 25% Lv 30 · 3장 8칸' && sm.rows.includes('31일째부터=1대 · 50% Lv 150 · 21장 3칸') && sm.wide && sm.over <= 1, 'v820 운영자 요약 — 그만둔 기기가 며칠째에 멈췄는지(레벨 · 칸 가운데 값)', JSON.stringify(sm).slice(0, 700));
+      const wr = sm.rows.slice(12);
+      ok(wr.length >= 30 && wr.some((x) => /^캐릭터 › 스탯=83% \(67%\)$/.test(x)) && wr.some((x) => /^장비 › .*=50% \(33%\)$/.test(x)) && /=0% \(0%\)$/.test(wr[0]) && wr.findIndex((x) => x.startsWith('캐릭터 › 스탯=')) === wr.length - 1 && !errs.length, 'v820 운영자 요약 — 창마다 열어 본 기기 비율(낮은 순 · 괄호는 첫날 그만둔 기기) · 오류 없음', JSON.stringify([wr.slice(0, 2), wr.slice(-3), errs]));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

@@ -188,6 +188,14 @@ export class S2Net {
     const d = await this.fs.getDoc(this.fs.doc(this.db, 'mutes', this.uid)), u = d.exists() ? d.data().until?.toMillis?.() || 0 : 0;
     return u > Date.now() ? u : 0;
   }
+  // v820 익명 플레이 기록 — s2_stat/{임의 번호}(계정 · 이름 없음 · 운영자만 읽는다). 설정에서 끄면 지운다
+  async statPush(rid, d) {
+    if (!this.online) return false;
+    await this.fs.setDoc(this.fs.doc(this.db, 's2_stat', rid), { d: d.d, lv: d.lv, st: d.st, w: d.w, v: d.v, day: d.day, at: this.fs.serverTimestamp() });
+    return true;
+  }
+  async statDel(rid) { if (!this.online) return false; await this.fs.deleteDoc(this.fs.doc(this.db, 's2_stat', rid)); return true; }
+  async statAll(n = 3000) { const fs = this.fs, s = await fs.getDocs(fs.query(fs.collection(this.db, 's2_stat'), fs.orderBy('at', 'desc'), fs.limit(n))); return s.docs.map((x) => x.data()); }   // 운영자만
   // v809 대화 신고 — reports/{자동}(옛 게임과 같은 신고함 · 운영자만 읽는다). 한 말은 한 번만
   async reportTalk(m, gid) {
     if (!this.online) throw new Error('인터넷에 연결되면 보낼 수 있어요');
