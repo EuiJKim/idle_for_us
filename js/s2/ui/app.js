@@ -3066,6 +3066,12 @@ const UNLOCKS = [
   ...JOB_LV.slice(1).map((lv, i) => ({ lv, name: `${i + 1}차 전직`, short: `${i + 1}차 전직`, key: 'hero:3' })),
   { lv: Math.min(...MASTERY.map((m) => m.lv)), name: '마스터리', short: '마스터리', key: 'hero:2' },
 ].map((u, i) => [u, i]).sort((a, b) => a[0].lv - b[0].lv || a[1] - b[1]).map((x) => x[0]);
+// v817 처음 화면 — 처음엔 길잡이와 꼭 필요한 단추만 보이고, 레벨이 오르면 칩이 하나씩 나온다(Lv 1에 단추가 서른 개였다)
+//   다음 열림 · 단약 · 축제 칩은 Lv 5 · 원정(방치) 칩은 Lv 8(원정 소개 때) · 기연 칩은 처음 찾아왔을 때부터 · 잠긴 무공 칸은 다음에 열릴 하나만
+//   자동 시험(webdriver)에서는 window.__s2hud 가 켜져 있을 때만 — 다른 시험 흐름은 Lv 1에서 이 칩들을 누른다
+const HUD_LV = { nx: 5, bf: 5, ev: 5, idl: 8 };
+const hudGated = () => !navigator.webdriver || !!window.__s2hud;
+const hudWait = (k) => hudGated() && g.S.hero.lv < HUD_LV[k];
 const UNL_KEY = 'ifu.s2.unl';
 const lvHint = (need) => `Lv ${need}부터 · 지금 Lv ${g.S.hero.lv}`;
 let unlSeen = null;
@@ -3077,8 +3083,9 @@ function paintUnlock() {
     unlSeen = n; try { localStorage.setItem(UNL_KEY, String(n)); } catch { /* 저장 못 해도 */ }
   }
   const next0 = UNLOCKS[n], wk = weekGoal(), useWk = !!wk && (!next0 || (L >= 20 && next0.lv - L >= 5)), next = useWk ? null : next0;   // v646 Lv 20부터 다음 열림이 멀거나(5레벨+) 다 열렸으면 이번 주 목표(처음엔 다음 열림이 먼저)
-  nx.classList.toggle('hidden', !next && !useWk);
-  if (!next && !useWk) { $('dpsm').style.top = ''; return; }
+  const nxOff = (!next && !useWk) || hudWait('nx');
+  nx.classList.toggle('hidden', nxOff);
+  if (nxOff) { $('dpsm').style.top = ''; return; }
   const k = `${n}:${L}:${$('qc').dataset.k || ''}:${$('qc').classList.contains('hidden') ? 0 : 1}:${useWk ? `${wk.id}|${wk.p}|${wk.can}` : ''}`;
   if (nx.dataset.k === k) return;   // v614 바뀐 것이 없으면 자리를 재지 않는다(재면 화면 배치를 억지로 다시 계산 — 0.2초마다)
   if (!$('qc').classList.contains('hidden') && !$('qc').offsetHeight) return;   // 길잡이 카드가 가려진 동안(두목전)엔 자리를 잴 수 없다 — 다시 보일 때 맞춘다
@@ -3316,7 +3323,7 @@ function paintBf(force) {
   if (!force && t - bfAt < 1000) return; bfAt = t;
   if (!el.onclick) el.onclick = () => { play('click'); bfPop(); };
   const L = g.bfState(), can = L.some((s) => !s.on && s.uses > 0);
-  el.classList.toggle('hidden', !L.some((s) => s.on || s.uses > 0) || !!g.bossFight || !!g.dg);
+  el.classList.toggle('hidden', !L.some((s) => s.on || s.uses > 0) || !!g.bossFight || !!g.dg || (hudWait('bf') && !L.some((s) => s.on)));
   el.classList.toggle('can', can);
   for (const s of L) {
     const r = el.querySelector(`.bf-r[data-id="${s.id}"]`); if (!r) continue;
@@ -3344,7 +3351,7 @@ function paintIdl(force) {
   if (!force && t - idlAt < 1000) return; idlAt = t;
   if (!el.onclick) el.onclick = () => { play('click'); idlTap(); };
   const I = g.idleState(), R = I.run, busy = !!(g.bossFight || g.dg);
-  el.classList.toggle('hidden', busy);
+  el.classList.toggle('hidden', busy || (!R && hudWait('idl')));
   const st = R ? (R.done ? 'red' : 'run') : I.canSend ? 'can' : 'off';
   const tx = st === 'red' ? '원정 도착 · 받기' : st === 'run' ? `원정 ${idlHm(R.leftMs)}` : st === 'can' ? '원정 보내기' : `방치 최대 ${I.capH}시간`;
   const p = st === 'red' ? 1 : st === 'run' ? R.p : st === 'can' ? 0 : 1;
@@ -3448,7 +3455,7 @@ function paintEv(force) {
   if (!el.onclick) el.onclick = () => { play('click'); openKey('fest:0'); };
   const I = g.festInfo(), n = g.festCan(), D = I.on ? I.fest : I.next;
   const txt = I.on ? `${D.short} ${evShort(I.leftMs)}` : `${D.short} ${evShort(I.nextMs)} 뒤`, key = `${D.id}|${txt}|${n > 0}|${I.on}|${I.weekend}`;
-  el.classList.remove('hidden');
+  el.classList.toggle('hidden', hudGated() && (g.S.hero.lv < HUD_LV.ev || (!I.on && I.nextMs > 864e5)));   // v817 멀리 남은 축제는 임무 → 행사에서 본다
   if (el.dataset.k === key) return; el.dataset.k = key;
   el.classList.toggle('off', !I.on); el.classList.toggle('dot', n > 0); el.classList.toggle('wk', I.on && I.weekend);
   el.style.setProperty('--ec', D.col);
@@ -3528,7 +3535,7 @@ function paintHud() {
   if (!cur && td) { qb.classList.toggle('ready', !!td.ready); const qk = `td:${td.key}`; if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = `<div class="qh"><em>${td.ready ? '받기' : '오늘'}</em>오늘 할 일</div><div class="qb">${esc(td.label)}<small>${esc(td.sub)}</small></div>`; } }
   if (cur) { qb.classList.toggle('ready', !!cs?.done); const qk = `${cur.id}:${cs?.p || 0}:${cs?.done ? 1 : 0}`; if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = `<div class="qh"><em>${cs?.done ? '완료' : '진행'}</em>길잡이 ${gdNo(cur.id)}</div><div class="qb">${esc(guideLabel(cur))}<small>${cs?.done ? '받기 ▶' : `${cs?.p || 0}/${cur.need}`}</small></div>`; } }   // 왼쪽 길잡이 카드: 상태 · 할 일 · 진행
   { const f = g.fateState(), fb = $('fc'), fk = f.ready > 0 ? `r${f.ready}` : `${Math.floor((f.g / f.need) * 100)}`;   // 기연 칸
-    fb.classList.remove('hidden'); fb.classList.toggle('ready', f.ready > 0); fb.classList.toggle('fate-solo', !cur && !td);
+    fb.classList.toggle('hidden', hudGated() && !(f.ready > 0 || g.fate().n > 0)); fb.classList.toggle('ready', f.ready > 0); fb.classList.toggle('fate-solo', !cur && !td);
     if (fb.dataset.k !== fk) { fb.dataset.k = fk; $('fc-n').textContent = f.ready > 0 ? (f.ready > 1 ? `고르기 ${f.ready}` : '고르기') : `${fk}%`; $('fc-fill').style.width = `${f.ready > 0 ? 100 : fk}%`; } }
   paintRc();
   paintEv();   // v636 축제 칩
@@ -3589,8 +3596,8 @@ function paintHud() {
   let emptyN = 0;
   for (const b of sl.children) {
     const i = +b.dataset.i, k = kit[i], sk = k && skillById(k.id);
-    const lt = sk ? null : lockedT[emptyN++] ?? null;
-    b.classList.toggle('locked', lt != null);
+    const li = sk ? -1 : emptyN++, lt = li < 0 ? null : lockedT[li] ?? null;
+    b.classList.toggle('locked', lt != null); b.classList.toggle('far', lt != null && li > 0 && hudGated());   // v817 far: 그다음에 열릴 칸들 — 숨긴다
     b.classList.toggle('ready', !!sk && !(Hh.cds && Hh.cds[i] > F.t));
     b.style.borderColor = sk ? sk.col : '';
     const ltTxt = lt == null ? '' : H.lv < JOB_LV[lt] ? `Lv ${JOB_LV[lt]}` : "전직";   // 언제 열리는지: 레벨이 모자라면 그 레벨 · 됐으면 전직

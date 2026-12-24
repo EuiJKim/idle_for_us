@@ -1032,6 +1032,7 @@
     html.rot #contest-hud { width: min(440px, 52vh); }
     /* v519 잠긴 무공 칸 · 레벨업 */
     .sk.locked { border-style: solid; border-color: rgba(255,255,255,.12); background: rgba(0,0,0,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+    #slots > .sk.far { display: none; }   /* v817 잠긴 칸은 다음에 열릴 하나만 */
     .sk.locked .lk { width: 16px; height: 16px; color: rgba(255,255,255,.5); } .sk .lt { font-size: 10px; font-weight: 800; color: rgba(255,255,255,.6); line-height: 1; }
     #me.lvup { animation: lvbox 1.2s ease-out; } @keyframes lvbox { 0% { box-shadow: 0 0 0 0 rgba(255,213,106,.9); border-color: #ffd56a; } 100% { box-shadow: 0 0 0 14px rgba(255,213,106,0); } }
     .lvfx { position: absolute; z-index: 25; left: 50%; top: 34%; transform: translateX(-50%); text-align: center; pointer-events: none; animation: lvfx 1.6s ease-out forwards; }
@@ -1085,6 +1086,10 @@
     body:has(#rc.hidden) .bf-chip { top: calc(var(--st) + 122px); }
     html.w800 .bf-chip { left: calc(var(--sl) + 204px); }
     html.h420 .bf-chip { top: calc(var(--st) + 148px); } html.h420 body:has(#rc.hidden) .bf-chip { top: calc(var(--st) + 108px); }
+    /* v817 기연 칩이 아직 없으면(처음 찾아오기 전) 그 자리부터 채운다 */
+    body:has(#fc.hidden) .rw-chip { top: calc(var(--st) + 82px); } html.h420 body:has(#fc.hidden) .rw-chip { top: calc(var(--st) + 68px); }
+    body:has(#fc.hidden) .bf-chip { top: calc(var(--st) + 122px); } html.h420 body:has(#fc.hidden) .bf-chip { top: calc(var(--st) + 108px); }
+    body:has(#fc.hidden):has(#rc.hidden) .bf-chip { top: calc(var(--st) + 82px); } html.h420 body:has(#fc.hidden):has(#rc.hidden) .bf-chip { top: calc(var(--st) + 68px); }
     .bf-r { --p: 0; --c: #8fd18a; position: relative; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c) calc(var(--p) * 1turn), rgba(255,255,255,.13) 0); }
     .bf-r[data-id="gold"] { --c: #f2c14e; } .bf-r[data-id="atk"] { --c: #ff6b6b; }
     .bf-r::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #1d1610; }

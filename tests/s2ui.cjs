@@ -4649,6 +4649,50 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(m1.desc === '확인할 신고 1건' && m1.dot === 'red' && m1.log === 'count reports' && g2.join() === '0,2,-guilds/ABC234/messages/g,-reports/r3' && /지우기 · 입막음 · 풀기/.test(m2.desc) && m2.dot === '' && !errs.length, `v813 ${VW} 닫으면 다시 셈 · 다 하면 점이 꺼짐`, JSON.stringify([m1, g2, m2, errs])); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p817')) {
+    console.log('— v817 처음 화면 — 레벨이 오르면 칩이 하나씩');
+    for (const [VW, VH] of [[844, 390], [667, 375]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      await ctx.addInitScript(() => { window.__s2hud = true; });   // 자동 시험에서는 이 깃발이 있어야 처음 화면 줄이기가 켜진다
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      // 축제는 날짜를 탄다 — 멀리(사흘 뒤) · 가까이(스무 시간 뒤) · 축제 중을 시험이 고른다
+      await page.evaluate(() => { const g = window.__s2.g, real = g.festInfo.bind(g); g.stage().auto = false; window.__fm = 3 * 864e5;
+        g.festInfo = () => { const r = real(), m = window.__fm; return m === 'on' ? { ...r, on: true, fest: r.fest || r.next, leftMs: 864e5 } : { ...r, on: false, next: r.next || r.fest, nextMs: m, leftMs: m }; }; });
+      await page.waitForTimeout(1300);
+      const hud = () => page.evaluate(() => { const vis = (e) => !!e && !!e.offsetParent && e.getBoundingClientRect().width > 0, R = (id) => document.getElementById(id).getBoundingClientRect();
+        const chips = ['qc', 'nx', 'fc', 'rc', 'bf', 'idl', 'ev'].filter((id) => vis(document.getElementById(id))), hit = [];
+        for (let i = 0; i < chips.length; i++) for (let j = i + 1; j < chips.length; j++) { const a = R(chips[i]), c = R(chips[j]); if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) hit.push(`${chips[i]}×${chips[j]}`); }
+        return { n: [...document.querySelectorAll('#battle button, #battle [role=button]')].filter(vis).length, chips: chips.join(), lock: [...document.querySelectorAll('#slots .sk.locked')].filter(vis).length, lockAll: document.querySelectorAll('#slots .sk.locked').length, hit,
+          rcTop: chips.includes('rc') ? Math.round(R('rc').top - R('qc').top) : null, bfTop: chips.includes('bf') ? Math.round(R('bf').top - R('qc').top) : null }; });
+      const set = async (fn) => { await page.evaluate(fn); await page.waitForTimeout(1300); return hud(); };
+      const h1 = await hud();
+      ok(h1.n <= 21 && h1.chips === 'qc,rc' && h1.lock === 1 && h1.lockAll === 5 && h1.rcTop === 0 && !h1.hit.length, `v817 ${VW} Lv 1 — 칩은 길잡이 · 받을 보상뿐(단추 21개 아래) · 잠긴 무공 칸은 하나 · 보상 칩이 기연 자리로`, JSON.stringify(h1));
+      const h5 = await set(() => { const g = window.__s2.g; g.S.hero.lv = 5; g.dirtyStats = true; });
+      ok(h5.chips === 'qc,nx,rc,bf' && h5.rcTop === 0 && h5.bfTop >= 36 && !h5.hit.length, `v817 ${VW} Lv 5 — 다음 열림 · 단약이 나온다(원정 · 기연 · 먼 축제는 아직)`, JSON.stringify(h5));
+      const h8 = await set(() => { const g = window.__s2.g; g.S.hero.lv = 8; g.dirtyStats = true; });
+      ok(h8.chips === 'qc,nx,rc,bf,idl' && !h8.hit.length, `v817 ${VW} Lv 8 — 원정(방치) 칩이 나온다`, JSON.stringify(h8));
+      const hf = await set(() => { window.__s2.g.fateKill(300); });
+      ok(hf.chips === 'qc,nx,fc,rc,bf,idl' && hf.rcTop >= 36 && !hf.hit.length, `v817 ${VW} 기연이 처음 찾아오면 기연 칩 · 보상 칩은 제자리로`, JSON.stringify(hf));
+      const hp = await set(() => { const f = window.__s2.g.fate(); f.ready = 0; f.g = 0; f.n = 1; });
+      ok(/fc/.test(hp.chips), `v817 ${VW} 한 번 고른 뒤로는 0%여도 기연 칩이 남는다`, hp.chips);
+      const e1 = await set(() => { window.__fm = 20 * 3600e3; }), e2 = await set(() => { window.__fm = 'on'; }), e3 = await set(() => { window.__fm = 3 * 864e5; });
+      ok(/ev/.test(e1.chips) && /ev/.test(e2.chips) && !/ev/.test(e3.chips) && !e1.hit.length && !e2.hit.length, `v817 ${VW} 축제 칩 — 하루 전부터 · 축제 중 보이고 멀면 숨는다`, JSON.stringify([e1.chips, e2.chips, e3.chips, e1.hit, e2.hit]));
+      const hx = await set(() => { const g = window.__s2.g, f = g.fate(); g.S.hero.lv = 1; g.dirtyStats = true; f.n = 0; f.ready = 0; f.g = 0; window.__fm = 'on'; });
+      ok(hx.chips === 'qc,rc' && !hx.hit.length, `v817 ${VW} Lv 1로 돌아가면 다시 길잡이 · 받을 보상뿐(축제 중이어도 Lv 5부터)`, JSON.stringify(hx));
+      const hy = await set(() => { const g = window.__s2.g; g.bfEat('exp'); g.S.wallet['ticket:exped'] = 2; g.startExped(12); window.__s2.paintBf(true); window.__s2.paintIdl(true); });
+      ok(hy.chips === 'qc,rc,bf,idl' && !hy.hit.length, `v817 ${VW} Lv 1이어도 먹은 단약 · 보낸 원정은 보인다`, JSON.stringify(hy));
+      const h60 = await set(() => { const g = window.__s2.g; g.S.hero.lv = 60; g.dirtyStats = true; window.__fm = 3 * 864e5; });
+      ok(/nx/.test(h60.chips) && /bf/.test(h60.chips) && /idl/.test(h60.chips) && !/ev/.test(h60.chips) && h60.lock === 1 && !h60.hit.length && !errs.length, `v817 ${VW} Lv 60 — 칩이 다 있고 먼 축제 칩만 없다 · 오류 없음`, JSON.stringify([h60, errs]));
+      await ctx.close();
+    }
+    // 깃발이 없는 자동 시험에서는 예전처럼 Lv 1에도 다 보인다(다른 시험 흐름이 이 칩들을 누른다)
+    { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(1300);
+      const p = await page.evaluate(() => ({ chips: ['nx', 'fc', 'bf', 'idl', 'ev'].filter((id) => document.getElementById(id).offsetParent).join(), lock: [...document.querySelectorAll('#slots .sk.locked')].filter((e) => e.offsetParent).length }));
+      ok(p.chips === 'nx,fc,bf,idl,ev' && p.lock === 5, 'v817 깃발 없는 자동 시험 — Lv 1에도 칩 다섯 · 잠긴 칸 다섯(예전 그대로)', JSON.stringify(p)); await ctx.close(); }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
