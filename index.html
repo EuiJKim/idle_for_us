@@ -2069,6 +2069,11 @@
     .rl-gain { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; } .rl-gain span { color: var(--mute); }
     .rl-gain b { font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1px solid #e8c26a66; color: var(--gold); background: #e8c26a14; }
     .rl-tot { font-size: 11.5px; color: var(--mute); }
+    /* v828 올리기 · 되는 만큼 — 값 바로 아래 */
+    .rl-act { display: flex; gap: 6px; } .rl-act[hidden] { display: none; }
+    .rl-act .btn { min-width: 0; min-height: 38px; padding: 0 10px; white-space: nowrap; touch-action: manipulation; -webkit-touch-callout: none; }
+    .rl-act .rl-up { flex: 1 1 0; } .rl-act .rl-max { flex: 1.7 1 0; } .rl-act .rl-max b { font-weight: 900; color: var(--gold); }
+    .rl-hint { font-size: 11px; color: var(--mute); min-height: 14px; }
     .rl-ms { display: flex; gap: 4px; margin: 0 0 8px; }
     .rl-mk { flex: 1; min-width: 0; text-align: center; padding: 3px 0; border-radius: 6px; border: 1px solid var(--line); background: #0003; line-height: 1.1; color: var(--mute); }
     .rl-mk b { display: block; font-size: 11px; font-weight: 700; } .rl-mk small { display: block; font-size: 9px; white-space: nowrap; }

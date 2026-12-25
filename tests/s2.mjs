@@ -3801,6 +3801,41 @@ console.log('\n=== v827 잇는 임무 — 길잡이가 기다리는 동안 · �
   ok(R.huntMin > 0 && R.huntMin <= 1 && R.tixDay >= 5 && R.tixDay <= 20 && ORD.includes('kill') && ORD.every((id) => MS.LOOP[id]) && idx(MS.LOOP_FROM) > 0 && MS.GUIDE_WAIT_EV.includes(MS.GUIDE[idx(MS.LOOP_FROM)].ev), '보상은 작게(은자 1분 몫 안 · 뽑기권 하루 20장 안) · 돌림 차례에 사냥 · 첫 대기는 기다리는 단계', JSON.stringify(R));
 }
 
+console.log('\n=== v828 경지 — 되는 만큼(살 수 있는 단계 수 · 값의 합 · 한 번에 올리기) ===');
+{
+  const T0 = 1.8e12;
+  const mk = (rl = 28, lv = 60) => { const g = new Game(newGame('sword', T0, 5), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); g.S.realm.lv = rl; g.feed.length = 0; return g; };
+  const cost = (g, n) => S5T.realmCost(n, GS.goldPerMob(g.S.hero.lv))[0].n;
+  const sum = (g, a, n) => { let s = 0; for (let i = 0; i < n; i++) s += cost(g, a + i); return s; };
+  // 가) 미리 보기 — 지갑은 그대로
+  { const g = mk(); g.S.wallet.gold = sum(g, 28, 3) + 7; const a = g.realmAfford();
+    ok(a.n === 3 && a.gold === sum(g, 28, 3) && g.S.wallet.gold === sum(g, 28, 3) + 7 && g.S.realm.lv === 28, '살 수 있는 단계 수와 값의 합 — 지갑 · 경지는 그대로', JSON.stringify(a));
+    g.S.wallet.gold = sum(g, 28, 3) - 1; ok(g.realmAfford().n === 2 && g.realmAfford().gold === sum(g, 28, 2), '1이 모자라면 한 단계 적게');
+    g.S.wallet.gold = cost(g, 28) - 1; ok(g.realmAfford().n === 0 && g.realmAfford().gold === 0, '한 단계 값도 안 되면 0');
+    g.S.wallet.gold = sum(g, 28, 9); ok(g.realmAfford(4).n === 4 && g.realmAfford(4).gold === sum(g, 28, 4), '몇 단계까지만 세라고 하면 거기까지');
+    g.S.realm.wait = { endMs: T0 }; ok(g.realmAfford().n === 0, '옛 세이브의 대기가 남아 있으면 0(다음 틱에 풀린다)'); }
+  // 나) 되는 만큼 — 한 단계씩 산 것과 똑같다(값 · 사건 수) · 알림은 한 번
+  { const g = mk(), h = mk(); g.S.wallet.gold = h.S.wallet.gold = sum(g, 28, 5) + 11;
+    let ev = 0; const e0 = g.emit.bind(g); g.emit = (k, v) => { if (k === 'realm') ev++; return e0(k, v); };
+    const p0 = g.power(), n = g.realmUpMax(); let m = 0; while (h.realmUp()) m++;
+    const fd = g.feed.filter((f) => f.k === 'realm'), fh = h.feed.filter((f) => f.k === 'realm');
+    ok(n === 5 && m === 5 && g.S.realm.lv === 33 && h.S.realm.lv === 33 && g.S.wallet.gold === 11 && h.S.wallet.gold === 11, '되는 만큼 = 한 단계씩 다섯 번(경지 · 남은 은자 같음)', JSON.stringify({ n, m, gold: g.S.wallet.gold }));
+    ok(ev === 5 && fd.length === 1 && fd[0].lv === 33 && fd[0].n === 5 && fh.length === 5 && fh.every((f) => !f.n), '사건은 단계마다 · 알림은 한 번(몇 단계 올랐는지) — 한 단계씩은 전처럼 단계마다', JSON.stringify([ev, fd, fh.length]));
+    ok(g.power() > p0 && g.power() === h.power(), '전투력이 오른다 · 두 길이 같은 값', `${p0} → ${g.power()}`);
+    g.feed.length = 0; ok(g.realmUpMax() === 0 && !g.feed.length && g.S.realm.lv === 33 && g.S.wallet.gold === 11, '더 못 사면 0 — 아무 일도 없다'); }
+  // 다) 몇 단계까지만 · 끝 단계
+  { const g = mk(); g.S.wallet.gold = sum(g, 28, 9);
+    ok(g.realmUpMax(2) === 2 && g.S.realm.lv === 30 && g.S.wallet.gold === sum(g, 28, 9) - sum(g, 28, 2), '두 단계까지만');
+    const e = mk(S5T.REALM_MAX - 2); e.S.wallet.gold = 1e30;
+    ok(e.realmAfford().n === 2 && e.realmUpMax() === 2 && e.S.realm.lv === S5T.REALM_MAX && e.realmAfford().n === 0 && e.realmUpMax() === 0, '끝 단계를 넘지 않는다', String(e.S.realm.lv)); }
+  // 라) 임무 · 잇는 임무가 단계마다 센다
+  { const g = mk(); g.S.wallet.gold = sum(g, 28, 4);
+    MS.GUIDE.forEach((q) => { g.S.q.guide[q.id] = { p: q.need, done: true, got: true }; }); g.achSync();
+    g.S.q.loop = { n: 0, id: 'realm', p: 0, done: false, day: '', dn: 0 };
+    g.realmUpMax();
+    ok(g.S.q.loop.done && g.S.q.loop.id === 'realm' && g.S.realm.lv === 32, '되는 만큼으로도 「경지 올리기」 임무가 끝난다', JSON.stringify(g.S.q.loop)); }
+}
+
 console.log('\n=== S0 규칙 ===');
 {
   const files = [];

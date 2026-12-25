@@ -674,7 +674,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const rl = () => page.evaluate(() => ({ lv: document.querySelector('#wb .rl-lv')?.textContent, mk: document.querySelectorAll('#wb .rl-mk').length, on: document.querySelectorAll('#wb .rl-mk.on').length, heart: document.querySelectorAll('#wb .rl-mk.rl-heart').length, p: document.querySelector('#wb .rl-gauge')?.style.getPropertyValue('--p'), cost: document.querySelector('#wb .rl-cost b')?.textContent || '', gain: [...document.querySelectorAll('#wb .rl-gain b')].map((x) => x.textContent).join(' '), rip: document.querySelectorAll('#wb .rl-ripple').length, eng: window.__s2.g.S.realm.lv, low: window.__s2.lowGfx() }));
       const r0 = await rl();
       ok(r0.lv === '23' && r0.mk === 10 && r0.on === 2 && r0.heart === 3 && r0.p === '100.0%' && /^\S+$/.test(r0.cost) && r0.gain === '공격 +0.7% 체력 +0.8%' && r0.rip === 0, '경지 — 둥근 눈금(가운데 23) · 10레벨 표 열 개(둘 켜짐 · 심법 셋) · 다음 값 · 한 단계마다 공격 +0.7% 체력 +0.8%', JSON.stringify(r0));
-      await page.click('#wb .row:has(.name:text-is("경지 올리기")) .btn:text-is("올리기")');
+      await page.click('#wb .rl-up');   // v828 값 아래 단추
       const r1 = await until(rl, (v) => v.lv === '24');
       ok(r1.lv === '24' && r1.eng === 24 && (r1.low ? r1.rip === 0 : r1.rip === 2), '경지 올리기 → 24 · 금빛 물결(낮은 그래픽이면 없음)', JSON.stringify({ lv: r1.lv, rip: r1.rip }));
       await sub('강호행'); await page.waitForSelector('#wb .rl-path .rl-node');
@@ -2945,12 +2945,12 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const view = async (lv) => { await page.evaluate((lv) => { const g = window.__s2.g; g.stage().auto = false; g.S.egSeen = 1; g.S.realm.lv = lv; g.S.wallet.gold = 1e13; g.dirtyStats = true; window.__s2.openKey('grow:3'); }, lv);
         await page.waitForTimeout(500);
         return page.evaluate(() => { const ms = [...document.querySelectorAll('#wb .rl-mk b')].map((b) => b.textContent), box = document.querySelector('#wb .rl-ms')?.getBoundingClientRect(), last = document.querySelector('#wb .rl-mk:last-child')?.getBoundingClientRect();
-          return { ms: ms.join(), em: document.querySelector('#wb .rl-core em')?.textContent || '', btn: [...document.querySelectorAll('#wb .row')].find((r) => /경지 올리기/.test(r.textContent))?.querySelector('.btn')?.disabled, fit: !!box && !!last && last.right <= box.right + 1 }; }); };
+          return { ms: ms.join(), em: document.querySelector('#wb .rl-core em')?.textContent || '', btn: document.querySelector('#wb .rl-up')?.disabled, fit: !!box && !!last && last.right <= box.right + 1 }; }); };
       const a = await view(40), b2 = await view(105), z = await view(150);
       ok(a.ms === '10,20,30,40,50,60,70,80,90,100' && /\/ 150/.test(a.em) && a.fit, `v664 ${VW} 경지 40 — 눈금 10~100 · / 150`, JSON.stringify(a));
       ok(b2.ms === '110,120,130,140,150' && b2.btn === false && b2.fit, `v664 ${VW} 경지 105 — 눈금 110~150 · 올리기 열림`, JSON.stringify(b2));
       await page.evaluate(() => { const g = window.__s2.g; g.S.realm.lv = 105; window.__s2.openKey('grow:3'); }); await page.waitForTimeout(300);
-      await page.evaluate(() => [...document.querySelectorAll('#wb .row')].find((r) => /경지 올리기/.test(r.textContent))?.querySelector('.btn')?.click()); await page.waitForTimeout(300);
+      await page.evaluate(() => document.querySelector('#wb .rl-up')?.click()); await page.waitForTimeout(300);
       const up = await page.evaluate(() => window.__s2.g.S.realm.lv);
       ok(up === 106 && /끝/.test(z.em) && z.btn === true, `v664 ${VW} 105 → 106 · 150은 끝`, JSON.stringify({ up, z }));
       ok(!errs.length, `v664 ${VW} 오류 없음`, errs.join(' | ').slice(0, 200));
@@ -5014,6 +5014,92 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
     ok(!bad.length, 'v824 첫 화면 — 열네 크기(세워 든 손전화 일곱) 모두 넘침 없이 안내 줄 · 「Google로 이어하기」가 창 안 · 그림 90px 이상', bad.length ? JSON.stringify(bad) : seen.join(' · '));
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p828')) {
+    console.log('— v828 경지 — 올리기 단추를 값 아래로 · 꾹 누르면 이어서 · 되는 만큼');
+    const mk = async (w, h, touch) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: touch, isMobile: touch }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const cdp = touch ? await ctx.newCDPSession(page) : null;
+      return { ctx, page, errs, cdp, touch }; };
+    // 무인 Lv 60 · 경지 rl · 은자 = 지금부터 n단계 값 + 5 → 경지 창을 연다(올리기 단추에 표를 해 둔다 — 창을 다시 그리면 사라진다)
+    const set = (page, rl, n) => page.evaluate(async ([rl, n]) => { const S = window.__s2, g = S.g, T = await import(new URL('js/s2/tables/s5.js', location.href).href), GS = await import(new URL('js/s2/tables/gearstat.js', location.href).href);
+      g.stage().auto = false; if (g.bossFight) g.endChallenge(false); g.S.egSeen = 1; g.S.hero.lv = 60; g.S.realm.lv = rl; g.dirtyStats = true;
+      let gold = 5; for (let i = 0; i < n && rl + i < T.REALM_MAX; i++) gold += T.realmCost(rl + i, GS.goldPerMob(60))[0].n;
+      g.S.wallet.gold = gold; document.getElementById('modal').classList.add('hidden'); document.getElementById('toast').innerHTML = '';
+      S.openKey('grow:3'); await new Promise((r) => setTimeout(r, 350));
+      const u = document.querySelector('#wb .rl-up'); if (u) u.dataset.mark = '1'; }, [rl, n]);
+    const st = (page) => page.evaluate(() => { const g = window.__s2.g, q = (s) => document.querySelector(s), u = q('#wb .rl-up'), m = q('#wb .rl-max');
+      const R = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+      return { lv: g.S.realm.lv, shown: q('#wb .rl-lv')?.textContent || '', h3: (q('#wb .card h3')?.firstChild?.textContent || '').trim(), same: u?.dataset.mark === '1', max: m?.textContent || '', maxDis: !!m?.disabled, upDis: !!u?.disabled, actHidden: !!q('#wb .rl-act')?.hidden,
+        hint: q('#wb .rl-hint')?.textContent || '', cost: q('#wb .rl-cost')?.textContent || '', modal: !document.getElementById('modal').classList.contains('hidden'), modalTxt: (document.getElementById('modal').textContent || '').slice(0, 60), head: q('#panel-head .res-row .cur-pill b')?.textContent || '',
+        af: g.realmAfford().n, gold: g.S.wallet.gold, rip: document.querySelectorAll('#wb .rl-ripple').length, low: window.__s2.lowGfx(), toast: document.getElementById('toast').textContent, mk: document.querySelectorAll('#wb .rl-mk').length,
+        up: R(u), mx: R(m), side: R(q('#wb .rl-side')), body: R(document.getElementById('panel-body')), top: document.getElementById('panel-body').scrollTop, vw: innerWidth, vh: innerHeight,
+        row: [...document.querySelectorAll('#wb .row .name')].some((x) => x.textContent === '경지 올리기'), rot: document.documentElement.classList.contains('rot') }; });
+    const inside = (a, c, e = 1.5) => !!a && !!c && a[0] >= c[0] - e && a[1] >= c[1] - e && a[2] <= c[2] + e && a[3] <= c[3] + e;
+    const mid = (r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+    const down = async (P, x, y) => { if (P.touch) await P.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); else { await P.page.mouse.move(x, y); await P.page.mouse.down(); } };
+    const up = async (P) => { if (P.touch) await P.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await P.page.mouse.up(); };
+    // 가) 화면 크기마다 — 두 단추가 값 아래 · 밀어 내리지 않아도 보임 · 옛 줄은 없음 · 글
+    for (const [w, h] of [[844, 390], [667, 375], [568, 320], [390, 844]]) {
+      const P = await mk(w, h, true);
+      await set(P.page, 28, 4); const a = await st(P.page), sz = (r) => Math.min(r[2] - r[0], r[3] - r[1]);
+      ok(a.up && a.mx && a.top === 0 && inside(a.up, a.body) && inside(a.mx, a.body) && inside(a.up, [0, 0, a.vw, a.vh]) && inside(a.mx, [0, 0, a.vw, a.vh]) && inside(a.up, a.side) && inside(a.mx, a.side) && sz(a.up) >= 36 && sz(a.mx) >= 36 && !a.row && a.rot === (w < h),
+        `v828 ${w}×${h} 올리기 · 되는 만큼 단추가 값 바로 아래 — 밀어 내리지 않아도 보인다 · 옛 「경지 올리기」 줄은 없다`, JSON.stringify({ up: a.up, mx: a.mx, side: a.side, body: a.body, top: a.top, row: a.row }));
+      ok(a.af === 4 && a.max === '되는 만큼 +4' && !a.maxDis && !a.upDis && /^\+4단계 = 은자 \S+ · 꾹 누르면 이어서$/.test(a.hint) && a.shown === '28' && a.h3 === '경지 28' && a.mk === 10,
+        `v828 ${w}×${h} 네 단계 값이 있으면 「되는 만큼 +4」 · 아래에 값의 합과 꾹 누르기 안내`, JSON.stringify({ af: a.af, max: a.max, hint: a.hint }));
+      await set(P.page, 28, 0); const n0 = await st(P.page); await set(P.page, 28, 1); const n1 = await st(P.page);
+      ok(n0.af === 0 && n0.maxDis && !n0.upDis && n0.max === '되는 만큼' && n0.hint === '값을 내면 바로 올라요' && /사냥 약/.test(n0.cost) && n1.af === 1 && n1.maxDis && inside(n0.up, n0.body) && inside(n0.mx, n0.side),
+        `v828 ${w}×${h} 한 단계 값까지는 「되는 만큼」이 꺼져 있다(올리기와 같으니) · 올리기는 눌린다`, JSON.stringify({ n0: [n0.af, n0.maxDis, n0.max, n0.hint], n1: [n1.af, n1.maxDis] }));
+      await set(P.page, 150, 3); const z = await st(P.page);
+      ok(z.actHidden && z.upDis && /끝까지 올랐어요/.test(z.cost) && z.hint === '' && z.shown === '150', `v828 ${w}×${h} 끝 단계 — 단추가 없다`, JSON.stringify({ act: z.actHidden, cost: z.cost }));
+      ok(!P.errs.length, `v828 ${w}×${h} 콘솔 오류 없음`, P.errs.join(' | ').slice(0, 200));
+      await P.ctx.close();
+    }
+    // 나) 누르기 — 마우스 · 손가락 · 세워 든 손가락
+    for (const [w, h, touch] of [[844, 390, false], [844, 390, true], [390, 844, true]]) {
+      const P = await mk(w, h, touch), tag = `${w}×${h} ${touch ? '손가락' : '마우스'}`;
+      // 짧게 한 번 → 한 단계 · 금빛 물결
+      await set(P.page, 20, 30); let a = await st(P.page), [x, y] = mid(a.up);
+      await down(P, x, y); await P.page.waitForTimeout(70); await up(P); await P.page.waitForTimeout(450);
+      const c1 = await st(P.page);
+      ok(c1.lv === 21 && c1.shown === '21' && (c1.low ? c1.rip === 0 : c1.rip === 2) && !c1.modal && c1.max === '되는 만큼 +29', `v828 ${tag} 짧게 누르면 한 단계 · 금빛 물결(낮은 그래픽이면 없음)`, JSON.stringify({ lv: c1.lv, rip: c1.rip, max: c1.max }));
+      // 꾹 → 이어서 오른다(단추는 그대로 · 값은 그 자리에서) · 떼면 멈춘다 · 뗄 때의 클릭으로 더 오르지 않는다
+      await set(P.page, 20, 30); a = await st(P.page); [x, y] = mid(a.up);
+      await down(P, x, y); await P.page.waitForTimeout(1700); const m = await st(P.page); await up(P); await P.page.waitForTimeout(60); const r1 = await st(P.page); await P.page.waitForTimeout(800); const r2 = await st(P.page);
+      ok(m.lv >= 23 && m.lv <= 32 && m.same && m.shown === String(m.lv) && m.h3 === `경지 ${m.lv}` && m.max === `되는 만큼 +${m.af}` && m.af === 30 - (m.lv - 20) && m.head !== a.head && !m.modal,
+        `v828 ${tag} 꾹 누르면 이어서 오른다 — 단추는 그대로 두고 값 · 은자 수만 그 자리에서 고친다`, JSON.stringify({ lv: m.lv, same: m.same, shown: m.shown, max: m.max, head: [a.head, m.head] }));
+      ok(r1.lv <= m.lv + 1 && r2.lv === r1.lv && !r2.modal && r2.shown === String(r2.lv) && !r2.same, `v828 ${tag} 손을 떼면 멈춘다 — 뗄 때의 클릭으로 한 단계 더 오르지 않는다 · 창을 다시 그린다`, JSON.stringify({ m: m.lv, r1: r1.lv, r2: r2.lv }));
+      // 꾹 눌렀다 뗀 바로 뒤(0.2초)에 다시 짧게 누르면 — 씹히지 않고 한 단계
+      await set(P.page, 20, 30); a = await st(P.page); [x, y] = mid(a.up);
+      await down(P, x, y); await P.page.waitForTimeout(900); await up(P); await P.page.waitForTimeout(200); const q0 = await st(P.page); [x, y] = mid(q0.up);
+      await down(P, x, y); await P.page.waitForTimeout(60); await up(P); await P.page.waitForTimeout(450); const q1 = await st(P.page);
+      ok(q0.lv >= 21 && q1.lv === q0.lv + 1 && !q1.modal, `v828 ${tag} 꾹 눌렀다 뗀 바로 뒤에 다시 누르면 — 씹히지 않고 한 단계`, JSON.stringify([q0.lv, q1.lv]));
+      // 두 단계 값만 → 둘 오르고 멈춘다 · 누르고 있어도 떼어도 「모자라요」 창이 뜨지 않는다
+      await set(P.page, 20, 2); a = await st(P.page); [x, y] = mid(a.up);
+      await down(P, x, y); await P.page.waitForTimeout(2300); const e1 = await st(P.page); await up(P); await P.page.waitForTimeout(500); const e2 = await st(P.page);
+      ok(e1.lv === 22 && !e1.modal && e1.maxDis && /사냥 약/.test(e1.cost) && e2.lv === 22 && !e2.modal, `v828 ${tag} 은자가 다하면 멈춘다 — 누르고 있어도 · 떼어도 「모자라요」 창은 뜨지 않는다`, JSON.stringify({ e1: [e1.lv, e1.modal], e2: [e2.lv, e2.modal] }));
+      // 처음부터 모자라면 — 꾹 눌러도 그대로, 떼면 여느 누르기처럼 얻는 곳 창
+      await set(P.page, 20, 0); a = await st(P.page); [x, y] = mid(a.up);
+      await down(P, x, y); await P.page.waitForTimeout(900); const s1 = await st(P.page); await up(P); await P.page.waitForTimeout(450); const s2 = await st(P.page);
+      ok(s1.lv === 20 && !s1.modal && s2.lv === 20 && s2.modal && /부족/.test(s2.modalTxt), `v828 ${tag} 처음부터 모자라면 — 떼었을 때 여느 누르기처럼 얻는 곳 창`, JSON.stringify({ s1: [s1.lv, s1.modal], s2: [s2.lv, s2.modal, s2.modalTxt] }));
+      // 되는 만큼 → 한 번에 · 토스트 · 더는 꺼짐
+      await set(P.page, 20, 5); a = await st(P.page); [x, y] = mid(a.mx);
+      await down(P, x, y); await P.page.waitForTimeout(70); await up(P); await P.page.waitForTimeout(450);
+      const x1 = await st(P.page);
+      ok(a.max === '되는 만큼 +5' && x1.lv === 25 && x1.shown === '25' && /경지 \+5/.test(x1.toast) && x1.maxDis && x1.af === 0 && x1.gold < 100000 && !x1.modal, `v828 ${tag} 되는 만큼 — 한 번에 다섯 단계 · 은자는 그만큼만`, JSON.stringify({ lv: x1.lv, toast: x1.toast.slice(-20), gold: x1.gold }));
+      await set(P.page, 148, 30); a = await st(P.page); [x, y] = mid(a.mx);
+      await down(P, x, y); await P.page.waitForTimeout(70); await up(P); await P.page.waitForTimeout(450);
+      const x2 = await st(P.page);
+      ok(a.max === '되는 만큼 +2' && x2.lv === 150 && x2.actHidden && x2.mk === 5, `v828 ${tag} 끝 단계 앞에서는 남은 만큼만(+2) · 끝나면 단추가 사라진다`, JSON.stringify({ max: a.max, lv: x2.lv }));
+      if (!touch) {   // 마우스가 단추 밖으로 나가면 멈춘다
+        await set(P.page, 20, 30); a = await st(P.page); [x, y] = mid(a.up);
+        await down(P, x, y); await P.page.waitForTimeout(750); await P.page.mouse.move(x, y - 90, { steps: 3 }); await P.page.waitForTimeout(120); const l1 = await st(P.page); await P.page.waitForTimeout(900); const l2 = await st(P.page); await up(P); await P.page.waitForTimeout(300); const l3 = await st(P.page);
+        ok(l1.lv >= 21 && l2.lv === l1.lv && l3.lv === l1.lv && !l3.modal, `v828 ${tag} 누른 채 단추 밖으로 나가면 멈춘다`, JSON.stringify([l1.lv, l2.lv, l3.lv]));
+      }
+      ok(!P.errs.length, `v828 ${tag} 콘솔 오류 없음`, P.errs.join(' | ').slice(0, 200));
+      await P.ctx.close();
+    }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p827')) {
     console.log('— v827 잇는 임무 — 길잡이가 기다리는 동안 · 다 끝낸 뒤 같은 칸에 끝없이');

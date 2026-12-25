@@ -1268,7 +1268,16 @@ export class Game {
   }
   treeVar(id, v) { const r = this.hero.treeVar(id, v); if (r) { this.dirtyStats = true; this.emit('skill'); } return r; }   // v632 무공 변형 고르기
   // ── 경지 · 강호행 ──
-  realmUp() { const ok = RM.realmStart(this.S.realm, this.now, this.S.wallet, goldPerMob(this.S.hero.lv)); if (ok) { this.dirtyStats = true; this.emit('realm', { lv: this.S.realm.lv }); this.feed.push({ k: 'realm', lv: this.S.realm.lv }); } return ok; }
+  realmUp(quiet = false) { const ok = RM.realmStart(this.S.realm, this.now, this.S.wallet, goldPerMob(this.S.hero.lv)); if (ok) { this.dirtyStats = true; this.emit('realm', { lv: this.S.realm.lv }); if (!quiet) this.feed.push({ k: 'realm', lv: this.S.realm.lv }); } return ok; }
+  // v828 지금 은자로 올릴 수 있는 경지 단계 수와 그 값의 합(지갑은 건드리지 않는다) — 「되는 만큼」 단추가 미리 보여 준다
+  realmAfford(max = REALM_MAX) {
+    const R = this.S.realm, gpm = goldPerMob(this.S.hero.lv); let left = this.S.wallet.gold || 0, n = 0, gold = 0;
+    if (R.wait) return { n, gold };
+    while (R.lv + n < REALM_MAX && n < max) { const c = realmCost(R.lv + n, gpm)[0].n; if (left < c) break; left -= c; gold += c; n++; }
+    return { n, gold };
+  }
+  // v828 되는 만큼 — 한 단계씩 사는 것과 똑같이 셈하고(단계마다 사건), 알림은 한 번(몇 단계 올랐는지)
+  realmUpMax(max = REALM_MAX) { let n = 0; while (n < max && this.realmUp(true)) n++; if (n) this.feed.push({ k: 'realm', lv: this.S.realm.lv, n }); return n; }
   journeyFight() {
     const J = this.S.journey, step = J.cleared;
     if (step >= JOURNEY_MAX) return { cleared: false, end: true };   // v665 끝 단계 뒤로는 싸우지 않는다(전엔 cleared가 끝+1까지 올랐다)

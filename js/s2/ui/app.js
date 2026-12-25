@@ -1333,6 +1333,36 @@ function tvDraw(c, ts) {
 // v648 누르는 동안 창을 다시 그리지 않는다 — 사냥 사건(장비가 떨어짐 · 서버 응답 …)으로 창이 다시 그려지면 누르던 단추가 새것으로 바뀌어 클릭이 사라졌다(「눌렀는데 아무 일도 없음」).
 //   창 · 알림 창을 누르기 시작하면(pointerdown) 그동안 온 다시 그리기는 미뤘다가, 클릭이 끝난 직후(또는 손을 떼고 클릭이 없으면) 한 번 그린다. 누른 단추 자체가 부르는 다시 그리기는 바로(클릭 때 「누르는 중」을 푼다) · 1.5초 넘게 누르고 있으면 그대로 그린다
 let winPress = 0, winPend = false;
+// ── v828 꾹 누르기 ── 단추를 누른 채 0.4초가 지나면 손을 뗄 때까지 step()을 잇달아 부른다(점점 빠르게 · false면 멈추기만 한다)
+//   누르는 동안은 창을 통째로 다시 그리지 않는다(winPress를 새로 적어 미룬다 — 단추가 손가락 밑에서 바뀌면 끊긴다). step이 제 카드만 고친다
+//   손을 떼면 done(몇 번). 꾹 눌러 한 번이라도 됐으면 손을 뗄 때 따라오는 클릭은 버린다(holdUsed — 한 단계 더 오르거나 「모자라요」 창이 뜨지 않게)
+//   버리는 것은 그 클릭 하나뿐 — 다시 누르면(pointerdown) 바로 풀린다(뗀 직후의 새 누르기가 씹히지 않게)
+let holdTm = 0, holdCnt = 0, holdFin = null, holdEndAt = 0;
+const holdUsed = () => { const u = Date.now() - holdEndAt < 700; holdEndAt = 0; return u; };
+function holdEnd() {
+  clearTimeout(holdTm); holdTm = 0;
+  const fin = holdFin, n = holdCnt; holdFin = null; holdCnt = 0;
+  if (!fin || !n) return;
+  holdEndAt = Date.now(); winPress = 0; winPend = false; fin(n);
+}
+function holdable(btn, step, done) {
+  btn.addEventListener('pointerdown', (ev) => {
+    holdEnd();
+    if (btn.disabled || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    const tick = () => {
+      holdTm = 0;
+      if (!holdFin || !btn.isConnected || btn.disabled || step() === false) return;   // 더 못 하면 멈추기만 — 마무리는 손을 뗄 때
+      holdCnt++; winPress = Date.now();
+      holdTm = setTimeout(tick, Math.max(90, 220 - holdCnt * 15));   // 0.22초에서 0.09초까지 — 한 단계 값이 크니 너무 빠르지 않게
+    };
+    holdFin = done; holdCnt = 0; holdTm = setTimeout(tick, 400);
+  });
+  btn.addEventListener('pointerleave', holdEnd);   // 마우스가 단추 밖으로(손가락은 뗄 때 온다)
+  btn.addEventListener('contextmenu', (ev) => ev.preventDefault());   // 길게 누를 때 뜨는 메뉴
+}
+addEventListener('pointerdown', () => { holdEndAt = 0; }, true);
+addEventListener('pointerup', holdEnd, true); addEventListener('pointercancel', holdEnd, true); addEventListener('blur', holdEnd);
+document.addEventListener('visibilitychange', () => { if (document.hidden) holdEnd(); });
 const winFlush = () => { winPress = 0; if (winPend) { winPend = false; paintWin(); } };
 for (const id of ['panel', 'modal']) {
   const el = document.getElementById(id); if (!el) continue;
@@ -1901,19 +1931,41 @@ function paintWin() {
     if (!nOwn) c1(note('아직 모은 것이 없어요 — 왼쪽 뽑기로 모아요. 가지기만 해도 효과가 붙고, 좋은 것은 저절로 낍니다.'));
   } else if (key === 'grow:3') {
     // 경지 — 둥근 돌파 눈금(모은 은자 / 다음 값) · 가운데 큰 경지 · 한 단계마다 오르는 값 · 10레벨마다 표(심법 줄 1~3) · 올리면 금빛 물결
-    const R2 = g.S.realm, lv = R2.lv, mx = lv >= REALM_MAX, cost = mx ? 0 : realmCost(lv, goldPerMob(g.S.hero.lv))[0].n, gold = W.gold || 0, fill = mx ? 1 : Math.min(1, gold / Math.max(1, cost)), low = opt.gfx === 'low', pc = (v) => `${(v / 10).toFixed(1).replace(/\.0$/, '')}%`;
-    const c = card(`경지 ${lv}`, '계정 공용 · 공격 · 체력');
-    const gz = document.createElement('div'); gz.className = `rl-realm${low ? ' rl-low' : ''}${fill >= 1 && !mx ? ' rl-ready' : ''}`;
-    const burst = !low && performance.now() - rlBurst < 900; rlBurst = 0;
-    gz.innerHTML = `<div class="rl-gauge${burst ? ' rl-burst' : ''}" style="--p:${(fill * 100).toFixed(1)}%" role="img" aria-label="경지 ${lv} · 다음까지 은자 ${Math.round(fill * 100)}%"><div class="rl-core"><small>경지</small><b class="rl-lv">${lv}</b><em>${mx ? '끝' : `/ ${REALM_MAX}`}</em></div>${burst ? '<i class="rl-ripple"></i><i class="rl-ripple rl-r2"></i>' : ''}</div>`
-      + `<div class="rl-side"><div class="rl-cost">${mx ? '<span>끝까지 올랐어요</span>' : `<small>다음 경지 값</small><span><i class="coin s"></i><b>${unit(cost)}</b></span><small class="rl-have">가진 은자 ${unit(gold)} · ${Math.round(fill * 100)}%${gold < cost ? ` · 사냥 ${huntFor(cost - gold)} 몫 더` : ''}</small>`}</div>`
-      + `<div class="rl-gain"><span>한 단계마다</span><b>공격 +${pc(REALM_ATK_P)}</b><b>체력 +${pc(REALM_HP_P)}</b></div><div class="rl-tot">지금 공격 +${pc(lv * REALM_ATK_P)} · 체력 +${pc(lv * REALM_HP_P)}</div></div>`;
-    c(gz);
-    const ms = document.createElement('div'); ms.className = 'rl-ms';
-    for (let m = lv >= 100 ? 110 : 10; m <= (lv >= 100 ? REALM_MAX : 100); m += 10) {   // v664 100 뒤는 110~150 눈금
-      const hl = m <= 30, t = document.createElement('span'); t.className = `rl-mk${lv >= m ? ' on' : ''}${hl ? ' rl-heart' : ''}`; t.innerHTML = `<b>${m}</b>${hl ? `<small>심법 ${m / 10}</small>` : ''}`; t.title = hl ? `경지 ${m} — 심법 줄 ${m / 10}칸 열림` : `경지 ${m}`; ms.append(t); }
-    c(ms);
-    c(R('경지 올리기', mx ? '끝까지 올랐어요' : `값을 내면 바로 오름 · 심법 줄 ${heartLines(lv)}/3 열림`, [['올리기', () => { if (!goldShort(cost)) act(() => { const ok = g.realmUp(); if (ok) rlBurst = performance.now(); return ok; })(); }, mx]], '境'));
+    // v828 올리기 단추를 값 바로 아래로(카드 맨 아래 줄에 있어 작은 화면에서는 창 아래로 밀려 안 보였다) · 꾹 누르면 이어서 · 「되는 만큼」
+    //   값은 rlFill 하나가 채운다 — 창을 그릴 때 한 번, 꾹 누르는 동안은 오를 때마다(단추는 그대로 두고 값만)
+    const low = opt.gfx === 'low', pc = (v) => `${(v / 10).toFixed(1).replace(/\.0$/, '')}%`;
+    const c = card(`경지 ${g.S.realm.lv}`, '계정 공용 · 공격 · 체력');
+    const gz = document.createElement('div'), ms = document.createElement('div'); ms.className = 'rl-ms';
+    gz.innerHTML = `<div class="rl-gauge" role="img"></div><div class="rl-side"><div class="rl-cost"></div><div class="rl-act"><button class="btn primary rl-up">올리기</button><button class="btn rl-max">되는 만큼</button></div><small class="rl-hint"></small>`
+      + `<div class="rl-gain"><span>한 단계마다</span><b>공격 +${pc(REALM_ATK_P)}</b><b>체력 +${pc(REALM_HP_P)}</b></div><div class="rl-tot"></div></div>`;
+    c(gz, ms);
+    const rq = (s) => gz.querySelector(s), bUp = rq('.rl-up'), bMax = rq('.rl-max'), h3 = gz.parentNode.querySelector('h3');
+    const rlCost = () => realmCost(g.S.realm.lv, goldPerMob(g.S.hero.lv))[0].n;
+    const rlFill = () => {
+      const lv = g.S.realm.lv, mx = lv >= REALM_MAX, cost = mx ? 0 : rlCost(), gold = g.S.wallet.gold || 0, fill = mx ? 1 : Math.min(1, gold / Math.max(1, cost)), af = g.realmAfford();
+      const burst = !low && performance.now() - rlBurst < 900; rlBurst = 0;
+      gz.className = `rl-realm${low ? ' rl-low' : ''}${fill >= 1 && !mx ? ' rl-ready' : ''}`;
+      const ga = rq('.rl-gauge'); ga.className = `rl-gauge${burst ? ' rl-burst' : ''}`; ga.style.setProperty('--p', `${(fill * 100).toFixed(1)}%`); ga.setAttribute('aria-label', `경지 ${lv} · 다음까지 은자 ${Math.round(fill * 100)}%`);
+      ga.innerHTML = `<div class="rl-core"><small>경지</small><b class="rl-lv">${lv}</b><em>${mx ? '끝' : `/ ${REALM_MAX}`}</em></div>${burst ? '<i class="rl-ripple"></i><i class="rl-ripple rl-r2"></i>' : ''}`;
+      rq('.rl-cost').innerHTML = mx ? '<span>끝까지 올랐어요</span>' : `<small>다음 경지 값</small><span><i class="coin s"></i><b>${unit(cost)}</b></span><small class="rl-have">가진 은자 ${unit(gold)} · ${Math.round(fill * 100)}%${gold < cost ? ` · 사냥 ${huntFor(cost - gold)} 몫 더` : ''}</small>`;
+      rq('.rl-act').hidden = mx; bUp.disabled = mx; bMax.disabled = af.n < 2; bMax.innerHTML = af.n >= 2 ? `되는 만큼 <b>+${af.n}</b>` : '되는 만큼';
+      rq('.rl-hint').textContent = mx ? '' : af.n >= 2 ? `+${af.n}단계 = 은자 ${unit(af.gold)} · 꾹 누르면 이어서` : '값을 내면 바로 올라요';
+      rq('.rl-tot').textContent = `지금 공격 +${pc(lv * REALM_ATK_P)} · 체력 +${pc(lv * REALM_HP_P)}`;
+      h3.firstChild.textContent = `경지 ${lv} `;
+      let mk = '';
+      for (let m = lv >= 100 ? 110 : 10; m <= (lv >= 100 ? REALM_MAX : 100); m += 10) {   // v664 100 뒤는 110~150 눈금
+        const hl = m <= 30; mk += `<span class="rl-mk${lv >= m ? ' on' : ''}${hl ? ' rl-heart' : ''}" title="${hl ? `경지 ${m} — 심법 줄 ${m / 10}칸 열림` : `경지 ${m}`}"><b>${m}</b>${hl ? `<small>심법 ${m / 10}</small>` : ''}</span>`; }
+      ms.innerHTML = mk;
+    };
+    rlFill();
+    bUp.onclick = () => { if (holdUsed()) return; if (!goldShort(rlCost())) act(() => { const ok = g.realmUp(); if (ok) rlBurst = performance.now(); return ok; })(); };
+    holdable(bUp, () => {   // 꾹 누르는 동안 — 한 단계씩, 이 카드와 은자 수만 고친다
+      if (!g.realmUp()) return false;
+      rlBurst = performance.now(); rlFill();
+      const hb = $('panel-head').querySelector('.res-row .cur-pill b'); if (hb) hb.textContent = unit(g.S.wallet.gold);
+      paintHud(); return true;
+    }, () => { save(); paintWin(); paintHud(); });
+    bMax.onclick = act(() => { const n = g.realmUpMax(); if (n) { rlBurst = performance.now(); toast(`경지 +${n}`); } return n > 0; });
     rl2Heart(card, R);   // v634 심법 줄 · 뜻대로 굴리기
   } else if (key === 'grow:4') {
     // 강호행 — 굽은 길 위 단계 칸(연 칸 · 이긴 칸 · 지금 두목 빛남 · 잠김) · 다음 두목(Lv = 엔진 셈) · 열기 값과 얻는 것
@@ -6058,7 +6110,7 @@ function frameDo() {
     else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; toast(t); addLog(t); }   // v746
     else if (f.k === 'fate') { if (!opt.autoGrow) toast('기연이 찾아왔어요 — 왼쪽 위 「기연」을 눌러요'); addLog('기연이 찾아왔어요'); }
     else if (f.k === 'sudden') toast(`돌발 미션: 10분 안에 ${f.need}마리`);
-    else if (f.k === 'realm') addLog(`경지 ${f.lv}`);
+    else if (f.k === 'realm') addLog(f.n > 1 ? `경지 ${f.lv - f.n} → ${f.lv}` : `경지 ${f.lv}`);
     else if (f.k === 'bag-trim') { addLog(`가방이 가득 차 안 쓰는 장비 ${f.n}개를 분해`); toast(`가방이 가득 차 안 쓰는 장비 ${f.n}개를 분해했어요`); }   // v781
     else if (f.k === 'gacha-lv') addLog(`뽑기 레벨 ${f.lv}`);
     else if (f.k === 'tree') { const sk = skillById(f.id); toast(`${sk?.name} 강화 완료`); }
