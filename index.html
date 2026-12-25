@@ -1764,7 +1764,7 @@
     body:has(.gx) .pwpop { left: calc(var(--sl, 0px) + 6px); top: auto; bottom: calc(var(--sb, 0px) + 8px); }
     /* 업적 달성 띠 — 맨 위 가운데 한 줄(결과 창 · 뽑기 화면이 닫힌 뒤에 뜬다) */
     .achpop { top: calc(var(--st, 0px) + 4px); max-width: 92%; padding: 6px 16px 6px 10px; } body:has(.pwpop) .achpop { top: calc(var(--st, 0px) + 42px); }
-    .achpop b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(60vw, 320px); }
+    .achpop b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(60vw, 320px); min-width: 0; } .achpop > div { min-width: 0; }
     html.h420 .achpop { gap: 8px; padding: 5px 14px 5px 10px; } html.h420 .achpop i { font-size: 20px; } html.h420 .achpop > div { display: flex; align-items: baseline; gap: 8px; } html.h420 .achpop small, html.h420 .achpop b { display: block; white-space: nowrap; } html.h420 .achpop b { font-size: 14px; } html.h420 .achpop span { display: none; }
     /* 창: 누르는 높이 34 */
     #panel-body .seg.wide button, html.h500 #panel-body .seg.wide button { min-height: 34px; }
@@ -2372,7 +2372,7 @@
     html.rot.h420 .gxg { max-height: calc(100vw - 110px); flex: none; }
     html.rot .wchat { max-height: min(46vw, 320px); } html.rot.h420 .gchat { max-height: max(96px, calc(100vw - 210px)); } html.rot .gc-q { max-height: 28vw; }   /* 대화 목록 — 창보다 길어 입력 줄이 밀려났다 */
     html.rot .bf-l { min-width: min(340px, 72vh); } html.rot .rc-l { min-width: min(320px, 70vh); } html.rot .lvbx-l { max-height: min(52vw, calc(100vw - 200px)); min-width: min(420px, 76vh); }
-    html.rot .achpop b { max-width: min(34vh, 240px); } html.rot .idl { max-width: 60vh; }
+    html.rot body:not(.winopen) .achpop b { max-width: min(34vh, 240px); } html.rot .idl { max-width: 60vh; }
     html.rot body.land #modal .sheet:has(> div > .rl2) { max-width: min(640px, 94vh); }   /* 뜻대로 굴리기 — 창 폭이 기기 폭(360)에 묶였다 */
     html.rot:not(.h500) .rl2-jg { max-height: max(240px, calc(100vw - 280px)); }
   </style>

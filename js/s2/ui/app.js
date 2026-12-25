@@ -543,9 +543,11 @@ function start(job) { g = new Game(newGame(job, now(), (now() & 0x7fffffff) || 1
 // ── 토스트 · 팝업 — 지금 게임과 같은 틀(#toast .toast · #modal .sheet h2 · .btn-row) ──
 // v644 같은 머리(숫자 · 「—」 앞)의 알림은 쌓지 않고 바꿔 쓴다 — 레벨이 여러 번 오르면 「성장 봇짐이 생겼어요 — 받을 것 n개」가 겹겹이 쌓였다
 const toastKey = (t) => String(t).split(/[—·(\d]/)[0].trim();
+const TOAST_MAX = 3;   // v833 한꺼번에 떠 있는 알림 — 재 보니 셋까지는 모든 화면 크기 · 상태(들판 · 창 · 모달)에서 다 들어간다
 function toast(t) {
   const k = toastKey(t), box = $('toast');
   if (k.length >= 4) for (const o of box.children) if (o.dataset.k === k) { o.textContent = t; clearTimeout(o._t); o._t = setTimeout(() => o.remove(), 2700); return; }
+  while (box.children.length >= TOAST_MAX) { const o = box.firstElementChild; clearTimeout(o._t); o.remove(); }   // v833
   const d = document.createElement('div'); d.className = 'toast'; d.dataset.k = k; d.textContent = t; box.append(d); d._t = setTimeout(() => d.remove(), 2700);
 }
 // v595 친구에게 알리기 — 손전화면 공유 창(카톡 · 문자 …), 없으면 주소 복사, 그것도 안 되면 주소를 보여 줌
@@ -1418,7 +1420,7 @@ const statNow = () => statDoc({ created: g.S.created, now: Date.now(), lv: g.S.h
 function statKnown() { if (!ST.ok && statLive()) { ST.ok = 1; statSave(ST); } }
 function statAsk() {
   if (g.S.hero.lv < STAT_ASK.lv && Date.now() - g.S.created < STAT_ASK.ms) return;   // 첫 몇 분은 길 안내에 맡긴다
-  if (popBusy() || coachStep >= 0 || g.bossFight || g.dg || document.querySelector('#feat')) return;   // 싸움 · 다른 창 · 길 안내 · 기능 띠가 끝난 뒤에
+  if (saverOn || popBusy() || coachStep >= 0 || g.bossFight || g.dg || document.querySelector('#feat')) return;   // 싸움 · 다른 창 · 길 안내 · 기능 띠가 끝난 뒤에
   pop('알려요 — 익명 플레이 기록', '<p>게임을 고치려고 <b>이름 없는</b> 플레이 기록을 모아요.</p><p class="note">보내는 것: 며칠째인지 · 레벨 · 가장 멀리 간 칸 · 열어 본 창 · 판 번호 · 보낸 날짜와 시각. 이름 · 계정은 담지 않아요.<br>설정 → 계정 · 저장 → 「익명 플레이 기록」에서 언제든 끌 수 있어요(끄면 보낸 기록도 지워요).</p>',
     [['끄기', () => { statKnown(); opt.stat = false; saveOpt(); statOff(); toast('익명 기록을 껐어요 — 아무것도 보내지 않아요'); }], ['알겠어요', statKnown]]);
   modalOne = () => $('modal').querySelector('.btn-row .btn.primary').click();
@@ -4032,8 +4034,20 @@ let slowUntil = 0;         // v532 느린 화면
 const SAVER_MS = 120000, SAVER_TICK = 250;
 const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0, train: 0, star: 0, tower: 0, journey: 0, ex: 0, time: 0, wish: 0, tree: 0, job: 0 };   // v674 수련 · 성혼 · 탑 · 강호행도   // v588 자동 성장 합(절전 화면에)
 let lastInput = Date.now(), saverOn = false, saverFrame = 0, saverFrom = null, saverForce = false, saverAuto = false;   // saverAuto: 시험에서 진짜 손전화처럼 저절로 켜지기를 살림   // 자동 시험(webdriver)에서는 저절로 켜지지 않게(시험이 부를 때만)
-const wake = () => { lastInput = Date.now(); if (saverOn) saverOff(); };   // v587 고침: 프레임 시각(now = Date.now)과 같은 시계로 — 전엔 performance.now라 깨우자마자 「2분 지남」으로 다시 절전
-for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, wake, { capture: true, passive: true });
+// v833 절전을 깨운 누름 — 절전 막은 누르는 순간 걷히는데 손가락은 「뗄 때 그 자리에 있는 것」을 누른다(click). 그래서 깨우는 손가락이 아래 단추(창 · 자동 끄기)와
+//   창 바깥(= 안내의 「알겠어요」)을 눌렀다 → 그 누름이 낳은 click은 아래에 닿기 전에 삼킨다(진짜 누름만 · 뗀 뒤 0.4초까지). 자판으로 깨운 글쇠도 거기서 끝.
+let wakeEat = 0;   // 깨운 누름의 시각(0 = 없음)
+const wake = (e) => {   // v587 고침: 프레임 시각(now = Date.now)과 같은 시계로 — 전엔 performance.now라 깨우자마자 「2분 지남」으로 다시 절전
+  const t = Date.now(), was = saverOn; lastInput = t;
+  if (e && (e.type === 'pointerdown' || e.type === 'touchstart')) { if (was) { wakeEat = t; clearTimeout(wake.t); } else if (wakeEat && t - wakeEat > 80) { wakeEat = 0; clearTimeout(wake.t); } }   /* 한 누름의 pointerdown · touchstart는 잇달아 온다(80ms 안) — 그 뒤의 새 누름은 삼키지 않는다 */
+  if (!was) return;
+  saverOff();
+  if (e && e.type === 'keydown') { e.stopPropagation(); if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); }   /* 깨운 글쇠: Esc가 아래 창을 닫거나 숫자가 창을 열거나 Delete가 자동을 끄지 않게 · 초점 둔 단추도 안 눌리게 */
+};
+for (const ev of ['pointerdown', 'wheel', 'touchstart']) addEventListener(ev, wake, { capture: true, passive: true });
+addEventListener('keydown', wake, true);
+for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) addEventListener(ev, () => { if (wakeEat) { clearTimeout(wake.t); wake.t = setTimeout(() => { wakeEat = 0; }, 400); } }, { capture: true, passive: true });
+addEventListener('click', (e) => { if (!wakeEat || !e.isTrusted) return; wakeEat = 0; clearTimeout(wake.t); e.stopPropagation(); e.preventDefault(); }, true);   // 코드가 부른 click(단추.click())은 그대로
 function saverTick(t) {
   if (!g) return;
   if (!saverOn && opt.saver && (!navigator.webdriver || saverForce || saverAuto) && t - lastInput > SAVER_MS && !open && $('modal').classList.contains('hidden') && !g.bossFight && !g.dg) saverStart(t);
@@ -7162,7 +7176,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, wakeT: () => wakeEat, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다

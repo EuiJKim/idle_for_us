@@ -70,7 +70,7 @@ export class S2Net {
     let me = rows.findIndex((r) => r.uid === this.uid) + 1, mine = null;
     if (!me) {
       const ms = await fs.getDoc(fs.doc(col, this.uid));
-      if (ms.exists()) { mine = ms.data()[field]; const c = await fs.getCountFromServer(fs.query(col, fs.where(field, '>', mine))); me = c.data().count + 1; }
+      if (ms.exists()) { mine = ms.data()[field] ?? null; if (mine != null) { const c = await fs.getCountFromServer(fs.query(col, fs.where(field, '>', mine))); me = c.data().count + 1; } }   // v833 그 칸이 없는 문서면 등수 밖(곧 올라가요)
     }
     return { rows, me, mine };
   }

@@ -5573,6 +5573,70 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  // v833 절전을 깨우는 누름이 아래 단추 · 창 바깥을 누르지 않는다 · 익명 기록 안내는 절전 중엔 안 뜬다 · 알림은 셋까지 · 서열 「최고 칸」 · 세워 든 화면의 업적 알림
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p833')) {
+    console.log('— v833 절전을 깨우는 손가락이 아래 것을 누르지 않는다');
+    for (const [VW, VH, touch, rot] of [[844, 390, true, false], [568, 320, true, false], [390, 844, true, true], [1280, 720, false, false]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: touch, isMobile: rot }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      await ctx.addInitScript(() => { window.__s2stat = true; });
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      const tag = `v833 ${VW}x${VH}${rot ? ' 돌린 화면' : ''}${touch ? ' 손가락' : ' 마우스'}`;
+      await page.evaluate(() => { const S = window.__s2, net = S.net, g = S.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; Object.defineProperty(net, 'online', { get: () => true, configurable: true }); net.uid = 'me'; net.status = 'online';
+        window.__sent = []; net.statPush = async (rid, d) => { window.__sent.push({ rid, d }); return true; }; net.statDel = async () => true; net.pushProfile = async () => true; net.wbTotal = async () => ({}); net.guildGet = async () => null; });
+      for (let i = 0; i < 6; i++) { const had = await page.evaluate(() => { const e = document.querySelector('.co-skip'); if (e && e.offsetHeight) { e.click(); return 1; } return 0; }); if (!had) break; await page.waitForTimeout(250); }   // 첫 판 길 안내는 넘긴다
+      const press = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
+      const st = () => page.evaluate(() => ({ saver: window.__s2.saverOn(), dom: !!document.getElementById('saver'), win: document.getElementById('panel').classList.contains('open'), modal: !document.getElementById('modal').classList.contains('hidden'), h: document.querySelector('#modal h2')?.textContent || '', ok: window.__s2.statT.st().ok, auto: window.__s2.g.S.auto !== false, eat: window.__s2.wakeT() }));
+      const nav = () => page.evaluate(() => { const e = [...document.querySelectorAll('button')].find((x) => x.offsetHeight && x.textContent.trim() === '캐릭터'); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      const sleepOn = async () => { await page.evaluate(() => window.__s2.saverStart()); await page.waitForTimeout(250); };
+      const shut = () => page.evaluate(() => { document.getElementById('panel-close')?.click(); const m = document.getElementById('modal'); if (!m.classList.contains('hidden')) m.classList.add('hidden'); });
+      // 1) 첫 화면 — 절전 → 「캐릭터」 단추 자리를 누른다: 깨어나기만 하고 창은 안 열린다. 다시 누르면 열린다
+      const nb = await nav(); await sleepOn(); const a0 = await st(); await press(nb[0], nb[1]); await page.waitForTimeout(700); const a1 = await st();
+      await press(nb[0], nb[1]); await page.waitForTimeout(450); const a2 = await st(); await shut(); await page.waitForTimeout(200);
+      ok(a0.saver && a0.dom && !a1.saver && !a1.dom && !a1.win && a1.eat === 0 && a2.win, `${tag} 절전을 깨운 누름은 아래 「캐릭터」 단추를 누르지 않는다(전: 손가락이면 창이 열림) · 다음 누름은 그대로 듣는다`, JSON.stringify([a0, a1, a2]));
+      // 2) 자판 — 깨운 글쇠는 거기서 끝(숫자 = 창 열기 · Delete = 자동 끄기 · Esc = 창 닫기)
+      await sleepOn(); await page.keyboard.press('1'); await page.waitForTimeout(300); const k1 = await st(); await page.keyboard.press('1'); await page.waitForTimeout(350); const k2 = await st(); await shut(); await page.waitForTimeout(150);
+      await sleepOn(); await page.keyboard.press('Delete'); await page.waitForTimeout(300); const k3 = await st();
+      ok(!k1.saver && !k1.win && k2.win && !k3.saver && k3.auto === a0.auto, `${tag} 깨운 글쇠(숫자 · Delete)는 창을 열거나 자동을 끄지 않는다 · 다음 글쇠는 듣는다`, JSON.stringify([k1, k2, k3]));
+      // 3) 절전 아래에 떠 있는 창 — 깨운 누름이 창 바깥에 닿아도 닫히지 않는다 · 다음 바깥 누름은 닫는다
+      await sleepOn(); await page.evaluate(() => document.querySelector('#tl .cur-pill[data-gqmat="gold"]').click()); await page.waitForTimeout(350); const m0 = await st();
+      await press(4, 4); await page.waitForTimeout(700); const m1 = await st();
+      await sleepOn(); const m1b = await st();   // 절전에 들어가면 열린 창은 닫는다(전부터)
+      await page.evaluate(() => document.querySelector('#tl .cur-pill[data-gqmat="gold"]').click()); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(350); const m2 = await st();
+      await press(4, 4); await page.waitForTimeout(450); const m3 = await st();
+      ok(m0.saver && m0.modal && !m1.saver && m1.modal && !m1b.modal && !m2.saver && m2.modal && !m3.modal, `${tag} 절전 아래의 창 — 깨운 누름 · Esc로는 안 닫힌다(전: 바깥 누름 = 닫힘) · 다음 바깥 누름은 닫는다`, JSON.stringify([m0, m1, m1b, m2, m3]));
+      // 4) 익명 기록 안내 — 절전 중엔 띄우지 않는다. 깨어난 뒤에 뜨고, 뜬 것을 본 뒤의 바깥 누름이 「알겠어요」
+      await page.evaluate(async () => { const { cumExp } = await import(new URL('js/s2/tables/exp.js', location.href).href), g = window.__s2.g; g.addExp(cumExp(5) - cumExp(g.S.hero.lv) - g.S.hero.exp + 1); }); await page.waitForTimeout(300);
+      for (let i = 0; i < 6; i++) { const busy = await page.evaluate(() => { const m = document.getElementById('modal'); if (!m.classList.contains('hidden')) m.classList.add('hidden'); document.getElementById('res').className = ''; const g = window.__s2.g; if (g.bossFight) g.endChallenge(false); return !!document.querySelector('#feat') || document.getElementById('res').classList.contains('open'); }); if (!busy) break; await page.waitForTimeout(700); await page.evaluate(() => document.querySelector('#feat')?.remove()); }
+      const tick = async () => { await page.evaluate(() => window.__s2.statT.tick(false)); await page.waitForFunction(() => !window.__s2.statT.busy()); await page.waitForTimeout(200); return st(); };
+      await sleepOn(); const s0 = await tick();
+      await press(4, 4); await page.waitForTimeout(700); const s1 = await st(), s2 = await tick(); await page.waitForTimeout(450);   // 뜨자마자(0.3초) 누른 것은 잘못 누름으로 넘긴다(v594)
+      await press(4, 4); await page.waitForTimeout(450); const s3 = await st();
+      ok(s0.saver && !s0.modal && s0.ok === 0 && !s1.saver && s1.ok === 0 && s2.modal && /익명 플레이 기록/.test(s2.h) && s2.ok === 0 && !s3.modal && s3.ok === 1, `${tag} 익명 기록 안내 — 절전 중엔 안 뜬다(전: 검은 화면 밑에 떠서 깨우는 손가락에 「알겠어요」) · 깨어난 뒤 뜨고 본 뒤에 닫아야 본 것`, JSON.stringify([s0, s1, s2, s3]));
+      // 5) 알림은 셋까지 — 여섯을 잇달아 띄워도 화면 안에 셋(가장 새 것들)
+      const toasts = () => page.evaluate(() => { const T = ['우편 보상을 받았어요 — 은자 +87만 6543 · 뽑기권 3장', '임무 보상 — 강화석 120개 · 은자 +12만 3400', '출석 보상을 받았어요', '소탕 — 폭염동 클리어 · 은자 +1억 2345만', '하루 상자를 열었어요 — 뽑기권 5장', '업적 보상 — 칭호 「천 번의 승부」']; document.getElementById('toast').innerHTML = ''; for (const t of T) window.__s2.toast(t);
+        const L = [...document.querySelectorAll('#toast .toast')], W = innerWidth, H = innerHeight; return { n: L.length, last: L.at(-1)?.textContent === T[5], first: L[0]?.textContent === T[3], inside: L.every((e) => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1; }) }; });
+      const t0 = await toasts(); await page.evaluate(() => window.__s2.openKey('mail:0')); await page.waitForTimeout(300); const t1 = await toasts(); await page.evaluate(() => { document.getElementById('toast').innerHTML = ''; }); await shut(); await page.waitForTimeout(150);
+      ok(t0.n === 3 && t0.last && t0.first && t0.inside && t1.n === 3 && t1.inside, `${tag} 알림 여섯을 잇달아 — 화면 안에 셋(새 것부터 남는다 · 전: 작은 화면은 넷째부터 화면 밖)`, JSON.stringify([t0, t1]));
+      // 6) 업적 알림 — 창을 연 채 긴 이름도 알림 안에(세워 든 화면에서 150px 한도가 풀렸었다)
+      const ach = () => page.evaluate(() => { const d = document.createElement('div'); d.className = 'achpop'; d.style.animation = 'none'; d.innerHTML = '<i>🏆</i><div><small>업적 달성!</small><b>병기 · 동료 · 영물 뽑기 100번</b><span>임무 → 업적에서 받기</span></div>'; document.body.append(d);
+        const bb = d.querySelector('b'), r = d.getBoundingClientRect(), q = bb.getBoundingClientRect(), o = { bw: bb.offsetWidth, mw: getComputedStyle(bb).maxWidth, inside: q.left >= r.left - 1 && q.top >= r.top - 1 && q.right <= r.right + 1 && q.bottom <= r.bottom + 1, clip: bb.scrollWidth > bb.clientWidth }; d.remove(); return o; });
+      const c0 = await ach(); await page.evaluate(() => window.__s2.openKey('hero:0')); await page.waitForTimeout(300); const c1 = await ach(); await shut(); await page.waitForTimeout(150);
+      ok(c0.inside && c1.inside && c1.bw <= 150 && c1.mw === '150px', `${tag} 업적 알림 — 창을 연 채 긴 이름은 150px에서 「…」(알림 밖으로 안 나감)`, JSON.stringify([c0, c1]));
+      // 7) 서열 — 내 문서에 그 칸이 없으면 등수 밖으로(던지지 않는다)
+      if (VW === 844) {
+        const rk = await page.evaluate(async () => { const net = window.__s2.net, keep = [net.fs, net.db, net.uid], calls = [];
+          net.fs = { collection: (...a) => ({ col: a.slice(1).join('/') }), orderBy: (f) => ({ ob: f }), limit: (n) => ({ lim: n }), where: (f, op, v) => { calls.push(v === undefined ? 'undefined' : v); if (v === undefined) throw new Error('Unsupported field value: undefined'); return { w: f }; }, query: (c, ...q) => ({ c, q }),
+            getDocs: async () => ({ docs: [{ id: 'a', data: () => ({ name: '가', stage: 120 }) }, { id: 'b', data: () => ({ name: '나', stage: 80 }) }] }), doc: (c, id) => ({ c, id }), getDoc: async () => ({ exists: () => !!window.__mine, data: () => window.__mine }), getCountFromServer: async () => ({ data: () => ({ count: 7 }) }) };
+          net.db = {}; net.uid = 'me'; const out = {}, run = (m) => { window.__mine = m; return net.top('stage', 'w', 50).then((x) => ({ me: x.me, mine: x.mine, n: x.rows.length }), (e) => ({ err: String(e.message || e) })); };
+          try { out.miss = await run({ name: '나', power: 5, lv: 5 }); out.has = await run({ name: '나', power: 5, lv: 5, stage: 33 }); out.zero = await run({ name: '나', stage: 0 }); out.none = await run(null); } finally { [net.fs, net.db, net.uid] = keep; }
+          return { out, calls }; });
+        ok(rk.out.miss.me === 0 && rk.out.miss.mine === null && rk.out.miss.n === 2 && rk.out.has.me === 8 && rk.out.has.mine === 33 && rk.out.zero.me === 8 && rk.out.zero.mine === 0 && rk.out.none.me === 0 && !rk.calls.includes('undefined'), `${tag} 서열 「최고 칸」 — 내 문서에 칸이 없으면 등수 밖(전: 판 전체가 「불러오지 못했어요」) · 있으면 전처럼 · 0도 값`, JSON.stringify(rk));
+      }
+      ok(errs.length === 0, `${tag} 오류 없음`, errs.slice(0, 3).join(' | '));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
