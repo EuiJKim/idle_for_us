@@ -876,6 +876,16 @@
     @keyframes cbtxt { from { transform: translate(-40px, -50%); opacity: 0; } to { transform: translateY(-50%); opacity: 1; } } @keyframes cbfade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
     .cbban { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 35; pointer-events: none; text-align: center; animation: dgban 1.3s ease forwards; text-shadow: 0 3px 10px #000; }
     .cbban b { display: block; font-size: 34px; font-weight: 900; color: #fca5a5; letter-spacing: .08em; } .cbban span { font-size: 13px; color: #fff; }
+    /* v826 칸 클리어 띠 — Stage 줄 바로 아래 한 줄(방치 칩 자리 · 그동안 칩은 숨김) · 싸움을 가리지 않고 누를 수도 없다 · 폭이 #tc보다 넓으면 왼쪽 끝을 맞춘다 */
+    .sband { position: absolute; left: 0; right: 0; top: calc(100% + 5px); width: max-content; margin: 0 auto; box-sizing: border-box; z-index: 1; pointer-events: none; display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 12px; border-radius: 999px; white-space: nowrap; background: rgba(12,9,6,.84); border: 1px solid rgba(232,200,122,.6); box-shadow: 0 3px 12px rgba(0,0,0,.45); animation: sband 2.4s ease forwards; }
+    .sband b { font-size: 13px; font-weight: 900; letter-spacing: .03em; background: linear-gradient(180deg, #fff7d6, #f2c14e 55%, #c9821f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .sband span { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #fff; font-variant-numeric: tabular-nums; } .sband span em { font-style: normal; color: #d9cfb8; } .sband span .coin { width: 12px; height: 12px; margin-left: 5px; } .sband .coin.st { background: radial-gradient(circle at 35% 30%, #e0f2fe, #60a5fa 55%, #1e3a8a); border-radius: 30% 60% 40% 55%; transform: rotate(-12deg); }
+    .sband small { font-size: 11px; color: #f0dca6; }
+    .sband.chb { border-color: rgba(248,113,113,.65); }
+    #tc:has(.sband) .idl { visibility: hidden; } body.bossing .sband { display: none; }
+    html.w800 .sband { gap: 6px; padding: 0 9px; } html.w800 .sband small, html.w720 .sband span em { display: none; } html.w800 .sband b { font-size: 12.5px; } html.w800 .sband span { font-size: 11.5px; } html.w720 .sband span .coin:first-of-type { margin-left: 0; }
+    @keyframes sband { 0% { opacity: 0; transform: translateY(-8px) scale(.94); } 8% { opacity: 1; transform: scale(1.06); } 14% { transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+    @media (prefers-reduced-motion: reduce) { .sband { animation: none; } }
     .cbban.ult b { color: #f87171; font-size: 40px; } .cbban.stun b { color: #fde68a; } .cbban.win { animation-duration: 1.6s; } .cbban.win b { color: #fff; font-size: 46px; text-shadow: 0 0 18px #facc15, 0 0 36px #f59e0b; }
     /* 전직 사다리(jb-) — 왼쪽 무인 · 오른쪽 차수 카드 다섯 · 전직 순간 띠 */
     .jb { display: grid; grid-template-columns: minmax(150px, 34%) 1fr; gap: 10px; align-items: start; }

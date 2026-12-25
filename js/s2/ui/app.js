@@ -2766,7 +2766,7 @@ function paintWin() {
     c1(R('그래픽', opt.gfx === 'low' ? '낮음(배터리 아낌 · 흙먼지 · 은자 연출 끔)' : '높음', [['바꾸기', () => { opt.gfx = opt.gfx === 'low' ? 'high' : 'low'; saveOpt(); paintWin(); }]], '畵'));
     c1(tg('글자 크게', 'big', '창과 카드의 글자 · 단추를 크게(들판은 그대로)', '大'));   // v762
     c1(R('피해 숫자', { all: '전부', crit: '치명만', off: '끄기' }[opt.nums], [['바꾸기', () => { opt.nums = { all: 'crit', crit: 'off', off: 'all' }[opt.nums]; saveOpt(); paintWin(); }]], '數'));
-    c1(tg('화면 흔들림', 'shake', '큰 무공 · 두목 패턴 · 당겨짐', '搖'), tg('피해 측정기', 'dps', '들판 왼쪽 위에 초당 피해 · 분당 처치', '測'), tg('두목전 결과 자동 진행', 'autoNext', '결과 창이 3초 뒤 저절로 닫히고 다음으로', '進'));
+    c1(tg('화면 흔들림', 'shake', '큰 무공 · 두목 패턴 · 당겨짐', '搖'), tg('피해 측정기', 'dps', '들판 왼쪽 위에 초당 피해 · 분당 처치', '測'), tg('두목전 결과 자동 진행', 'autoNext', '칸 두목은 창 없이 띠로 지나가고 · 다른 결과 창은 3초 뒤 저절로 닫힘', '進'));
     { const ir = installRow(R); if (ir) c1(ir); }   // v808
     if (document.documentElement.requestFullscreen) c1(R('전체 화면', fsEl() ? '켜짐' : '주소창 없이 화면을 다 쓴다(안드로이드 · 컴퓨터)', [[fsEl() ? '끄기' : '켜기', () => { play('click'); goFull(!fsEl()); setTimeout(paintWin, 300); }]], '全'));
     // v629 컴퓨터 화면 고정 — 가로 틀(높이 720)을 창 크기에 맞춰 키움 / 끄면 창 전체를 그대로(예전처럼)
@@ -6079,8 +6079,9 @@ function agRun(t) {
 const RES_MS = 3000;
 function showResult(f) {
   const ch = Math.ceil(f.idx / 10), st = ((f.idx - 1) % 10) + 1, win = f.k === 'stage-clear', auto = opt.autoNext;
-  if (win && auto && !f.chb?.first && document.body.classList.contains('winopen')) {   // v638 창을 보는 중이면 결과 창이 창을 덮지 않게 — 한 줄 알림만(자동 진행일 때 · 첫 장 두목 처치는 그대로 보여 줌)
-    toast(`${ch}장 ${st}칸 클리어 — 은자 +${unit(f.gold)}`); addLog(`${ch}장 ${st}칸 클리어 · ${(f.ms / 1000).toFixed(1)}초`); return;
+  if (win && auto && !f.chb?.first && !f.chb?.manual) {   // v826 자동 진행이면 창 대신 지나가는 띠 — 싸움을 덮지도 어둡게 하지도 않는다(창은 장 두목 첫 처치 · 자동 피하기 없이 첫 처치 · 진 때 · 자동 진행을 끈 때만) · v638 창을 보는 중이면 한 줄 알림
+    if (document.body.classList.contains('winopen')) toast(`${ch}장 ${st}칸 클리어 — 은자 +${unit(f.gold)}`); else { play('clear'); bgm(chapterOf(g.zoneLv())); stageBand(f, ch, st); }
+    addLog(`${ch}장 ${st}칸 클리어 · ${(f.ms / 1000).toFixed(1)}초`); return;
   }
   play(win ? 'clear' : 'fail'); bgm(chapterOf(g.zoneLv()));
   const sec = (f.ms / 1000).toFixed(1), nch = Math.ceil(f.next / 10), nst = ((f.next - 1) % 10) + 1, newCh = win && nch !== ch;
@@ -6118,6 +6119,14 @@ function showResult(f) {
     pulseTipWire(); ofTipWire();   // v634 가장 뒤처진 것 「가기」 · v821 낡은 두목 차림 「차림」
   }
   addLog(win ? `${ch}장 ${st}칸 클리어 · ${sec}초` : `${ch}장 ${st}칸 두목에게 졌어요(${f.bossLeft}% 남음)`);
+}
+// v826 칸 클리어 띠 — Stage 줄(#tc) 바로 아래 한 덩어리 · 누를 수 없고 2.4초 뒤 사라진다 · 잇따라 깨면 앞의 것을 갈아 끼운다
+function stageBand(f, ch, st) {
+  for (const o of document.querySelectorAll('.sband')) o.remove();
+  const nch = Math.ceil(f.next / 10), tix = f.tix + (f.chb?.tix2 || 0), stn = f.chb?.stones || 0;
+  const d = document.createElement('div'); d.className = `sband${f.chb ? ' chb' : ''}`;
+  d.innerHTML = `<b>${f.chb ? `${ch}장 두목 격파` : `${ch}장 ${st}칸 클리어`}</b><span><em>${(f.ms / 1000).toFixed(1)}초</em><i class="coin s"></i>+${fmt(f.gold)}${tix ? `<i class="coin t"></i>+${tix}` : ''}${stn ? `<i class="coin st"></i>+${stn}` : ''}</span>${f.clean ? `<small>무상처 +${fmt(f.clean.gold)}${f.clean.stones ? ` · 강화석 +${f.clean.stones}` : ''}</small>` : nch !== ch && !f.chb ? `<small>새 장 — ${nch}장 ${esc(chapterName(f.next))}</small>` : ''}`;   // 은자는 짧게(fmt) — 띠가 길어지면 옆 칩을 덮는다 · 장 두목은 받는 것이 많아 「새 장」 줄을 뺀다(위 사냥터 이름이 바로 바뀐다)
+  $('tc').append(d); setTimeout(() => d.remove(), 2400);
 }
 // v534 전투력 오름 — 0.5초 안에 바뀐 만큼 모아 「전투력 ▲ +N」 · 위 전투력 숫자가 번쩍(내려가면 붉게)
 let pwLast = 0, pwAcc = 0, pwAt = 0, pwStart = 0;

@@ -1552,7 +1552,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(!hit(R.pw, R.tc), `v630 ${W}×${H} 전투력 알림이 사냥터 이름 · Stage 줄을 가리지 않음`, R.pw ? R.pw.map(Math.round).join(',') : '알림 없음');
       if (W === 844 || W === 667) {
         // 결과 창 — 알림이 「다음 스테이지」 단추를 가리지 않는다
-        await page.evaluate(() => { const g = window.__s2.g; delete g.autoReady; g.challenge(); });
+        await page.evaluate(() => { const g = window.__s2.g; delete g.autoReady; g.stage().kills = 99; g.challenge(); if (g.bossFight) g.endChallenge(false); });   // v826 이기면 창 대신 띠 → 진 창(단추 셋)으로 본다
         await page.waitForSelector('#res.open', { timeout: 30000 }).catch(() => {});
         if (await page.isVisible('#res.open')) {
           await page.evaluate(() => window.__s2.toast('현상수배 완료! 알림 시험'));
@@ -2287,8 +2287,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const t4 = await page.evaluate(async () => { window.__s2.opt.autoNext = true; window.__s2.showResult({ k: 'stage-clear', idx: 1, next: 2, ms: 1200, gold: 100, tix: 0 }); await new Promise((r) => setTimeout(r, 100)); return { res: document.getElementById('res').classList.contains('open'), toast: document.getElementById('toast').textContent }; });
       ok(!t4.res && /1장 1칸 클리어/.test(t4.toast), `v638 ${VW} 창을 보는 중에는 STAGE CLEAR 창 대신 한 줄`, JSON.stringify(t4));
       await page.click('#panel-close'); await page.waitForTimeout(200);
-      const t5 = await page.evaluate(async () => { window.__s2.showResult({ k: 'stage-clear', idx: 1, next: 2, ms: 1200, gold: 100, tix: 0 }); await new Promise((r) => setTimeout(r, 100)); const o = document.getElementById('res').classList.contains('open'); document.getElementById('rout')?.click(); return o; });
-      ok(t5, `v638 ${VW} 창이 닫혀 있으면 결과 창 그대로`);
+      const t5 = await page.evaluate(async () => { window.__s2.showResult({ k: 'stage-clear', idx: 1, next: 2, ms: 1200, gold: 100, tix: 0 }); await new Promise((r) => setTimeout(r, 100)); const o = { res: document.getElementById('res').classList.contains('open'), band: document.querySelector('#tc .sband b')?.textContent || '' }; window.__s2.opt.autoNext = false; window.__s2.showResult({ k: 'stage-clear', idx: 1, next: 2, ms: 1200, gold: 100, tix: 0 }); await new Promise((r) => setTimeout(r, 100)); o.res2 = document.getElementById('res').classList.contains('open'); document.getElementById('rout')?.click(); window.__s2.opt.autoNext = true; return o; });
+      ok(!t5.res && /1장 1칸 클리어/.test(t5.band) && t5.res2, `v826 ${VW} 창이 닫혀 있으면 띠(창 없음) · 자동 진행을 끄면 결과 창 그대로`, JSON.stringify(t5));
       // 무공 그림 — 범위가 아무리 넓어도 화면 절반쯤까지
       const t6 = await page.evaluate(() => { const S = window.__s2; return { big: S.skPaintTest(5, 2000, 'circle'), small: S.skPaintTest(1, 60, 'arc') }; });
       ok(t6.big && t6.big.R < 2000 && t6.big.R * 2.2 * 1.6 <= 844 * 0.5 + 1 && t6.small.R === 60, `v638 ${VW} 무공 그림 너비 — 넓은 범위는 화면 절반까지 · 좁은 것은 그대로`, JSON.stringify(t6));
@@ -2556,8 +2556,9 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.screenshot({ path: path.join(OUT, `s2-daysum-${VW}.png`) });
       await page.click('#modal .btn:has-text("확인")').catch(() => {}); await page.waitForTimeout(200);
       // 결과 창 — 무상처 한 줄
-      const rc = await page.evaluate(async () => { window.__s2.showResult({ k: 'stage-clear', idx: 3, next: 4, ms: 9000, gold: 300, tix: 1, clean: { pats: 3, gold: 100, stones: 0 } }); await new Promise((r) => setTimeout(r, 200)); const t = document.querySelector('#res .rclean')?.textContent || ''; document.getElementById('rout')?.click(); return t; });
-      ok(/무상처/.test(rc) && /3번/.test(rc) && /\+100/.test(rc), `v647 ${VW} 결과 창 — 무상처 한 줄`, rc);
+      const rc = await page.evaluate(async () => { const S = window.__s2, f = { k: 'stage-clear', idx: 3, next: 4, ms: 9000, gold: 300, tix: 1, clean: { pats: 3, gold: 100, stones: 0 } }, a0 = S.opt.autoNext; S.opt.autoNext = true; S.showResult(f); await new Promise((r) => setTimeout(r, 200)); const band = document.querySelector('#tc .sband small')?.textContent || '';
+        S.opt.autoNext = false; S.showResult(f); await new Promise((r) => setTimeout(r, 200)); const t = document.querySelector('#res .rclean')?.textContent || ''; document.getElementById('rout')?.click(); S.opt.autoNext = a0; return { t, band }; });
+      ok(/무상처/.test(rc.t) && /3번/.test(rc.t) && /\+100/.test(rc.t) && /무상처 \+100/.test(rc.band), `v647 ${VW} 무상처 — 띠에는 짧게(v826 자동 진행) · 결과 창(자동 진행 끔)에는 한 줄`, JSON.stringify(rc));
       ok(errs.length === 0, `v647 ${VW} 콘솔 오류 없음`, errs.slice(0, 3).join(' | '));
       await page.evaluate(() => window.__s2.freeze?.());
       await ctx.close();
@@ -5013,6 +5014,73 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
     ok(!bad.length, 'v824 첫 화면 — 열네 크기(세워 든 손전화 일곱) 모두 넘침 없이 안내 줄 · 「Google로 이어하기」가 창 안 · 그림 90px 이상', bad.length ? JSON.stringify(bad) : seen.join(' · '));
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p826')) {
+    console.log('— v826 칸 클리어는 창 대신 띠 — 싸움을 덮지 않는다 · 창은 첫 장 두목 · 진 때 · 자동 진행을 끈 때만');
+    const mk = async (w, h, touch = true) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(touch ? { hasTouch: true, isMobile: true } : {}) }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; S.opt.autoNext = true; }); await page.waitForTimeout(300);
+      return { ctx, page, errs }; };
+    const F = { k: 'stage-clear', idx: 3, next: 4, ms: 9000, gold: 1234, tix: 1 };
+    // 가) 화면 크기마다 — 띠가 뜨고(창 없음) · Stage 줄 바로 아래 · 화면 안 · 다른 HUD를 덮지 않음 · 싸우는 자리(화면 가운데 아래)는 비워 둠 · 누를 수 없음
+    for (const [w, h, touch] of [[844, 390, true], [667, 375, true], [568, 320, true], [1280, 720, false], [390, 844, true]]) {
+      const P = await mk(w, h, touch);
+      const r = await P.page.evaluate(async (F) => { const S = window.__s2; S.showResult(F); await new Promise((q) => setTimeout(q, 700));
+        const rot = document.documentElement.classList.contains('rot'), B = document.body.getBoundingClientRect();
+        // 돌린 화면에서는 getBoundingClientRect의 축이 뒤바뀐다 → 게임 좌표(왼쪽 위가 0,0)로 바꿔 견준다
+        const R = (e) => { if (!e) return null; const q = e.getBoundingClientRect(); if (!q.width || !q.height || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') return null; return rot ? [q.top - B.top, B.right - q.right, q.bottom - B.top, B.right - q.left] : [q.left, q.top, q.right, q.bottom]; };
+        const band = document.querySelector('#tc .sband'), GW = rot ? B.height : B.width, GH = rot ? B.width : B.height;
+        const others = {}; for (const id of ['tl', 'tr', 'qc', 'nx', 'fc', 'rc', 'bf', 'ev', 'tg', 'idl', 'sp', 'chap-row', 'btn-boss', 'loglines', 'me']) { const q = R(document.getElementById(id)); if (q) others[id] = q; }
+        return { rot, res: document.getElementById('res').classList.contains('open'), band: R(band), txt: band?.textContent || '', title: band?.querySelector('b')?.textContent || '', pe: band ? getComputedStyle(band).pointerEvents : '', coins: band ? band.querySelectorAll('.coin').length : 0, GW, GH, others, lv: S.g.stage().idx }; }, F);
+      const hit = (a, c) => a && c && a[0] < c[2] - 1 && c[0] < a[2] - 1 && a[1] < c[3] - 1 && c[1] < a[3] - 1, bd = r.band;
+      const over = Object.entries(r.others).filter(([, q]) => hit(bd, q)).map(([k]) => k);
+      ok(!r.res && bd && r.title === '1장 3칸 클리어' && /9\.0초/.test(r.txt) && /\+1,?234/.test(r.txt) && /\+1$/.test(r.txt) && r.coins === 2 && r.pe === 'none' && bd[3] - bd[1] <= 24, `v826 ${w}×${h} 이기면 창 없이 띠 한 줄 — 칸 · 걸린 시간 · 은자 · 뽑기권 · 누를 수 없음`, JSON.stringify({ res: r.res, txt: r.txt, pe: r.pe, h: bd && Math.round(bd[3] - bd[1]) }));
+      ok(bd && bd[0] >= 0 && bd[2] <= r.GW + 1 && bd[1] >= 0 && bd[3] <= r.GH * 0.42 && r.others.sp && bd[1] >= r.others.sp[3] - 1 && !over.length, `v826 ${w}×${h} 띠 자리 — Stage 줄 아래 · 화면 위쪽 42% 안(싸우는 자리는 비움) · 다른 HUD를 덮지 않음${r.rot ? ' · 세워 든 화면' : ''}`, JSON.stringify({ band: bd && bd.map(Math.round), GW: Math.round(r.GW), GH: Math.round(r.GH), over }));
+      // 2.4초 뒤 사라진다 · 잇따라 깨면 하나만
+      const two = await P.page.evaluate(async (F) => { const S = window.__s2; S.showResult(F); S.showResult({ ...F, idx: 4, next: 5 }); await new Promise((q) => setTimeout(q, 150)); const n = document.querySelectorAll('.sband').length, t = document.querySelector('.sband b')?.textContent; await new Promise((q) => setTimeout(q, 2600)); return { n, t, left: document.querySelectorAll('.sband').length }; }, F);
+      ok(two.n === 1 && two.t === '1장 4칸 클리어' && two.left === 0, `v826 ${w}×${h} 잇따라 깨면 띠는 하나(새것) · 2.4초 뒤 사라짐`, JSON.stringify(two));
+      ok(!P.errs.length, `v826 ${w}×${h} 콘솔 오류 없음`, P.errs.slice(0, 3).join(' | '));
+      await P.ctx.close();
+    }
+    // 가-2) 가장 긴 띠(큰 은자 · 다시 잡은 장 두목 · 강화석 · 새 장)도 화면 안 · 다른 HUD를 덮지 않는다
+    for (const [w, h] of [[844, 390], [740, 360], [667, 375], [568, 320]]) {
+      const P = await mk(w, h);
+      const r = await P.page.evaluate(async (F) => { const S = window.__s2; S.showResult({ ...F, idx: 190, next: 191, ms: 59900, gold: 987654321, tix: 10, chb: { ch: 19, name: '시험 두목', title: '시험', first: false, gear: null, stones: 3, tix2: 2 } }); await new Promise((q) => setTimeout(q, 700));
+        const R = (e) => { if (!e) return null; const q = e.getBoundingClientRect(); if (!q.width || !q.height || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') return null; return [q.left, q.top, q.right, q.bottom]; };
+        const others = {}; for (const id of ['tl', 'tr', 'qc', 'nx', 'fc', 'rc', 'bf', 'ev', 'tg', 'sp', 'me']) { const q = R(document.getElementById(id)); if (q) others[id] = q; }
+        return { band: R(document.querySelector('#tc .sband')), txt: document.querySelector('#tc .sband')?.textContent || '', others, W: innerWidth }; }, F);
+      const hit = (a, c) => a && c && a[0] < c[2] - 1 && c[0] < a[2] - 1 && a[1] < c[3] - 1 && c[1] < a[3] - 1, over = Object.entries(r.others).filter(([, q]) => hit(r.band, q)).map(([k]) => k);
+      ok(r.band && r.band[0] >= 0 && r.band[2] <= r.W && !over.length && /19장 두목 격파/.test(r.txt) && /\+9\.[0-9]억\+12\+3$/.test(r.txt), `v826 ${w}×${h} 가장 긴 띠도 화면 안 · 다른 HUD를 덮지 않음`, JSON.stringify({ band: r.band && r.band.map(Math.round), over, txt: r.txt }));
+      await P.ctx.close();
+    }
+    // 나) 창이 그대로 뜨는 때 — 첫 장 두목 처치 · 진 때 · 자동 진행을 끈 때 / 다시 잡은 장 두목 · 새 장은 띠
+    { const P = await mk(844, 390);
+      const r = await P.page.evaluate(async (F) => { const S = window.__s2, R = document.getElementById('res'), wait = (ms) => new Promise((q) => setTimeout(q, ms)), o = {};
+        const chb = { ch: 1, name: '시험 두목', title: '시험', first: true, gear: { g: 2, up: 0, slot: 'weapon' }, stones: 0, tix2: 0 };
+        S.showResult({ ...F, idx: 10, next: 11, tix: 10, chb }); await wait(150); o.first = { res: R.classList.contains('open'), t: R.querySelector('.rtitle')?.textContent, band: !!document.querySelector('.sband') }; document.getElementById('rout')?.click();
+        S.showResult({ ...F, idx: 10, next: 11, tix: 10, chb: { ...chb, first: false, stones: 3, tix2: 2 } }); await wait(150); const bd = document.querySelector('.sband'); o.again = { res: R.classList.contains('open'), t: bd?.querySelector('b')?.textContent, txt: bd?.textContent || '', chb: !!bd?.classList.contains('chb'), sm: bd?.querySelector('small')?.textContent || '', coins: bd ? bd.querySelectorAll('.coin').length : 0 };
+        S.showResult({ ...F, idx: 210, next: 211 }); await wait(150); o.newch = { res: R.classList.contains('open'), sm: document.querySelector('.sband small')?.textContent || '' };
+        for (const q of document.querySelectorAll('.sband')) q.remove(); S.showResult({ ...F, idx: 10, next: 11, tix: 10, chb: { ...chb, first: false, manual: 5 } }); await wait(150); o.man = { res: R.classList.contains('open'), t: R.textContent, band: !!document.querySelector('.sband') }; document.getElementById('rout')?.click();
+        S.showResult({ k: 'stage-fail', idx: 3, next: 3, ms: 60000, limitMs: 60000, bossLeft: 40, deaths: 0 }); await wait(150); o.lose = { res: R.classList.contains('open') && R.classList.contains('lose'), t: R.querySelector('.rtitle')?.textContent }; document.getElementById('rout')?.click();
+        S.opt.autoNext = false; S.showResult(F); await wait(150); o.off = { res: R.classList.contains('open') && R.classList.contains('win'), t: R.querySelector('.rtitle')?.textContent, timed: R.classList.contains('timed') }; document.getElementById('rout')?.click(); await wait(50); o.closed = !R.classList.contains('open'); S.opt.autoNext = true;
+        return o; }, F);
+      ok(r.first.res && r.first.t === 'BOSS DEFEATED' && !r.first.band, 'v826 첫 장 두목 처치는 결과 창 그대로(칭호 · 확정 장비)', JSON.stringify(r.first));
+      ok(!r.again.res && r.again.t === '1장 두목 격파' && r.again.chb && /\+12\+3$/.test(r.again.txt) && r.again.coins === 3 && r.again.sm === '', 'v826 다시 잡은 장 두목은 띠 — 뽑기권(칸 10 + 두목 2) · 강화석(그림)', JSON.stringify(r.again));
+      ok(!r.newch.res && /^새 장 — 22장/.test(r.newch.sm), 'v826 장 두목이 없는 칸에서 장이 바뀌면 띠에 「새 장」 한 줄', JSON.stringify(r.newch));
+      ok(r.lose.res && r.lose.t === '도전 실패', 'v826 지면 결과 창 그대로(까닭 · 강해지기)', JSON.stringify(r.lose));
+      ok(r.man.res && /자동 피하기 없이 첫 처치/.test(r.man.t) && !r.man.band, 'v826 자동 피하기 없이 첫 처치(장마다 한 번)는 결과 창 그대로', JSON.stringify(r.man));
+      ok(r.off.res && r.off.t === 'STAGE CLEAR' && !r.off.timed && r.closed, 'v826 자동 진행을 끄면 이겨도 결과 창(누를 때까지)', JSON.stringify(r.off));
+      // 다) 진짜 싸움 — 두목을 이기면 칸이 넘어가고 창 없이 띠 · 싸움은 그대로 이어진다(어두운 막 없음)
+      const real = await P.page.evaluate(async () => { const S = window.__s2, g = S.g, T = g.stage(), i0 = T.idx, w0 = g.S.wallet['ticket:gear'] || 0; T.kills = 99; g.challenge(); const inB = !!g.bossFight; g.endChallenge(true);
+        let band = null; for (let i = 0; i < 40 && !band; i++) { await new Promise((q) => setTimeout(q, 100)); band = document.querySelector('#tc .sband'); }
+        return { inB, i0, i1: T.idx, tix: (g.S.wallet['ticket:gear'] || 0) - w0, band: band?.textContent || '', res: document.getElementById('res').classList.contains('open'), dim: getComputedStyle(document.getElementById('res')).display }; });
+      ok(real.inB && real.i1 === real.i0 + 1 && real.tix === 1 && /1장 1칸 클리어/.test(real.band) && !real.res && real.dim === 'none', 'v826 진짜 두목전 — 이기면 다음 칸 · 뽑기권 +1 · 창도 어두운 막도 없이 띠', JSON.stringify(real));
+      // 라) 창을 보는 중이면 띠 대신 한 줄 알림(v638 그대로)
+      const win = await P.page.evaluate(async (F) => { const S = window.__s2; for (const o of document.querySelectorAll('.sband')) o.remove(); S.openKey('hero:0'); await new Promise((q) => setTimeout(q, 300)); S.showResult(F); await new Promise((q) => setTimeout(q, 150)); const o = { band: !!document.querySelector('.sband'), toast: document.getElementById('toast').textContent, res: document.getElementById('res').classList.contains('open') }; document.getElementById('panel-close')?.click(); return o; }, F);
+      ok(!win.band && !win.res && /1장 3칸 클리어/.test(win.toast), 'v826 창을 보는 중이면 띠 대신 한 줄 알림', JSON.stringify(win));
+      ok(!P.errs.length, 'v826 콘솔 오류 없음', P.errs.slice(0, 3).join(' | '));
+      await P.ctx.close(); }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p825')) {
     console.log('— v825 세워 든 손전화(돌린 화면) — 눕힌 화면과 같은 배치 · 묶음으로 내려가기 · 길 안내 구멍 · 5차 컷인 띠');
