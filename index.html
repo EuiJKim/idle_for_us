@@ -263,6 +263,7 @@
     #sp { position: relative; margin-top: 3px; height: 16px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); overflow: hidden; }
     #sp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #d49a2a, #ffd56a); transition: width .25s; }
     #sp.boss #sp-fill { background: linear-gradient(90deg, #7f1d1d, #ef4444); transition: none; }
+    #sp.wait #sp-fill { background: linear-gradient(90deg, #1e5f8a, #5cc4f2); }   /* v832 자동 도전을 기다리는 동안 — 다시 나아갈 전투력까지 */
     #sp-txt { position: absolute; inset: 0; font-size: 11px; font-weight: 800; line-height: 15px; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
     #btn-boss { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); top: calc(var(--st) + 46px); bottom: auto; font-family: inherit; padding: 6px 16px; border-radius: 999px; font-weight: 800; font-size: 13px; color: #fff; background: linear-gradient(180deg, #c0392b, #7c1a1f); border: 1px solid #ffb4a8; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
     #btn-boss.ready { animation: pts-glow 1.4s ease-in-out infinite; }
@@ -992,7 +993,7 @@
     .enh2 .note { margin: 0; font-size: 11.5px; } .enh2 .btn-row { margin-top: auto; display: flex; gap: 6px; } .enh2 .btn-row .btn { flex: 1; min-height: 44px; }
     .need-h { font-size: 11.5px; color: rgba(255,255,255,.5); } .need { display: grid; gap: 4px; }
     .need-r { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); font-size: 13px; }
-    .need-r b { text-align: right; font-variant-numeric: tabular-nums; } .need-r small { grid-column: 1 / -1; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .need-r b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .ct { white-space: nowrap; }   /* v832 값 하나(은자 22만 2758)는 줄 끝에서 둘로 꺾이지 않는다 */ .need-r small { grid-column: 1 / -1; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
     .need-r.ok small { color: #86efac; } .need-r.no { border-color: rgba(252,165,165,.45); } .need-r.no small { color: #fca5a5; }
     #modal .sheet.enhs { max-height: 94vh; overflow-y: auto; } html.rot #modal .sheet.enhs { max-height: 94vw; }
     .enhs .cmp-h small .hl { font-style: normal; font-weight: 800; color: var(--gold); }
@@ -1366,7 +1367,7 @@
     #panel .gch .row.gch-tile { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0; padding: 10px 6px 6px; text-align: center; cursor: pointer; min-width: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
     #panel .gch .row.gch-tile.main { background: linear-gradient(180deg, rgba(246,207,98,.22), rgba(224,165,58,.07)); box-shadow: inset 0 0 0 1.5px rgba(246,207,98,.75), 0 0 14px rgba(232,194,106,.22); }
     .gch-tile:active { transform: translateY(1px); }
-    .gch-tile .info { flex: 1; min-width: 0; } #panel .gch-tile .name { font-size: 16px; font-weight: 900; color: #fff; white-space: nowrap; } #panel .gch-tile.main .name { font-size: 18px; color: var(--gold); } #panel .gch-tile .desc { font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.75); overflow-wrap: anywhere; }
+    .gch-tile .info { flex: 1; min-width: 0; } #panel .gch-tile .name { font-size: 16px; font-weight: 900; color: #fff; white-space: nowrap; } #panel .gch-tile.main .name { font-size: 18px; color: var(--gold); } #panel .gch-tile .desc { font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; }
     #panel-body .gch .row.gch-tile .btn { width: 100%; min-width: 0; min-height: 40px; padding: 6px 4px; }
     .gch .note { margin: 8px 0 0; }
     html.w640up body.land #wb > .gch { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: stretch; }
@@ -2120,10 +2121,10 @@
     /* v6xx 캐릭터 — 스탯(st-) · 기록(rc-) · 마스터리(ma-) */
     #panel .st-hero { display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; border-radius: 12px; background: linear-gradient(100deg, rgba(212,166,74,.24), rgba(255,255,255,.03) 62%); box-shadow: inset 0 0 0 1px rgba(232,200,122,.32); }
     #panel .st-cv { display: block; width: 66px; height: 78px; }
-    #panel .st-pw { min-width: 0; } #panel .st-pw b { display: block; font-size: 30px; line-height: 1.05; font-weight: 900; color: #fde68a; letter-spacing: -.5px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+    #panel .st-pw { min-width: 0; } #panel .st-pw b { display: block; white-space: nowrap; font-size: 30px; line-height: 1.05; font-weight: 900; color: #fde68a; letter-spacing: -.5px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
     #panel .st-pw small { display: block; margin-top: 3px; font-size: 11.5px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #panel .st-split { display: grid; gap: 4px; } #panel .st-split div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 96px; padding: 4px 9px; border-radius: 8px; background: rgba(0,0,0,.32); }
-    #panel .st-split span { font-size: 11px; color: rgba(255,255,255,.55); } #panel .st-split b { font-size: 14px; font-weight: 800; color: #fff; }
+    #panel .st-split { display: grid; gap: 4px; } #panel .st-split div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 96px; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.32); }
+    #panel .st-split span { font-size: 11px; color: rgba(255,255,255,.55); } #panel .st-split b { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; }
     #panel .st-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     #panel .st-t { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 7px 4px 8px; border-radius: 10px; text-align: center; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
     #panel .st-ic { display: block; width: 34px; height: 34px; } #panel .st-ic img, #panel .rc-ic img, #panel .ma-ic img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }

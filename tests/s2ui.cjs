@@ -380,7 +380,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const s0 = await page.evaluate(() => ({ heads: [...document.querySelectorAll('#wb .card h3')].map((h) => h.firstChild.textContent.trim()), pw: document.querySelector('#wb .st-pw b')?.textContent || '', split: [...document.querySelectorAll('#wb .st-split span')].map((x) => x.textContent), hunt: document.querySelector('#wb .st-split b')?.textContent || '',
         tiles: [...document.querySelectorAll('#wb .st-tiles:not(.st-fin) .st-t')].map((t) => t.dataset.k).join(), fin: [...document.querySelectorAll('#wb .st-fin .st-f')].map((t) => t.dataset.k).join(), why: [...document.querySelectorAll('#wb .st-fin .st-w')].map((x) => x.textContent) }));
       const sp = await pics('#wb .st-ic img');
-      ok(['전투력', '능력치', '최종 피해', '스탯 배분'].every((h) => s0.heads.includes(h)) && !!s0.pw && s0.pw === s0.hunt && s0.split.join() === '사냥,대결', 'v6xx 스탯 — 전투력 띠(큰 수 = 사냥 · 대결) · 능력치 · 최종 피해 · 스탯 배분 카드', `${s0.pw} · ${s0.heads.join('/')}`);
+      ok(['전투력', '능력치', '최종 피해', '스탯 배분'].every((h) => s0.heads.includes(h)) && !!s0.pw && s0.pw.startsWith(s0.hunt) && s0.split.join() === '사냥,대결', 'v6xx 스탯 — 전투력 띠(큰 수 = 사냥 · 대결) · 능력치 · 최종 피해 · 스탯 배분 카드', `${s0.pw} · ${s0.heads.join('/')}`);
       ok(s0.tiles === 'atk,hp,def,crit' && sp.n === 4 && sp.up === 4 && s0.fin === 'final1,final2,final3,final4' && s0.why.length === 4 && /마스터리/.test(s0.why[0]) && /영물/.test(s0.why[1]) && /강호행/.test(s0.why[2]) && /동료/.test(s0.why[3]) && (await over()) <= 1, 'v6xx 스탯 — 능력치 네 칸 그림이 뜬다 · 최종 피해 ①~④ 칸마다 출처 한 줄 · 넘침 없음', `${sp.up}/${sp.n} · ${s0.why.join(' | ')}`);
       const cvN = () => page.evaluate(() => +(document.querySelector('.st-cv')?.dataset.n || 0));
       const n1 = await until(cvN, (v) => v >= 2);
@@ -673,7 +673,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.click('.nb[data-tab="char"]'); await sub('경지'); await page.waitForSelector('#wb .rl-gauge');
       const rl = () => page.evaluate(() => ({ lv: document.querySelector('#wb .rl-lv')?.textContent, mk: document.querySelectorAll('#wb .rl-mk').length, on: document.querySelectorAll('#wb .rl-mk.on').length, heart: document.querySelectorAll('#wb .rl-mk.rl-heart').length, p: document.querySelector('#wb .rl-gauge')?.style.getPropertyValue('--p'), cost: document.querySelector('#wb .rl-cost b')?.textContent || '', gain: [...document.querySelectorAll('#wb .rl-gain b')].map((x) => x.textContent).join(' '), rip: document.querySelectorAll('#wb .rl-ripple').length, eng: window.__s2.g.S.realm.lv, low: window.__s2.lowGfx() }));
       const r0 = await rl();
-      ok(r0.lv === '23' && r0.mk === 10 && r0.on === 2 && r0.heart === 3 && r0.p === '100.0%' && /^\S+$/.test(r0.cost) && r0.gain === '공격 +0.7% 체력 +0.8%' && r0.rip === 0, '경지 — 둥근 눈금(가운데 23) · 10레벨 표 열 개(둘 켜짐 · 심법 셋) · 다음 값 · 한 단계마다 공격 +0.7% 체력 +0.8%', JSON.stringify(r0));
+      ok(r0.lv === '23' && r0.mk === 10 && r0.on === 2 && r0.heart === 3 && r0.p === '100.0%' && /^\S+( \d+)?$/.test(r0.cost) && r0.gain === '공격 +0.7% 체력 +0.8%' && r0.rip === 0, '경지 — 둥근 눈금(가운데 23) · 10레벨 표 열 개(둘 켜짐 · 심법 셋) · 다음 값 · 한 단계마다 공격 +0.7% 체력 +0.8%', JSON.stringify(r0));
       await page.click('#wb .rl-up');   // v828 값 아래 단추
       const r1 = await until(rl, (v) => v.lv === '24');
       ok(r1.lv === '24' && r1.eng === 24 && (r1.low ? r1.rip === 0 : r1.rip === 2), '경지 올리기 → 24 · 금빛 물결(낮은 그래픽이면 없음)', JSON.stringify({ lv: r1.lv, rip: r1.rip }));
@@ -4168,7 +4168,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), T = g.stage(), L = () => [...document.querySelectorAll('#loglines div')].map((d) => d.textContent); g.S.hero.lv = 150; T.idx = 169; T.top = 200; T.kills = 0; g.dirtyStats = true; await Z(300);
         for (const x of [172, 171, 170]) { g.feed.push({ k: 'retreat', from: x + 1, idx: x, slow: true }); await Z(250); } await Z(500); const a = L(); g.feed.push({ k: 'retreat', from: 170, idx: 169, slow: false }); await Z(700); const b = L();
         T.failIdx = T.idx; T.failLv = 150; T.failPw = 27108631; S.openKey('content:3'); await Z(300); const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d.querySelector('.desc'); return { a, b, t: q.textContent, fit: q.scrollWidth <= q.clientWidth + 1 }; });
-      ok(v.a.filter((x) => /에서 사냥해요/.test(x)).length === 1 && /^17장 10칸에서 사냥해요 — 더 빨리/.test(v.a[0]) && /^몹이 세서 17장 9칸으로/.test(v.b[0]), `v759 ${VW} 잇따라 옮기면 한 줄 · 까닭대로`, JSON.stringify([v.a, v.b])); ok(/전투력 [\d,.만]+이면 다시 나아가요/.test(v.t) && v.fit && !errs.length, `v759 ${VW} 지도가 언제 다시 나아가는지 알려 준다`, JSON.stringify([v.t, v.fit, errs])); await ctx.close();
+      ok(v.a.filter((x) => /에서 사냥해요/.test(x)).length === 1 && /^17장 10칸에서 사냥해요 — 더 빨리/.test(v.a[0]) && /^몹이 세서 17장 9칸으로/.test(v.b[0]), `v759 ${VW} 잇따라 옮기면 한 줄 · 까닭대로`, JSON.stringify([v.a, v.b])); ok(/전투력 [\d,.만 ]+이면 다시 나아가요/.test(v.t) && v.fit && !errs.length, `v759 ${VW} 지도가 언제 다시 나아가는지 알려 준다`, JSON.stringify([v.t, v.fit, errs])); await ctx.close();
     }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p814')) {
@@ -5498,6 +5498,78 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await openDx(); const v4 = await view();
       ok(v4.sum === 350 && /별 350 \/ 350 · 보스 피해 \+35% · 체력 \+35%/.test(v4.h3[0]) && /다 모음/.test(v4.h3[1]) && v4.done.length === 10 && v4.near.length === 0 && v4.clip === 0 && v4.over <= 1 && v4.overG <= 1 && v4.cnt.every((t) => /^1,?0\d\d개$/.test(t)), `${tag} 모두 모으면 별 350 / 350 · 보스 피해 · 체력 +35% · 글이 안 넘침`, JSON.stringify([v4.h3, v4.done.length, v4.clip, v4.over, v4.overG, v4.cnt[0]]));
       ok(!errs.length, `${tag} 콘솔 오류 없음`, errs.join(' | '));
+      await ctx.close();
+    }
+  }
+  // v832 뭉개지던 숫자 — 만 단위 아랫자리 · 전투력 끝자리까지 · 기다리는 동안 「다시 나아갈 전투력」 게이지 · 좁은 화면의 짧은 은자 · 긴 수가 안 잘림
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p832')) {
+    console.log('— v832 뭉개지던 숫자 — 전투력을 끝자리까지 · 다시 나아갈 전투력');
+    for (const [VW, VH, touch] of [[844, 390, false], [568, 320, false], [1280, 720, false], [390, 844, true]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: touch, isMobile: touch }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(700);
+      const tag = `v832 ${VW}x${VH}${touch ? ' 돌린 화면' : ''}`, narrowWant = VW <= 720 && !touch;
+      const until = async (fn, pred, ms = 4000) => { const t = Date.now(); for (;;) { const v = await fn(); if (pred(v) || Date.now() - t > ms) return v; await page.waitForTimeout(100); } };
+      // 1) 숫자 틀
+      const n = await page.evaluate(() => { const N = window.__s2.numT; return { u: [9999, 10000, 26935, 50000, 999999, 1000000, 1327717, 123456789, 307736700000, 5e12 + 3e8, 2e16 + 5e12].map((x) => N.unit(x)).join('|'), p: [9999, 26935, 1355000, 99999999, 123456789].map((x) => N.pwN(x)).join('|'),
+        s: [26935, 999999, 123456789].map((x) => N.unitS(x)).join('|'), t: [9999, 87654, 1327717, 123456789, 30773670000, 5e12].map((x) => N.unitT(x)).join('|'), narrow: N.narrow() }; });
+      ok(n.u === '9999|1만|2만 6935|5만|99만 9999|100만|132만|1억 2345만|3077억 3670만|5조 3억|2경 5조', `${tag} 큰 수 — 100만 아래는 만 단위 아랫자리까지(2만 6935) · 딱 떨어지면 그대로(5만) · 그 위는 두 단위`, n.u);
+      ok(n.p === '9999|2만 6935|135만 5000|9999만 9999|1억 2345만' && n.s === '2만|99만|1억 2345만' && n.t === '9999|8만|132만|1.2억|307억|5조', `${tag} 전투력은 1억 아래 끝자리까지 · 짧은 틀(옛 모양) · 한 단위 틀(1.2억)`, JSON.stringify([n.p, n.s, n.t]));
+      ok(n.narrow === narrowWant, `${tag} 좁은 화면 여부(폭 720 이하)`, String(n.narrow));
+      // 2) 첫 화면 — 전투력 · 은자
+      const hud = () => page.evaluate(() => { const $ = (i) => document.getElementById(i), rc = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, hit = (a, b) => a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;
+        const tr = (e) => { const g = document.createRange(); g.selectNodeContents(e); return rc(g); }, sp = $('sp'), st = $('sp-txt');
+        const pills = [...document.querySelectorAll('#tl .cur-pill')].map(rc), spr = rc(sp), str = tr(st), fill = $('sp-fill');
+        return { pw: $('pw').textContent, gold: $('g-gold').textContent, tix: $('g-tix').textContent, sp: st.textContent, wait: sp.classList.contains('wait'), fill: parseFloat(fill.style.width) || 0, fillBg: getComputedStyle(fill).backgroundImage,
+          pillHit: pills.some((p) => hit(p, spr)), pwHit: hit(tr($('pw')), tr($('chap-row'))), spClip: str[0] < spr[0] - 1 || str[2] > spr[2] + 1, pv: window.__s2.pvT().sp }; });
+      await page.evaluate(() => { const g = window.__s2.g, W = g.S.wallet; g.power = (m) => (m === 'pvp' ? 5877 : 26935); W.gold = 876543; W['ticket:gear'] = 36; });
+      const h1 = await until(hud, (v) => v.pw === '2만 6935' && /^87만/.test(v.gold) && v.tix === '36');
+      ok(h1.pw === '2만 6935' && (narrowWant ? h1.gold === '87만' : /^87만 6[5-9]\d\d$/.test(h1.gold)) && !h1.pillHit && !h1.pwHit, `${tag} 첫 화면 전투력 「2만 6935」(전: 2만) · 은자 「${narrowWant ? '87만' : '87만 6543'}」 · 은자 · 뽑기권 칸이 가운데 줄과 안 겹침`, JSON.stringify(h1));
+      await page.evaluate(() => { window.__s2.g.S.wallet.gold = 123456789; });
+      const h2 = await until(hud, (v) => /억/.test(v.gold));
+      ok(h2.gold === (narrowWant ? '1.2억' : '1억 2345만') && !h2.pillHit, `${tag} 은자 1억 2345만 — ${narrowWant ? '좁은 화면은 「1.2억」' : '그대로'} · 가운데 줄과 안 겹침`, JSON.stringify([h2.gold, h2.pillHit]));
+      // 3) 자동 도전을 기다리는 동안 — 가운데 줄이 「다시 나아갈 전투력」 게이지
+      await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); T.auto = true; T.kills = 20; T.failIdx = T.idx; T.failLv = 999; T.failPw = 26935; });
+      const w1 = await until(hud, (v) => v.wait);
+      ok(w1.wait && w1.sp === (narrowWant ? '전투력 1347 남음' : 'Stage 1/10 · 도전까지 전투력 1347') && w1.fill === 0 && !w1.spClip && /92, ?196, ?242/.test(w1.fillBg), `${tag} 기다리는 중 — 「${narrowWant ? '전투력 1347 남음' : '도전까지 전투력 1347'}」 · 게이지 0%(파랑) · 글이 줄 안`, JSON.stringify(w1));
+      await page.evaluate(() => { window.__s2.g.stage().failPw = 26150; });   // 다시 나아갈 전투력 27,458 — 지금 26,935는 그 사이의 60%
+      const w2 = await until(hud, (v) => v.wait && v.fill > 1);
+      ok(w2.wait && w2.sp === (narrowWant ? '전투력 523 남음' : 'Stage 1/10 · 도전까지 전투력 523') && Math.abs(w2.fill - 60) < 0.5 && !w2.spClip && Math.abs(w2.pv - 60) <= 1, `${tag} 진 때보다 강해진 만큼 게이지가 찬다(60%) · 창 머리의 작은 줄도 같은 값`, JSON.stringify([w2.sp, w2.fill, w2.pv]));
+      await page.screenshot({ path: path.join(OUT, `s2-num832-${VW}.png`) });
+      // 지도 창의 「두목 자동 도전」 줄 — 다시 나아갈 전투력을 끝자리까지
+      await page.evaluate(() => window.__s2.openKey('content:3')); await page.waitForSelector('#wb .row'); await page.waitForTimeout(200);
+      const mp = await page.evaluate(() => { const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d?.querySelector('.desc'); return { t: q?.textContent || '', fit: !!q && q.scrollWidth <= q.clientWidth + 1 }; });
+      ok(/전투력 2만 7458/.test(mp.t) && mp.fit, `${tag} 지도 › 「두목 자동 도전」 줄에 다시 나아갈 전투력 「2만 7458」`, JSON.stringify(mp));
+      await page.evaluate(() => { window.__s2.g.stage().failIdx = -1; document.getElementById('panel-close')?.click(); });
+      const w3 = await until(hud, (v) => !v.wait);
+      ok(!w3.wait && !/도전까지|남음/.test(w3.sp), `${tag} 기다림이 풀리면 줄이 원래대로`, JSON.stringify([w3.wait, w3.sp]));
+      // 4) 긴 수가 「…」으로 잘리지 않는다 — 캐릭터(큰 전투력 한 줄) · 강화 재료 · 기록 · 뽑기 값
+      const fit = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => ({ t: e.textContent, fs: parseFloat(getComputedStyle(e).fontSize), over: e.scrollWidth - e.clientWidth, h: e.offsetHeight, w: e.clientWidth })), sel);
+      await page.evaluate(() => { const g = window.__s2.g, W = g.S.wallet; g.power = (m) => (m === 'pvp' ? 5877 : 98765432); W.gold = 876543; W['item:stone'] = 999999; W['ticket:gear'] = 0; g.dirtyStats = true; });
+      await page.evaluate(() => window.__s2.openKey('hero:0')); await page.waitForSelector('#wb .st-pw'); await page.waitForTimeout(250);
+      const f1 = await fit('#wb .st-pw > b, #wb .st-pw > small, #wb .st-split b');
+      ok(f1.length === 4 && f1[0].t === '9876만 5432' && f1[0].over <= 0 && f1[0].fs >= 16 && f1[0].h <= f1[0].fs * 1.35 && f1[1].over <= 0 && f1[2].t === '9876만' && f1[3].t === '5877', `${tag} 캐릭터 창 — 큰 전투력 「9876만 5432」가 한 줄로 다 보임(글자 ${f1[0]?.fs}px) · 아래 직업 줄도 · 옆 칸은 짧게`, JSON.stringify(f1));
+      await page.evaluate(() => window.__s2.openKey('gear:2')); await page.waitForSelector('#wb .en-mat'); await page.waitForTimeout(250);
+      const f2 = await fit('#wb .en-mat > b');
+      ok(f2.length === 4 && f2[0].t === '87만 6543' && f2[1].t === '99만 9999개' && f2.every((x) => x.over <= 0 && x.fs >= 12), `${tag} 강화 창 재료 칸 — 「87만 6543」 · 「99만 9999개」가 안 잘림(글자 ${f2.map((x) => x.fs).join(' · ')}px)`, JSON.stringify(f2));
+      await page.evaluate(() => window.__s2.openKey('gear:1')); await page.waitForSelector('#wb .gch-tile'); await page.waitForTimeout(250);
+      const f3 = await fit('#wb .gch-tile .desc');
+      ok(f3.length === 3 && f3.every((x) => /^은자 /.test(x.t) && x.over <= 0 && x.h <= 20 && x.fs >= 8.5), `${tag} 뽑기 값이 한 줄(꺾이지 않음)`, JSON.stringify(f3));
+      await page.evaluate(() => window.__s2.openKey('rec:0')); await page.waitForSelector('#wb .rc-t'); await page.waitForTimeout(250);
+      const f4 = await fit('#wb .rc-t > b');
+      ok(f4.length >= 10 && f4.some((x) => x.t === '9876만 5432') && f4.every((x) => x.over <= 0), `${tag} 기록 칸 — 긴 전투력도 안 잘림`, JSON.stringify(f4.filter((x) => x.over > 0 || x.fs < 18)));
+      const ov = await page.evaluate(() => { const wb = document.getElementById('wb'), pb = document.getElementById('panel-body'); return [wb.scrollWidth - wb.clientWidth, pb.scrollWidth - pb.clientWidth]; });
+      // 5) 길잡이 28번(수집 30가지)의 「가기」 — 잇는 임무가 켜져 있어도 수집 창으로(v827~: 잇는 임무 쪽으로 새어 뽑기 창이 열리거나 두목 도전이 시작됐다)
+      await page.evaluate(async () => { const g = window.__s2.g, { GUIDE } = await import(new URL('js/s2/tables/missions.js', location.href).href); delete g.power; g.dirtyStats = true;
+        if (g.bossFight) g.endChallenge(false); const T = g.stage(); T.auto = false; T.kills = 20; T.failIdx = -1; g.S.hero.lv = 60; const i = GUIDE.findIndex((q) => q.id === 'g28');
+        GUIDE.forEach((q, k) => { g.S.q.guide[q.id] = { p: k < i ? q.need : 0, done: k < i, got: k < i }; }); delete g.S.q.loop; g.S.wallet['ticket:gear'] = 0; g.achSync(); Object.assign(g.S.q.loop, { id: 'stage', p: 0, done: false }); });
+      await page.evaluate(() => window.__s2.openKey('mission:0')); await page.waitForSelector('#wb .quest-row.now .btn');
+      const gq = await page.evaluate(() => { const g = window.__s2.g, r = [...document.querySelectorAll('#wb .quest-row')].find((x) => /^28\./.test(x.querySelector('.name')?.textContent || '')), b = [...(r?.querySelectorAll('.btn') || [])].find((x) => x.textContent === '가기'), lp = g.loopState(), can = g.canChallenge(); if (b) b.click();
+        return { row: r?.querySelector('.name')?.textContent || '', now: !!r?.classList.contains('now'), btn: !!b, on: lp.on, id: lp.id, can, boss: !!g.bossFight }; });
+      await page.waitForTimeout(300);
+      const gq2 = await page.evaluate(() => ({ title: document.getElementById('panel-title').textContent, sub: document.querySelector('#panel-body .subtabs button.on')?.textContent || '', boss: !!window.__s2.g.bossFight }));
+      ok(gq.btn && gq.now && /^28\./.test(gq.row) && gq.on && gq.id === 'stage' && gq.can && !gq.boss && !gq2.boss && /동료/.test(gq2.title) && gq2.sub === '병기', `${tag} 길잡이 28번 「가기」 → 수집 창(동료 › 병기) · 잇는 임무(칸 두목)로 새지 않음`, JSON.stringify([gq, gq2]));
+      ok(ov[0] <= 1 && ov[1] <= 1 && !errs.length, `${tag} 넘침 없음 · 콘솔 오류 없음`, JSON.stringify([ov, errs]));
       await ctx.close();
     }
   }

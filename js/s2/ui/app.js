@@ -128,7 +128,7 @@ const msGold = (min) => Math.round(min * KILLS_PER_MIN * goldPerMob(g?.S.hero.lv
 // v677 은자 n이 사냥으로 얼마나 걸리나(평균 처치 속도 · 대략) — 「약 3시간」 · 「약 2일」
 const huntFor = (n) => { const m = Math.ceil(n / Math.max(1, msGold(1))); return m < 60 ? `약 ${m}분` : m < 1440 ? `약 ${Math.round(m / 60)}시간` : `약 ${Math.round(m / 1440)}일`; };
 const msRew = (d, huntKey = 'hunt') => { const o = {}; if (d.huntMin) o[huntKey] = d.huntMin; for (const [k, n] of Object.entries(d.items || {})) o[k] = n; return o; };
-const msChips = (rw, raw = false) => `<span class="ms-rw">${Object.entries(rw).map(([k, n]) => `<span class="ms-chip" data-k="${esc(k)}" title="${esc(k === 'hunt' ? `사냥 ${n}분 몫(은자 · 경험치)` : msName(k))}">${MS_PIC[k] ? `<img alt="${esc(msName(k))}" loading="lazy" src="art/s2/ui/${MS_PIC[k]}.webp">` : '<i>·</i>'}<b>${k === 'hunt' ? `${n}분` : k === 'gold' ? unit(raw ? n : msGold(n)) : k === 'exp' ? unit(n) : `×${unit(n)}`}</b></span>`).join('')}</span>`;
+const msChips = (rw, raw = false) => `<span class="ms-rw">${Object.entries(rw).map(([k, n]) => `<span class="ms-chip" data-k="${esc(k)}" title="${esc(k === 'hunt' ? `사냥 ${n}분 몫(은자 · 경험치)` : msName(k))}">${MS_PIC[k] ? `<img alt="${esc(msName(k))}" loading="lazy" src="art/s2/ui/${MS_PIC[k]}.webp">` : '<i>·</i>'}<b>${k === 'hunt' ? `${n}분` : k === 'gold' ? unitS(raw ? n : msGold(n)) : k === 'exp' ? unitS(n) : `×${unitS(n)}`}</b></span>`).join('')}</span>`;   // 보상 칩은 짧게(옛 모양)
 const msBar = (r, txt) => `<div class="achbar ms-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, r)) * 100)}%"></i><span>${txt}</span></div>`;
 // 받기 전후 지갑을 견줘 받은 것을 종류마다 한 줄로(모두 받기 알림)
 const msGot = (w0, w1) => Object.keys(w1).filter((k) => MS_PIC[k] && (w1[k] || 0) > (w0[k] || 0)).sort((a, b) => (a === 'gold' ? -1 : b === 'gold' ? 1 : 0))
@@ -614,14 +614,14 @@ async function heroCard() {
     const tx = (s, px, py, font, col, max) => { x.font = font; x.fillStyle = col; x.fillText(s, px, py, max); }; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
     const nm = g.S.nick || JOBS[H.job].name, L = 590; if (g.S.titleOn) tx(`「${g.S.titleOn}」`, L, 92, `700 26px ${FF}`, titleByName(g.S.titleOn)?.col || '#f0cf7c', 540);
     tx(nm, L - 2, 160, `900 60px ${SF}`, '#fff', 540); tx(`${JOBS[H.job].name}${H.adv ? ` · ${H.adv}차 ${jbTitle(H.job, H.adv)}` : ''}`, L, 204, `600 27px ${FF}`, 'rgba(255,255,255,.78)', 540);
-    const V = [['레벨', `Lv ${H.lv}`], ['전투력', unit(g.power())], ['가장 멀리', `${Math.ceil(T.top / 10)}장 ${((T.top - 1) % 10) + 1}칸`], ['잡은 몹', unit(g.S.kills || 0)]];
+    const V = [['레벨', `Lv ${H.lv}`], ['전투력', pwN(g.power())], ['가장 멀리', `${Math.ceil(T.top / 10)}장 ${((T.top - 1) % 10) + 1}칸`], ['잡은 몹', unit(g.S.kills || 0)]];
     V.forEach(([k, v], i) => { const px = L + (i % 2) * 272, py = 242 + Math.floor(i / 2) * 128; x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.roundRect ? x.roundRect(px, py, 256, 112, 14) : x.rect(px, py, 256, 112); x.fill(); tx(k, px + 20, py + 38, `600 21px ${FF}`, 'rgba(255,255,255,.66)', 216); tx(v, px + 20, py + 86, `900 40px ${FF}`, '#f6d98c', 216); });
     const day = g.S.created > 1e12 ? `${Math.max(1, Math.floor((now() - g.S.created) / 86400000) + 1)}일째 강호` : ''; x.fillStyle = 'rgba(232,194,106,.5)'; x.fillRect(L, 524, 528, 2); tx(document.title, L, 570, `900 28px ${SF}`, '#e8c26a', 330); if (day) { x.textAlign = 'right'; tx(day, L + 528, 568, `600 23px ${FF}`, 'rgba(255,255,255,.75)', 190); }
   };
   paint(); await new Promise((r) => setTimeout(r, 500)); paint();   // 입은 것 그림이 늦게 오면 한 번 더
   const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) { toast('그림을 만들지 못했어요'); return; }
   const url = URL.createObjectURL(blob), file = typeof File === 'function' ? new File([blob], 'hero.png', { type: 'image/png' }) : null, can = !!(file && navigator.canShare?.({ files: [file] }));
-  pop('무인 그림', `<img class="hc-img" src="${url}" alt="${esc(g.S.nick || JOBS[H.job].name)} — Lv ${H.lv} · 전투력 ${unit(g.power())}"><p class="note">길게 눌러 저장할 수도 있어요</p>`, [['닫기', null], ...(can ? [['보내기', () => navigator.share({ files: [file], title: document.title }).catch(() => {})]] : []), ['저장', () => { const a = document.createElement('a'); a.href = url; a.download = `무인_${dexDate(now())}.png`; document.body.append(a); a.click(); a.remove(); toast('그림을 저장했어요'); }]]);
+  pop('무인 그림', `<img class="hc-img" src="${url}" alt="${esc(g.S.nick || JOBS[H.job].name)} — Lv ${H.lv} · 전투력 ${pwN(g.power())}"><p class="note">길게 눌러 저장할 수도 있어요</p>`, [['닫기', null], ...(can ? [['보내기', () => navigator.share({ files: [file], title: document.title }).catch(() => {})]] : []), ['저장', () => { const a = document.createElement('a'); a.href = url; a.download = `무인_${dexDate(now())}.png`; document.body.append(a); a.click(); a.remove(); toast('그림을 저장했어요'); }]]);
   setTimeout(() => URL.revokeObjectURL(url), 300000);
 }
 // v777 요즘 걸음 — 날마다의 전투력 막대(한 가지 값 · 0부터) · 누르면 그날의 레벨 · 칸 · 처치
@@ -630,8 +630,8 @@ function stepsCard(card, note) {
   const c = card('요즘 걸음', '날마다 처음 들어왔을 때의 전투력'), el = document.createElement('div'); el.className = 'sp-w';
   if (R.length < 2 || !D.days) { c(note('내일부터 날마다의 전투력이 막대로 쌓여요')); return; }
   const sum = [D.pwP > 0 && (D.pwP >= 200 ? `전투력 ${unit(Math.round(D.pwP / 10 + 10) / 10)}배` : `전투력 +${D.pwP}%`), D.lv > 0 && `Lv +${D.lv}`, D.top > 0 && `${D.top}칸 나아감`, D.kills > 0 && `${unit(D.kills)}마리 처치`].filter(Boolean);
-  el.innerHTML = `<p class="sp-s"><small>${D.days}일 전보다</small> ${sum.length ? sum.map((x) => `<b>${x}</b>`).join('') : '<b>그대로</b>'}</p><div class="sp-b" role="group" aria-label="날마다의 전투력">${R.map((x, i) => `<button type="button" data-i="${i}" aria-label="${x.now ? '지금' : dt(x.day)} 전투력 ${unit(x.pw)}"><i style="height:${Math.max(3, Math.round(x.pw / max * 100))}%"></i></button>`).join('')}</div><div class="sp-x"><span>${dt(R[0].day)}</span><span>지금</span></div><p class="sp-d" aria-live="polite"></p>`;
-  const pick = (i) => { const x = R[i]; for (const b of el.querySelectorAll('.sp-b button')) b.classList.toggle('on', +b.dataset.i === i); el.querySelector('.sp-d').innerHTML = `<b>${x.now ? '지금' : dt(x.day)}</b> 전투력 ${unit(x.pw)} · Lv ${x.lv} · ${stg(Math.max(1, x.top))}${x.dk ? ` · 그사이 ${unit(x.dk)}마리` : ''}`; };
+  el.innerHTML = `<p class="sp-s"><small>${D.days}일 전보다</small> ${sum.length ? sum.map((x) => `<b>${x}</b>`).join('') : '<b>그대로</b>'}</p><div class="sp-b" role="group" aria-label="날마다의 전투력">${R.map((x, i) => `<button type="button" data-i="${i}" aria-label="${x.now ? '지금' : dt(x.day)} 전투력 ${pwN(x.pw)}"><i style="height:${Math.max(3, Math.round(x.pw / max * 100))}%"></i></button>`).join('')}</div><div class="sp-x"><span>${dt(R[0].day)}</span><span>지금</span></div><p class="sp-d" aria-live="polite"></p>`;
+  const pick = (i) => { const x = R[i]; for (const b of el.querySelectorAll('.sp-b button')) b.classList.toggle('on', +b.dataset.i === i); el.querySelector('.sp-d').innerHTML = `<b>${x.now ? '지금' : dt(x.day)}</b> 전투력 ${pwN(x.pw)} · Lv ${x.lv} · ${stg(Math.max(1, x.top))}${x.dk ? ` · 그사이 ${unit(x.dk)}마리` : ''}`; };
   for (const b of el.querySelectorAll('.sp-b button')) { b.onclick = () => { play('click'); pick(+b.dataset.i); }; b.onpointerenter = (e) => { if (e.pointerType === 'mouse') pick(+b.dataset.i); }; }
   pick(R.length - 1); c(el);
 }
@@ -1109,7 +1109,7 @@ function outfitBar() {
     + (oldB ? `<b class="of-old">두목 차림 「${esc(O.names[O.boss])}」의 ${oldB}칸이 없어졌거나 지금 낀 것보다 낮아요 — 좋은 것으로 갈아 끼고 「적기」</b>` : '');
   c.innerHTML = `<div class="of-hd"><h3>차림</h3></div><p class="of-sub">${sub}</p>`;
   const row = document.createElement('div'); row.className = 'of-row'; c.append(row);
-  const pw = () => unit(g.power());
+  const pw = () => pwN(g.power());
   O.sets.forEach((P, i) => {
     const sg = document.createElement('div'); sg.className = `sk-seg of-seg${O.cur === i ? ' on' : ''}${P ? '' : ' none'}`; sg.dataset.i = String(i);
     const tag = [O.hunt === i ? '사냥' : '', O.boss === i ? '두목' : ''].filter(Boolean).map((t) => `<em>${t}</em>`).join('') + (old[i] ? `<em class="old" title="없어졌거나 지금 낀 것보다 낮은 칸 ${old[i]}">↓${old[i]}</em>` : '');
@@ -1200,7 +1200,7 @@ function rl2AutoGo() {
   const p0 = g.gearVal(); let n = 0, up = 0;
   for (let i = 0; i < 10; i++) { const r = g.wishAuto(60); if (!r) break; n += r.n; up += r.up; }
   if (!n) { toast('굴릴 수 있는 줄이 없어요'); return; }
-  play('coin'); save(); toast(`${n}번 굴려 ${up}번 나아짐 · 종합 ${unit(p0)} → ${unit(g.gearVal())}`);
+  play('coin'); save(); toast(`${n}번 굴려 ${up}번 나아짐 · 종합 ${pwN(p0)} → ${pwN(g.gearVal())}`);
 }
 // 강호행 창 — 연 단계마다 옵션 2줄(grow:4 끝에서 부름)
 function rl2Jour(card) {
@@ -1523,8 +1523,8 @@ function paintWin() {
     // v6xx 스탯(st-) — 전투력 띠(작은 모습 · 큰 수 · 사냥/대결) · 능력치 네 칸(그림) · 최종 피해 네 칸(어디서 오는지) · 아래 스탯 배분은 그대로
     const H0 = g.S.hero, c1 = card('전투력', JOBS[H0.job].name + (H0.adv ? ` ${H0.adv}차` : ''));
     const hb = document.createElement('div'); hb.className = 'st-hero';
-    hb.innerHTML = `<canvas class="st-cv" width="132" height="156"></canvas><div class="st-pw"><b>${unit(g.power())}</b><small>${esc(JOBS[H0.job].name)} · Lv ${H0.lv}${H0.adv ? ` · ${H0.adv}차 전직` : ''}</small></div><div class="st-split"><div><span>사냥</span><b>${unit(g.power())}</b></div><div><span>대결</span><b>${unit(g.power('pvp'))}</b></div></div>`;
-    c1(hb); hb.parentNode.classList.add('st-card', 'st-top');
+    hb.innerHTML = `<canvas class="st-cv" width="132" height="156"></canvas><div class="st-pw"><b>${pwN(g.power())}</b><small>${esc(JOBS[H0.job].name)} · Lv ${H0.lv}${H0.adv ? ` · ${H0.adv}차 전직` : ''}</small></div><div class="st-split"><div><span>사냥</span><b>${unitS(g.power())}</b></div><div><span>대결</span><b>${pwN(g.power('pvp'))}</b></div></div>`;
+    c1(hb); hb.parentNode.classList.add('st-card', 'st-top'); fitNums(hb, '.st-pw > b', 16); fitNums(hb, '.st-pw > small', 10);   // v832 큰 전투력 숫자는 한 줄로 — 길면 줄인다(아래 직업 · 레벨 줄도)
     { const cv = hb.querySelector('canvas'); let last = -1e9; const paint = (ts) => {
         if (!cv.isConnected || !open) return;   // 창을 닫거나 다른 칸으로 가면 멈춤
         const low = opt.gfx === 'low';
@@ -1737,13 +1737,13 @@ function paintWin() {
     const cvs = document.createElement('canvas'); cvs.width = 240; cvs.height = 300; mid.append(cvs);
     const worn = SLOTS.map((s) => G.eq[s]).filter(Boolean), avgG = worn.length ? Math.round(worn.reduce((a, x) => a + x.g, 0) / worn.length) : 0;
     const pw = document.createElement('div'); pw.className = 'eqpw gr-pw'; pw.style.setProperty('--gc', GX_COL[avgG]);
-    pw.innerHTML = `<span class="gr-pwl">전투력</span><b class="gr-pwn">${unit(g.power())}</b><span class="gr-brk"><i>공격 ${unit(st.atk || 0)}</i><i>체력 ${unit(st.hp || 0)}</i><i>방어 ${unit(st.def || 0)}</i></span><small>${JOBS[g.S.hero.job].name} · Lv.${L} · 평균 <em class="g${avgG}t">${GRADES[avgG]}품</em></small>`;
+    pw.innerHTML = `<span class="gr-pwl">전투력</span><b class="gr-pwn">${pwN(g.power())}</b><span class="gr-brk"><i>공격 ${unit(st.atk || 0)}</i><i>체력 ${unit(st.hp || 0)}</i><i>방어 ${unit(st.def || 0)}</i></span><small>${JOBS[g.S.hero.job].name} · Lv.${L} · 평균 <em class="g${avgG}t">${GRADES[avgG]}품</em></small>`;
     mid.append(pw);
     wrap.append(col(SLOTS.slice(0, 5)), mid, col(SLOTS.slice(5)));
-    const c0 = card('끼고 있는 것', `전투력 ${unit(g.power())}`); c0(wrap);
+    const c0 = card('끼고 있는 것', `전투력 ${pwN(g.power())}`); c0(wrap);
     const nb = SLOTS.filter((s) => bestFor(s)).length;
     const cB = card('갈아 끼우기', nb ? `더 좋은 것 ${nb}칸` : '');   // v785 넓으면 오른쪽 위 — 전엔 무인 아래라 휴대폰에서 스크롤해야 보였다
-    cB(R('최고 장비 모두 끼기', nb ? `${nb}칸을 더 좋은 것으로 · ▲ 칸을 누르면 비교` : '모두 가장 좋은 것을 끼고 있어요', [['모두 끼기', act(() => { const p0 = g.power(), n = g.equipBest('best'); eqCand = null; if (n) setTimeout(() => toast(`${n}칸 바꿈 · 전투력 ${unit(p0)} → ${unit(g.power())}`), 0); return n > 0; }), !nb]], '裝'));
+    cB(R('최고 장비 모두 끼기', nb ? `${nb}칸을 더 좋은 것으로 · ▲ 칸을 누르면 비교` : '모두 가장 좋은 것을 끼고 있어요', [['모두 끼기', act(() => { const p0 = g.power(), n = g.equipBest('best'); eqCand = null; if (n) setTimeout(() => toast(`${n}칸 바꿈 · 전투력 ${pwN(p0)} → ${pwN(g.power())}`), 0); return n > 0; }), !nb]], '裝'));
     gqNewCard(cB);   // v631 새로 낀 것(전 → 새 · 전투력) — 이 창을 떠나면 사라짐
     if (!ofWait()) add(outfitBar());   // v634 차림 · v821 Lv 24부터
     // v585 장비 창 무인 — 한 번만 그리면 머리 · 옷 그림이 아직 안 받아졌을 때 대신 그린 얼굴이 남았다(얼굴이 깨져 보임) → 창이 열려 있는 동안 계속 그린다(초당 20번) · 외형대로
@@ -1796,7 +1796,7 @@ function paintWin() {
       tiles.append(r);
     }
     body.append(tiles, note('10번마다 사냥터에 정예가 한 마리 나와요.'));
-    c.append(hero, body);
+    c.append(hero, body); fitNums(tiles, '.desc', 9);   // v832 「은자 45만 2760」이 좁은 칸에서 두 줄로 꺾이지 않게
   } else if (key === 'gear:2') {
     // v528 가진 재료를 맨 위에 · 칸마다 다음 강화로 무엇이 얼마나 오르는지 · 누르면 강화 창
     const L = g.S.hero.lv, G = g.S.gear;
@@ -1804,7 +1804,7 @@ function paintWin() {
     const c0 = card('재료', '강화 = 은자 + 강화석 · 성혼 = 은자 · 누르면 얻는 곳');
     const mats = document.createElement('div'); mats.className = 'en-mats gq4';   // v631 재료 넷 · 누르면 재료 창(얻는 곳 · 가기)
     mats.innerHTML = Object.entries(MATS).map(([k, M]) => `<button class="en-mat gq-mat" data-gqmat="${k}"><img src="art/s2/ui/${M.icon}.webp" alt=""><span>${M.name}</span><b>${gqAmt(k, W[k] || 0)}</b></button>`).join('');
-    c0(mats);
+    c0(mats); fitNums(mats, '.en-mat > b', 13);   // v832
     c0(note('재료를 누르면 어디서 얻는지 나와요.'));
     // v543 모두 강화 — 낮은 칸부터 고르게 · 재료가 되는 만큼 · 결과 창(칸마다 전 → 후 · 성공/실패 · 쓴 재료 · 전투력)
     const lo = SLOTS.reduce((a, b) => (G.slots[b].enh < G.slots[a].enh ? b : a)), loE = G.slots[lo].enh, loMax = loE >= enhMax(L), loCost = loMax ? [] : enhCost(loE, L);
@@ -2077,7 +2077,7 @@ function paintWin() {
     for (const x of list) {
       const d = partyDecks[x.uid], job = d?.f.job || x.info?.job, lv = d?.f.lv || x.info?.lv, on = partySel.includes(x.uid);
       const r = R(`${esc(x.name)}${job ? ` <small>${JOBS[job].name} Lv ${lv}</small>` : ''} <span class="pill${x.tag === '연습' ? '' : ' pv-real'}">${x.tag}</span>`,
-        partyBusy.has(x.uid) ? '덱을 불러오는 중…' : d ? `전투력 ${unit(partyPw(d))}` : x.info?.pw ? `전투력 ${unit(x.info.pw)}` : '고르면 덱을 불러와요',
+        partyBusy.has(x.uid) ? '덱을 불러오는 중…' : d ? `전투력 ${pwN(partyPw(d))}` : x.info?.pw ? `전투력 ${pwN(x.info.pw)}` : '고르면 덱을 불러와요',
         [[on ? '빼기' : '고르기', () => pick(x.uid), partyBusy.has(x.uid) || (!on && (partySel.length >= PARTY.allies || (!d && !net.online)))]], job ? JOBS[job].name[0] : '友');
       r.classList.add('pt-cand'); if (on) r.classList.add('pty-on'); c1(r);
     }
@@ -2096,7 +2096,7 @@ function paintWin() {
       sw.classList.add('dg-sweep'); if (canAny) sw.classList.add('dg-can'); top.append(sw); }
     const BG = { gold: ['c2', '70% 42%'], gear: ['c5', '60% 32%'], stone: ['c14', '42% 48%'], growth: ['c1', '84% 46%'], surge: ['c9', '55% 40%'] }, IC = { gold: 'silver', gear: 'equip', stone: 'enhance', growth: 'training', surge: 'realm' };
     const GOAL = { kills: (D) => `${D.need}마리 처치`, boss: () => '두목 처치', wipe: () => '모두 처치', survive: () => '버티기', score: () => '기세 쌓고 두목' };
-    const rw = (D) => (D.reward.surge ? sgRewardTxt(L) : D.reward.goldMin ? `은자 ${unit(Math.round(D.reward.goldMin * KILLS_PER_MIN * goldPerMob(L)))}` : D.reward.gearTickets ? `뽑기권 ${D.reward.gearTickets}` : D.reward.stones ? `강화석 ${D.reward.stones}` : `경험치 ${unit(Math.round(D.reward.expMin * KILLS_PER_MIN * mobExp(L, 'mob', L)))}`);
+    const rw = (D) => (D.reward.surge ? sgRewardTxt(L) : D.reward.goldMin ? `은자 ${unitS(Math.round(D.reward.goldMin * KILLS_PER_MIN * goldPerMob(L)))}` : D.reward.gearTickets ? `뽑기권 ${D.reward.gearTickets}` : D.reward.stones ? `강화석 ${D.reward.stones}` : `경험치 ${unitS(Math.round(D.reward.expMin * KILLS_PER_MIN * mobExp(L, 'mob', L)))}`);
     const grid = document.createElement('div'); grid.className = 'dg-grid'; wrap.append(grid);
     for (const [k, D] of Object.entries(DAILY_DUNGEONS)) {
       const why = g.canDungeon('daily', k), swept = !!g.S.dungeons.best?.[k], runs = g.S.dungeons.runs[k] || 0, lock = L < D.unlockLv, [bg, pos] = BG[k] || ['c1', '50% 50%'], ic = IC[k] || 'training';
@@ -2170,7 +2170,7 @@ function paintWin() {
       const sc = document.createElement('div'); sc.className = `dg-scene${done ? ' dg-done' : ''}`; ce.append(sc);
       sc.innerHTML = `<img class="dg-bg" src="art/s2/bg/c13.webp" alt="원정 길" loading="lazy" decoding="async"><div class="dg-path"><i class="dg-road"></i><i class="dg-trail"></i><span class="dg-walker"><canvas width="72" height="90" aria-hidden="true"></canvas></span><img class="dg-goal" src="art/s2/ui/chest.webp" alt="" loading="lazy"></div>`
         + `<div class="dg-cdw"><small>${run.hours}시간 원정</small><b class="dg-cd">${done ? '도착!' : hms(run.endMs - now())}</b></div><div class="dg-bar"><i></i></div>`;
-      const r = R(`원정 ${run.hours}시간`, `<span class="nw">${done ? '끝남 — 받기' : `남은 <span class="dg-left">${left(run.endMs)}</span>`}</span> · <span class="nw">은자 ${unit(G.gold)}</span> · <span class="nw">경험치 ${unit(G.exp)}</span>`, [['받기', act(() => g.claimExped()), !done], ['시간 티켓', act(() => g.timeTicket('exped', 15)), !(nT > 0)]], 'i:exped:征');
+      const r = R(`원정 ${run.hours}시간`, `<span class="nw">${done ? '끝남 — 받기' : `남은 <span class="dg-left">${left(run.endMs)}</span>`}</span> · <span class="nw">은자 ${unitS(G.gold)}</span> · <span class="nw">경험치 ${unitS(G.exp)}</span>`, [['받기', act(() => g.claimExped()), !done], ['시간 티켓', act(() => g.timeTicket('exped', 15)), !(nT > 0)]], 'i:exped:征');
       ce.append(r);
       const setP = () => sc.style.setProperty('--p', `${Math.max(0, Math.min(100, (1 - (run.endMs - now()) / dur) * 100)).toFixed(2)}%`);
       const cv = sc.querySelector('canvas'), job = g.S.hero.job, eq = g.lookEq();
@@ -2189,7 +2189,7 @@ function paintWin() {
       const tiles = document.createElement('div'); tiles.className = 'dg-tiles'; ce.append(tiles);
       for (const h of EXPEDITION.hours) {
         const G = gain(h), t = document.createElement('div'); t.className = 'row dg-tile'; t.dataset.h = h;
-        t.innerHTML = `<div class="dg-h"><b>${h}</b><em>시간</em></div><div class="info"><div class="name">${h}시간 원정</div><div class="desc">사냥 ${G.min}분 몫</div><div class="dg-chips"><span><i class="coin s"></i>${unit(G.gold)}</span><span><img src="art/s2/ui/training.webp" alt="">경험치 ${unit(G.exp)}</span></div></div>`;
+        t.innerHTML = `<div class="dg-h"><b>${h}</b><em>시간</em></div><div class="info"><div class="name">${h}시간 원정</div><div class="desc">사냥 ${G.min}분 몫</div><div class="dg-chips"><span><i class="coin s"></i>${unitS(G.gold)}</span><span><img src="art/s2/ui/training.webp" alt="">경험치 ${unitS(G.exp)}</span></div></div>`;
         const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = '출발'; b.onclick = act(() => g.startExped(h)); t.append(b);
         tiles.append(t);
       }
@@ -2215,7 +2215,7 @@ function paintWin() {
     trk.append(mvBtn('◀ 앞 칸', act(() => T.idx > 1 && goCell(T.idx - 1)), T.idx <= 1), nodes,
       mvBtn('다음 칸 ▶', act(() => T.idx < T.top && goCell(T.idx + 1)), T.idx >= T.top));
     c(trk);
-    c(R('두목 자동 도전', g.autoNeed() ? `지금은 이 칸에서 사냥 — 전투력 ${unit(g.autoNeed())}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}이면 다시 나아가요` : T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
+    c(R('두목 자동 도전', g.autoNeed() ? `지금은 이 칸에서 사냥 — 전투력 ${pwN(g.autoNeed())}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}이면 다시 나아가요` : T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
     const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''} · ${CHAPTERS.length}장 뒤는 ${ENDLESS_NAME}`);
     const strip = document.createElement('div'); strip.className = 'mp-strip';
     for (let ch = 1; ch <= CHAPTERS.length + 1; ch++) {
@@ -2243,7 +2243,7 @@ function paintWin() {
     // v6xx 기록(rc-) — 묶음 카드(진행 · 전투 · 뽑기 · 강화 · 모음) · 칸마다 그림 · 큰 숫자 · 세이브를 시작한 날
     const n2 = (ev) => `${unit(cnt(ev))}${plus(ev)}`;
     const GRP = [
-      ['무인 기록', [['job', '무인', `Lv ${S.hero.lv}`, `${esc(JOBS[S.hero.job].name)} · ${S.hero.adv ? `${S.hero.adv}차 전직` : '입문'}`], ['atk', '전투력', unit(g.power())], ['map', '가장 멀리', `${Math.ceil(T.top / 10)}장`, `${((T.top - 1) % 10) + 1}칸`], ['dex', '장 두목 처치', `${Object.keys(S.chb || {}).length}`, `/ ${CHBOSS.length - 1}`]]],
+      ['무인 기록', [['job', '무인', `Lv ${S.hero.lv}`, `${esc(JOBS[S.hero.job].name)} · ${S.hero.adv ? `${S.hero.adv}차 전직` : '입문'}`], ['atk', '전투력', pwN(g.power())], ['map', '가장 멀리', `${Math.ceil(T.top / 10)}장`, `${((T.top - 1) % 10) + 1}칸`], ['dex', '장 두목 처치', `${Object.keys(S.chb || {}).length}`, `/ ${CHBOSS.length - 1}`]]],
       ['전투', [['sweep', '잡은 몹', unit(S.kills || 0)], ['meter', '최고 연속 처치', `${S.comboBest || 0}`], ['gate', '던전 클리어', n2('dungeon'), '번'], ['raid', '장 두목 토벌', n2('raid'), '번'], ['stamp', '토벌 ★3', `${g.dex().three}`, `/ ${CHBOSS.length - 1}`], ['wboss', '월드보스', n2('wboss'), '번'], ['duel', '대결 점수', `${P.score ?? 1000}`, `최근 열 판 중 이긴 공격 ${wins}번`], ['guild', '문파 토벌', n2('graid'), '번']]],
       ['뽑기 · 강화', [['pull', '장비 뽑기', unit(S.gacha?.pulls || 0), '번'], ['enhance', '강화', n2('enhance'), '번'], ['starsoul', '성혼', n2('star'), '번']]],
       ['모음', [['title', '칭호', `${(S.titles || []).length}`, '개'], ['medal', '업적', `${ACH.filter((a) => B.get(a.id).got).length}`, `/ ${ACH.length}`], ['mission', '오늘 할 일 다 함', n2('today'), '번']]],
@@ -2254,7 +2254,7 @@ function paintWin() {
       if (!i && since) { const d = document.createElement('div'); d.className = 'rc-since'; d.textContent = since; c0(d); }
       if (!i) c0(R('무인 그림', '지금 모습과 기록을 그림 한 장으로 — 저장하거나 보낼 수 있어요', [['만들기', () => { play('click'); heroCard(); }]], 'i:job:畵'));   // v782
       grid.innerHTML = list.map(([ic, k, v, sub = '']) => `<div class="rc-t" data-k="${ic}"><span class="ico pic rc-ic"><img src="art/s2/ui/${ic}.webp" alt="" decoding="async" onerror="this.parentNode?.classList.remove('pic');this.remove()"></span><span class="rc-lb">${k}</span><b>${v}${sub && sub.length <= 4 ? ` <small>${sub}</small>` : ''}</b>${sub.length > 4 ? `<small class="rc-s">${sub}</small>` : ''}</div>`).join('');
-      c0(grid); grid.parentNode.classList.add('rc-card');
+      c0(grid); grid.parentNode.classList.add('rc-card'); fitNums(grid, '.rc-t > b', 10);   // v832 긴 수(11만 5086 · 1억 2345만)가 …으로 잘리던 칸
       if (!i) stepsCard(card, note);   // v777
       if (i === GRP.length - 1) c0(note('큰 숫자는 업적 마지막 단계까지 세어 「+」면 그 넘어'));
     }
@@ -2365,7 +2365,7 @@ function paintWin() {
     box.innerHTML = `${pod([])}<p class="note rk-wait">불러오는 중…</p>`;
     if (net.online) {
       rankPush();
-      const mode = rankMode, fmtV = (v) => (mode === 'lv' ? `Lv ${v}` : mode === 'stage' ? cellName(v || 1) : unit(v || 0));
+      const mode = rankMode, fmtV = (v) => (mode === 'lv' ? `Lv ${v}` : mode === 'stage' ? cellName(v || 1) : mode === 'power' ? pwN(v || 0) : unit(v || 0));
       if (mode === 'guild') {   // v561 문파 서열 — 문파 경험치(출석 · 기부) 순
         net.guildTop(g.S.guildId).then((r) => {
           if (!box.isConnected || rankMode !== 'guild') return;
@@ -2535,7 +2535,7 @@ function paintWin() {
     for (const id of G.memberIds) {
       const p2 = guildState.prof?.[id] || {}, nm = p2.nickname || G.members?.[id] || '무인', jn = JOBS[p2.job]?.name || '', on = G.checkins?.[id] === dk;
       const r = document.createElement('div'); r.className = `row pc-open gd-mem${on ? ' on' : ''}`;
-      r.innerHTML = `<i class="gd-av" style="--jc:${JC[p2.job] || '#a8a29e'}">${esc(jn ? jn[0] : nm[0] || '?')}</i><div class="info"><div class="name">${esc(nm)}${id === G.owner ? ' <span class="pill pv-real">문주</span>' : ''}${id === net.uid ? ' <small>(나)</small>' : ''}</div><div class="desc">${p2.lv ? `${esc(jn)} Lv ${p2.lv} · 전투력 ${unit(p2.power || 0)}` : '새 시즌 기록 없음(옛 게임만)'}</div></div><span class="gd-stamp" title="오늘 출석">${on ? '출석' : '—'}</span>`;
+      r.innerHTML = `<i class="gd-av" style="--jc:${JC[p2.job] || '#a8a29e'}">${esc(jn ? jn[0] : nm[0] || '?')}</i><div class="info"><div class="name">${esc(nm)}${id === G.owner ? ' <span class="pill pv-real">문주</span>' : ''}${id === net.uid ? ' <small>(나)</small>' : ''}</div><div class="desc">${p2.lv ? `${esc(jn)} Lv ${p2.lv} · 전투력 ${pwN(p2.power || 0)}` : '새 시즌 기록 없음(옛 게임만)'}</div></div><span class="gd-stamp" title="오늘 출석">${on ? '출석' : '—'}</span>`;
       if (id === net.uid) r.classList.add('gd-me'); r.onclick = (e) => { if (e.target.closest('button')) return; play('click'); playerCard(id); }; c1(r);
     }
     const cc = card('문파 대화', '옛 게임 문파와 같은 방 · 최근 30개'); B.lastElementChild.classList.add('gd-chat');
@@ -2800,7 +2800,7 @@ function paintWin() {
     for (const q of [...GUIDE].sort((a, b) => gGot(a) - gGot(b))) {
       const s = g.S.q.guide[q.id], now2 = cur && q.id === cur.id, can1 = !!(now2 && s?.done && !s?.got), lvT = q.ev === 'level' ? +q.cond.split('>=')[1] : 0;
       const prog = s?.got ? '<span class="ms-ok">✓ 받음</span>' : now2 ? msBar(can1 ? 1 : lvT ? g.S.hero.lv / lvT : (s?.p || 0) / q.need, can1 ? '끝 — 받기' : lvT ? `Lv ${g.S.hero.lv} / ${lvT}` : `${s?.p || 0} / ${q.need}`) : '';
-      const r = R(`${gdNo(q.id)}. ${guideLabel(q)}`, `${prog}${s?.got ? '' : msChips(msRew(q, 'gold'))}`, can1 ? [['받기', () => onGuide()]] : now2 && q.go && !['hunt', 'fate'].includes(q.go) ? [['가기', () => { play('click'); onGuide(); }]] : [], s?.got ? '✓' : now2 ? 'i:mission:▶' : '·');
+      const r = R(`${gdNo(q.id)}. ${guideLabel(q)}`, `${prog}${s?.got ? '' : msChips(msRew(q, 'gold'))}`, can1 ? [['받기', () => onGuide()]] : now2 && q.go && !['hunt', 'fate'].includes(q.go) ? [['가기', () => { play('click'); openKey(goKey(q.go)); }]] : [], s?.got ? '✓' : now2 ? 'i:mission:▶' : '·');
       r.classList.add('quest-row', 'ms-row', s?.got ? 'ms-done' : can1 ? 'ms-can' : now2 ? 'ms-on' : 'ms-lock'); if (now2) r.classList.add('now'); c(r);
     }
   } else if (key === 'mission:1' || key === 'mission:2') {
@@ -2882,7 +2882,7 @@ function paintWin() {
 // ── v528 강화 창 ── 낀 장비 하나: 오르는 스탯(지금 → 성공하면) · 필요한 것 / 가진 것 · 강화 · 성혼 — 눌러도 창이 닫히지 않는다
 const COST_NAME = { gold: '은자', 'item:stone': '강화석', 'item:restore': '복구 주문서' };
 const have = (cost) => cost.every((c2) => (g.S.wallet[c2.k] || 0) >= c2.n);
-const costTxt = (cost) => cost.map((c2) => { const h = g.S.wallet[c2.k] || 0; return `<span class="${h >= c2.n ? '' : 'dn'}">${COST_NAME[c2.k] || c2.k} ${unit(c2.n)}</span>`; }).join(' · ');
+const costTxt = (cost) => cost.map((c2) => { const h = g.S.wallet[c2.k] || 0; return `<span class="ct${h >= c2.n ? '' : ' dn'}">${COST_NAME[c2.k] || c2.k} ${unit(c2.n)}</span>`; }).join(' · ');
 const fmtStat = (k, v) => (STATS[k]?.kind === 'rate' ? `${(v / 10).toFixed(1)}%` : unit(v));
 function diffTxt(a, b) { return Object.keys(b).filter((k) => (b[k] || 0) !== (a[k] || 0)).map((k) => `${STATS[k]?.name || k} +${fmtStat(k, (b[k] || 0) - (a[k] || 0))}`).join(' · '); }
 function statRows(a, b) {
@@ -2997,7 +2997,7 @@ function playerCard(uid) {
     if (!p) { toast('기록이 없어요'); closeModal(); return; }
     const eq = lookOf(p.lk, p.lv);
     const html = `<div class="pc"><canvas width="240" height="260"></canvas><div class="pc-i"><b>${esc(p.nickname || '무인')}${uid === net.uid ? ' <small>(나)</small>' : ''}</b><span>${esc(JOBS[p.job]?.name || '')} · Lv ${p.lv}</span>
-      <div class="pc-g"><span>전투력</span><em>${unit(p.power || 0)}</em><span>대결</span><em>${p.pvpScore ?? p.pvp ?? '-'}${p.pvpScore != null ? ` · ${esc(tierName(p.pvpScore))}` : ''}</em><span>월드보스(주)</span><em>${unit(p.wbScore || 0)}</em>${p.stage ? `<span>가장 멀리</span><em>${cellName(p.stage)}</em>` : ''}<span>문파</span><em>${p.guildId ? esc(p.guildId) : '없음'}</em></div></div></div>`;
+      <div class="pc-g"><span>전투력</span><em>${pwN(p.power || 0)}</em><span>대결</span><em>${p.pvpScore ?? p.pvp ?? '-'}${p.pvpScore != null ? ` · ${esc(tierName(p.pvpScore))}` : ''}</em><span>월드보스(주)</span><em>${unit(p.wbScore || 0)}</em>${p.stage ? `<span>가장 멀리</span><em>${cellName(p.stage)}</em>` : ''}<span>문파</span><em>${p.guildId ? esc(p.guildId) : '없음'}</em></div></div></div>`;
     closeModal();
     const acts = uid === net.uid ? [['확인', null]] : [[g.isFav(uid) ? '즐겨찾기 빼기' : '즐겨찾기', () => { const r2 = g.toggleFav(uid, p.nickname); save(); toast(r2 === null ? '즐겨찾기는 20명까지' : r2 ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요'); }], ['친선 대결', () => friendly(uid)], ['확인', null]];   // v569
     pop('무인 정보', html, acts);
@@ -3012,7 +3012,7 @@ function friendly(uid) {
 // v559 무공 모두 올리기 결과 — 무공마다 Lv 전 → 후 · 쓴 은자 · 전투력
 function kitAllPop(r) {
   const rows = r.per.map((x, i) => { const sk = skillById(x.id); return `<div class="ea-r" style="--d:${0.1 + i * 0.06}s"><span style="color:${sk?.col || '#fff'}">${esc(sk?.name || x.id)}</span><b>Lv ${x.from}</b><i>→</i><b class="up">Lv ${x.to}</b></div>`; }).join('');
-  pop('무공 모두 올리기', `<div class="ea-sum"><span>올림 <b>${r.n}</b>번</span><span>은자 <b>${unit(r.gold)}</b></span></div><div class="ea-list">${rows}</div><div class="ea-pw">전투력 ${unit(r.pw0)} → <b>${unit(r.pw1)}</b>${r.pw1 > r.pw0 ? ` <em>▲ ${unit(r.pw1 - r.pw0)}</em>` : ''}</div>`);
+  pop('무공 모두 올리기', `<div class="ea-sum"><span>올림 <b>${r.n}</b>번</span><span>은자 <b>${unit(r.gold)}</b></span></div><div class="ea-list">${rows}</div><div class="ea-pw">전투력 ${pwN(r.pw0)} → <b>${pwN(r.pw1)}</b>${r.pw1 > r.pw0 ? ` <em>▲ ${unit(r.pw1 - r.pw0)}</em>` : ''}</div>`);
   play('rare', 3); addLog(`무공 모두 올리기 — ${r.n}번 · 은자 ${unit(r.gold)}`);
 }
 // v543 모두 강화 결과 — 칸마다 +전 → +후가 하나씩 오르고 · 전투력 · 쓴 재료
@@ -3020,7 +3020,7 @@ function enhAllPop(r) {
   const rows = r.per.map((x, i) => `<div class="ea-r" style="--d:${0.1 + i * 0.08}s"><img src="${eqIcon(x.slot, g.S.gear.eq[x.slot])}" alt=""><span>${SLOT_NAME[x.slot]}</span><b>+${x.from}</b><i>→</i><b class="up">+${x.to}</b></div>`).join('');
   pop('모두 강화', `<div class="ea-sum"><span>성공 <b>${r.ok}</b></span><span>실패 <b>${r.fail}</b></span><span>은자 <b>${unit(r.gold)}</b></span><span>강화석 <b>${unit(r.stones)}</b></span></div>
     <div class="ea-list">${rows || '<p class="note">오른 칸이 없어요(모두 실패)</p>'}</div>
-    <div class="ea-pw">전투력 ${unit(r.pw0)} → <b>${unit(r.pw1)}</b>${r.pw1 > r.pw0 ? ` <em>▲ ${unit(r.pw1 - r.pw0)}</em>` : ''}</div>`);
+    <div class="ea-pw">전투력 ${pwN(r.pw0)} → <b>${pwN(r.pw1)}</b>${r.pw1 > r.pw0 ? ` <em>▲ ${unit(r.pw1 - r.pw0)}</em>` : ''}</div>`);
   play(r.per.length ? 'rare' : 'fail', 3); if (r.per.length) buzz(40);
   addLog(`모두 강화 — 성공 ${r.ok} · 실패 ${r.fail} · 강화석 ${unit(r.stones)}`);
 }
@@ -3043,7 +3043,7 @@ function enhPop(sl, fx) {
   // v626 en- 큰 그림(등급 테) · 지금 → 다음(+강화 · ★) · 칸마다 성공 고리 · 재료 칩(그림)
   sh.innerHTML = `<h2>장비 강화</h2>
     <div class="en-hero"><div class="en-big g${it.g}" style="--gc:${GX_COL[it.g]}"><img src="${eqIcon(sl, it)}" alt="${SLOT_NAME[sl]}">${S2.broken ? '<i class="en-bk">파괴</i>' : ''}</div>
-      <div class="en-hi"><div class="en-hn"><b class="g${it.g}t">${GRADES[it.g]}품${it.up ? '上' : ''} ${SLOT_NAME[sl]}</b><small>${S2.broken ? '파괴 — 복구 필요 · ' : ''}전투력 ${unit(g.power())}</small></div>
+      <div class="en-hi"><div class="en-hn"><b class="g${it.g}t">${GRADES[it.g]}품${it.up ? '上' : ''} ${SLOT_NAME[sl]}</b><small>${S2.broken ? '파괴 — 복구 필요 · ' : ''}전투력 ${pwN(g.power())}</small></div>
         <div class="en-nums"><span><small>강화</small><b class="en-cur">+${S2.enh}</b>${eMax ? '<em>끝</em>' : `<i>→</i><b class="up">+${S2.enh + 1}</b>`}</span><span><small>성혼</small><b class="en-scur${S2.broken ? ' dn' : ''}">★${S2.broken ? `${S2.broken} 파괴` : S2.star}</b>${sMax ? '' : `<i>→</i><b class="up">★${S2.star + 1}</b>`}</span></div></div></div>
     <div class="enh2">
       <section><div class="en-sh"><h3>${eTr ? '초월 강화' : '강화'} <span>${eMax ? '끝' : `+${S2.enh} → +${S2.enh + 1} · 성공 ${pct(eOk)}`}</span></h3>${eMax ? '' : enRing(eOk)}</div>
@@ -3141,19 +3141,32 @@ function gearCmp(sl, cur, c, L) {
   d.innerHTML = `<div class="gq-top ${dp > 0 ? 'up' : dp < 0 ? 'dn' : ''}"><b>${dp > 0 ? '바꾸면 더 세져요' : dp < 0 ? '바꾸면 약해져요' : '바꿔도 그대로'}<small>종합 = 전투력 × 보스 피해</small></b><span>종합 ${dp > 0 ? `▲ +${unit(dp)}` : dp < 0 ? `▼ −${unit(-dp)}` : '±0'}</span></div>`
     + `<div class="gr-cmp-h">${side(cur, '지금')}<span class="gr-cmp-ar">→</span>${side(c, '바꾸면')}</div>`
     + `<div class="gr-cmp-rows"><div class="gr-cmp-r hd"><span></span><b>지금</b><b>바꾸면</b><em>차이</em></div>${rows}</div>`
-    + `<div class="gr-cmp-f"><div class="gr-cmp-pw ${pd > 0 ? 'up' : pd < 0 ? 'dn' : ''}"><small>전투력 ${unit(p0)} → ${unit(p1)}</small><b>${pd > 0 ? '▲ +' : pd < 0 ? '▼ −' : ''}${pd ? unit(Math.abs(pd)) : '그대로'}</b></div><button class="btn gr-cmp-more">자세히</button><button class="btn primary gr-cmp-eq">끼기</button></div>`;
+    + `<div class="gr-cmp-f"><div class="gr-cmp-pw ${pd > 0 ? 'up' : pd < 0 ? 'dn' : ''}"><small>전투력 ${pwN(p0)} → ${pwN(p1)}</small><b>${pd > 0 ? '▲ +' : pd < 0 ? '▼ −' : ''}${pd ? unit(Math.abs(pd)) : '그대로'}</b></div><button class="btn gr-cmp-more">자세히</button><button class="btn primary gr-cmp-eq">끼기</button></div>`;
   d.querySelector('.gr-cmp-more').onclick = () => { play('click'); itemPop(c, L); };
-  d.querySelector('.gr-cmp-eq').onclick = act(() => { const r = equip(G, c.uid); if (r) { g.dirtyStats = true; g.emit('equip'); eqCand = null; setTimeout(() => toast(`${SLOT_NAME[sl]} 낌 · 전투력 ${unit(p0)} → ${unit(g.power())}`), 0); } return r; });
+  d.querySelector('.gr-cmp-eq').onclick = act(() => { const r = equip(G, c.uid); if (r) { g.dirtyStats = true; g.emit('equip'); eqCand = null; setTimeout(() => toast(`${SLOT_NAME[sl]} 낌 · 전투력 ${pwN(p0)} → ${pwN(g.power())}`), 0); } return r; });
   return d;
 }
 
 // ── 화면 귀퉁이(HUD) ── 단추는 한 번 만들고 글자만 바꾼다(누르는 사이 다시 그려지면 눌림이 사라진다)
-const unit = (n) => {   // 큰 수: 만 · 억 · 조 · 경 두 자리까지(예: 307억 7367만)
+// 큰 수: 만 · 억 · 조 · 경 두 단위까지(예: 307억 7367만)
+//   v832 「만」 단위만 아랫자리를 버려 26,935가 「2만」이었다 — 1만~100만은 한두 자리만 남아 올려도 숫자가 그대로였다(「전투력 2만 → 2만」).
+//   unit: 100만 아래는 끝자리까지(2만 6935 · 딱 떨어지면 5만) · 그 위는 전처럼(132만 · 1억 2345만)
+//   pwN: 1억 아래 전부 끝자리까지(135만 5000) — 전투력처럼 작은 오름이 보여야 하는 수 · unitS: 옛 모양(2만) — 떠오르는 피해 숫자처럼 짧아야 하는 곳
+const unitX = (n, mode) => {
   n = Math.floor(n || 0);
   const U = [[1e16, '경'], [1e12, '조'], [1e8, '억'], [1e4, '만']];
-  for (let i = 0; i < U.length; i++) if (n >= U[i][0]) { const a = Math.floor(n / U[i][0]), r = U[i + 1] ? Math.floor((n % U[i][0]) / U[i + 1][0]) : 0; return `${a}${U[i][1]}${r ? ` ${r}${U[i + 1][1]}` : ''}`; }
+  for (let i = 0; i < U.length; i++) if (n >= U[i][0]) {
+    const a = Math.floor(n / U[i][0]), lo = U[i + 1], r = lo ? Math.floor((n % U[i][0]) / lo[0]) : mode === 2 || (mode !== 1 && n < 1e6) ? n % 1e4 : 0;
+    return `${a}${U[i][1]}${r ? ` ${r}${lo ? lo[1] : ''}` : ''}`;
+  }
   return String(n);
 };
+const unit = (n) => unitX(n, 0), pwN = (n) => unitX(n, 2), unitS = (n) => unitX(n, 1);
+// 좁은 화면(폭 720 이하)의 왼쪽 위 은자 칸 — 한 단위만(8만 · 132만 · 1.2억 · 307억). 은자 칸이 길어지면 뽑기권 칸이 가운데 진행 줄 밑으로 들어갔다(「1억 2345만」부터 — 전부터 있던 것)
+const unitT = (n) => { n = Math.floor(n || 0); if (n < 1e8) return unitS(n); const [v, u] = n >= 1e16 ? [1e16, '경'] : n >= 1e12 ? [1e12, '조'] : [1e8, '억'], a = n / v; return `${a < 100 ? Math.floor(a * 10) / 10 : Math.floor(a)}${u}`; };
+let hudNarrow = false;   // fitLand가 정한다(w720과 같은 값)
+// 한 줄짜리 큰 숫자 칸 — 넘치면 들어갈 때까지 글자를 줄인다(「87만 6…」처럼 잘리지 않게 · 바로 한 번, 아직 안 붙었으면 다음 틀에 한 번)
+function fitNums(root, sel, min = 12) { const run = () => { for (const e of root.querySelectorAll(sel)) { if (!e.clientWidth) continue; let fs = parseFloat(getComputedStyle(e).fontSize) || 16; while (fs > min && e.scrollWidth > e.clientWidth) e.style.fontSize = `${--fs}px`; e.style.textOverflow = e.scrollWidth > e.clientWidth ? '' : 'clip'; } }; run(); requestAnimationFrame(run); }   // 너비는 정수로만 읽혀 반 픽셀 넘침은 못 잰다 — 들어갔으면 「…」 대신 그냥 자르기(안 보인다)
 const logLines = [];
 let retreatAt = 0;
 function addLog(t) { if (logLines[0] === t) return; logLines.unshift(t); logLines.length = Math.min(logLines.length, 4); }   // v520 같은 줄이 잇따라 쌓이지 않게
@@ -3325,7 +3338,7 @@ function daySumTick() {
   if (!g || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat') || coachStep >= 0) return;
   const D = g.daySumTake(); if (!D) return;
   const a = D.from, b = D.to, pwP = a.pw ? Math.round(((b.pw - a.pw) / a.pw) * 1000) / 10 : 0, row = (n, x, y, z) => `<div class="ds-r"><span>${n}</span><b>${x}</b><u>→</u><b>${y}</b>${z ? `<em>${z}</em>` : ''}</div>`;
-  pop('오늘의 요약', `<p class="ds-h">지난 접속 날과 견줘 이만큼 강해졌어요</p><div class="ds-l">${row('레벨', `Lv ${a.lv}`, `Lv ${b.lv}`, b.lv > a.lv ? `+${b.lv - a.lv}` : '')}${row('전투력', unit(a.pw), unit(b.pw), pwP > 0 ? `+${pwP}%` : '')}${row('가장 먼 칸', `${Math.ceil(a.top / 10)}장 ${((a.top - 1) % 10) + 1}칸`, `${Math.ceil(b.top / 10)}장 ${((b.top - 1) % 10) + 1}칸`, b.top > a.top ? `+${b.top - a.top}칸` : '')}${row('처치', unit(a.kills), unit(b.kills), b.kills > a.kills ? `+${unit(b.kills - a.kills)}` : '')}</div>`, g.stepsSt().length > 2 ? [['요즘 걸음', () => { openKey('rec:0'); document.querySelector('.sp-w')?.scrollIntoView({ block: 'center' }); }], ['확인', null]] : undefined);
+  pop('오늘의 요약', `<p class="ds-h">지난 접속 날과 견줘 이만큼 강해졌어요</p><div class="ds-l">${row('레벨', `Lv ${a.lv}`, `Lv ${b.lv}`, b.lv > a.lv ? `+${b.lv - a.lv}` : '')}${row('전투력', pwN(a.pw), pwN(b.pw), pwP > 0 ? `+${pwP}%` : '')}${row('가장 먼 칸', `${Math.ceil(a.top / 10)}장 ${((a.top - 1) % 10) + 1}칸`, `${Math.ceil(b.top / 10)}장 ${((b.top - 1) % 10) + 1}칸`, b.top > a.top ? `+${b.top - a.top}칸` : '')}${row('처치', unit(a.kills), unit(b.kills), b.kills > a.kills ? `+${unit(b.kills - a.kills)}` : '')}</div>`, g.stepsSt().length > 2 ? [['요즘 걸음', () => { openKey('rec:0'); document.querySelector('.sp-w')?.scrollIntoView({ block: 'center' }); }], ['확인', null]] : undefined);
   modalOne = () => $('modal').querySelector('.btn-row').lastChild.click();   // 단추가 둘이어도 바깥을 누르면 확인
   save();
 }
@@ -3547,7 +3560,7 @@ function idlPop() {
   const I = g.idleState(), R = I.run, L = g.S.hero.lv, H = 3600e3;
   const gain = (h) => { const min = Math.round(h * 60 * EXPEDITION.rate); return { min, gold: g.goldUp(min * KILLS_PER_MIN * goldPerMob(L)) }; };
   const bar = (p, cls = '') => `<b class="idl-pb${cls}"><u style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)}%"></u></b>`;
-  const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unit(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
+  const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unitS(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
     : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 12시간 보내면 사냥 ${gain(12).min}분 몫을 들고 와요` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
   const off = `<div class="idl-r"><div><b>자리 비움</b><small>1분에 몹 약 ${Math.round(KILLS_PER_MIN * I.rate)}마리 몫의 은자 · 경험치가 쌓여요 · 한 번에 최대 ${I.capH}시간<br>지금 떠나면 ${idlClock(I.capH * H)}에 가득 · 몇 번을 비워도 줄지 않아요</small></div></div>`;   // v814 주간 상한이 없어 막대도 없다
   const note = `<p class="bf-note">${opt.autoGrow ? '자동 성장이 켜져 있어 원정은 저절로 받고 12시간으로 다시 보내요' : '자동 성장을 켜면 원정을 저절로 받고 다시 보내요'}</p>`;
@@ -3686,24 +3699,27 @@ function paintHud() {
   { const up = lastLv && H.lv > lastLv; lastLv = H.lv; if (up) { levelUpFx(H.lv); if (open && keyOf() === 'hero:0') paintWin(); } }   // 스탯 칸을 연 채 레벨이 오르면 남은 점수 · 단추를 바로 맞춘다
   $('xp-txt').textContent = `EXP ${xp.toFixed(2)}%`; $('xp-fill').style.width = `${xp}%`;
   $('hb-xp-txt').textContent = `${xp.toFixed(2)}%`; $('hb-xp-fill').style.width = `${xp}%`;   // v624 Lv · HP 상자 안 EXP 줄
-  $('g-gold').textContent = unit(S.wallet.gold); $('g-tix').textContent = S.wallet['ticket:gear'] || 0;
+  $('g-gold').textContent = hudNarrow ? unitT(S.wallet.gold) : unit(S.wallet.gold); $('g-tix').textContent = S.wallet['ticket:gear'] || 0;
   // 위 가운데: 장 이름 · 칸 진행(처치 n/20 → 두목 도전) · 두목전이면 두목 체력
   const ch = Math.ceil(T.idx / 10), st = ((T.idx - 1) % 10) + 1, boss = !!g.bossFight, Hh = F.hero;
   $('chap').textContent = `${ch}. ${chapterName(T.idx)}`;
   const bm0 = boss ? g.bossFight.mobs.find((m) => m.kind === 'boss') : null, spR = boss ? (bm0 ? Math.max(0, bm0.hp / bm0.st.hp) : 0) : Math.min(1, T.kills / STAGE_KILLS);
   $('sp').classList.toggle('boss', boss); $('sp-fill').style.width = `${spR * 100}%`;
   const waiting = !boss && T.auto && T.failIdx === T.idx && g.canChallenge() && !g.autoReady();   // v526 진 칸: 더 강해질 때까지 반복 사냥
+  // v832 기다리는 동안 이 줄이 「다시 나아갈 전투력」 게이지 — 진 때 전투력(0%)에서 +5%(100%)까지. 전엔 「반복 사냥」뿐이라 무엇을 채워야 하는지가 설정 창에만 있었다(레벨업이면 바로 풀린다)
+  const pwNow = g.power(), wNeed = waiting ? g.autoNeed() : 0, wR = wNeed ? Math.max(0, Math.min(1, (pwNow - (T.failPw || 0)) / Math.max(1, wNeed - (T.failPw || 0)))) : 0;
+  $('sp').classList.toggle('wait', !!wNeed); if (wNeed) $('sp-fill').style.width = `${wR * 100}%`;
   const dgs = g.dgStatus();   // v531 실제 던전 안
   if (dgs) { $('sp').classList.add('boss'); $('sp-fill').style.width = `${dgs.p * 100}%`; }
-  pvSp(dgs ? dgs.p : spR, boss || !!dgs);   // v830 창 머리의 싸움 띠 아래 줄
-  $('sp-txt').textContent = dgs ? `던전 · ${dgs.title}` : g.bossFight?.def.raid ? `${g.bossFight.def.practice ? '연습' : '토벌'} · 두목 ${Math.ceil(spR * 100)}%` : boss ? `Stage ${st}/10 · 두목 ${Math.ceil(spR * 100)}%` : waiting ? `Stage ${st}/10 · 반복 사냥` : `Stage ${st}/10 · ${Math.min(T.kills, STAGE_KILLS)}/${STAGE_KILLS}`;
+  pvSp(dgs ? dgs.p : wNeed ? wR : spR, boss || !!dgs);   // v830 창 머리의 싸움 띠 아래 줄
+  $('sp-txt').textContent = dgs ? `던전 · ${dgs.title}` : g.bossFight?.def.raid ? `${g.bossFight.def.practice ? '연습' : '토벌'} · 두목 ${Math.ceil(spR * 100)}%` : boss ? `Stage ${st}/10 · 두목 ${Math.ceil(spR * 100)}%` : wNeed ? (hudNarrow ? `전투력 ${unit(Math.max(1, wNeed - pwNow))} 남음` : `Stage ${st}/10 · 도전까지 전투력 ${unit(Math.max(1, wNeed - pwNow))}`) : waiting ? `Stage ${st}/10 · 반복 사냥` : `Stage ${st}/10 · ${Math.min(T.kills, STAGE_KILLS)}/${STAGE_KILLS}`;
   // 왼쪽 아래: 무인 체력
   const hpR = Math.max(0, Hh.hp / Hh.st.hp);
   $('hp-fill').style.width = `${hpR * 100}%`; $('hp-fill').parentNode.classList.toggle('low', hpR > 0 && hpR < 0.3);   // 흰 줄(#hp-trail)은 heroBarFx가 그린다
   document.documentElement.classList.toggle('hb-low', opt.gfx === 'low');
   $('hp-txt').textContent = `HP ${unit(Math.max(0, Hh.hp))} / ${unit(Hh.st.hp)}`;
   // 들판: 전투력 · 길잡이 · 칸 진행(두목전이면 두목 체력 · 남은 시간) · 두목 도전
-  { const pw = g.power(); $('pw').textContent = unit(pw); pwWatch(pw); }   // v534 전투력이 바뀌면 튀어 오름
+  { $('pw').textContent = pwN(pwNow); pwWatch(pwNow); }   // v534 전투력이 바뀌면 튀어 오름 · v832 끝자리까지
   const cur = guideCurrent(S.q.guide), cs = cur && S.q.guide[cur.id], qb = $('qc');
   // v584 길잡이를 다 끝내면 같은 칸에 「오늘 할 일」 다음 것(또는 하루 상자) — 누르면 그 창
   // v827 잇는 임무 — 길잡이가 기다리는 단계(레벨 · 수집 · 방치)이거나 다 끝났으면 같은 칸에 끝없이. 끝낸 임무 받기 > 하루 상자 > 하고 있는 임무(오늘 할 일의 다음 것은 「오늘」 창에서)
@@ -6023,7 +6039,7 @@ function draw() {
     if (f.crit && !f.pal && a < 0.24 && opt.gfx !== 'low') { const im = tintImg('art/fx/fx-burst.png', '#ff7ab4'); if (im) { const q = a / 0.24, w = (62 + 58 * (1 - (1 - q) ** 3)) * k; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.85 * (1 - q) ** 1.2; cx.drawImage(im, x - w * 0.75, yy - fs * 0.36 - w * 0.36, w * 1.5, w * 0.72); cx.restore(); } }   // v798 치명 숫자 뒤로 빛이 터진다
     cx.globalAlpha = a > 0.75 ? (1 - a) * 4 : 1; cx.textAlign = 'center';
     cx.font = `900 ${fs}px system-ui`; cx.lineWidth = 5; cx.strokeStyle = f.pal ? '#06323f' : f.crit ? '#5a0a2a' : '#3a2200';
-    const txt = f.txt ??= unit(f.d) + (f.hits > 1 ? ` ×${f.hits}` : '');
+    const txt = f.txt ??= unitS(f.d) + (f.hits > 1 ? ` ×${f.hits}` : '');
     cx.save(); cx.translate(x, yy); if (a > 0.75) { const q = 1 - (a - 0.75) * 1.1; cx.scale(q, q); } cx.strokeText(txt, 0, 0);
     cx.fillStyle = numGrad(f.pal ? 2 : f.crit ? 1 : 0, fs); cx.fillText(txt, 0, 0); cx.restore();
     cx.globalAlpha = 1;
@@ -6446,7 +6462,7 @@ function duelShow(r, again = -1) {
       const f = floats[j], a = (vt - f.at) / 900; if (a > 1) { floats.splice(j, 1); continue; }
       const x = pos[f.who] + (f.who ? 1 : -1) * 6, y = gy - 120 * k - a * 40 * k, pop = a < 0.12 ? 1 + (0.12 - a) * 4 : 1;
       cx.save(); cx.globalAlpha = 1 - a * a; cx.font = `900 ${(f.big ? 22 : 16) * k * (f.crit ? 1.2 : 1) * pop}px system-ui`; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#000';
-      cx.fillStyle = f.who ? (f.crit ? '#fde047' : '#fff') : '#fca5a5'; const s2 = unit(f.d); cx.strokeText(s2, x, y); cx.fillText(s2, x, y); cx.restore();
+      cx.fillStyle = f.who ? (f.crit ? '#fde047' : '#fff') : '#fca5a5'; const s2 = unitS(f.d); cx.strokeText(s2, x, y); cx.fillText(s2, x, y); cx.restore();
     }
     cx.restore();
     const fa = (vt - flashT) / 140; if (!low && fa >= 0 && fa < 1) { cx.fillStyle = `rgba(255,248,225,${(1 - fa) * 0.45})`; cx.fillRect(0, 0, W, H); }   // 막타 번쩍
@@ -6555,7 +6571,7 @@ function dgBanner(title, st) {
 const DG_GOAL = { kills: '몰려오는 적을 정해진 수만큼', boss: '두목 처치', wipe: '모든 적 처치', survive: '쓰러지지 않고 버티기', score: '30초 기세 쌓기 → 두목' };
 // ── v636 기세동 ── 수련동 카드 보상 · 최고 기록 칩 · 들판 기세 막대 · 두목 등장 · 결과 별
 const sgStars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-function sgRewardTxt(L) { const gm = (i) => unit(Math.round(SURGE.goldMin[i] * KILLS_PER_MIN * goldPerMob(L))); return `은자 ~${gm(2)}</span><span class="sg-hrt">구슬 ~${SURGE.heart[2]}`; }   // 칩 둘(좁은 카드)
+function sgRewardTxt(L) { const gm = (i) => unitS(Math.round(SURGE.goldMin[i] * KILLS_PER_MIN * goldPerMob(L))); return `은자 ~${gm(2)}</span><span class="sg-hrt">구슬 ~${SURGE.heart[2]}`; }   // 칩 둘(좁은 카드)
 function sgBestChip() { const T = g.surgeSt(); return T.best ? `<span class="sg-best" title="최고 기록">${sgStars(T.star)} ${(T.best / 1000).toFixed(1)}초</span>` : `<span class="sg-best">${SURGE.starMs[0] / 1000}초 안 ★3</span>`; }
 function sgHud(v) {
   const H = $('contest-hud'); H.classList.toggle('sg', !!v); if (!v) return;
@@ -6852,7 +6868,7 @@ function nudgeTick() {
 // v536 출석 — 28칸 달력. 오늘 칸이 두근거리고 「출석」을 누르면 붉은 도장이 쾅 · 보상이 날아오른다
 const attendLabel = (R) => {
   if (R.gear) return `${GRADES[R.gear.g]}품${R.gear.up ? '上' : ''} 장비`;
-  if (R.goldMin) return `은자 ${unit(R.goldMin * 27 * goldPerMob(g.S.hero.lv))}`;
+  if (R.goldMin) return `은자 ${unitS(R.goldMin * 27 * goldPerMob(g.S.hero.lv))}`;   // 달력 칸은 좁다 — 짧게
   const k = Object.keys(R).find((x) => x.includes(':'));
   return k ? `${(ATTEND_NAME[k] || k).replace(' 뽑기권', '권')} ${R[k]}` : '';
 };
@@ -7122,7 +7138,7 @@ function fitLand() {
   // 돌린 뒤의 실제 가로 · 세로로 크기 반(media query는 기기 기준이라 돌린 화면에서 뒤바뀐다)
   //   v774 폭은 여백을 뺀 몫으로 — 852 아이폰은 양옆 59px씩 빼면 754라 좁은 화면 배치여야 한다(전엔 넓은 배치로 그려 「자동」이 무공 칸에 깔리고 칩끼리 겹쳤다)
   const ew = (rot ? H : W) - safeExtra(), eh = rot ? W : H, D = document.documentElement.classList;
-  D.toggle('w800', ew <= 800); D.toggle('w760', ew <= 760); D.toggle('w720', ew <= 720); D.toggle('w600', ew <= 600); D.toggle('w560', ew <= 560); D.toggle('w640up', ew >= 640); D.toggle('h500', eh <= 500); D.toggle('h420', eh <= 420); D.toggle('h340', eh <= 340);
+  D.toggle('w800', ew <= 800); D.toggle('w760', ew <= 760); D.toggle('w720', ew <= 720); hudNarrow = ew <= 720; D.toggle('w600', ew <= 600); D.toggle('w560', ew <= 560); D.toggle('w640up', ew >= 640); D.toggle('h500', eh <= 500); D.toggle('h420', eh <= 420); D.toggle('h340', eh <= 340);
 }
 addEventListener('resize', fitLand); addEventListener('orientationchange', () => setTimeout(fitLand, 120));
 fitLand(); bigSync(); setTimeout(fitLand, 500);   // v774 여백이 첫 그림 뒤에야 정해지는 전화기도 있다
@@ -7146,7 +7162,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다

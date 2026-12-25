@@ -191,7 +191,7 @@ export class Game {
   statPts() { return this.hero.spFree(); }
   statUp(key, n = 1) { const r = this.hero.spUp(key, n); if (r) { this.dirtyStats = true; this.emit('stat', { n: this.hero.spUsed() }); } return r; }
   statAuto() { const r = this.hero.spAuto(); if (r) { this.dirtyStats = true; this.emit('stat', { n: this.hero.spUsed() }); } return r; }
-  statReset() { const r = this.hero.spReset(); if (r) this.dirtyStats = true; return r; }
+  statReset() { const r = this.hero.spReset(); if (r) { this.dirtyStats = true; const L = this.S.q.loop; if (L?.id === 'stat' && !L.done) L.base = this.hero.spUsed(); } return r; }   // v832 잇는 임무 「스탯 점수 찍기」 — 되돌린 뒤 다시 찍는 첫 점수부터 센다
   // v639 내공 단계 — 스탯 10점마다 1단 · 특수점
   stat2Pts() { return this.hero.sp2Free(); }
   stat2Up(key, n = 1) { const r = this.hero.sp2Up(key, n); if (r) this.dirtyStats = true; return r; }

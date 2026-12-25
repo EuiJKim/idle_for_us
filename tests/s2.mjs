@@ -3940,6 +3940,22 @@ console.log('\n=== v831 장비 도감 — 얻은 장비가 전부 남는다 ==='
   ok(okG, '뽑기 기록이 깨진 세이브에도 터지지 않고 · 아무리 커도 별은 350까지');
 }
 
+console.log('\n=== v832 잇는 임무 「스탯 점수 찍기」 — 되돌린 뒤 다시 찍는 첫 점수부터 ===');
+{
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 5), T0); g.addExp(EX.cumExp(20)); g.tick(T0);
+  const i = MS.GUIDE.findIndex((q) => q.id === 'g19'); MS.GUIDE.forEach((q, k) => { g.S.q.guide[q.id] = { p: k < i ? q.need : 0, done: k < i, got: k < i }; });
+  for (let k = 0; k < 5; k++) g.statUp('atk');
+  g.achSync(); const L = g.S.q.loop; Object.assign(L, { id: 'stat', p: 0, done: false, base: g.hero.spUsed() });   // 다섯 점 찍힌 채로 「스탯 점수 찍기」가 나왔다
+  ok(g.loopState().on && g.loopState().id === 'stat' && L.base === 5 && g.hero.spCan(), '준비 — Lv 30을 기다리는 동안 「스탯 점수 찍기」(다섯 점 찍혀 있음)', JSON.stringify(g.loopState()));
+  ok(g.statReset() === 5 && L.base === 0 && L.p === 0 && !L.done, '되돌리면 기준도 0으로', JSON.stringify(L));
+  g.statUp('atk');
+  ok(L.done && L.p === 1 && g.hero.spUsed() === 1, '되돌린 뒤 한 점만 찍어도 끝(전: 여섯 점째에야)', JSON.stringify(L));
+  // 다른 임무 중이거나 이미 끝낸 임무면 기준을 건드리지 않는다
+  const r = g.claimLoop(); Object.assign(g.S.q.loop, { id: 'kill', p: 0, done: false, base: 0 }); g.statReset();
+  ok(!!r && g.S.q.loop.id === 'kill' && g.S.q.loop.base === 0, '다른 임무 중의 되돌리기는 아무것도 안 바꾼다');
+  Object.assign(g.S.q.loop, { id: 'stat', p: 1, done: true, base: 7 }); g.statUp('atk'); g.statReset();
+  ok(g.S.q.loop.base === 7 && g.S.q.loop.done, '이미 끝낸 「스탯 점수 찍기」는 그대로(받기만 남음)');
+}
 console.log('\n=== S0 규칙 ===');
 {
   const files = [];
