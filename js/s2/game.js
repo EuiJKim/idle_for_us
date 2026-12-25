@@ -2,20 +2,20 @@
 // 화면(js/s2/ui)은 이 Game만 본다. 시간은 밖에서 넘겨받는 ms(now) — 엔진은 시계를 직접 읽지 않는다(결정론).
 import { Rng } from './core/rng.js';
 import { pack, unpack } from './core/save.js';
-import { pay, gain } from './core/cost.js';
+import { pay, gain, canPay } from './core/cost.js';
 import { QuestBook } from './core/quest.js';
 import { Hero, newHero, trNeed, TR_EACH } from './hero/hero.js';
 import { SideFight, makeSideMap } from './battle/side.js';
 import { makeMob } from './battle/ref.js';
 import { youngX, mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
-import { goldPerMob, SHARD_PER_TICKET } from './tables/gearstat.js';
+import { goldPerMob, SHARD_PER_TICKET, enhCost } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV, STAGE_MAX, STAGE_END } from './tables/progress.js';
-import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX } from './tables/gear.js';
-import { START_PULLS, COLLECT_LAST, JOURNEY_MAX, REALM_MAX, journeyBossLv } from './tables/s5.js';
+import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX, enhMax } from './tables/gear.js';
+import { START_PULLS, COLLECT_LAST, JOURNEY_MAX, REALM_MAX, journeyBossLv, realmCost } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP, STAR_FIELDS, FIELD, TOWER_MAX } from './tables/content.js';
-import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, achievements, guideCurrent } from './tables/missions.js';
+import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, achievements, guideCurrent, LOOP, LOOP_ORDER, LOOP_REW, LOOP_FROM, GUIDE_WAIT_EV } from './tables/missions.js';
 import { JOB_ADV, MASTERY, PATH_ADV, PATH_SWAP_MIN, JOB_PATH, pathOf } from './tables/skills.js';
 import { SHOP, SHOP_FREE, shopById } from './tables/shop.js';
 import { EXCHANGE, EX_CUR, EX_EARN, exItem } from './tables/exchange.js';   // v635 교환소
@@ -456,6 +456,7 @@ export class Game {
     for (const [k, b] of Object.entries(this.books)) { const fin = b.on(ev, v); if (k === 'ach') for (const id of fin) this.feed.push({ k: 'ach', id }); }   // v538 업적 달성 알림
     const cur = guideCurrent(S.q.guide);
     if (cur) { const fin = new QuestBook([cur], S.q.guide).on(ev, { lv: S.hero.lv, job: S.hero.adv, ...v }); if (fin.length) this.feed.push({ k: 'guide', id: cur.id }); }
+    this.loopOn(ev, v, cur); if (ev !== 'kill') this.loopSync(cur);   // v827 잇는 임무 — 세고, 재화를 쓴 뒤 못 하게 된 임무는 바꾼다(처치는 잦아서 뺀다 · 1분마다는 achSync가)
     // 강호 패스 점수 — 수련동 깨기 · 스테이지 두목 · 월드보스 · 대결(임무 받기 · 출석 · 동행 토벌은 그 자리에서 바로 — login은 날이 바뀔 때도 와서 출석과 겹친다)
     const pp = ev === 'dungeon' ? (v.kind ? PASS_PTS.dungeon : v.stage ? PASS_PTS.stage : 0) : ev === 'wboss' ? PASS_PTS.wboss : ev === 'pvp' ? PASS_PTS.duel : 0;
     if (pp) this.passAdd(pp);
@@ -478,6 +479,63 @@ export class Game {
   passTier() { return Math.min(PASS.tiers, Math.floor(this.passSt().pts / PASS.need)); }
   // v696 길잡이 — 그 순간의 사건만 보면 이미 지나온 단계는 다시 일어나지 않아 영영 막힌다(2차 전직 뒤의 「1차 전직」 · 끝까지 올린 경지). 한 번 더 하면 되는 것(강화 · 성혼 …)은 그대로 둔다 — 미리 끝내 주면 첫날 성장이 빨라진다
   //   v766 경지는 다르다 — 높을수록 한 단이 비싸 85단이면 사냥 28시간치 은자를 모아야 「한 번 더」가 된다. 20단이면 이미 익힌 것으로 본다(첫날 200분에 7단이라 새 판 속도는 그대로)
+  // ── v827 잇는 임무 ── 길잡이가 기다리는 단계(레벨 · 수집 · 비웠다 돌아오기)에 머무는 동안과 다 끝낸 뒤, 한 줄씩 끝없이 이어진다
+  //   S.q.loop = { n: 받은 수, id: 지금 임무, p: 진행, done, base(스탯: 낼 때 찍혀 있던 점수), day · dn(오늘 뽑기권을 받은 수) }
+  loopActive(cur = guideCurrent(this.S.q.guide)) {
+    if (!cur) return true;
+    return GUIDE_WAIT_EV.includes(cur.ev) && !this.S.q.guide[cur.id]?.done && GUIDE.indexOf(cur) >= GUIDE.findIndex((q) => q.id === LOOP_FROM);
+  }
+  // 지금 할 수 있나(left = 남은 횟수) — 못 하는 임무는 내지 않고, 낸 뒤 못 하게 되면 다음 것으로 바꾼다
+  loopCan(id, left = LOOP[id].need) {
+    const S = this.S, W = S.wallet;
+    if (id === 'gacha') return (W['ticket:gear'] || 0) >= left;
+    if (id === 'stage') return this.stage().idx < STAGE_END && this.autoReady();   // 방금 진 칸 · 물러난 칸이면 더 강해진 뒤에
+    if (id === 'enh') return SLOTS.some((s) => S.gear.slots[s].enh < enhMax(S.hero.lv) && canPay(W, enhCost(S.gear.slots[s].enh, S.hero.lv)));
+    if (id === 'realm') return S.realm.lv < REALM_MAX && canPay(W, realmCost(S.realm.lv, goldPerMob(S.hero.lv)));
+    if (id === 'stat') return this.hero.spCan();
+    return true;   // 사냥은 늘 된다
+  }
+  // 다음 임무 — 돌림 차례에서 할 수 있는 첫 것(skip = 방금 한 것 · 못 하게 된 것). 다 안 되면 사냥
+  loopPick(skip = '') {
+    const L = (this.S.q.loop ??= { n: 0, id: '', p: 0, done: false, day: '', dn: 0 }), N = LOOP_ORDER.length;
+    let id = 'kill';
+    for (let k = 0; k < N; k++) { const c = LOOP_ORDER[(L.n + k) % N]; if (c !== skip && this.loopCan(c)) { id = c; break; } }
+    L.id = id; L.p = 0; L.done = false; L.base = id === 'stat' ? this.hero.spUsed() : 0;
+    return L;
+  }
+  loopSync(cur) {
+    if (!this.loopActive(cur)) return;
+    const L = this.S.q.loop;
+    if (!L?.id) this.loopPick();
+    else if (!L.done && !this.loopCan(L.id, LOOP[L.id].need - L.p)) this.loopPick(L.id);
+  }
+  loopOn(ev, v, cur) {
+    const L = this.S.q.loop;
+    if (!L?.id || L.done) return;
+    const d = LOOP[L.id];
+    if (d.ev !== ev || !this.loopActive(cur)) return;
+    // 길잡이 맞추기(achSync)가 1분마다 보내는 stat은 지금 값일 뿐 — 낼 때보다 늘었을 때만 센다
+    const add = L.id === 'kill' || L.id === 'gacha' ? v.n || 0 : L.id === 'stage' ? (v.stage ? 1 : 0) : L.id === 'stat' ? ((v.n || 0) > (L.base || 0) ? 1 : 0) : 1;
+    if (!add) return;
+    L.p = Math.min(d.need, L.p + add);
+    if (L.p >= d.need) { L.done = true; this.feed.push({ k: 'loop', id: L.id }); }
+  }
+  loopGold() { return Math.round(LOOP_REW.huntMin * KILLS_PER_MIN * goldPerMob(this.S.hero.lv)); }
+  claimLoop() {
+    const L = this.S.q.loop;
+    if (!L?.done) return null;
+    const dk = String(dayKey(this.now)); if (L.day !== dk) { L.day = dk; L.dn = 0; }
+    const gold = this.loopGold(), tix = L.dn < LOOP_REW.tixDay ? 1 : 0, id = L.id;
+    this.S.wallet.gold += gold;
+    if (tix) { this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + tix; L.dn++; }
+    L.n++; this.loopPick(id);
+    return { id, gold, tix, n: L.n };
+  }
+  loopState() {
+    const L = this.S.q.loop, on = this.loopActive(), d = L?.id ? LOOP[L.id] : null;
+    return { on, id: L?.id || '', p: L?.p || 0, need: d?.need || 0, done: !!L?.done, n: L?.n || 0, go: d?.go || '', gold: this.loopGold(),
+      tixLeft: Math.max(0, LOOP_REW.tixDay - (L && L.day === String(dayKey(this.now)) ? L.dn : 0)), tixDay: LOOP_REW.tixDay };
+  }
   guideHave(id) {
     // v771 뽑으면 바로 끼워지는데 그때 길잡이는 아직 「뽑기」라 끼기 · 정예가 안 세졌다(낄 것 · 잡을 것이 없어 멈춤)
     if (id === 'g4') return (this.S.gacha.pulls || 0) >= 10; if (id === 'g3') return Object.values(this.S.gear.eq).some(Boolean); if (id === 'g5') return (this.S.eliteN || 0) > 0;
@@ -500,6 +558,7 @@ export class Game {
     this.emit('reach', { n: this.stage().top || 1 });   // v661
     this.emit('tr', { n: this.S.hero.tr | 0 }); this.emit('tower', { n: this.towerSt().best | 0 });   // v662
     this.emit('journey', { n: this.S.journey.step | 0 });   // v666
+    this.loopSync();   // v827
   }
   // 최고형 업적의 지금 값(업적 창 진행 막대)
   achBest(ev) {
@@ -673,7 +732,7 @@ export class Game {
     const T = this.stage(), L = T.idx, BF = this.bossFight, ms = BF ? BF.t : 0, deaths = BF ? BF.deaths : 0, bm = BF?.mobs.find((m) => m.kind === 'boss'), bossLeft = !win && bm ? Math.ceil((bm.hp / bm.st.hp) * 100) : 0;
     this.bossFight = null;
     if (win) { T.idx = Math.min(STAGE_END, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.emit('reach', { n: T.top }); this.bountyHit('boss', L, true); }
-    else { T.kills = 0; T.failIdx = L; T.failLv = this.S.hero.lv; T.failPw = this.power(); }   // 지면 그 칸 몹을 다시 채운 뒤 재도전(자동이면 더 강해진 뒤)
+    else { T.kills = 0; T.failIdx = L; T.failLv = this.S.hero.lv; T.failPw = this.power(); this.loopSync(); }   // 지면 그 칸 몹을 다시 채운 뒤 재도전(자동이면 더 강해진 뒤) · v827 「칸 두목 잡기」 임무는 다른 것으로
     // 칸 보상: 은자 · 뽑기권(경험치는 사냥이 정한다 — 곡선 J1). 결과 창이 실제 숫자 · 걸린 시간 · 진 까닭을 보여 준다(v513)
     const gold0 = win ? Math.round(2 * KILLS_PER_MIN * goldPerMob(L)) : 0, tix = win ? (L % 10 === 0 ? 10 : 1) : 0;
     // v647 무상처 — 「두목 패턴 자동 피하기」를 끄고(직접) 두목 패턴을 둘 이상 모두 피해 이기면 은자 +50%(장 두목은 강화석 +2). 자동 피하기로는 안 붙는다(봇 곡선이 2레벨 빨라졌다)
@@ -747,7 +806,7 @@ export class Game {
         T.dn = (T.dn || 0) + d;
         if (T.dn >= RETREAT_DEATHS && T.idx > 1) {
           const from = T.idx; T.idx--; T.kills = 0; T.dn = 0; T.dnIdx = T.idx;
-          T.failIdx = T.idx; T.failLv = S.hero.lv; T.failPw = this.power();
+          T.failIdx = T.idx; T.failLv = S.hero.lv; T.failPw = this.power(); this.loopSync();   // v827
           this.feed.push({ k: 'retreat', from, idx: T.idx, slow: !F.deaths });   // slow: 쓰러지진 않았고 처치가 느렸을 뿐(v759)
         }
       }
@@ -1032,6 +1091,7 @@ export class Game {
     }
     if (o.claim !== false) {
       for (let i = 0; i < 30 && this.claimGuide(); i++) out.claim++;
+      if (this.claimLoop()) out.claim++;   // v827 잇는 임무
       for (const [b, B] of Object.entries(this.books)) for (const id of B.claimable()) if (this.claimMission(b, id)) out.claim++;
       for (let i = 0; i < FATE_CAP && this.fateOpen(); i++) if (this.fatePick(0)) out.claim++; else break;   // 기연 — 첫 카드
       out.claim += this.passClaimAll().length;   // 강호 패스 — 받을 수 있는 단 모두

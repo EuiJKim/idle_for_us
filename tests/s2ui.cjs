@@ -951,11 +951,11 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(!(await page.isVisible('#saver')) && k1 >= k0, 'v578 누르면 돌아옴 · 절전 중에도 사냥', `${k0} → ${k1}`);
     // v584 길잡이를 다 끝내면 왼쪽 칸에 오늘 할 일 다음 것 · 누르면 그 창
     { const saved = await page.evaluate(() => JSON.stringify(window.__s2.g.S.q.guide));
-      await page.evaluate(() => { const G = window.__s2.g.S.q.guide; for (const k of Object.keys(G)) { G[k].done = true; G[k].got = true; } for (let i = 1; i <= 40; i++) G[`g${i}`] = { p: 99, done: true, got: true }; window.__s2.g.S.gChk = -1; });
+      await page.evaluate(() => { const G = window.__s2.g.S.q.guide; for (const k of Object.keys(G)) { G[k].done = true; G[k].got = true; } for (let i = 1; i <= 40; i++) G[`g${i}`] = { p: 99, done: true, got: true }; window.__s2.g.S.gChk = -1; window.__s2.g.achSync(); Object.assign(window.__s2.g.S.q.loop, { id: 'kill', p: 0, done: false }); });
       await page.waitForTimeout(500);
-      ok(/오늘 할 일/.test(await page.textContent('#qc')) && !(await page.getAttribute('#qc', 'class') || '').includes('hidden'), 'v584 길잡이 끝 → 오늘 할 일 다음 것', await page.textContent('#qc'));
+      ok(/잇는 임무/.test(await page.textContent('#qc')) && !(await page.getAttribute('#qc', 'class') || '').includes('hidden'), 'v584 길잡이 끝 → 칸이 남는다(v827 잇는 임무 — 전에는 오늘 할 일 다음 것)', await page.textContent('#qc'));
       if (await page.isVisible('#qc')) { await page.click('#qc'); await page.waitForTimeout(300); ok(await page.isVisible('#panel.open'), 'v584 누르면 그 창'); await page.click('#panel-close').catch(() => {}); }
-      await page.evaluate((sv) => { window.__s2.g.S.q.guide = JSON.parse(sv); }, saved); await page.waitForTimeout(300); }
+      await page.evaluate((sv) => { window.__s2.g.S.q.guide = JSON.parse(sv); delete window.__s2.g.S.q.loop; }, saved); await page.waitForTimeout(300); }
     // v544 오늘 할 일 — 임무 → 오늘: 줄 여덟 · 「가기」→ 그 창
     await page.click('#mb .nb[data-tab="town"], .ib[data-tab="town"], [data-tab="town"] >> nth=0'); await page.waitForTimeout(200);
     await page.click('#panel-body .subtabs button:has-text("오늘")'); await page.waitForTimeout(200);
@@ -4223,7 +4223,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
     const bad = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), { GUIDE } = await import(new URL('js/s2/tables/missions.js', location.href).href), out = []; g.stage().auto = false; g.S.hero.lv = 1;
-      for (let i = 0; i < GUIDE.length; i++) { for (const q of GUIDE) g.S.q.guide[q.id] = { p: 0, done: false, got: GUIDE.indexOf(q) < i }; document.getElementById('panel-body').textContent = ''; document.getElementById('qc').click(); await Z(20); if (!document.getElementById('panel-body').textContent.trim() && document.getElementById('modal').classList.contains('hidden')) out.push(GUIDE[i].id); } return out; });
+      for (let i = 0; i < GUIDE.length; i++) { for (const q of GUIDE) g.S.q.guide[q.id] = { p: 0, done: false, got: GUIDE.indexOf(q) < i }; g.S.q.loop = { n: 0, id: 'kill', p: 0, done: false, day: '', dn: 0 }; document.getElementById('panel-body').textContent = ''; document.getElementById('qc').click(); await Z(20); if (!document.getElementById('panel-body').textContent.trim() && document.getElementById('modal').classList.contains('hidden')) out.push(GUIDE[i].id); } return out; });
     ok(!bad.length && !errs.length, 'v770 스물여덟 단계 모두 — 카드를 누르면 창이 열린다', JSON.stringify([bad, errs])); await ctx.close();
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p772')) {
@@ -5014,6 +5014,94 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
     ok(!bad.length, 'v824 첫 화면 — 열네 크기(세워 든 손전화 일곱) 모두 넘침 없이 안내 줄 · 「Google로 이어하기」가 창 안 · 그림 90px 이상', bad.length ? JSON.stringify(bad) : seen.join(' · '));
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p827')) {
+    console.log('— v827 잇는 임무 — 길잡이가 기다리는 동안 · 다 끝낸 뒤 같은 칸에 끝없이');
+    const mk = async (w, h) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: true, isMobile: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      return { ctx, page, errs }; };
+    // 길잡이를 id 단계 앞까지 받은 것으로('end' = 다 끝냄) · 무인 Lv · 잇는 임무는 처음부터(extra로 덮어씀) · 지갑
+    const set = (page, id, lv, extra, wallet) => page.evaluate(async ([id, lv, extra, wallet]) => { const S = window.__s2, g = S.g, { GUIDE } = await import(new URL('js/s2/tables/missions.js', location.href).href);
+      g.stage().auto = false; if (g.bossFight) g.endChallenge(false); g.S.hero.lv = lv;
+      const i = id === 'end' ? GUIDE.length : GUIDE.findIndex((q) => q.id === id); GUIDE.forEach((q, k) => { g.S.q.guide[q.id] = { p: k < i ? q.need : 0, done: k < i, got: k < i }; });
+      delete g.S.q.loop; Object.assign(g.S.wallet, { 'ticket:gear': 0 }, wallet || {}); g.achSync(); if (extra) Object.assign(g.S.q.loop, extra); await new Promise((r) => setTimeout(r, 350)); }, [id, lv, extra || null, wallet || null]);
+    const chip = (page) => page.evaluate(() => { const q = document.getElementById('qc'), rot = document.documentElement.classList.contains('rot'), B = document.body.getBoundingClientRect();
+      const R = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') return null; return rot ? [r.top - B.top, B.right - r.right, r.bottom - B.top, B.right - r.left] : [r.left, r.top, r.right, r.bottom]; };
+      const others = {}; for (const id of ['tl', 'tc', 'tr', 'nx', 'fc', 'rc', 'bf', 'idl', 'ev', 'me']) { const x = R(document.getElementById(id)); if (x) others[id] = x; }
+      const qh = q.querySelector('.qh'), qbx = q.querySelector('.qb'), wb = q.querySelector('.qw b');
+      return { hidden: q.classList.contains('hidden'), ready: q.classList.contains('ready'), em: q.querySelector('.qh em')?.textContent || '', qt: q.querySelector('.qt')?.textContent || '', qw: q.querySelector('.qw')?.textContent || '', qwB: wb ? getComputedStyle(wb).display : '', body: qbx?.firstChild?.textContent || '', small: q.querySelector('.qb small')?.textContent || '',
+        rect: R(q), fit: qh ? qh.scrollWidth <= qh.clientWidth + 1 : false, qhH: qh?.offsetHeight || 0, qbH: qbx?.offsetHeight || 0, others, rot, need: window.__s2.g.loopState().need }; });
+    const hit = (a, c) => a && c && a[0] < c[2] - 1 && c[0] < a[2] - 1 && a[1] < c[3] - 1 && c[1] < a[3] - 1;
+    // 가) 화면 크기마다 — 칸 글 · 가장 긴 글도 두 줄 안 · 옆 칩을 덮지 않음
+    for (const [w, h] of [[844, 390], [667, 375], [568, 320], [390, 844]]) {
+      const P = await mk(w, h);
+      await set(P.page, 'g19', 20); const a = await chip(P.page);
+      ok(!a.hidden && !a.ready && a.em === '진행' && a.qt === '잇는 임무 1' && /Lv 30$/.test(a.qw) && a.body === `몹 ${a.need}마리 잡기` && new RegExp(`^\\d+/${a.need}$`).test(a.small), `v827 ${w}×${h} Lv 30을 기다리는 동안 — 길잡이 칸에 잇는 임무(몇 번째 · 할 일 · 진행) · 머리 오른쪽에 길잡이가 기다리는 것`, JSON.stringify(a));
+      await set(P.page, 'g28', 60, { n: 1233, id: 'stat', p: 0, done: false, base: 999 }); const c = await chip(P.page);
+      const over = Object.entries(c.others).filter(([, q]) => hit(c.rect, q)).map(([k]) => k), wide = Math.max(w, h) >= 800;
+      ok(c.qt === '잇는 임무 1234' && /수집 30/.test(c.qw) && c.body === '스탯 점수 찍기' && c.small === '0/1' && c.fit && c.qhH <= 18 && c.qbH <= 20 && c.rect[3] - c.rect[1] <= 50 && !over.length && (wide ? c.qwB !== 'none' : c.qwB === 'none'), `v827 ${w}×${h} 가장 긴 글(네 자리 번호 · 수집 대기)도 두 줄 안 · 옆 칩을 덮지 않음${c.rot ? ' · 세워 든 화면' : ''}`, JSON.stringify({ ...c, over }));
+      ok(!P.errs.length, `v827 ${w}×${h} 콘솔 오류 없음`, P.errs.slice(0, 3).join(' | '));
+      await P.ctx.close();
+    }
+    { const P = await mk(844, 390);
+      // 나) 끝내면 빛나고 · 누르면 받고 · 바로 다음 임무
+      await set(P.page, 'g19', 20);
+      const r = await P.page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((q) => setTimeout(q, m)), q = document.getElementById('qc'), W = g.S.wallet, s0 = g.loopState();
+        g.emit('kill', { n: s0.need }); await Z(1300);
+        const a = { ready: q.classList.contains('ready'), em: q.querySelector('.qh em').textContent, small: q.querySelector('.qb small').textContent, rc: document.getElementById('rc').classList.contains('hidden') ? 0 : +document.getElementById('rc-n').textContent, dot: S.dots()['mission:0'] || '' };
+        const t0 = W['ticket:gear'] || 0, g0 = W.gold; q.click(); await Z(400); const s1 = g.loopState();
+        return { a, toast: document.getElementById('toast').textContent, dt: (W['ticket:gear'] || 0) - t0, dg: W.gold - g0, gold: s0.gold, n: s1.n, qt: q.querySelector('.qt')?.textContent || '', ready: q.classList.contains('ready'), panel: document.getElementById('panel').classList.contains('open') }; });
+      ok(r.a.ready && r.a.em === '완료' && r.a.small === '받기 ▶' && r.a.rc >= 1 && r.a.dot === 'red', 'v827 임무를 끝내면 칸이 빛나고(받기) · 받을 보상 칩 · 임무 단추의 빨간 점에도 든다', JSON.stringify(r.a));
+      ok(/잇는 임무 보상/.test(r.toast) && /뽑기권 \+1/.test(r.toast) && r.dt === 1 && r.gold > 0 && r.dg >= r.gold && r.n === 1 && r.qt === '잇는 임무 2' && !r.ready && !r.panel, 'v827 칸을 누르면 받기 — 은자 + 장비 뽑기권 1장 · 창은 열리지 않고 바로 다음 임무', JSON.stringify(r));
+      // 다) 누르면 그 일을 하는 곳으로 — 뽑기 · 강화 · 경지 · 스탯 · (갈 곳이 없는) 몹 잡기는 임무 창
+      const go = async (extra, wallet) => { await set(P.page, 'end', 60, extra, wallet); return P.page.evaluate(async () => { const Z = (m) => new Promise((q) => setTimeout(q, m)), q = document.getElementById('qc'), body = q.querySelector('.qb').firstChild.textContent; q.click(); await Z(350);
+        const o = { body, open: document.getElementById('panel').classList.contains('open'), title: document.getElementById('panel-title').textContent, on: [...document.querySelectorAll('#panel .seg button.on')].map((x) => x.textContent).join(','), h3: [...document.querySelectorAll('#panel-body .card h3')].map((x) => x.textContent).join('|') };
+        document.getElementById('panel-close').click(); await Z(150); return o; }); };
+      const ga = await go({ id: 'gacha', p: 3 }, { 'ticket:gear': 20 }), en = await go({ id: 'enh' }, { gold: 1e12, 'item:stone': 1e5 }), rl = await go({ id: 'realm' }, { gold: 1e12 }), st = await go({ id: 'stat', base: 999 }), kl = await go({ id: 'kill', p: 7 });
+      ok(ga.body === '장비 뽑기 10번' && ga.open && ga.title === '장비' && /뽑기/.test(ga.on), 'v827 「장비 뽑기」를 누르면 뽑기 창', JSON.stringify(ga));
+      ok(en.body === '장비 강화하기' && en.open && en.title === '장비' && /강화/.test(en.on), 'v827 「장비 강화하기」 → 강화 창', JSON.stringify(en));
+      ok(rl.body === '경지 올리기' && rl.open && /경지/.test(rl.on), 'v827 「경지 올리기」 → 경지 창', JSON.stringify(rl));
+      ok(st.body === '스탯 점수 찍기' && st.open && /스탯/.test(st.on), 'v827 「스탯 점수 찍기」 → 스탯 창', JSON.stringify(st));
+      ok(/^몹 \d+마리 잡기$/.test(kl.body) && kl.open && kl.title === '임무' && /잇는 임무/.test(kl.h3), 'v827 「몹 잡기」(갈 곳이 없는 임무) → 임무 창 — 잇는 임무 카드가 있다', JSON.stringify(kl));
+      await set(P.page, 'end', 60);
+      const sg = await P.page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((q) => setTimeout(q, m)), q = document.getElementById('qc'), T = g.stage(), mine = () => Object.assign(g.S.q.loop, { id: 'stage', p: 0, done: false });
+        T.failIdx = 0; T.kills = 0; mine(); await Z(250); const body = q.querySelector('.qb').firstChild.textContent;
+        q.click(); await Z(300); const early = { panel: document.getElementById('panel').classList.contains('open'), boss: !!g.bossFight, h3: [...document.querySelectorAll('#panel-body .card h3')].map((x) => x.textContent).join('|') }; document.getElementById('panel-close').click(); await Z(150);
+        T.failIdx = 0; T.kills = 99; mine(); await Z(250); q.click(); await Z(300);
+        const o = { body, early, boss: !!g.bossFight, panel: document.getElementById('panel').classList.contains('open'), toast: document.getElementById('toast').textContent }; if (g.bossFight) g.endChallenge(false); return o; });
+      ok(sg.body === '칸 두목 잡기' && sg.early.panel && !sg.early.boss && /잇는 임무/.test(sg.early.h3) && sg.boss && !sg.panel && /두목 도전/.test(sg.toast), 'v827 「칸 두목 잡기」 — 몹을 다 잡았으면 누르는 즉시 도전(창 없음) · 아직이면 임무 창', JSON.stringify(sg));
+      // 라) 차례 — 길잡이 받기가 먼저 · 할 수 있는 길잡이 단계면 길잡이 · 다 끝낸 뒤에도 칸이 남는다 · 하루 상자 > 하고 있는 임무 · 끝낸 임무 > 하루 상자
+      await set(P.page, 'g19', 20); const p1 = await P.page.evaluate(async () => { const g = window.__s2.g, q = document.getElementById('qc'); g.S.q.guide.g19 = { p: 1, done: true, got: false }; await new Promise((r) => setTimeout(r, 250)); return { a: q.textContent, ready: q.classList.contains('ready') }; });
+      ok(/길잡이 \d+/.test(p1.a) && /Lv 30 달성/.test(p1.a) && /받기/.test(p1.a) && p1.ready && !/잇는 임무/.test(p1.a), 'v827 기다리던 길잡이 단계가 끝나면 길잡이 받기가 먼저', JSON.stringify(p1));
+      await set(P.page, 'g9', 20); const p2 = await chip(P.page); ok(!p2.hidden && !p2.qt && /전직 던전/.test(p2.body), 'v827 할 수 있는 길잡이 단계(전직 던전)면 길잡이 그대로', JSON.stringify([p2.qt, p2.body]));
+      await set(P.page, 'end', 60); const e1 = await chip(P.page); ok(!e1.hidden && /^잇는 임무 \d+$/.test(e1.qt) && !e1.qw, 'v827 길잡이를 다 끝낸 뒤에도 칸이 남아 임무가 이어진다', JSON.stringify([e1.qt, e1.qw, e1.body]));
+      const tc = await P.page.evaluate(async () => { const g = window.__s2.g, Z = (m) => new Promise((r) => setTimeout(r, m)), q = document.getElementById('qc'); g.todayChest = () => ({ can: true, left: 0, got: false }); await Z(250); const a = q.textContent, ar = q.classList.contains('ready');
+        Object.assign(g.S.q.loop, { p: 99, done: true }); await Z(250); const c = q.textContent; delete g.todayChest; return { a, ar, c }; });
+      ok(/하루 상자 열기/.test(tc.a) && tc.ar && /잇는 임무/.test(tc.c) && /받기/.test(tc.c), 'v827 하루 상자를 열 수 있으면 그것이 먼저 · 끝낸 임무가 있으면 그 받기가 더 먼저', JSON.stringify(tc));
+      ok(!P.errs.length, 'v827 콘솔 오류 없음(누르기 · 차례)', P.errs.slice(0, 3).join(' | '));
+      await P.ctx.close(); }
+    // 마) 임무 창 — 길잡이 위에 카드(진행 막대 · 보상 · 안내) · 받기 · 하루 뽑기권을 다 받은 뒤 · 모두 받기
+    for (const [w, h] of [[844, 390], [568, 320]]) { const P = await mk(w, h); await set(P.page, 'g19', 20, { p: 12 });
+      const m = await P.page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((q) => setTimeout(q, m)), { dayKey } = await import(new URL('js/s2/game.js', location.href).href); S.openKey('mission:0'); await Z(350);
+        const cardOf = () => [...document.querySelectorAll('#panel-body .card')].find((c) => /^잇는 임무/.test(c.querySelector('h3')?.textContent || '')), card = cardOf(), row = card?.querySelector('.lp-row'), heads = [...document.querySelectorAll('#panel-body .card h3')].map((x) => x.textContent);
+        const a = { h3: card?.querySelector('h3')?.textContent || '', row: row?.textContent || '', bar: row?.querySelector('.ms-bar span')?.textContent || '', chips: row ? [...row.querySelectorAll('.ms-chip')].map((c) => c.dataset.k) : [], btn: row ? [...row.querySelectorAll('button')].map((x) => x.textContent) : [], note: card?.querySelector('.note')?.textContent || '',
+          before: heads.findIndex((t) => /^잇는 임무/.test(t)) >= 0 && heads.findIndex((t) => /^잇는 임무/.test(t)) < heads.findIndex((t) => /^길잡이/.test(t)), fit: card ? card.scrollWidth <= card.clientWidth + 1 : false };
+        Object.assign(g.S.q.loop, { p: g.loopState().need, done: true }); S.paintWinNow(); await Z(200);
+        const row2 = document.querySelector('#panel-body .lp-row'), btn2 = row2 ? [...row2.querySelectorAll('button')].find((x) => x.textContent === '받기') : null, t0 = g.S.wallet['ticket:gear'] || 0, n0 = g.loopState().n, can = !!row2?.classList.contains('ms-can'); btn2?.click(); await Z(350);
+        const o = { a, can, btn2: !!btn2, dt: (g.S.wallet['ticket:gear'] || 0) - t0, n: g.loopState().n - n0, h3b: cardOf()?.querySelector('h3')?.textContent || '', toast: document.getElementById('toast').textContent };
+        Object.assign(g.S.q.loop, { day: String(dayKey(g.now)), dn: g.loopState().tixDay }); S.paintWinNow(); await Z(200);
+        const c3 = cardOf(); o.cap = { chips: c3 ? [...c3.querySelectorAll('.lp-row .ms-chip')].map((c) => c.dataset.k) : [], note: c3?.querySelector('.note')?.textContent || '', left: g.loopState().tixLeft };
+        document.getElementById('panel-close').click(); await Z(150); Object.assign(g.S.q.loop, { p: g.loopState().need, done: true }); const n1 = g.loopState().n; await Z(1200);
+        const shown = !document.getElementById('rc').classList.contains('hidden'); document.getElementById('rc').click(); await Z(300);
+        const rows = [...document.querySelectorAll('#modal .rc-r span')].map((x) => x.textContent), all = [...document.querySelectorAll('#modal button')].find((x) => x.textContent === '모두 받기'); all?.click(); await Z(400);
+        o.rc = { shown, rows, all: !!all, n: g.loopState().n - n1, toast: document.getElementById('toast').textContent }; return o; });
+      ok(/^잇는 임무/.test(m.a.h3) && /1번째/.test(m.a.h3) && /몹 \d+마리 잡기/.test(m.a.row) && /^\d+ \/ \d+$/.test(m.a.bar) && m.a.chips.join() === 'gold,ticket:gear' && !m.a.btn.length && /뽑기권/.test(m.a.note) && m.a.before && m.a.fit, `v827 ${w}×${h} 임무 창 — 길잡이 위에 잇는 임무 카드(진행 막대 · 보상 · 안내)`, JSON.stringify(m.a));
+      ok(m.can && m.btn2 && m.dt === 1 && m.n === 1 && /2번째/.test(m.h3b) && /잇는 임무 보상/.test(m.toast), `v827 ${w}×${h} 임무 창에서 받기 → 뽑기권 +1 · 다음 임무가 그 자리에`, JSON.stringify({ can: m.can, btn2: m.btn2, dt: m.dt, n: m.n, h3b: m.h3b, toast: m.toast }));
+      ok(m.cap.left === 0 && m.cap.chips.join() === 'gold' && /다 받았어요/.test(m.cap.note), `v827 ${w}×${h} 오늘 뽑기권을 다 받은 뒤 — 보상 칩은 은자만 · 안내가 바뀐다`, JSON.stringify(m.cap));
+      ok(m.rc.shown && m.rc.rows.includes('잇는 임무') && m.rc.all && m.rc.n === 1 && /보상 \d+개 받음/.test(m.rc.toast), `v827 ${w}×${h} 받을 보상 칩 — 목록에 잇는 임무 · 모두 받기로 받는다`, JSON.stringify(m.rc));
+      ok(!P.errs.length, `v827 ${w}×${h} 콘솔 오류 없음(임무 창)`, P.errs.slice(0, 3).join(' | '));
+      await P.ctx.close(); }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p826')) {
     console.log('— v826 칸 클리어는 창 대신 띠 — 싸움을 덮지 않는다 · 창은 첫 장 두목 · 진 때 · 자동 진행을 끈 때만');

@@ -59,6 +59,7 @@ export class Hero {
   spState() { const p = (this.s.sp ??= {}); for (const k of SP_KEYS) p[k] = Math.max(0, Math.min(SP_CAP, Math.floor(p[k] || 0))); return p; }
   spUsed() { const p = this.spState(); return SP_KEYS.reduce((a, k) => a + p[k], 0); }
   spFree() { return Math.max(0, this.s.lv - 1 - this.spUsed()); }
+  spCan() { const p = this.spState(); return this.spFree() > 0 && SP_KEYS.some((k) => p[k] < SP_CAP); }   // v827 찍을 곳이 있나(점수가 남아도 모두 상한이면 못 찍는다)
   spUp(key, n = 1) {
     const p = this.spState(); if (!SP_KEYS.includes(key)) return 0;
     const add = Math.max(0, Math.min(Math.floor(n) || 0, this.spFree(), SP_CAP - p[key]));

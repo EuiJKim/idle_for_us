@@ -104,6 +104,10 @@ const left = (endMs) => { const s = Math.max(0, Math.ceil((endMs - now()) / 1000
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const GUIDE_TEXT = { kill: '몹 잡기', level: '레벨 올리기', equip: '장비 끼기', gacha: '장비 뽑기', skill: '무공 올리기', enhance: '장비 강화', dungeon: '던전 깨기', pull: '뽑기', star: '성혼', offline: '방치 보상 받기', realm: '경지 올리기', login: '접속하기', wboss: '월드보스 도전', pvp: '대결 하기', stat: '스탯 점수 찍기', fate: '기연 하나 고르기', shop: '상점에서 덤 받기', shard: '분해 조각을 뽑기권으로', party: '동행 토벌 1단계 깨기', pass: '강호 패스 보상 받기' };   // v522 일일 · 주간 임무에 영문 id가 보이던 것
 const MASTERY_NAME = ['기본기', '호흡법', '보법', '연환', '내공 순환', '신법', '절초', '심법 대성', '신행', '화경', '검기 성강', '등봉조극'];
+// v827 잇는 임무 — 길잡이 칸에 끝없이 이어지는 한 줄(엔진: game.loopState). guideWait: 그동안 길잡이가 기다리는 것(칸 머리 오른쪽에 작게)
+const LOOP_LABEL = { kill: (n) => `몹 ${n}마리 잡기`, gacha: (n) => `장비 뽑기 ${n}번`, stage: () => '칸 두목 잡기', enh: () => '장비 강화하기', realm: () => '경지 올리기', stat: () => '스탯 점수 찍기' };
+const loopLabel = (lp) => LOOP_LABEL[lp.id]?.(lp.need) || '';
+const guideWait = (q) => (q.ev === 'level' ? `Lv ${q.cond.split('>=')[1].trim()}` : q.ev === 'coll' ? `수집 ${q.cond.split('>=')[1].trim()}가지` : '방치 보상');
 const guideLabel = (q) => {
   if (q.ev === 'level') return `Lv ${q.cond.split('>=')[1].trim()} 달성`;
   if (q.ev === 'kill' && q.cond === 'elite') return '정예 잡기(뽑기 10번마다 나옴)';
@@ -1038,7 +1042,7 @@ function dotSubs() {
   if (g.shopFreeCan()) put('shop:0', 'red');
   if (g.passCan()) put('pass:0', 'red');
   if (g.bountyCan()) put('bounty:0', 'red');
-  const gc = guideCurrent(S.q.guide); if (gc && S.q.guide[gc.id]?.done) put('mission:0', 'red');
+  const gc = guideCurrent(S.q.guide), lp = g.loopState(); if ((gc && S.q.guide[gc.id]?.done) || (lp.on && lp.done)) put('mission:0', 'red');   // v827 잇는 임무도
   if (g.books.daily.claimable().length) put('mission:1', 'red');
   if (g.books.weekly.claimable().length) put('mission:2', 'red');
   if (g.books.ach.claimable().length) put('ach:0', 'red');
@@ -2729,6 +2733,13 @@ function paintWin() {
     c(R(can ? `오늘 출석 — ${g.attendNext()}일째` : '오늘은 출석했어요', can ? attendLabel(ATTEND[g.attendNext()]) : '내일 다시(한국 시각 자정)', [['출석', () => { play('click'); attendPop(); }, !can]], 'i:stamp:出'));
     const box = document.createElement('div'); box.innerHTML = attendGrid(); c(box.firstChild);
   } else if (key === 'mission:0') {
+    { const lp = g.loopState();   // v827 잇는 임무 — 길잡이가 기다리는 동안 · 다 끝낸 뒤
+      if (lp.on && lp.id) {
+        const c2 = card('잇는 임무', `${lp.n + 1}번째 · 끝없이 이어져요`);
+        const r2 = R(loopLabel(lp), `${msBar(lp.done ? 1 : lp.p / lp.need, lp.done ? '끝 — 받기' : `${lp.p} / ${lp.need}`)}${msChips({ gold: lp.gold, ...(lp.tixLeft > 0 ? { 'ticket:gear': 1 } : {}) }, true)}`, lp.done ? [['받기', () => loopTake()]] : lp.go ? [['가기', () => loopTap(lp)]] : [], 'i:mission:▶');
+        r2.classList.add('quest-row', 'ms-row', lp.done ? 'ms-can' : 'ms-on', 'now', 'lp-row'); c2(r2);
+        c2(note(lp.tixLeft > 0 ? `임무 하나마다 은자 · 오늘 처음 ${lp.tixDay}번은 장비 뽑기권도 1장씩(${lp.tixLeft}번 남음)` : `오늘 뽑기권 ${lp.tixDay}장을 다 받았어요 — 내일까지는 은자만`));
+      } }
     const cur = guideCurrent(g.S.q.guide), c = card('길잡이', cur ? `지금 ${gdNo(cur.id)} / ${GUIDE.length}` : '다 끝냄');
     const gGot = (q) => (g.S.q.guide[q.id]?.got ? 1 : 0);   // v691 지금 할 것부터 · 끝낸 것은 아래로
     for (const q of [...GUIDE].sort((a, b) => gGot(a) - gGot(b))) {
@@ -3334,9 +3345,10 @@ function rivalDue() {
 }
 const rivalClaim = () => rivalDue().reduce((n, x) => n + (x[2]() ? 1 : 0), 0);
 function rcList() {
-  const gc = guideCurrent(g.S.q.guide);
+  const gc = guideCurrent(g.S.q.guide), lp = g.loopState();
   return [
     ['길잡이', gc && g.S.q.guide[gc.id]?.done ? 1 : 0, 'mission:0'],   // v747 길잡이 · 두목 도감이 빠져 있었다
+    ['잇는 임무', lp.on && lp.done ? 1 : 0, 'mission:0'],   // v827
     ['두목 도감', g.dex().can ? 1 : 0, 'dex:0'],
     ['일일 임무', g.books.daily.claimable().length, 'mission:1'],
     ['주간 임무', g.books.weekly.claimable().length, 'mission:2'],
@@ -3370,6 +3382,7 @@ function rcTake() {
   for (let i = 0; i < 20 && g.claimDex(); i++) n++;   // v747
   for (let pass = 0; pass < 2; pass++) {   // 받은 것이 다른 임무를 채울 수 있어 한 번 더
     for (let i = 0; i < 30 && g.claimGuide(); i++) n++;
+    if (g.claimLoop()) n++;   // v827 잇는 임무
     for (const b of ['daily', 'weekly', 'ach']) for (const id of g.books[b].claimable()) if (g.claimMission(b, id)) n++;
     n += g.passClaimAll().length;
     const bl = g.bountyState().list.length; for (let i = 0; i < bl; i++) if (g.bountyClaim(i)) n++;
@@ -3612,12 +3625,15 @@ function paintHud() {
   { const pw = g.power(); $('pw').textContent = unit(pw); pwWatch(pw); }   // v534 전투력이 바뀌면 튀어 오름
   const cur = guideCurrent(S.q.guide), cs = cur && S.q.guide[cur.id], qb = $('qc');
   // v584 길잡이를 다 끝내면 같은 칸에 「오늘 할 일」 다음 것(또는 하루 상자) — 누르면 그 창
-  const td = cur ? null : todayNext();
-  qb.classList.toggle('hidden', !cur && !td);
+  // v827 잇는 임무 — 길잡이가 기다리는 단계(레벨 · 수집 · 방치)이거나 다 끝났으면 같은 칸에 끝없이. 끝낸 임무 받기 > 하루 상자 > 하고 있는 임무(오늘 할 일의 다음 것은 「오늘」 창에서)
+  const lp = g.loopState(), lq = lp.on && lp.id ? lp : null;
+  const td0 = cur ? null : todayNext(), td = lq ? (td0?.ready && !lq.done ? td0 : null) : td0;
+  qb.classList.toggle('hidden', !cur && !td && !lq);
   if (!cur && td) { qb.classList.toggle('ready', !!td.ready); const qk = `td:${td.key}`; if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = `<div class="qh"><em>${td.ready ? '받기' : '오늘'}</em>오늘 할 일</div><div class="qb">${esc(td.label)}<small>${esc(td.sub)}</small></div>`; } }
-  if (cur) { qb.classList.toggle('ready', !!cs?.done); const qk = `${cur.id}:${cs?.p || 0}:${cs?.done ? 1 : 0}`; if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = `<div class="qh"><em>${cs?.done ? '완료' : '진행'}</em>길잡이 ${gdNo(cur.id)}</div><div class="qb">${esc(guideLabel(cur))}<small>${cs?.done ? '받기 ▶' : `${cs?.p || 0}/${cur.need}`}</small></div>`; } }   // 왼쪽 길잡이 카드: 상태 · 할 일 · 진행
+  else if (lq) { qb.classList.toggle('ready', lq.done); const wn = cur ? guideWait(cur) : '', qk = `lp:${lq.n}:${lq.id}:${lq.p}:${lq.done ? 1 : 0}:${wn}`; if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = `<div class="qh"><em>${lq.done ? '완료' : '진행'}</em><span class="qt">잇는 임무 ${lq.n + 1}</span>${wn ? `<i class="qw"><b>길잡이 </b>${esc(wn)}</i>` : ''}</div><div class="qb">${esc(loopLabel(lq))}<small>${lq.done ? '받기 ▶' : `${lq.p}/${lq.need}`}</small></div>`; } }
+  else if (cur) { qb.classList.toggle('ready', !!cs?.done); const qk = `${cur.id}:${cs?.p || 0}:${cs?.done ? 1 : 0}`; if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = `<div class="qh"><em>${cs?.done ? '완료' : '진행'}</em>길잡이 ${gdNo(cur.id)}</div><div class="qb">${esc(guideLabel(cur))}<small>${cs?.done ? '받기 ▶' : `${cs?.p || 0}/${cur.need}`}</small></div>`; } }   // 왼쪽 길잡이 카드: 상태 · 할 일 · 진행
   { const f = g.fateState(), fb = $('fc'), fk = f.ready > 0 ? `r${f.ready}` : `${Math.floor((f.g / f.need) * 100)}`;   // 기연 칸
-    fb.classList.toggle('hidden', hudGated() && !(f.ready > 0 || g.fate().n > 0)); fb.classList.toggle('ready', f.ready > 0); fb.classList.toggle('fate-solo', !cur && !td);
+    fb.classList.toggle('hidden', hudGated() && !(f.ready > 0 || g.fate().n > 0)); fb.classList.toggle('ready', f.ready > 0); fb.classList.toggle('fate-solo', !cur && !td && !lq);
     if (fb.dataset.k !== fk) { fb.dataset.k = fk; $('fc-n').textContent = f.ready > 0 ? (f.ready > 1 ? `고르기 ${f.ready}` : '고르기') : `${fk}%`; $('fc-fill').style.width = `${f.ready > 0 ? 100 : fk}%`; } }
   paintRc();
   paintEv();   // v636 축제 칩
@@ -3721,8 +3737,22 @@ function todayNext() {
   const x = g.today().find((t) => t.open && !t.done);
   return x ? { key: `${x.id}:${x.n}`, label: x.name, sub: x.of ? `${x.n}/${x.of} ▶` : `받을 것 ${x.n} ▶`, go: x.go } : null;
 }
+// v827 잇는 임무 — 받기 · 가기(칸 두목은 바로 도전 · 사냥은 임무 창)
+function loopTake() {
+  const r = g.claimLoop();
+  if (r) { toast(`잇는 임무 보상 — 은자 +${unit(r.gold)}${r.tix ? ' · 장비 뽑기권 +1' : ''}`); play('loot'); coinFly($('qc'), $('g-gold'), 6); }
+  save(); paintHud(); paintRc(true); paintWin(); return r;
+}
+function loopTap(lp) {
+  if (lp.done) { loopTake(); return; }
+  play('click');
+  if (lp.id === 'stage' && g.canChallenge()) { if (g.challenge()) toast('칸 두목 도전!'); return; }
+  openKey(lp.go ? goKey(lp.go) : 'mission:0');
+}
 function onGuide() {
   const cur = guideCurrent(g.S.q.guide), cs = cur && g.S.q.guide[cur.id];
+  { const lp = g.loopState();   // v827 칸이 잇는 임무를 보여 줄 때(paintHud와 같은 차례: 끝낸 임무 > 하루 상자 > 하고 있는 임무)
+    if (lp.on && lp.id) { const td = cur ? null : todayNext(); if (td?.ready && !lp.done) { play('click'); openKey(td.go); } else loopTap(lp); return; } }
   if (!cur) { const td = todayNext(); if (td) { play('click'); openKey(td.go); } return; }
   if (cs?.done) { const g0 = g.S.wallet.gold, r = g.claimGuide(); if (r) { const dg = g.S.wallet.gold - g0; toast(`길잡이 ${gdNo(r.id)} 보상${dg > 0 ? ` · 은자 +${unit(dg)}` : ''}${r.items ? ' · 물건' : ''}`); play('loot'); coinFly($('qc'), $('g-gold'), 8); } save(); paintHud(); }
   else if (cur.go === 'fate' && g.fateState().ready > 0) { play('click'); fatePop(); }   // 기연 — 카드가 있으면 바로 고르기(없으면 사냥 칸으로)

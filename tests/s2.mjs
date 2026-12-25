@@ -3716,6 +3716,91 @@ console.log('\n=== v636 강호 축제 — 달력 · 축제 물건 · 임무 · �
   { const src = fs.readFileSync(new URL('../js/s2/tables/fest.js', import.meta.url), 'utf8'); ok(!/Math\.random|Date\.now/.test(src), '축제 표에 Math.random · Date.now 없음'); }
 }
 
+console.log('\n=== v827 잇는 임무 — 길잡이가 기다리는 동안 · 다 끝낸 뒤 끝없이 ===');
+{
+  const T0 = 1.8e12, DAY = 86400e3, R = MS.LOOP_REW, ORD = MS.LOOP_ORDER, KN = MS.LOOP.kill.need, GN = MS.LOOP.gacha.need;
+  // 길잡이를 id 단계 앞까지 모두 받은 것으로('end' = 다 끝냄) · 무인은 Lv lv
+  const at = (id, lv = 20) => {
+    const g = new Game(newGame('sword', T0, 5), T0); g.addExp(EX.cumExp(lv)); g.tick(T0);
+    const i = id === 'end' ? MS.GUIDE.length : MS.GUIDE.findIndex((q) => q.id === id);
+    MS.GUIDE.forEach((q, k) => { g.S.q.guide[q.id] = { p: k < i ? q.need : 0, done: k < i, got: k < i }; });
+    return g;
+  };
+  const fill = (g) => { const L = g.S.q.loop; L.p = MS.LOOP[L.id].need; L.done = true; };
+  // 아무것도 할 수 없는 상태: 뽑기권 · 은자 · 강화석 0 · 스탯 점수 다 씀 · 지금 칸 두목에게 막힘
+  const none = (g) => { const W = g.S.wallet, T = g.stage(); W['ticket:gear'] = 0; W.gold = 0; W['item:stone'] = 0; g.statAuto(); T.failIdx = T.idx; T.failLv = g.S.hero.lv; T.failPw = g.power() * 2; };
+  const idx = (id) => MS.GUIDE.findIndex((q) => q.id === id);
+  // 가) 꺼져 있을 때 — 새 게임 · 첫 30분의 짧은 레벨 대기 · 할 수 있는 길잡이 단계
+  { const g = new Game(newGame('sword', T0, 5), T0); g.achSync(); g.emit('kill', { n: 500 });
+    ok(!g.loopState().on && !g.S.q.loop && g.claimLoop() === null, '새 게임 — 잇는 임무는 꺼져 있다(길잡이가 먼저)');
+    const b = at('g11', 12); b.achSync(); ok(idx('g11') < idx(MS.LOOP_FROM) && !b.loopState().on, '첫 30분의 짧은 레벨 대기(Lv 15)에는 끼지 않는다');
+    const c = at('g9', 20); c.achSync(); ok(idx('g9') > idx(MS.LOOP_FROM) && !c.loopState().on, '할 수 있는 길잡이 단계(전직 던전)가 있으면 꺼져 있다'); }
+  // 나) Lv 20을 기다리는 동안 — 켜지고 · 세고 · 받고 · 다음 것
+  { const g = at('g16', 12); g.S.wallet['ticket:gear'] = 0; g.achSync(); const s = g.loopState();
+    ok(s.on && s.id === 'kill' && s.p === 0 && s.need === KN && !s.done && s.n === 0 && s.tixLeft === R.tixDay, 'Lv 20을 기다리는 동안 — 켜지고 첫 임무는 몹 잡기', JSON.stringify(s));
+    g.emit('kill', { n: 7 }); ok(g.loopState().p === 7, '처치가 쌓인다');
+    g.feed.length = 0; g.emit('kill', { n: KN }); ok(g.loopState().done && g.loopState().p === KN && g.feed.filter((f) => f.k === 'loop').length === 1, '다 채우면 끝 · 알림 한 번');
+    g.emit('kill', { n: 50 }); ok(g.loopState().p === KN, '끝난 뒤에는 더 세지 않는다');
+    const w0 = { ...g.S.wallet }, gold = Math.round(R.huntMin * EX.KILLS_PER_MIN * GS.goldPerMob(g.S.hero.lv)), r = g.claimLoop();
+    ok(r && r.id === 'kill' && r.gold === gold && gold > 0 && r.tix === 1 && g.S.wallet.gold - w0.gold === gold && g.S.wallet['ticket:gear'] - (w0['ticket:gear'] || 0) === 1, `받기 — 은자(사냥 ${R.huntMin}분 몫) + 장비 뽑기권 1장`, JSON.stringify(r));
+    const s2 = g.loopState(); ok(g.claimLoop() === null && s2.n === 1 && !s2.done && s2.p === 0 && s2.id === 'stage' && s2.tixLeft === R.tixDay - 1, '받으면 바로 다음 임무(뽑기권이 모자라 장비 뽑기는 건너뛰고 칸 두목) · 한 번만', JSON.stringify(s2));
+    g.emit('dungeon', { kind: 1 }); ok(!g.loopState().done, '수련동은 칸 두목이 아니다');
+    g.emit('dungeon', { stage: 1 }); ok(g.loopState().done, '칸 두목을 잡으면 끝'); }
+  // 다) 돌림 차례 · 건너뛰기 — 못 하는 것은 내지 않는다(사냥은 늘 된다)
+  { const g = at('g19', 20); g.achSync(); const L = g.S.q.loop, W = g.S.wallet, T = g.stage(), pick = (n, skip) => { L.n = n; return g.loopPick(skip).id; };
+    none(g); ok(g.hero.spFree() === 0 && ORD.every((_, n) => pick(n) === 'kill'), '아무것도 할 수 없으면 어느 차례든 몹 잡기 — 막히지 않는다');
+    W['ticket:gear'] = GN; ok(pick(1) === 'gacha' && pick(0) === 'kill', `뽑기권 ${GN}장이 있으면 제 차례에 장비 뽑기`);
+    W['ticket:gear'] = GN - 1; ok(pick(1) === 'kill', '한 장이 모자라면 내지 않는다');
+    none(g); T.failIdx = 0; ok(pick(2) === 'stage', '두목에게 막히지 않았으면 칸 두목');
+    none(g); T.failIdx = 0; const i0 = T.idx; T.idx = PR.STAGE_END; ok(pick(2) === 'kill', '마지막 칸이면 내지 않는다'); T.idx = i0;
+    none(g); W.gold = 1e15; W['item:stone'] = 1e6; ok(pick(3) === 'enh' && pick(5) === 'realm', '은자 · 강화석이 되면 강화 · 경지');
+    for (const s of GE.SLOTS) g.S.gear.slots[s].enh = GE.enhMax(g.S.hero.lv); g.S.realm.lv = S5T.REALM_MAX; ok(pick(3) === 'kill' && pick(5) === 'kill', '강화 · 경지가 끝까지 찼으면 내지 않는다');
+    none(g); g.addExp(EX.expToNext(g.S.hero.lv)); ok(g.hero.spFree() > 0 && pick(6) === 'stat' && L.base === g.hero.spUsed(), '스탯 점수가 남았으면 스탯');
+    g.achSync(); ok(g.loopState().id === 'stat' && !g.loopState().done, '1분마다 오는 맞춤 사건(지금 값)으로는 끝나지 않는다');
+    g.statUp('atk'); ok(g.loopState().done, '점수를 찍으면 끝');
+    for (const k of ['atk', 'hp', 'def', 'crit']) g.hero.spState()[k] = 40; ok(!g.hero.spCan() && !g.loopCan('stat'), '스탯이 모두 상한이면(점수가 남아도) 내지 않는다');
+    for (const k of ['atk', 'hp', 'def', 'crit']) g.hero.spState()[k] = 0;
+    none(g); W['ticket:gear'] = 50; T.failIdx = 0; ok(pick(1, 'gacha') === 'stage', '방금 한 것은 잇달아 내지 않는다(달리 할 것이 있으면)');
+    none(g); ok(pick(0, 'kill') === 'kill', '달리 없으면 몹 잡기를 다시'); }
+  // 라) 낸 뒤 못 하게 되면 다음 것으로 — 1분마다 · 재화를 쓰는 사건 뒤 · 두목에게 졌을 때
+  { const g = at('g19', 20); g.achSync(); const L = g.S.q.loop, W = g.S.wallet, T = g.stage();
+    W['ticket:gear'] = GN; L.n = 1; g.loopPick(); const a = L.id; W['ticket:gear'] = 3; g.loopSync();
+    ok(a === 'gacha' && L.id !== 'gacha' && L.p === 0 && !L.done, '낸 뒤 못 하게 되면(뽑기권을 다른 데 씀) 다른 임무로 바뀐다', `${a} → ${L.id}`);
+    W['ticket:gear'] = GN; L.n = 1; g.loopPick(); g.emit('gacha', { n: 6 }); W['ticket:gear'] = GN - 6; g.loopSync();
+    ok(L.id === 'gacha' && L.p === 6, '남은 횟수만큼 있으면 그대로(6번 뽑고 4장)');
+    W['ticket:gear'] = GN - 7; g.emit('shop', { n: 0 }); ok(L.id !== 'gacha', '재화를 쓰는 사건 뒤에는 바로 살핀다(1분을 기다리지 않는다)', L.id);
+    T.failIdx = 0; L.n = 2; g.loopPick(); const st = L.id; T.kills = STAGE_KILLS; const went = g.challenge(); g.endChallenge(false);
+    ok(st === 'stage' && went && L.id !== 'stage', '칸 두목에게 지면 「칸 두목 잡기」는 다른 임무로', `${st} → ${L.id}`); }
+  // 마) 진짜 손잡이로 — 강화 · 경지 · 장비 뽑기
+  { const g = at('g19', 20); g.achSync(); const L = g.S.q.loop, W = g.S.wallet; W.gold = 1e12; W['item:stone'] = 1e5;
+    L.n = 3; g.loopPick(); const e0 = L.id; let r = null; for (const s of GE.SLOTS) { r = g.enhance(s); if (r !== null) break; }
+    ok(e0 === 'enh' && r !== null && L.done, '강화를 한 번 해 보면 끝(붙든 안 붙든)');
+    L.n = 5; g.loopPick(); const r0 = L.id, up = g.realmUp(); ok(r0 === 'realm' && !!up && L.done, '경지를 올리면 끝');
+    W['ticket:gear'] = 30; L.n = 1; g.loopPick(); const g0 = L.id; g.pullGear(GN); ok(g0 === 'gacha' && L.done, `장비 뽑기 ${GN}번이면 끝`); }
+  // 바) 하루 뽑기권 상한 — 그 뒤는 은자만 · 다음 날 다시
+  { const g = at('g19', 20); g.achSync(); let tix = 0, n = 0, gold = 0;
+    for (let i = 0; i < R.tixDay + 5; i++) { fill(g); const r = g.claimLoop(); tix += r.tix; gold += r.gold; n++; }
+    ok(tix === R.tixDay && gold === n * g.loopGold() && g.loopState().tixLeft === 0 && g.loopState().n === n, `뽑기권은 하루 ${R.tixDay}번까지 — 그 뒤는 은자만`, `${tix} / ${n}`);
+    g.tick(T0 + DAY); fill(g); ok(g.loopState().tixLeft === R.tixDay && g.claimLoop().tix === 1 && g.loopState().tixLeft === R.tixDay - 1, '다음 날 다시'); }
+  // 사) 길잡이가 먼저 — 기다리던 단계가 끝나면 멈추고(진행 그대로), 다음 대기에서 이어진다 · 다 끝낸 뒤에는 늘
+  { const g = at('g19', 29); g.S.wallet['ticket:gear'] = 0; g.achSync(); g.emit('kill', { n: 30 }); const s0 = g.loopState();
+    g.S.q.guide.g19 = { p: 1, done: true, got: false };
+    ok(s0.on && s0.id === 'kill' && s0.p === 30 && !g.loopState().on, '기다리던 길잡이 단계가 끝나면(받기) 길잡이가 먼저 — 잇는 임무는 멈춘다');
+    g.emit('kill', { n: 10 }); ok(g.S.q.loop.p === 30, '멈춘 동안은 세지 않는다');
+    ok(!!g.claimGuide() && !g.loopState().on, '다음 단계가 할 수 있는 것(영물 뽑기)이면 계속 멈춰 있다');
+    g.S.q.guide.g20 = { p: 10, done: true, got: true }; g.achSync();
+    const s1 = g.loopState(); ok(s1.on && s1.id === 'kill' && s1.p === 30, '다음 대기(방치 보상)에서 하던 임무가 그대로 이어진다', JSON.stringify(s1));
+    const e = at('end', 60); e.achSync(); ok(e.loopState().on && !!e.loopState().id, '길잡이를 다 끝내면 늘 켜져 있다 — 끝이 없다', JSON.stringify(e.loopState())); }
+  // 아) 자동 성장이 받는다 · 저장했다 불러도 그대로
+  { const g = at('g19', 20); g.achSync(); fill(g); const n0 = g.S.q.loop.n;
+    const o = g.autoGrow({ daily: false, pull: false, coll: false, kit: false, enh: false, train: false, stat: false, star: false, tower: false, job: false, journey: false });
+    ok(o.claim >= 1 && g.S.q.loop.n === n0 + 1, '자동 성장이 잇는 임무를 받는다', o.claim);
+    g.S.q.loop.n = 0; g.loopPick(); g.emit('kill', { n: 7 }); const h = Game.load(g.save(), g.now), a = g.loopState(), b = h.loopState();
+    ok(h.signed && JSON.stringify(a) === JSON.stringify(b) && b.id === 'kill' && b.p === 7, '저장했다 불러도 그대로', JSON.stringify(b)); }
+  // 자) 크기 — 보상은 작게 · 돌림 차례에 사냥이 있다
+  ok(R.huntMin > 0 && R.huntMin <= 1 && R.tixDay >= 5 && R.tixDay <= 20 && ORD.includes('kill') && ORD.every((id) => MS.LOOP[id]) && idx(MS.LOOP_FROM) > 0 && MS.GUIDE_WAIT_EV.includes(MS.GUIDE[idx(MS.LOOP_FROM)].ev), '보상은 작게(은자 1분 몫 안 · 뽑기권 하루 20장 안) · 돌림 차례에 사냥 · 첫 대기는 기다리는 단계', JSON.stringify(R));
+}
+
 console.log('\n=== S0 규칙 ===');
 {
   const files = [];
