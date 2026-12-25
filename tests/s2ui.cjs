@@ -4997,6 +4997,22 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p824')) {
+    console.log('— v824 첫 화면(무인 고르기) — 세워 든 손전화 · 눕힌 손전화 · 컴퓨터에서 맨 아래 안내 줄까지 창 안에');
+    const bad = [], seen = [];
+    for (const [w, h] of [[320, 568], [360, 640], [360, 800], [375, 667], [384, 854], [390, 844], [430, 932], [568, 320], [640, 360], [667, 375], [844, 390], [854, 384], [932, 430], [1280, 720]]) {
+      const rot = w < h, ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(rot ? { hasTouch: true, isMobile: true } : {}) }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(350);
+      const m = await page.evaluate(() => { const sh = document.querySelector('#modal .sheet'), cs = getComputedStyle(sh), n = sh.querySelector('.jp-note'), a = sh.querySelector('#pj-g'), cv = sh.querySelector('.jobcard canvas');
+        const top = (e) => { let y = 0; for (let x = e; x && x !== sh; x = x.offsetParent) y += x.offsetTop; return y; };   // 창의 안쪽(테두리 안) 위에서부터 — 돌린 화면에서도 같은 셈
+        const r = a.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { rot: document.documentElement.classList.contains('rot'), pos: cs.position, scroll: sh.scrollHeight - sh.clientHeight, spare: Math.round(sh.clientHeight - parseFloat(cs.paddingBottom) - (top(n) + n.offsetHeight)), cv: cv.offsetHeight, cards: sh.querySelectorAll('.jobcard').length, link: hit === a || !!hit?.closest?.('#pj-g'), row: getComputedStyle(sh.querySelector('.btn-row')).display }; });
+      seen.push(`${w}x${h} 그림 ${m.cv} 남음 ${m.spare}`);
+      if (!(m.rot === rot && m.pos !== 'static' && m.scroll <= 1 && m.spare >= 0 && m.cv >= 90 && m.cards === 5 && m.link && m.row === 'none')) bad.push({ w, h, ...m });
+      await ctx.close();
+    }
+    ok(!bad.length, 'v824 첫 화면 — 열네 크기(세워 든 손전화 일곱) 모두 넘침 없이 안내 줄 · 「Google로 이어하기」가 창 안 · 그림 90px 이상', bad.length ? JSON.stringify(bad) : seen.join(' · '));
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
