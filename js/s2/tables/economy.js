@@ -14,7 +14,7 @@ export const GOLD_SINK_SHARE = { gearGacha: 0.5, starEnhance: 0.3, skill: 0.1, r
 
 // 오프라인 — v814 주간 상한(84시간 · 넘으면 절반)은 없앴다: 하루 두세 번 들르는 사람이 주 후반마다 절반만 받았다
 export const OFFLINE_CAP_H = 12;
-export const OFFLINE_AD_X = 2, OFFLINE_AD_PER_DAY = 3;
+export const OFFLINE_X = 2;   // v829 방치 몫은 늘 두 배 — 전에는 「두 배로 받기」(하루 3번)를 눌러야 붙었다. 광고가 없어 고를 것이 없었다
 
 // 대기 시간(분)
 export const realmWaitMin = (n) => Math.min(12 * 60, n * 20);

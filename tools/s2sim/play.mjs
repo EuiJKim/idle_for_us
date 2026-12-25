@@ -90,7 +90,7 @@ export function play({ days = 7, job = 'sword', seed = 1, active = 120, ad = fal
   const mark = (t) => { while (mi < marks.length && t >= marks[mi] * 60000) { const r = row(marks[mi]); out.push(r); onMark?.(r); stats.kills = 0; stats.huntMs = 0; mi++; } };
   for (let d = 0; d <= days; d++) {
     if (d > 0 && (EXTRA_TIX || EXTRA_GOLDMIN)) { const W = g.S.wallet; W['ticket:gear'] = (W['ticket:gear'] || 0) + EXTRA_TIX; W.gold += Math.round(EXTRA_GOLDMIN * KPM * GPM(g.S.hero.lv)); }
-    if (d > 0) { now = T0 + d * 86400e3; src = 'offline'; const p = g.returnCheck(now); g.tick(now); if (p) g.claimOffline(ad); src = 'etc'; upkeep(); mark(now - T0); }
+    if (d > 0) { now = T0 + d * 86400e3; src = 'offline'; /* v829 ad = 실제 게임(방치 늘 두 배) · 아니면 설계 곡선(한 배) */ const p = g.returnCheck(now, ad ? undefined : 1); g.tick(now); if (p) g.claimOffline(); src = 'etc'; upkeep(); mark(now - T0); }
     if (d === days) break;
     for (let m = 0; m < active; m++) {
       for (let s = 0; s < 60; s++) {

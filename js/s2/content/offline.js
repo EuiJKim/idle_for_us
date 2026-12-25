@@ -1,14 +1,17 @@
 // 새 시즌(S7) 방치 · 돌아왔을 때 대기열 · 시간 티켓(계획서 §I).
-// 오프라인: 흐른 시간(최대 12시간) × 70% = 사냥 분 상당 → 그 레벨 사냥 벌이로. 한 번에 12시간이 끝 — 주간 상한은 없다(v814) · 광고 보면 ×2(하루 3번).
+// 오프라인: 흐른 시간(최대 12시간) × 70% = 사냥 분 상당 → 그 레벨 사냥 벌이로 → ×2(v829 늘). 한 번에 12시간이 끝 — 주간 상한은 없다(v814).
+// v829 받기는 하나 — 전의 「두 배로 받기」(하루 3번)를 방치 몫에 넣었다. 받는 양은 그 단추를 누른 것과 똑같다(레벨을 오르며 센 몫 × 2).
+//   checkReturn은 한 배 몫을 적고, 게임이 은자 획득 · 좌공 비결을 얹은 뒤 boostPending으로 배수를 얹는다(pending.x = 얹은 배수).
+//   설계 곡선(exp.js DAY_MIN = 방치 70%)과 곡선 시험의 봇만 한 배로 센다(game.returnCheck의 x = 1).
 // 시계: 「지금까지 본 가장 늦은 시각」(clockMax)부터만 센다(v475 — 시계를 돌려도 미래 몫을 두 번 못 받음).
-import { OFFLINE_CAP_H, OFFLINE_AD_X, OFFLINE_AD_PER_DAY } from '../tables/economy.js';
+import { OFFLINE_CAP_H, OFFLINE_X } from '../tables/economy.js';
 import { KILLS_PER_MIN, mobExp, expToNext } from '../tables/exp.js';
 import { LEVEL_MAX, STAGE_END } from '../tables/progress.js';
 import { goldPerMob } from '../tables/gearstat.js';
 
 export const OFF_RATE = 0.7;
 export const MIN_OFFLINE_MS = 60000;   // 1분 안 된 자리 비움은 보상 없음
-export const newOffline = () => ({ lastSeen: 0, clockMax: 0, week: '', weekUsedMs: 0, adDay: '', adUsed: 0, pending: null });
+export const newOffline = () => ({ lastSeen: 0, clockMax: 0, week: '', weekUsedMs: 0, pending: null });   // v829 하루 3번 셈(adDay · adUsed)은 없앴다 — 옛 세이브에 남아 있어도 읽지 않는다
 
 // 돌아왔을 때 — 받을 몫을 계산해 pending에 둔다(받기 단추로 확정)
 export function checkReturn(O, nowMs, weekKey, heroLv, heroExp = 0, zoneLv = 0) {
@@ -38,17 +41,19 @@ export function walk(kills, L, cur = 0, zoneLv = 0) {
   }
   return { exp, gold, lv: L };
 }
-// 받기 — 광고 보면 ×2(하루 3번)
-export function claimOffline(O, dayKey, withAd = false) {
-  const p = O.pending;
+// v829 배수 얹기 — 한 몫에 딱 한 번(p.x가 있으면 이미 얹은 것). 옛 판이 적어 둔 몫(x 없음 = 한 배)도 이것으로 올린다
+export function boostPending(p, x = OFFLINE_X) {
+  if (!p || p.x) return p || null;
+  for (const k of ['huntMin', 'kills', 'exp', 'gold']) if (typeof p[k] === 'number') p[k] *= x;
+  p.x = x;
+  return p;
+}
+// 받기 — 적어 둔 몫 그대로(v829 하루에 몇 번이든 같다 · 아직 배수를 안 얹은 몫이면 여기서 얹는다)
+export function claimOffline(O) {
+  const p = boostPending(O.pending);
   if (!p) return null;
-  let x = 1;
-  if (withAd) {
-    if (O.adDay !== dayKey) { O.adDay = dayKey; O.adUsed = 0; }
-    if (O.adUsed < OFFLINE_AD_PER_DAY) { O.adUsed++; x = OFFLINE_AD_X; }
-  }
   O.pending = null;
-  return { exp: p.exp * x, gold: p.gold * x, kills: p.kills * x, x };
+  return { exp: p.exp, gold: p.gold, kills: p.kills, x: p.x };
 }
 // 앱이 떠 있는 동안에도 lastSeen을 갱신(1분마다)
 export const touch = (O, nowMs) => { O.lastSeen = nowMs; O.clockMax = Math.max(O.clockMax, nowMs); };

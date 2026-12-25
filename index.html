@@ -2340,6 +2340,7 @@
     .idl-r { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #0005; border: 1px solid rgba(255,255,255,.1); }
     .idl-r > div { flex: 1; min-width: 0; } .idl-r b { display: block; font-size: 13px; } .idl-r small { color: var(--mute); font-size: 11.5px; line-height: 1.45; }
     .idl-r .idl-pb { width: 64px; height: 6px; } .idl-r.red { border-color: rgba(239,68,68,.6); } .idl-r.can { border-color: rgba(245,197,66,.55); }
+    html.h340 .idl-l { gap: 4px; } html.h340 .idl-r { padding: 5px 10px; }   /* v829 568×320에서 설명 창이 밀어 내리지 않아도 다 보이게 */
     /* v825 돌린 화면(html.rot — 손전화를 세워 든 때)의 짝. vh · vw는 기기 기준이라 돌린 화면에서는 뒤바뀐다 — 짝이 없어 세워 든 손전화에서만 크기가 달랐던 규칙들(tests/wiring이 짝을 지킨다) */
     html.rot .news { max-height: 52vw; } html.rot.h420 .news { max-height: calc(88vw - 152px); }   /* 소식 창 — 목록이 창보다 길어 두 겹으로 밀렸다 */
     html.rot.h420 .cmp { max-height: max(64px, calc(88vw - 188px)); } html.rot.h420 .enh2 .cmp { max-height: max(64px, calc(88vw - 214px)); }

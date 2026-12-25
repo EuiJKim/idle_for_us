@@ -537,14 +537,16 @@ console.log('\n=== S7 방치 · 대기열 · 시간 티켓 · 길잡이 · 미�
     ok(Math.abs(h.s.lv - w.lv) <= 1 && w.exp === p.exp, '방치 몫 = 오른 레벨까지(무인에 넣으면 같은 레벨)', `${h.s.lv} / ${w.lv}`); }
   ok(OF.walk(100, 150).exp === 100 * EX.mobExp(150), '만렙에서는 그 레벨 그대로');
   ok(OF.walk(100, 150, 0, 180).exp === 100 * EX.mobExp(180, 'mob', 150) && OF.walk(100, 150, 0, 180).gold === 100 * GS.goldPerMob(180) && OF.walk(100, 150, 0, 120).gold === 100 * GS.goldPerMob(150) && OF.walk(100, 149, 0, 180).gold < 100 * GS.goldPerMob(150), 'v657 만렙이면 사냥하던 칸(180) 몹으로 · 칸이 낮으면 150 · 만렙 전은 레벨 그대로');
-  const c1 = OF.claimOffline(O, 'd1', true);
-  ok(c1.x === 2 && c1.exp === 2 * p.exp && OF.claimOffline(O, 'd1') === null, '광고 ×2 · 두 번 받기 없음');
-  let t = 31000 + 20 * H;
-  for (let i = 0; i < 2; i++) { t += 2 * H; OF.checkReturn(O, t, 'w1', 30); OF.claimOffline(O, 'd1', true); }
-  t += 2 * H; OF.checkReturn(O, t, 'w1', 30);
-  ok(OF.claimOffline(O, 'd1', true).x === 1, '광고 ×2는 하루 3번');
-  t += 2 * H; OF.checkReturn(O, t, 'w1', 30);
-  ok(OF.claimOffline(O, 'd2', true).x === 2, '다음 날 다시 ×2');
+  // v829 받기는 하나 — 배수(OFFLINE_X)를 한 몫에 딱 한 번 얹는다 · 하루에 몇 번이든 같다(전에는 「두 배로 받기」가 하루 3번)
+  const b0 = { exp: p.exp, gold: p.gold, kills: p.kills }, c1 = OF.claimOffline(O);
+  ok(c1.x === EC.OFFLINE_X && c1.exp === 2 * b0.exp && c1.gold === 2 * b0.gold && c1.kills === 2 * b0.kills && OF.claimOffline(O) === null, 'v829 받기 — 한 배 몫 × 2 · 두 번 받기 없음');
+  let t = 31000 + 20 * H, same = 0;
+  for (let i = 0; i < 6; i++) { t += 2 * H; const q = OF.checkReturn(O, t, 'w1', 30), e = q.exp, c = OF.claimOffline(O); if (c.x === 2 && c.exp === 2 * e && q.x === 2) same++; }
+  ok(same === 6 && !('adUsed' in O) && !('adDay' in O), 'v829 하루에 여섯 번을 받아도 늘 두 배 · 하루 횟수 칸이 없다', same);
+  { t += 2 * H; const q = OF.checkReturn(O, t, 'w1', 30), e = q.exp; OF.boostPending(q); OF.boostPending(q); OF.boostPending(q, 3); const c = OF.claimOffline(O);
+    ok(q.x === 2 && c.exp === 2 * e && OF.boostPending(null) === null && OF.boostPending(undefined) === null, 'v829 배수는 한 몫에 한 번만(여러 번 얹어도 그대로)'); }
+  { t += 2 * H; const q = OF.checkReturn(O, t, 'w1', 30), e = q.exp; OF.boostPending(q, 1); const c = OF.claimOffline(O);
+    ok(q.x === 1 && c.x === 1 && c.exp === e, 'v829 한 배로 적어 둔 몫(설계 곡선 · 봇)은 한 배 그대로'); }
   // 시계를 뒤로 돌렸다가 다시 앞으로 — 본 가장 늦은 시각부터만
   const O2 = OF.newOffline(); OF.checkReturn(O2, 100 * H, 'w1', 30);
   ok(OF.checkReturn(O2, 50 * H, 'w1', 30) === null, '시계를 뒤로 돌리면 받을 몫 없음');
@@ -565,7 +567,7 @@ console.log('\n=== S7 방치 · 대기열 · 시간 티켓 · 길잡이 · 미�
   ok(OF.useTimeTicket(tm, wl, 40) && tm.endMs === 10 * H - 45 * 60000 && wl['ticket:time'] === 0, '시간 티켓: 15분 단위로 당김');
   ok(!OF.useTimeTicket(tm, wl, 15) && !OF.useTimeTicket(null, { 'ticket:time': 9 }, 15), '티켓 없거나 타이머 없으면 못 씀');
   // 방치만 하면(12시간) 접속 사냥 2시간의 몇 배 — 계획서 「방치만은 덜」
-  ok(12 * 60 * OF.OFF_RATE < EX.DAY1_MIN, '하루 방치 몫은 접속 하루 몫보다 작다');
+  ok(12 * 60 * OF.OFF_RATE * EC.OFFLINE_X < EX.DAY1_MIN, '한 번 방치 몫(12시간 · v829 두 배)도 접속 하루 몫보다 작다', `${12 * 60 * OF.OFF_RATE * EC.OFFLINE_X} < ${EX.DAY1_MIN}`);
   // 길잡이 — 한 줄 · 레벨 조건이 오름차순 · 첫 30분(Lv10)에 g12 앞까지
   const lvs = MS.GUIDE.filter((g) => g.ev === 'level').map((g) => +g.cond.split('>=')[1]);
   ok(lvs.every((v, i) => i === 0 || v > lvs[i - 1]) && new Set(MS.GUIDE.map((g) => g.id)).size === MS.GUIDE.length, '길잡이 레벨 단계 오름차순 · id 겹침 없음');
@@ -703,8 +705,8 @@ console.log('\n=== S9 게임 층 — 첫 30분을 실제로 해 보기 ===');
     ok(r.every(Boolean) && g2.pvpFight(0) === null && g2.S.pvp.score === ON.PVP.start + r.reduce((a, x) => a + x.d, 0), '대결 하루 5번 · 점수 = 시작 + 변화 합', `${g2.S.pvp.score} ${PV.tierOf(g2.S.pvp.score).name}`); }
   // 돌아오기: 3시간 자리 비움 → 방치 몫
   const p = g2.returnCheck(t + 3 * 3600e3);
-  const lv0 = g2.S.hero.lv; g2.claimOffline(true);
-  ok(p && p.ms === 3 * 3600e3 && g2.S.hero.lv > lv0, '3시간 뒤 돌아오면 방치 보상(광고 ×2)', `Lv ${lv0} → ${g2.S.hero.lv}`);
+  const lv0 = g2.S.hero.lv; g2.claimOffline();
+  ok(p && p.ms === 3 * 3600e3 && g2.S.hero.lv > lv0, '3시간 뒤 돌아오면 방치 보상(v829 늘 두 배)', `Lv ${lv0} → ${g2.S.hero.lv}`);
   ok(dayKey(Date.UTC(2026, 10, 14, 15, 0)) === dayKey(Date.UTC(2026, 10, 15, 14, 59)) && dayKey(Date.UTC(2026, 10, 14, 14, 59)) !== dayKey(Date.UTC(2026, 10, 14, 15, 0)), '날 바뀜은 한국 시각 자정');
   ok(new Date((weekKey(Date.UTC(2026, 10, 18)) * 864e5)).getUTCDay() === 1, '주 키는 월요일');
   const src = fs.readFileSync(new URL('../js/s2/game.js', import.meta.url), 'utf8');
@@ -1761,7 +1763,7 @@ console.log('\n=== v759 물러난 까닭 · 다시 나아갈 전투력 ===');
   const p0 = a.power.bind(a); a.power = () => need; ok(a.autoReady() && a.autoNeed() === 0, '그 전투력이 되면 정말 나아간다'); a.power = p0; T.auto = false; ok(a.autoNeed() === 0, '자동 도전을 끄면 0'); }
 console.log('\n=== v760 은자 획득이 방치 몫에도 ===');
 { const T0 = 1.8e12, H = 3600e3, mk = (gp) => { const g = new Game(newGame('sword', T0, 41), T0); g.addExp(EX.cumExp(60)); g.tick(T0); const fo = g.sources.bind(g); g.sources = () => [...fo(), { src: 'x', stats: { goldP: gp } }]; g.dirtyStats = true; return g; };
-  const run = (gp) => { const g = mk(gp), r = []; g.returnCheck(T0); const p = g.returnCheck(T0 + 2 * H), show = p.gold, w = g.S.wallet.gold; g.claimOffline(false); r.push(show, g.S.wallet.gold - w); g.S.wallet['ticket:time'] = 1; r.push(g.timeHunt(1).gold, g.huntRew(30).gold); return r; };
+  const run = (gp) => { const g = mk(gp), r = []; g.returnCheck(T0); const p = g.returnCheck(T0 + 2 * H), show = p.gold, w = g.S.wallet.gold; g.claimOffline(); r.push(show, g.S.wallet.gold - w); g.S.wallet['ticket:time'] = 1; r.push(g.timeHunt(1).gold, g.huntRew(30).gold); return r; };
   const a = run(0), b = run(250); ok(a[0] === a[1] && b[0] === b[1], '방치 — 보여 준 만큼 받는다', JSON.stringify([a, b])); ok(b.every((x, i) => Math.abs(x / a[i] - 1.25) < 0.02), '은자 획득 +25%면 방치 · 시간 티켓 · 사냥 n분 몫도 +25%');
   const g = mk(0), h0 = g.huntRew(30).gold; g.bfEat('gold'); ok(g.huntRew(30).gold === h0 && !g.bfOff, '재물부(단약)는 사냥 중에만'); }
 console.log('\n=== v763 초심자의 깨달음 ===');
@@ -1838,8 +1840,8 @@ console.log('\n=== v753 켜 둔 채로도 길잡이가 이어진다 ===');
   const T0 = 1.8e12, { GUIDE: GD } = await import('../js/s2/tables/missions.js'), ix = (id) => GD.findIndex((x) => x.id === id);
   ok(['g16', 'g9', 'g17', 'g18', 'g20'].every((id) => ix(id) < ix('g15')) && ix('g15') < ix('g21'), '「비웠다 돌아오기」가 전직 · 수련동 · 경지 뒤'); ok(ix('g18') < ix('g16') && ix('g16') < ix('g9') && ix('g9') < ix('g17'), '경지는 Lv 20보다 먼저 · 전직 · 수련동은 뒤');
   const at = () => { const g = new Game(newGame('sword', T0, 33), T0); g.tick(T0); g.returnCheck(T0); for (const x of GD) { if (x.id === 'g15') break; g.S.q.guide[x.id] = { p: x.need, done: true, got: true }; } return g; };
-  const a = at(); a.achSync(); ok(!a.S.q.guide.g15.done, '비운 적이 없으면 그대로'); a.returnCheck(T0 + 3600e3); a.achSync(); const d0 = a.S.q.guide.g15.done; a.claimOffline(false); ok(!d0 && a.S.q.guide.g15.done, '돌아와 받으면 끝');
-  const b = new Game(newGame('sword', T0, 33), T0); b.tick(T0); b.returnCheck(T0); b.returnCheck(T0 + 3600e3); b.claimOffline(false); for (const x of GD) { if (x.id === 'g15') break; b.S.q.guide[x.id] = { p: x.need, done: true, got: true }; } b.achSync(); ok(b.S.q.guide.g15.done, '앞서 비웠다 왔으면 오자마자 끝');
+  const a = at(); a.achSync(); ok(!a.S.q.guide.g15.done, '비운 적이 없으면 그대로'); a.returnCheck(T0 + 3600e3); a.achSync(); const d0 = a.S.q.guide.g15.done; a.claimOffline(); ok(!d0 && a.S.q.guide.g15.done, '돌아와 받으면 끝');
+  const b = new Game(newGame('sword', T0, 33), T0); b.tick(T0); b.returnCheck(T0); b.returnCheck(T0 + 3600e3); b.claimOffline(); for (const x of GD) { if (x.id === 'g15') break; b.S.q.guide[x.id] = { p: x.need, done: true, got: true }; } b.achSync(); ok(b.S.q.guide.g15.done, '앞서 비웠다 왔으면 오자마자 끝');
 }
 console.log('\n=== v752 돌아온 무인 ===');
 {
@@ -2157,7 +2159,7 @@ console.log('\n=== v636 방치 쌓임 — 읽기 전용 모음(idleState) ===');
   const T0 = 1.8e12, H = 3600e3, g = new Game(newGame('sword', T0, 41), T0); g.tick(T0);
   const s0 = JSON.stringify(g.S);
   const I0 = g.idleState();
-  ok(I0.run === null && I0.tix >= 1 && I0.canSend && I0.capH === EC.OFFLINE_CAP_H && I0.adLeft === EC.OFFLINE_AD_PER_DAY && I0.rate > 0 && I0.rate < 1, '처음: 원정 없음 · 보낼 수 있음 · 자리 비움 12시간 · 광고 셋', JSON.stringify(I0));
+  ok(I0.run === null && I0.tix >= 1 && I0.canSend && I0.capH === EC.OFFLINE_CAP_H && !('adLeft' in I0) && Math.abs(I0.rate - OF.OFF_RATE * EC.OFFLINE_X) < 1e-9, '처음: 원정 없음 · 보낼 수 있음 · 자리 비움 12시간 · v829 하루 횟수 없음(늘 두 배)', JSON.stringify(I0));
   ok(JSON.stringify(g.S) === s0, '읽기만 한다(세이브가 그대로)');
   ok(g.startExped(4), '원정 4시간 보냄');
   g.now = T0 + H; const I1 = g.idleState();
@@ -2168,7 +2170,7 @@ console.log('\n=== v636 방치 쌓임 — 읽기 전용 모음(idleState) ===');
   // v814 이번 주에 얼마를 비웠든 한 번에 12시간 그대로
   const O = g.S.offline; O.week = String(weekKey(g.now)); O.weekUsedMs = 80 * H;
   { const I9 = g.idleState(); ok(I9.capH === 12 && !('weekLeftMs' in I9) && !('weekH' in I9) && !('capMs' in I9), 'v814 주 몫 · 남은 시간이 없다(한 번에 12시간뿐)', JSON.stringify(I9)); }
-  O.adDay = String(dayKey(g.now)); O.adUsed = 2; ok(g.idleState().adLeft === 1, '광고 ×2 오늘 남은 수');
+  O.adDay = String(dayKey(g.now)); O.adUsed = 3; ok(!('adLeft' in g.idleState()), 'v829 옛 세이브에 하루 횟수가 적혀 있어도 읽지 않는다');
   // 옛 세이브(원정 · 자리 비움 칸 없음)도 읽힌다
   const old = new Game(newGame('sword', T0, 42), T0); delete old.S.exped.run; old.S.wallet['ticket:exped'] = 0;
   const I3 = Game.load(old.save(), T0).idleState(); ok(I3.run === null && !I3.canSend && I3.capH === 12, '원정권 없으면 보낼 수 없음 · 옛 세이브 그대로');
@@ -2480,7 +2482,7 @@ console.log('\n=== v635 문파 연공실 · 품앗이 · 겨루기 ===');
   { const S = JSON.parse(JSON.stringify(g.S)); delete S.gres; delete S.ghelp; delete S.gwar; const g3 = new Game(S, T0); ok(g3.gresIdle() === 0 && g3.gresLeft() === 3 && g3.helpGiveLeft() === 10 && g3.gwarPts() >= 0, 'gd 옛 저장(칸 없음)도 그대로'); }
   // 방치 보상 +5%
   { const mk = (lvs) => { const x = new Game(newGame('sword', T0, 4), T0); x.addExp(EX.cumExp(40)); x.setGuild('ABC234'); x.gresSet('ABC234', lvs); x.tick(T0); return x.returnCheck(T0 + 2 * 3600e3); };
-    const a = mk({}), b = mk({ idle: 5 }); ok(b.gres === 50 && b.exp === Math.round(a.exp * 1.05) && b.gold === Math.round(a.gold * 1.05), 'gd 좌공 비결 — 방치 보상 +5%', `${a.exp} → ${b.exp}`); }
+    const a = mk({}), b = mk({ idle: 5 }); ok(b.gres === 50 && a.x === 2 && b.x === 2 && b.exp === 2 * Math.round(a.exp / 2 * 1.05) && b.gold === 2 * Math.round(a.gold / 2 * 1.05), 'gd 좌공 비결 — 방치 보상 +5%(한 배 몫에 얹고 두 배 — v829)', `${a.exp} → ${b.exp}`); }
   // 바치기 — 하루 3번 · 은자 사냥 10분 몫 · 되돌림 · 다음 날 새로
   g.S.wallet.gold = 1e9; const c = g.gresCost(), w0 = g.S.wallet.gold;
   const d1 = g.gresPay(); g.gresPay(); g.gresPay();
@@ -3496,7 +3498,7 @@ console.log('\n=== v684 안 받은 방치 보상은 사라지지 않는다 ===')
   const T0 = 1.8e12, H = 3600e3, mk = () => { const g = new Game(newGame('sword', T0, 27), T0); g.addExp(EX.cumExp(40)); g.returnCheck(T0); g.tick(T0); return g; };
   const g = mk(), w0 = g.S.wallet.gold, a = g.returnCheck(T0 + 2 * H), ag = a.gold; ok(g.returnCheck(T0 + 2 * H + 20000) === a && g.S.wallet.gold === w0, '1분 안에 다시 오면 같은 몫을 그대로 보여 준다');
   const b = g.returnCheck(T0 + 5 * H); ok(b !== a && g.S.wallet.gold === w0 + ag && b.prev.gold === ag && g.S.offline.pending === b, '안 받고 또 비우면 앞 몫을 넣고 새 몫을 보인다', `+${ag}`);
-  const bg = b.gold; g.claimOffline(false); ok(g.S.wallet.gold === w0 + ag + bg && g.claimOffline(false) === null && g.returnCheck(T0 + 5 * H + 1000) === null, '새 몫도 한 번만 받는다');
+  const bg = b.gold; g.claimOffline(); ok(g.S.wallet.gold === w0 + ag + bg && g.claimOffline() === null && g.returnCheck(T0 + 5 * H + 1000) === null, '새 몫도 한 번만 받는다');
   const h = mk(); h.returnCheck(T0 + 2 * H); const h2 = Game.load(h.save(), T0 + 2 * H + 5000); ok(h2.returnCheck(T0 + 2 * H + 5000)?.gold === ag, '껐다 켜도 안 받은 몫이 남아 있다');
 }
 
@@ -3836,6 +3838,44 @@ console.log('\n=== v828 경지 — 되는 만큼(살 수 있는 단계 수 · �
     ok(g.S.q.loop.done && g.S.q.loop.id === 'realm' && g.S.realm.lv === 32, '되는 만큼으로도 「경지 올리기」 임무가 끝난다', JSON.stringify(g.S.q.loop)); }
 }
 
+console.log('\n=== v829 방치 보상 — 받기 하나 · 하루에 몇 번이든 같은 몫(두 배) ===');
+{
+  const T0 = 1.8e12, H = 3600e3;
+  const mk = (lv = 40, seed = 27) => { const g = new Game(newGame('sword', T0, seed), T0); g.addExp(EX.cumExp(lv)); g.returnCheck(T0); g.tick(T0); return g; };
+  ok(EC.OFFLINE_X === 2 && !('OFFLINE_AD_X' in EC) && !('OFFLINE_AD_PER_DAY' in EC) && !('adDay' in OF.newOffline()) && !('adUsed' in OF.newOffline()), '배수는 하나(2) · 하루 3번 셈이 없다');
+  // 가) 돌아오면 적어 두는 몫 = 한 배 몫 × 2 — 전에 「두 배로 받기」를 누른 것과 똑같다
+  { const a = mk(), b = mk(), pa = a.returnCheck(T0 + 3 * H), pb = b.returnCheck(T0 + 3 * H, 1);
+    ok(pa.x === 2 && pb.x === 1 && pa.exp === 2 * pb.exp && pa.gold === 2 * pb.gold && pa.kills === 2 * pb.kills && pa.ms === pb.ms && pb.kills === Math.floor(180 * OF.OFF_RATE * EX.KILLS_PER_MIN), '적어 둔 몫 = 한 배 × 2(은자 · 경험치 · 처치) · 비운 시간은 그대로', JSON.stringify([pa.gold, pb.gold, pa.kills]));
+    const w0 = a.S.wallet.gold, la = a.S.hero.lv, ra = a.claimOffline();
+    ok(ra.gold === pa.gold && ra.exp === pa.exp && ra.x === 2 && a.S.wallet.gold === w0 + pa.gold && a.S.hero.lv > la && a.claimOffline() === null && a.S.offline.pending === null, '받기 — 카드에 보인 만큼 · 한 번만', `Lv ${la} → ${a.S.hero.lv}`);
+    const w1 = b.S.wallet.gold, rb = b.claimOffline(); ok(rb.x === 1 && b.S.wallet.gold === w1 + pb.gold && ra.gold === 2 * rb.gold && a.S.hero.lv >= b.S.hero.lv, '한 배로 센 판(설계 곡선 · 봇)은 한 배 그대로 — 두 배의 절반'); }
+  // 나) 은자 획득(+25%)이 붙어도 「얹은 뒤 × 2」 — 옛 두 배와 같은 차례라 받는 양이 똑같다
+  { const up = (g) => { const fo = g.sources.bind(g); g.sources = () => [...fo(), { src: 'x', stats: { goldP: 250 } }]; g.dirtyStats = true; return g; };
+    const a = up(mk()), b = up(mk()), n = mk(), pa = a.returnCheck(T0 + 3 * H), pb = b.returnCheck(T0 + 3 * H, 1), pn = n.returnCheck(T0 + 3 * H, 1);
+    ok(pa.gold === 2 * pb.gold && pa.exp === 2 * pb.exp && Math.abs(pb.gold / pn.gold - 1.25) < 0.001, '은자 획득이 붙은 몫도 정확히 두 배(반올림 차례가 옛 「두 배로 받기」와 같다)', `${pa.gold} / ${pb.gold} / ${pn.gold}`); }
+  // 다) 같은 날 열 번 — 늘 두 배(전에는 넷째부터 한 배)
+  { const a = mk(), M = 30 * 60000, k1 = Math.floor(30 * OF.OFF_RATE * EX.KILLS_PER_MIN); let t = T0, n = 0;
+    for (let i = 0; i < 10; i++) { t += M; const w = OF.walk(k1, a.S.hero.lv, a.S.hero.exp, a.zoneLv()), gu = a.goldUp(w.gold), g0 = a.S.wallet.gold, p = a.returnCheck(t), r = a.claimOffline();
+      if (p.x === 2 && p.kills === 2 * k1 && p.exp === 2 * w.exp && p.gold === 2 * gu && r.gold === p.gold && r.exp === p.exp && a.S.wallet.gold === g0 + p.gold) n++; }
+    ok(n === 10 && dayKey(T0 + M) === dayKey(t), '같은 날 열 번을 받아도 늘 두 배(전에는 넷째부터 한 배)', n); }
+  // 라) 옛 판이 적어 둔 몫(x 없음 · 한 배) — 불러오면 두 배로 딱 한 번 · 오늘 두 배를 다 썼다고 적혀 있어도
+  { const a = mk(), pa = a.returnCheck(T0 + 3 * H, 1); delete pa.x; const e1 = pa.exp, g1 = pa.gold, k1 = pa.kills; a.S.offline.adDay = String(dayKey(T0 + 3 * H)); a.S.offline.adUsed = 3;
+    const txt = a.save(), b = Game.load(txt, T0 + 3 * H + 5000), pb = b.S.offline.pending;
+    ok(pb && pb.x === 2 && pb.exp === 2 * e1 && pb.gold === 2 * g1 && pb.kills === 2 * k1 && a.S.offline.pending.exp === e1, '옛 세이브의 안 받은 몫 — 불러오면 두 배(그때 「두 배로 받기」를 눌렀으면 받았을 양)', JSON.stringify(pb));
+    const c = Game.load(b.save(), T0 + 3 * H + 9000); ok(c.S.offline.pending.exp === 2 * e1 && c.S.offline.pending.x === 2, '다시 불러와도 한 번만 얹는다');
+    const w0 = c.S.wallet.gold; ok(c.returnCheck(T0 + 3 * H + 9500) === c.S.offline.pending && c.claimOffline().gold === 2 * g1 && c.S.wallet.gold === w0 + 2 * g1, '받으면 그 두 배 몫');
+    // 받지 않고 또 비우면 — 앞 몫(두 배로 올린 것)을 넣고 새 몫을 보인다(v684)
+    const d = Game.load(txt, T0 + 3 * H + 5000), wd = d.S.wallet.gold, nd = d.returnCheck(T0 + 6 * H);
+    ok(nd.x === 2 && nd.prev.gold === 2 * g1 && d.S.wallet.gold === wd + 2 * g1 && d.S.offline.pending === nd, '안 받고 또 비우면 앞 몫(두 배)을 넣고 새 몫을 보인다', JSON.stringify(nd.prev)); }
+  // 마) 창이 읽는 모음 — 쌓이는 빠르기에 두 배가 들어 있다 · 하루 횟수 칸이 없다
+  { const a = mk(), I = a.idleState(); ok(Math.abs(I.rate - 1.4) < 1e-9 && I.capH === EC.OFFLINE_CAP_H && !('adLeft' in I) && Math.round(EX.KILLS_PER_MIN * I.rate) === 38, 'idleState — 쌓이는 빠르기 140%(1분에 몹 약 38마리 몫) · adLeft 없음', JSON.stringify(I)); }
+  // 바) 설계 곡선은 그대로 — base(방치 한 배 · 표의 기준) · full(두 배 = 이제 실제 게임의 방치 몫)
+  ok(PS.POLICIES.base.day1 === EX.DAY1_MIN && PS.POLICIES.base.day === EX.DAY_MIN && EX.DAY1_MIN === 1068 && EX.DAY_MIN === 1206 && Math.abs(PS.POLICIES.full.day1 - PS.POLICIES.base.day1 - EX.OFFLINE_H * 60 * OF.OFF_RATE) < 1e-6, '설계 곡선(하루 사냥 분)은 그대로 — base 1068 · 1206 · full은 방치 4시간 × 70%만큼 더', JSON.stringify(PS.POLICIES));
+  // 사) 봇 — 기본은 설계 곡선(한 배) · ad는 실제 게임(두 배): 방치 몫 경험치가 두 배 가까이
+  { const { play: botPlay } = await import('../tools/s2sim/play.mjs');
+    const one = botPlay({ days: 2, job: 'sword', seed: 3, active: 60, marks: [] }).g, two = botPlay({ days: 2, job: 'sword', seed: 3, active: 60, ad: true, marks: [] }).g;
+    ok(two.S.hero.lv >= one.S.hero.lv && !one.S.offline.pending && !two.S.offline.pending && !('adUsed' in two.S.offline), '봇 — ad를 켜면(실제 게임) 레벨이 같거나 높다 · 안 받은 몫이 남지 않는다', `Lv ${one.S.hero.lv} / ${two.S.hero.lv}`); }
+}
 console.log('\n=== S0 규칙 ===');
 {
   const files = [];

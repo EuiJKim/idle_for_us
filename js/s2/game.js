@@ -92,7 +92,7 @@ import * as RM from './grow/realm.js';
 import * as WI from './core/wish.js';   // v634 뜻대로 굴리기
 import * as ID from './content/idle.js';
 import * as OF from './content/offline.js';
-import { OFFLINE_CAP_H, OFFLINE_AD_PER_DAY } from './tables/economy.js';   // v636 방치 쌓임(rd2)
+import { OFFLINE_CAP_H, OFFLINE_X } from './tables/economy.js';   // v636 방치 쌓임(rd2)
 import { runDungeon, runParty } from './content/dungeon.js';
 import { power, stdPower } from './online/power.js';
 import { TABLE_VER } from './tables/version.js';
@@ -159,6 +159,7 @@ export class Game {
     this.hero = new Hero(S.hero);
     this.hero.kitUnlock();   // v493 옛 세이브도 무공 세트를 받는다
     this.hero.spState();     // 옛 세이브도 스탯 배분 칸을 받는다(0점부터)
+    OF.boostPending(S.offline?.pending);   // v829 옛 판이 적어 둔 방치 몫(한 배)은 두 배로 — 그때 「두 배로 받기」를 눌렀으면 받았을 양
     this.books = {
       daily: new QuestBook(DAILY_MISSIONS, S.q.daily),
       weekly: new QuestBook(WEEKLY_MISSIONS, S.q.weekly),
@@ -2014,19 +2015,21 @@ export class Game {
     return got;
   }
   // ── 방치 ──
-  returnCheck(nowMs) {
-    // v684 앞 몫을 안 받은 채 또 비웠으면 앞 몫부터 ×1로 넣는다(예전엔 새 몫이 덮어써 사라졌다) · 새 몫이 없으면(1분 안) 앞 몫을 다시 보여 준다
-    const O = this.S.offline, prev = O.pending, from = Math.max(O.lastSeen || 0, O.clockMax || 0), away = from ? Math.floor((nowMs - from) / 86400000) : 0, p = OF.checkReturn(O, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
+  returnCheck(nowMs, x = OFFLINE_X) {
+    // v684 앞 몫을 안 받은 채 또 비웠으면 앞 몫부터 넣는다(예전엔 새 몫이 덮어써 사라졌다) · 새 몫이 없으면(1분 안) 앞 몫을 다시 보여 준다
+    // v829 방치 몫은 늘 두 배(x) — 「두 배로 받기」(하루 3번)가 없어졌다 · 카드에 보이는 수가 받는 수. 곡선 시험의 봇만 x = 1(설계 기준)로 부른다
+    const O = this.S.offline, prev = OF.boostPending(O.pending), from = Math.max(O.lastSeen || 0, O.clockMax || 0), away = from ? Math.floor((nowMs - from) / 86400000) : 0, p = OF.checkReturn(O, nowMs, String(weekKey(nowMs)), this.S.hero.lv, this.S.hero.exp, this.zoneLv());   // v657 만렙이면 그 칸 몹으로
     this.now = nowMs;
     if (p) p.gold = this.goldUp(p.gold);   // v760
     const gi = p ? this.gresIdle() : 0; if (gi) { p.gres = gi; p.exp = Math.round((p.exp * (1000 + gi)) / 1000); p.gold = Math.round((p.gold * (1000 + gi)) / 1000); }   // v635 연공실 좌공 비결
     if (away >= BACK.from) { const n = Math.min(BACK.max, away), rew = Object.fromEntries(Object.entries(BACK.per).map(([k, v]) => [k, v * n])); this.mailPush('gift', MAIL_TXT.back(away), rew); if (p) p.back = { d: away, rew }; }   // v752
     if (!p) return prev || null;
-    if (prev) { O.pending = prev; this.claimOffline(false); O.pending = p; p.prev = { exp: prev.exp, gold: prev.gold }; }
+    OF.boostPending(p, x);   // 은자 획득 · 좌공 비결을 얹은 뒤에 — 전의 「두 배로 받기」와 같은 차례(받는 양이 똑같다)
+    if (prev) { O.pending = prev; this.claimOffline(); O.pending = p; p.prev = { exp: prev.exp, gold: prev.gold }; }
     return p;
   }
-  claimOffline(withAd = false) {
-    const r = OF.claimOffline(this.S.offline, String(dayKey(this.now)), withAd);
+  claimOffline() {   // v829 받기는 하나 — 적어 둔 몫 그대로
+    const r = OF.claimOffline(this.S.offline);
     if (!r) return null;
     this.bfOff = true; try { this.addExp(r.exp); } finally { this.bfOff = false; } this.S.wallet.gold += r.gold;   // v634 방치 보상엔 단약 없음
     this.emit('offline');
@@ -2040,13 +2043,12 @@ export class Game {
     return { n: k, min: 15 * k, gold: (W.gold || 0) - g0, lv: this.S.hero.lv - lv0 };
   }
   // v636 방치 쌓임(rd2) — HUD 칩 · 창이 읽기만 하는 모음(바꾸는 것 없음 · 세이브 필드 없음)
-  //   원정: 떠난 것(남은 ms · 찬 몫 p · 도착) / 보낼 수 있음(원정권) · 자리 비움: 한 번에 OFFLINE_CAP_H(v814 주간 상한 없음) · 광고 ×2 오늘 남은 수
+  //   원정: 떠난 것(남은 ms · 찬 몫 p · 도착) / 보낼 수 있음(원정권) · 자리 비움: 한 번에 OFFLINE_CAP_H(v814 주간 상한 없음) · rate = 쌓이는 빠르기(v829 두 배 포함 — 기준 사냥의 140%)
   idleState() {
-    const S = this.S, t = this.now, E = S.exped || {}, O = S.offline || {}, H = 3600e3;
+    const S = this.S, t = this.now, E = S.exped || {}, H = 3600e3;
     const R = E.run, run = R ? { hours: R.hours, endMs: R.endMs, leftMs: Math.max(0, R.endMs - t), p: Math.max(0, Math.min(1, 1 - (R.endMs - t) / (R.hours * H))), done: t >= R.endMs } : null;
     const tix = S.wallet['ticket:exped'] || 0;
-    return { run, tix, canSend: !R && tix > 0, rate: OF.OFF_RATE, capH: OFFLINE_CAP_H,
-      adLeft: O.adDay === String(dayKey(t)) ? Math.max(0, OFFLINE_AD_PER_DAY - (O.adUsed || 0)) : OFFLINE_AD_PER_DAY };
+    return { run, tix, canSend: !R && tix > 0, rate: OF.OFF_RATE * OFFLINE_X, capH: OFFLINE_CAP_H };
   }
   timeTicket(which, minutes) {
     const S = this.S;

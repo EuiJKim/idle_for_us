@@ -3429,7 +3429,7 @@ function paintRc(force) {
 // 받을 수 있는 것을 모두 받고 수를 돌려준다 — 「모두 받기」 · 「모두 하기」(v747)가 함께 쓴다
 function rcTake() {
   let n = 0;
-  if (g.S.offline.pending && g.claimOffline(g.idleState().adLeft > 0)) n++;   // v740 두 배가 남았으면 두 배로
+  if (g.S.offline.pending && g.claimOffline()) n++;   // v740 · v829 받기는 하나(늘 같은 몫)
   n += rivalClaim();   // v743
   for (let i = 0; i < 20 && g.claimDex(); i++) n++;   // v747
   for (let pass = 0; pass < 2; pass++) {   // 받은 것이 다른 임무를 채울 수 있어 한 번 더
@@ -3520,8 +3520,8 @@ function idlPop() {
   const gain = (h) => { const min = Math.round(h * 60 * EXPEDITION.rate); return { min, gold: g.goldUp(min * KILLS_PER_MIN * goldPerMob(L)) }; };
   const bar = (p, cls = '') => `<b class="idl-pb${cls}"><u style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)}%"></u></b>`;
   const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unit(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
-    : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 보내면 몇 시간 뒤 사냥 몫을 들고 와요 · 12시간이면 사냥 ${gain(12).min}분 몫` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
-  const off = `<div class="idl-r"><div><b>자리 비움</b><small>자리를 비우면 사냥의 ${Math.round(I.rate * 100)}%가 쌓여요 · 한 번에 최대 ${I.capH}시간 · 지금 떠나면 ${idlClock(I.capH * H)}에 가득<br>몇 번을 비워도 줄지 않아요 · 두 배로 받기 오늘 ${I.adLeft}번</small></div></div>`;   // v814 주간 상한이 없어 막대도 없다
+    : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 12시간 보내면 사냥 ${gain(12).min}분 몫을 들고 와요` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
+  const off = `<div class="idl-r"><div><b>자리 비움</b><small>1분에 몹 약 ${Math.round(KILLS_PER_MIN * I.rate)}마리 몫의 은자 · 경험치가 쌓여요 · 한 번에 최대 ${I.capH}시간<br>지금 떠나면 ${idlClock(I.capH * H)}에 가득 · 몇 번을 비워도 줄지 않아요</small></div></div>`;   // v814 주간 상한이 없어 막대도 없다
   const note = `<p class="bf-note">${opt.autoGrow ? '자동 성장이 켜져 있어 원정은 저절로 받고 12시간으로 다시 보내요' : '자동 성장을 켜면 원정을 저절로 받고 다시 보내요'}</p>`;
   const acts = [['닫기', null]];
   if (R?.done) acts.push(['받기', idlClaim]);
@@ -6887,14 +6887,23 @@ function retHero(cv, small) {
   const loop = (t) => { if (!cv.isConnected || $('modal').classList.contains('hidden')) return; paint(t); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
+// v829 「두 배로 받기」를 써 본 세이브(adDay가 남아 있다)에는 받기 하나로 합친 것을 세 번까지 알린다 — 단추가 왜 없어졌는지
+const RET_X = 'ifu-s2-retx';
+function retXNote() {
+  if (!g.S.offline.adDay) return '';
+  let n = 0; try { n = +(localStorage.getItem(RET_X) || 0); } catch { /* 못 읽음 */ }
+  if (n >= 3) return '';
+  try { localStorage.setItem(RET_X, String(n + 1)); } catch { /* 못 씀 */ }
+  return '「두 배로 받기」는 받기에 합쳤어요 · 이제 늘 두 배';
+}
 // 방치 보상 카드 — 돌아왔을 때 · v740 닫았으면 「받을 보상」에서 다시
 function retOpen(p2, ag = '') {
     if (!p2 || g.S.offline.pending !== p2) return; retShown = p2;
-    const adL = g.idleState().adLeft;   // v723 광고는 없다 — 있는 그대로 「두 배로 받기」
+    const ask = agAskNow();   // v829 받기는 하나 — 「두 배로 받기」(하루 3번)는 방치 몫에 넣었다. 카드의 수가 받는 수다
     retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
       rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
-      back: p2.back, ag, agAsk: agAskNow(), note: adL ? `두 배로 받기는 하루 3번 — 오늘 ${adL}번 남았어요` : '오늘 두 배로 받기는 다 썼어요 · 자정에 새로' },
-    [['받기', () => { g.claimOffline(false); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }], ...(adL ? [['두 배로 받기', () => { const r = g.claimOffline(true); toast(r?.x === 2 ? '두 배로 받았어요' : '오늘 두 배로 받기는 다 썼어요'); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]] : [])]);
+      back: p2.back, ag, agAsk: ask, note: ask ? '' : retXNote() },
+    [['받기', () => { g.claimOffline(); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]]);
 }
 let retShown = null;   // 지금 카드가 보여 주는 방치 몫
 function returnQueue() {
