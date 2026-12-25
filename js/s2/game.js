@@ -10,7 +10,7 @@ import { makeMob } from './battle/ref.js';
 import { youngX, mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET, enhCost } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV, STAGE_MAX, STAGE_END } from './tables/progress.js';
-import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX, enhMax } from './tables/gear.js';
+import { START_PULL_TICKETS, SLOTS, ENH_TR_MAX, enhMax, GRADES, GDX, gachaWeights, gachaExpNeed, GACHA_LV_MAX, ELITE_EVERY } from './tables/gear.js';
 import { START_PULLS, COLLECT_LAST, JOURNEY_MAX, REALM_MAX, journeyBossLv, realmCost } from './tables/s5.js';
 import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
@@ -143,6 +143,7 @@ export function newGame(job = 'sword', nowMs = 0, seed = 1) {
     dungeons: { day: dayKey(nowMs), runs: {} },
     offline: OF.newOffline(),
     q: { guide: {}, daily: {}, weekly: {}, ach: {} }, qDay: dayKey(nowMs), qWeek: weekKey(nowMs),
+    gdx: { n: {} },   // v831 장비 도감
     zone: 1, autoZone: true, killsSinceBoss: 0, kills: 0,
     rng: null,
   };
@@ -160,6 +161,7 @@ export class Game {
     this.hero.kitUnlock();   // v493 옛 세이브도 무공 세트를 받는다
     this.hero.spState();     // 옛 세이브도 스탯 배분 칸을 받는다(0점부터)
     OF.boostPending(S.offline?.pending);   // v829 옛 판이 적어 둔 방치 몫(한 배)은 두 배로 — 그때 「두 배로 받기」를 눌렀으면 받았을 양
+    if (!S.gdx) Game.gdxBackfill(S);   // v831 옛 세이브의 장비 도감 — 지금까지 얻은 것을 한 번 되짚어 센다
     this.books = {
       daily: new QuestBook(DAILY_MISSIONS, S.q.daily),
       weekly: new QuestBook(WEEKLY_MISSIONS, S.q.weekly),
@@ -182,6 +184,7 @@ export class Game {
       ...this.titleSources(),
       ...this.gresSources(),   // v635 연공실
       ...this.mxSources(),   // v636 요괴록
+      ...this.gdxSources(),   // v831 장비 도감
     ];
   }
   // 스탯 배분 — 레벨마다 1점. 남은 점수 · 찍기 · 고르게 찍기 · 되돌리기(공짜)
@@ -295,6 +298,52 @@ export class Game {
   mxClaimAll() { const out = []; for (const id of Object.keys(this.mxSt().k)) { const r = this.mxClaim(id); if (r) out.push(r); } return out; }
   // 새긴 별마다 상시 효과(일반 몹 피해 · 은자 ‰)
   mxSources() { const n = this.mxGotStars(); return n ? [{ src: '요괴록', stats: Object.fromEntries(Object.entries(MX.each).map(([k, v]) => [k, v * n])) }] : []; }
+  // ── v831 장비 도감 ── S.gdx = { n: { 칸id: 얻은 수 } } · 칸id = 부위 번호 × 10 + 등급(0~6)
+  //   얻을 때마다 센다(뽑기 · 정예 · 상자 — obtain 하나로 모인다) · 분해해도 그대로 · 본품과 上은 같은 칸
+  //   별은 얻은 수로 저절로(GDX.steps) — 받기 단추가 없다. 별마다 상시 효과(보스 피해 · 체력 ‰). 칸 70 × 별 다섯이 끝이라 세이브를 고쳐도 효과는 거기까지
+  gdxSt() { let X = this.S.gdx; if (!X || typeof X !== 'object' || Array.isArray(X)) X = this.S.gdx = { n: {} }; if (!X.n || typeof X.n !== 'object') X.n = {}; return X; }
+  static gdxId(it) { const i = SLOTS.indexOf(it?.slot); return i < 0 || !Number.isInteger(it.g) || it.g < 0 || it.g >= GRADES.length ? -1 : i * 10 + it.g; }
+  static gdxN(v) { v = Math.floor(Number(v)); return v > 0 ? v : 0; }
+  static gdxStars(n) { let s = 0; for (const x of GDX.steps) if (n >= x) s++; return s; }   // 스탯을 셀 때마다 70번 불린다 → 배열을 새로 만들지 않는다
+  // 옛 세이브(이 기능 전) — 한 번만: 뽑기 횟수를 뽑기 단계별 확률로 나눈 기댓값(내림 · 정예가 떨군 셋도 같은 비율로) · 지금 가진 것은 적어도 그 수만큼
+  //   단계 l에서 뽑은 수 = 그 단계의 뽑기 경험치(gachaExpNeed) · 지금 단계는 남은 몫. 주사위를 굴리지 않는다(같은 세이브 → 같은 수)
+  static gdxBackfill(S) {
+    const X = (S.gdx = { n: {} }), GA = S.gacha || {}, pulls = Game.gdxN(GA.pulls), lv = Math.max(1, Math.min(GACHA_LV_MAX, Game.gdxN(GA.lv))), exp = GRADES.map(() => 0);
+    if (pulls > 0) {
+      // 정예 처치 수(S.eliteN)는 v771부터 적었다 — 그 전 몫은 「뽑기 열 번에 한 마리」에서 아직 안 잡은 것(대기)을 빼고
+      const elite = Math.max(Game.gdxN(S.eliteN), Math.floor(pulls / ELITE_EVERY) - Game.gdxN(GA.eliteQ)), f = 1 + 3 * elite / pulls;
+      let left = pulls;
+      for (let l = 1; l <= lv && left > 0; l++) { const n = l < lv ? Math.min(left, gachaExpNeed(l)) : left; left -= n; gachaWeights(l).forEach((w, g) => { exp[g] += n * f * w / 1000; }); }
+      SLOTS.forEach((_, i) => exp.forEach((e, g) => { const c = Math.floor(e / SLOTS.length); if (c > 0) X.n[i * 10 + g] = c; }));
+    }
+    const own = {};
+    for (const it of [...Object.values(S.gear?.eq || {}), ...(S.gear?.bag || [])]) { const id = Game.gdxId(it); if (id >= 0) own[id] = (own[id] || 0) + 1; }
+    for (const [id, c] of Object.entries(own)) if (c > (X.n[id] || 0)) X.n[id] = c;
+    return X;
+  }
+  // 얻은 것을 센다 → 새로 붙은 별 수(있으면 스탯을 다시 세고 알림 하나)
+  gdxCount(items) {
+    const X = this.gdxSt(); let add = 0;
+    for (const it of items) { const id = Game.gdxId(it); if (id < 0) continue; const n = Game.gdxN(X.n[id]); X.n[id] = n + 1; add += Game.gdxStars(n + 1) - Game.gdxStars(n); }
+    if (add > 0) { this.dirtyStats = true; this.feed.push({ k: 'gdx', add, stars: this.gdxStarSum() }); }
+    return add;
+  }
+  gdxStarSum() { const X = this.gdxSt(); let s = 0; for (let i = 0; i < SLOTS.length; i++) for (let g = 0; g < GRADES.length; g++) s += Game.gdxStars(Game.gdxN(X.n[i * 10 + g])); return s; }
+  // 등급마다 열 칸 — 얻은 수 · 별 · 다음 별까지
+  gdxList() {
+    const X = this.gdxSt();
+    return GRADES.map((name, g) => {
+      const cells = SLOTS.map((slot, i) => { const id = i * 10 + g, n = Game.gdxN(X.n[id]), star = Game.gdxStars(n); return { id, slot, g, n, star, next: GDX.steps[star] || 0 }; });
+      return { g, name, cells, seen: cells.some((c) => c.n > 0), stars: cells.reduce((a, c) => a + c.star, 0), full: cells.every((c) => c.star >= GDX.steps.length) };
+    });
+  }
+  // 다음 별에 가장 가까운 칸(하나라도 얻은 칸 · 찬 만큼이 가장 큰 것 · 같으면 높은 등급)
+  gdxNear() {
+    let best = null, bp = -1;
+    for (const row of this.gdxList()) for (const c of row.cells) { if (!c.n || !c.next) continue; const prev = GDX.steps[c.star - 1] || 0, p = (c.n - prev) / (c.next - prev); if (p >= bp) { bp = p; best = { ...c, p, left: c.next - c.n }; } }
+    return best;
+  }
+  gdxSources() { const n = this.gdxStarSum(); return n ? [{ src: '장비 도감', stats: Object.fromEntries(Object.entries(GDX.each).map(([k, v]) => [k, v * n])) }] : []; }
   // v553 대결 주간 최고 — 점수가 바뀔 때마다 이번 주 최고를 적어 두고, 주가 바뀌면 지난주 것으로 넘긴다
   pvpMark() {
     const P = (this.S.pvp ??= { score: PVP.start, day: '', used: 0, log: [] }), wk = weekKey(this.now);
@@ -906,6 +955,7 @@ export class Game {
     return GR.junkOf(this.S.gear, this.S.hero.lv, maxG, (it, cur) => !this.gearDom(it, cur) && (dOf ? dOf(it) > 0 : this.gearPw(it, it.slot) > base)).filter((it) => !keep.has(it.uid));
   }   // v634 차림에 적힌 것은 빼고
   obtain(items, src = 'drop') {
+    const dx = this.gdxCount(items);   // v831 장비 도감 — 얻은 것은 모두 센다(바로 분해돼도)
     { const sn = (this.S.lookSeen ??= {}); for (const it of items) if (it && it.slot && it.g > (sn[it.slot] ?? -1)) sn[it.slot] = it.g; }   // v565
     const dps = new Map();
     const got = GR.obtain(this.S.gear, items, this.S.hero.lv, this.S.wallet, (it, cur) => {
@@ -919,6 +969,7 @@ export class Game {
     // v534 좋은 장비를 주우면 알림(뽑기는 제 연출이 있다) — 진품(3) 이상 · 낀 것인지
     if (src !== 'gacha') for (const it of items) if (it.g >= 3) this.feed.push({ k: 'loot', g: it.g, up: it.up, slot: it.slot, equipped: got.some((x) => x.it === it && x.equipped) });
     this.bagTrim();
+    got.dx = dx;   // v831 이번에 붙은 도감 별(뽑기 결과 창이 보여 준다)
     return got;
   }
   // v781 가방 한도 — 자동 분해를 끈 채 몇 주면 수천 개가 쌓여 창이 느려지고 서버 저장 한도(900KB)에 걸린다.

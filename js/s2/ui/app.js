@@ -17,7 +17,7 @@ import { itemStats, unequip, equip, dismantleMany, dismantleItem, newSlot, resto
 import { MATS } from '../tables/matinfo.js';   // v631 재료 안내
 import { dismantle as dismantleYield, enhCost, enhOk, starCost, SHARD_PER_TICKET, gachaCost } from '../tables/gearstat.js';
 import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, PROTECT_BREAK_COST_X, RESTORE_TRADE, STAR_SCROLL } from '../tables/star.js';
-import { ENH_MAX, ENH_TR_LV, enhMax } from '../tables/gear.js';
+import { ENH_MAX, ENH_TR_LV, enhMax, GDX } from '../tables/gear.js';
 import { drawCreature, CREATURES } from '../../creatures.js';
 import { drawFighter, femaleHeadKey } from '../../battle.js';
 import { hasBodyArt, artPending, artReady as artReadyNow } from '../../art.js';
@@ -765,7 +765,7 @@ const TABS = [
   ['bag', '장비', [['장착', 'gear:0'], ['뽑기', 'gear:1'], ['강화·성혼', 'gear:2'], ['가방', 'gear:3'], ['외형', 'look:0']]],
   ['comp', '동료', [['병기', 'grow:0'], ['동료', 'grow:1'], ['영물', 'grow:2']]],
   ['dgn', '던전', [['수련동', 'content:0'], ['토벌', 'raid:0'], ['무한 탑', 'content:1'], ['원정', 'content:2'], ['동행', 'party:0']]],
-  ['map', '지도', [['스테이지', 'content:3'], ['도감', 'dex:0', [['두목 도감', 'dex:0'], ['요괴록', 'mx:0']], 'pick']]],
+  ['map', '지도', [['스테이지', 'content:3'], ['도감', 'dex:0', [['두목 도감', 'dex:0'], ['요괴록', 'mx:0'], ['장비 도감', 'gdx:0']], 'pick']]],
   // v815 열두 칸을 다섯으로 — 날마다 도는 것 · 오래 걸리는 목표 · 철마다 도는 것 · 사는 곳 · 우편. 셋째 값이 그 칸에 차례로 그리는 묶음(이름 · 열쇠)
   ['town', '임무', [
     ['오늘', 'today:0', [['할 일', 'today:0'], ['출석', 'attend:0'], ['일일', 'mission:1'], ['현상수배', 'bounty:0']]],
@@ -945,7 +945,8 @@ function showGacha(r, opt = {}) {   // v558 opt: { title, face(it) } — 병기 
     const cnt = []; r.items.forEach((it) => { cnt[it.g] = (cnt[it.g] || 0) + 1; });
     const nNew = opt.fresh ? new Set(r.items.filter(opt.fresh).map((it) => it.k)).size : 0, nEq = r.got.filter((x) => x.equipped).length;
     ov.querySelector('.gxs').innerHTML = cnt.map((n, gr) => (n ? `<span class="gxs-c" data-g="${gr}" data-n="${n}" style="--gc:${GX_COL[gr]}">${GRADES[gr]} <b>${n}</b></span>` : '')).join('')
-      + (opt.fresh ? `<span class="gxs-n">새로 <b>${nNew}</b></span>` : nEq ? `<span class="gxs-n">장착 <b>${nEq}</b></span>` : '');
+      + (opt.fresh ? `<span class="gxs-n">새로 <b>${nNew}</b></span>` : nEq ? `<span class="gxs-n">장착 <b>${nEq}</b></span>` : '')
+      + (r.got?.dx > 0 ? `<span class="gxs-n gxs-dx">도감 ★ <b>+${r.got.dx}</b></span>` : '');   // v831 이번 뽑기로 붙은 장비 도감 별
     if (best >= 3) cards.forEach((c, k) => { if (r.items[k].g === best) { c.classList.add('top'); if (optGfx() !== 'low') c.classList.add('rays'); c.insertAdjacentHTML('beforeend', '<em class="gx-rib">최고</em>'); } });
     const ag = ov.querySelector('.again'); if (ag) { ag.classList.remove('hidden'); ag.disabled = !!opt.can && !opt.can(); }
     ov.querySelector('.skip').textContent = '닫기';
@@ -2329,6 +2330,8 @@ function paintWin() {
     c0(grid);
   } else if (key === 'mx:0') {
     mxWin(B, card, R);   // v636 요괴록
+  } else if (key === 'gdx:0') {
+    gdxWin(B, card, R);   // v831 장비 도감
   } else if (key === 'rank:0') {
     // v547 서열 — 전투력 · 레벨 · 이번 주 월드보스 위 50명 · 내 등수(서버 · 30초마다 새로)
     // v553 주간 보상 — 지난주 월드보스 순위(서버) · 지난주 대결 최고 등급
@@ -3379,6 +3382,31 @@ function mxWin(B, card, R) {
   // 짐승 그림(선 그림)은 작은 판에 한 번 그린다
 }
 const mxEntryName = (r) => g.mxList()[r.ch - 1]?.cells[r.slot]?.name || '';
+// ── v831 장비 도감(gdx-) ── 지도 › 도감 셋째 묶음: 등급 고르기(그 등급의 별 수) · 열 칸(그림 · 부위 · 별 · 얻은 수 / 다음 별) · 얻는 곳
+//   받기 단추가 없다 — 얻는 순간 별이 붙는다(뽑기 결과 창의 「도감 ★ +n」 · 기록 한 줄). 다 모은 칸은 초록 테두리 · 별 다섯 · 「n개」(좁은 칸에서 글이 넘치지 않게 짧게)
+let gdxG = -1;   // 보고 있는 등급(-1 = 아직 안 고름 → 다음 별이 가장 가까운 등급)
+const gdxStarsHtml = (n) => `<span class="dex-st gdx-st" aria-label="별 ${n} / ${GDX.steps.length}">${GDX.steps.map((_, i) => `<i class="${i < n ? 'on' : ''}">${DEX_STAR}</i>`).join('')}</span>`;
+function gdxWin(B, card, R) {
+  const L = g.gdxList(), got = g.gdxStarSum(), per = SLOTS.length * GDX.steps.length, nr = g.gdxNear();
+  if (gdxG < 0 || !L[gdxG]) gdxG = nr ? nr.g : 0;
+  const eff = Object.entries(GDX.each).map(([k, v]) => `${k === 'bossDmg' ? '보스 피해' : '체력'} +${mxPct(v * got)}`).join(' · ');
+  const c0 = card('장비 도감', `별 ${got} / ${L.length * per} · ${eff}`);
+  const bar = document.createElement('div'); bar.className = 'mx-chs gdx-gs'; bar.setAttribute('role', 'tablist');
+  bar.innerHTML = L.map((x) => `<button class="mx-ch gdx-g${x.g === gdxG ? ' on' : ''}${x.full ? ' full' : ''}" data-g="${x.g}" role="tab" aria-selected="${x.g === gdxG}" style="--gc:${GX_COL[x.g]}" aria-label="${x.name}품 · ${x.seen ? `별 ${x.stars} / ${per}` : '아직 못 얻음'}"><b>${x.name}</b><small>★${x.stars}</small></button>`).join('');
+  for (const b of bar.querySelectorAll('.gdx-g')) b.onclick = () => { play('click'); gdxG = Number(b.dataset.g); paintWin(); };
+  c0(bar);
+  const X = L[gdxG], pOf = (c) => { const prev = GDX.steps[c.star - 1] || 0; return c.next ? Math.max(0, Math.min(1, (c.n - prev) / (c.next - prev))) : 1; };
+  const near = X.cells.filter((c) => c.n > 0 && c.next).sort((a, b) => pOf(b) - pOf(a))[0] || null;   // 이 등급에서 다음 별이 가장 가까운 칸
+  const c1 = card(`${X.name}품 장비`, `별 ${X.stars} / ${per}${near ? ` · 다음 별: ${SLOT_NAME[near.slot]} ${unit(near.next - near.n)}개 더` : X.seen ? (X.full ? ' · 다 모음' : '') : ' · 아직 하나도 못 얻었어요'}`);
+  const grid = document.createElement('div'); grid.className = 'gdx-grid';
+  grid.innerHTML = X.cells.map((c) => {
+    const seen = c.n > 0;
+    return `<div class="gdx-c${seen ? '' : ' unk'}${c.next ? '' : ' done'}${c === near ? ' near' : ''}" data-id="${c.id}" style="--gc:${GX_COL[c.g]}"><div class="gdx-art"><img src="${eqIcon(c.slot, { g: c.g })}" alt="${seen ? `${X.name}품 ${SLOT_NAME[c.slot]}` : `아직 못 얻은 ${SLOT_NAME[c.slot]} 그림자`}" loading="lazy" decoding="async"></div><b>${SLOT_NAME[c.slot]}</b>${gdxStarsHtml(c.star)}<small><u>${unit(c.n)}</u>${c.next ? ` / ${unit(c.next)}` : '개'}</small><i class="mx-bar"><i style="width:${(pOf(c) * 100).toFixed(1)}%"></i></i></div>`;
+  }).join('');
+  c1(grid);
+  c1(Object.assign(document.createElement('p'), { className: 'note gdx-note', textContent: `장비를 얻을 때마다 그 칸에 쌓여요(분해해도 그대로). ${GDX.steps.join(' · ')}개째에 별이 저절로 붙고, 별마다 보스 피해 · 체력 +0.1%.` }));
+  c1(R('얻는 곳', '장비 뽑기 · 사냥터 정예(뽑기 10번마다 한 마리) · 상자', [['뽑기로', () => { play('click'); openKey('gear:1'); }]], 'i:dex:鑑'));
+}
 // 받을 보상 칸 — 여러 창에 흩어진 「받기」를 들판에서 한눈에(두목전 · 던전엔 숨김). 은자는 쓰지 않고 뽑지도 않는다
 // v743 무림에서 받을 것 — [이름, 갈 곳, 받기]. 서버에서 불러 둔 것만 · 주간 보상은 그 주에 안 받으면 사라진다
 function rivalDue() {
@@ -6147,6 +6175,7 @@ function frameDo() {
     else if (f.k === 'realm') addLog(f.n > 1 ? `경지 ${f.lv - f.n} → ${f.lv}` : `경지 ${f.lv}`);
     else if (f.k === 'bag-trim') { addLog(`가방이 가득 차 안 쓰는 장비 ${f.n}개를 분해`); toast(`가방이 가득 차 안 쓰는 장비 ${f.n}개를 분해했어요`); }   // v781
     else if (f.k === 'gacha-lv') addLog(`뽑기 레벨 ${f.lv}`);
+    else if (f.k === 'gdx') addLog(`장비 도감 별 +${f.add} — 모두 ${f.stars}개`);   // v831
     else if (f.k === 'tree') { const sk = skillById(f.id); toast(`${sk?.name} 강화 완료`); }
     else if (f.k === 'challenge') { play('boss'); addLog(f.practice ? `연습 — ${CHBOSS[f.chb].name}` : f.raid ? `토벌 — ${CHBOSS[f.chb].name} · Lv ${f.idx}` : `${Math.ceil(f.idx / 10)}장 ${((f.idx - 1) % 10) + 1}칸 ${f.chb ? '장 두목' : '두목'} 도전`); if (f.chb) chbIntro(f.chb); }
     else if (f.k === 'raid-end') showRaidResult(f);
@@ -6737,6 +6766,7 @@ const FEAT = [
   // v644 v634~v642에 새로 생긴 것 — 소개가 없어 창 깊숙이 묻혀 있었다(at: 열고 나서 그 카드까지 내려 줌)
   { id: 'sp2', lv: 14, name: '내공 단계', t: `스탯을 ${SP2_EVERY}점 찍을 때마다 1단 — 특수점으로 두목 · 치명 피해 · 무공`, key: 'hero:0', tab: 'char', at: '.sp2-row' },
   { id: 'mx', lv: 16, name: '요괴록', t: '사냥한 몹이 쌓이면 별 — 별마다 몹 피해 · 은자', key: 'mx:0', tab: 'map' },
+  { id: 'gdx', lv: 18, name: '장비 도감', t: '얻은 장비가 쌓이면 별이 저절로 — 별마다 보스 피해 · 체력', key: 'gdx:0', tab: 'map' },   // v831
   { id: 'reso', lv: 26, name: '영물 공명', t: `같은 무리 영물 ${RESO_NEED}마리를 함께 끼면 공명 효과`, key: 'grow:2', tab: 'comp', at: '.rs-grid' },
   { id: 'outfit', lv: OUTFIT_LV, name: '차림', t: '사냥용 · 두목용 한 벌씩 적어 두면 두목 싸움에 저절로 갈아입어요', key: 'gear:0', tab: 'bag', at: '#of-card' },   // v821 — 기능은 v634부터 있었는데 소개가 없었다
   { id: 'ex', lv: 34, name: '교환소', t: '대결 명성 · 문파 공적 · 월드보스 혈전패로 고르는 상점', key: 'shop:1', tab: 'town' },

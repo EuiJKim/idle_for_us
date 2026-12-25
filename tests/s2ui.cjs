@@ -29,7 +29,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const free = (a) => page.evaluate((x) => { window.__s2.g.stage().auto = x; }, a);
     // v815 임무 창은 묶음을 합친 다섯 칸 — 옛 칸 이름으로 부르면 그 칸을 열고 묶음 단추를 눌러 그 묶음까지 내려간다
     const SUBSEC = { 출석: ['오늘', 'attend:0'], 일일: ['오늘', 'mission:1'], 현상수배: ['오늘', 'bounty:0'], 길잡이: ['목표', 'mission:0'], 주간: ['목표', 'mission:2'], 업적: ['목표', 'ach:0'], 패스: ['행사', 'pass:0'], 축제: ['행사', 'fest:0'], 교환소: ['상점', 'shop:1'],
-      무공: ['무공', 'hero:1'], '무공 강화': ['무공', 'hero:4'], 마스터리: ['무공', 'hero:2'], 경지: ['경지', 'grow:3'], 강호행: ['경지', 'grow:4'], 기록: ['기록', 'rec:0'], 칭호: ['기록', 'title:0'], '두목 도감': ['도감', 'dex:0'], 요괴록: ['도감', 'mx:0'] };   // v818 성장 창의 묶은 칸 — 열면 칸 줄 안에서 펼쳐진다
+      무공: ['무공', 'hero:1'], '무공 강화': ['무공', 'hero:4'], 마스터리: ['무공', 'hero:2'], 경지: ['경지', 'grow:3'], 강호행: ['경지', 'grow:4'], 기록: ['기록', 'rec:0'], 칭호: ['기록', 'title:0'], '두목 도감': ['도감', 'dex:0'], 요괴록: ['도감', 'mx:0'], '장비 도감': ['도감', 'gdx:0'] };   // v818 성장 창의 묶은 칸 — 열면 칸 줄 안에서 펼쳐진다
     const sub = async (name) => { const [tn, sec] = SUBSEC[name] || [name], SB = '#panel-body .subtabs button';
       if (sec && await page.$(`${SB}[data-sec="${sec}"]`)) { await page.click(`${SB}[data-sec="${sec}"]`); await page.waitForFunction((k) => document.querySelector('#panel-body .subtabs button.on')?.dataset.sec === k, sec); return; }   // 이미 펼쳐진 묶음
       await page.click(`${SB}:text-is("${tn}")`);
@@ -4769,7 +4769,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const m0 = await strip();
       await page.click('#panel-body .subtabs button:text-is("도감")'); await page.waitForSelector('#wb .dex-grid');
       const m1 = await strip();
-      ok(m0.t === '스테이지*|도감' && m0.off === '도감' && m1.t === '스테이지|두목 도감*|요괴록' && m1.grp === 2, `v818 ${VW} 지도 창 — 두 칸 · 「도감」을 열면 두목 도감 · 요괴록`, `${m0.t} / ${m1.t}`);
+      ok(m0.t === '스테이지*|도감' && m0.off === '도감' && m1.t === '스테이지|두목 도감*|요괴록|장비 도감' && m1.grp === 3, `v818 ${VW} 지도 창 — 두 칸 · 「도감」을 열면 두목 도감 · 요괴록 · 장비 도감(v831)`, `${m0.t} / ${m1.t}`);
       const dots = await page.evaluate(async () => { const S = window.__s2, Z = (m) => new Promise((f) => setTimeout(f, m)), a = {}, grp = () => [...document.querySelectorAll('#panel-body .subtabs button')].find((x) => x.textContent === '무공');
         for (const k of Object.keys(JSON.parse(localStorage.getItem('ifu.s2.dots') || '{}'))) if (/^hero:/.test(k)) localStorage.removeItem('ifu.s2.dots');
         S.g.S.wallet.gold = 5e7; S.g.S.hero.lv = 61; S.g.dirtyStats = true;   // 레벨이 올라 무공 점수가 새로 생김 → 무공 강화에 금빛
@@ -4915,6 +4915,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(v1.sub === '장착' && v1.in && /두목용을 따로 적어 걸어 두면/.test(v1.txt) && !v1.old && !v1.feat && v1.over <= 1, `v821 ${VW} 가 보기 → 장비 창 「장착」 · 차림 카드가 보인다(무엇인지 한 줄) · 띠 사라짐`, JSON.stringify(v1));
       // 낡은 두목 차림 — 둘째 칸을 두목 차림으로 걸고, 그 무기를 한 등급 낮은 것으로 · 윗옷을 없는 것으로 바꿔 적는다
       const st = await page.evaluate(() => { const g = window.__s2.g, G = g.S.gear; g.S.wallet['ticket:gear'] = 200; for (let i = 0; i < 20; i++) g.pullGear(10); g.equipBest('best'); g.feed = [];
+        if (G.eq.weapon.g < 1) { G.eq.weapon.g = 1; g.dirtyStats = true; }   /* v831 이백 번 뽑아도 이백 판에 한 판은 범품 무기가 가장 세다(옵션 덕) — 한 등급 낮은 것을 만들 수 있게 양품으로 */
         g.outfitSave(1); g.outfitOff(); g.outfitUse('boss', 1); const O = g.outfitSt(), w = G.eq.weapon, s0 = g.outfitStale(1);
         const worse = { ...w, uid: 9000001, g: w.g - 1, up: 0, subs: w.subs.map((s) => ({ ...s })) }; G.bag.push(worse); O.sets[1].gear.weapon = worse.uid; O.sets[1].gear.top = 9999999;
         return { wg: w.g, s0, s1: g.outfitStale(1), boss: O.boss, cur: O.cur }; });
@@ -5014,7 +5015,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const s1 = await page.evaluate(() => window.__s2.statT.st().ok);
         await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForTimeout(150); await page.evaluate(() => document.getElementById('panel-close')?.click());
         // 소식 창에서 익명 기록 글을 본 기기도 안내를 본 것 — 안내를 못 본 기기 · 바로 앞 판(821)에서 올라온 세이브
-        await page.evaluate(() => { const S = window.__s2; S.statT.st().ok = 0; S.g.S.newsV = 821; S.newsCheck(); }); await page.waitForSelector('#modal:not(.hidden) .news-i', { timeout: 15000 });
+        await page.evaluate(async () => { const N = await import(new URL('js/s2/tables/news.js', location.href).href), cut = N.NEWS.splice(0, Math.max(0, N.NEWS.findIndex((n) => n.v <= 823)));   // v831 그 뒤로 소식이 여덟 넘게 쌓여 익명 기록 글이 창(최근 여덟)에서 밀려났다 → 그때(823)까지의 목록으로 보고 되돌린다
+          const S = window.__s2; S.statT.st().ok = 0; S.g.S.newsV = 821; S.newsCheck(); N.NEWS.unshift(...cut); }); await page.waitForSelector('#modal:not(.hidden) .news-i', { timeout: 15000 });
         const n1 = await page.evaluate(() => { const it = [...document.querySelectorAll('#modal .news-i')].find((e) => /익명 플레이 기록/.test(e.querySelector('b')?.textContent || ''));   // v825 맨 윗글이 아니어도(뒤에 새 소식이 쌓여도) 목록 안에 있으면 본 것
           return { ok: window.__s2.statT.st().ok, first: it?.querySelector('b')?.textContent || '', txt: it?.textContent || '', n: document.querySelectorAll('#modal .news-i').length }; });
         await page.click('#modal .btn-row .btn'); await page.waitForSelector('#modal', { state: 'hidden' });
@@ -5422,6 +5424,80 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const e1 = await T(); await page.waitForTimeout(450); const e2 = await T();
       ok(e2.n === e1.n, `${tag} 창을 닫으면 그리기를 멈춘다`, JSON.stringify([e1.n, e2.n]));
       ok(!errs.length, `${tag} 콘솔 오류 없음`, JSON.stringify(errs));
+      await ctx.close();
+    }
+  }
+  // v831 장비 도감 — 지도 › 도감 셋째 묶음 · 등급 일곱 · 열 칸(얻은 수 = 엔진 · 별 · 다음 별) · 뽑기 결과 「도감 ★」 칩 · 기록 한 줄 · 넘침 없음
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p831')) {
+    console.log('— v831 장비 도감 — 얻은 장비가 전부 남는다');
+    for (const [VW, VH, touch] of [[844, 390, false], [568, 320, false], [1280, 720, false], [390, 844, true]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: touch, isMobile: touch }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(700);
+      const tag = `v831 ${VW}x${VH}${touch ? ' 돌린 화면' : ''}`;
+      const until = async (fn, pred, ms = 4000) => { const t = Date.now(); for (;;) { const v = await fn(); if (pred(v) || Date.now() - t > ms) return v; await page.waitForTimeout(100); } };
+      const openDx = async () => { await page.evaluate(() => window.__s2.openKey('gdx:0')); await page.waitForSelector('#wb .gdx-grid'); await page.waitForTimeout(150); };
+      const view = () => page.evaluate(() => { const q = (s) => [...document.querySelectorAll(s)], g = window.__s2.g, wb = document.getElementById('wb'), pb = document.getElementById('panel-body');
+        const cells = q('#wb .gdx-c'), L = g.gdxList(), on = Number(document.querySelector('#wb .gdx-g.on')?.dataset.g ?? -1), grid = document.querySelector('#wb .gdx-grid'), bar = document.querySelector('#wb .gdx-gs');
+        return { title: document.getElementById('panel-title').textContent, sub: document.querySelector('#panel-body .subtabs button.on')?.textContent,
+          strip: q('#panel-body .seg.wide button').map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join('|'),
+          gs: q('#wb .gdx-g').map((x) => x.textContent).join('|'), on, h3: q('#wb .card h3').map((x) => x.textContent),
+          n: cells.length, unk: q('#wb .gdx-c.unk').length, done: q('#wb .gdx-c.done').map((x) => +x.dataset.id), near: q('#wb .gdx-c.near').map((x) => +x.dataset.id),
+          cnt: cells.map((c) => c.querySelector('small').textContent), stars: cells.map((c) => c.querySelectorAll('.gdx-st i.on').length), starN: cells.map((c) => c.querySelectorAll('.gdx-st i').length), names: cells.map((c) => c.querySelector('b').textContent).join(),
+          bars: cells.map((c) => c.querySelector('.mx-bar > i').style.width), alts: cells.map((c) => c.querySelector('img').alt),
+          eng: on >= 0 ? L[on].cells.map((c) => [c.n, c.star, c.next]) : [], sum: g.gdxStarSum(), rowStars: on >= 0 ? L[on].stars : -1,
+          over: wb.scrollWidth - wb.clientWidth, overG: grid ? grid.scrollWidth - grid.clientWidth : 99, overB: bar ? bar.scrollWidth - bar.clientWidth : 99, overP: pb.scrollWidth - pb.clientWidth,
+          gmin: Math.min(...q('#wb .gdx-g').map((x) => Math.min(x.offsetWidth, x.offsetHeight))), cols: new Set(cells.map((c) => c.offsetLeft)).size, rowsN: new Set(cells.map((c) => c.offsetTop)).size,
+          clip: cells.filter((c) => { const b = c.querySelector('b'), s = c.querySelector('small'); return b.scrollWidth > b.clientWidth + 1 || s.scrollWidth > c.clientWidth + 1 || c.querySelector('.gdx-st').offsetWidth > c.clientWidth; }).length,
+          img: cells.filter((c) => { const im = c.querySelector('img'); return im.complete && im.naturalWidth > 0; }).length, note: document.querySelector('#wb .gdx-note')?.textContent || '', src: q('#wb .row, #wb .r').some((r) => /얻는 곳/.test(r.textContent)) }; });
+      // 1) 새 무인 — 빈 도감
+      await openDx();
+      const v0 = await until(view, (v) => v.img === 10);
+      ok(/지도/.test(v0.title) && v0.sub === '장비 도감' && v0.strip === '스테이지|두목 도감|요괴록|장비 도감*', `${tag} 지도 › 도감 › 장비 도감(셋째 묶음)`, JSON.stringify([v0.title, v0.sub, v0.strip]));
+      ok(v0.gs === '범★0|양★0|정★0|진★0|보★0|신★0|천★0' && v0.on === 0 && v0.n === 10 && v0.unk === 10 && v0.cnt.every((t) => t === '0 / 1') && v0.stars.every((x) => x === 0) && v0.starN.every((x) => x === 5) && v0.names === '무기,모자,상의,하의,장갑,신발,망토,허리띠,목걸이,반지' && /별 0 \/ 350/.test(v0.h3[0]) && /범품 장비/.test(v0.h3[1]) && /아직 하나도 못 얻었어요/.test(v0.h3[1]), `${tag} 빈 도감 — 등급 일곱 · 열 칸(그림자 · 0 / 1 · 별 다섯 자리) · 별 0 / 350`, JSON.stringify([v0.gs, v0.on, v0.unk, v0.cnt[0], v0.h3]));
+      ok(v0.over <= 1 && v0.overG <= 1 && v0.overB <= 1 && v0.overP <= 1 && v0.gmin >= 44 && v0.cols === 5 && v0.rowsN === 2 && v0.clip === 0 && v0.img === 10 && /1 · 20 · 60 · 150 · 400개째/.test(v0.note) && v0.src, `${tag} 넘침 없음 · 등급 단추 44px↑ · 다섯 칸 × 두 줄 · 글이 안 잘림 · 그림 열 장 · 설명 · 얻는 곳`, JSON.stringify({ over: [v0.over, v0.overG, v0.overB, v0.overP], gmin: v0.gmin, cols: v0.cols, rows: v0.rowsN, clip: v0.clip, img: v0.img }));
+      // 2) 엔진으로 뽑기 10번 → 다시 그리면 얻은 수 · 별이 엔진과 같다
+      await page.evaluate(() => { const g = window.__s2.g; g.pullGear(10); g.S.gacha.eliteQ = 0; }); await openDx();   // 정예가 나와 셋을 더 떨구면 수가 달라진다 — 이 시험에서는 안 나오게
+      const v1 = await view(), same = (v) => v.cnt.every((t, i) => t === (v.eng[i][2] ? `${v.eng[i][0]} / ${v.eng[i][2]}` : `${v.eng[i][0]}개`)) && v.stars.every((x, i) => x === v.eng[i][1]);
+      ok(v1.sum >= 3 && same(v1) && v1.unk === v1.eng.filter((c) => !c[0]).length && new RegExp(`별 ${v1.sum} / 350 · 보스 피해 \\+${(v1.sum / 10).toFixed(1).replace(/\.0$/, '')}% · 체력 \\+${(v1.sum / 10).toFixed(1).replace(/\.0$/, '')}%`).test(v1.h3[0]) && v1.h3[1].includes(`별 ${v1.rowStars} / 50`), `${tag} 뽑은 뒤 — 칸마다 얻은 수 · 별 = 엔진 · 머리에 별 합과 효과`, JSON.stringify([v1.sum, v1.cnt, v1.eng, v1.h3]));
+      // 3) 등급 고르기
+      await page.click('#wb .gdx-g[data-g="1"]'); await page.waitForTimeout(150);
+      const v2 = await view();
+      ok(v2.on === 1 && /양품 장비/.test(v2.h3[1]) && same(v2) && v2.names === v0.names && v2.cols === 5 && v2.over <= 1, `${tag} 등급 단추(양) → 그 등급 열 칸`, JSON.stringify([v2.on, v2.h3[1], v2.cnt]));
+      // 4) 다 모은 칸 · 다음 별이 가장 가까운 칸 · 큰 수
+      await page.evaluate(() => { const g = window.__s2.g, n = g.S.gdx.n; for (const k of Object.keys(n)) delete n[k]; n[0] = 400; n[10] = 59; n[20] = 4; n[30] = 123456; n[90] = 1; g.dirtyStats = true; }); await openDx(); await page.click('#wb .gdx-g[data-g="0"]'); await page.waitForTimeout(150);
+      const v3 = await view();
+      ok(v3.on === 0 && v3.done.join() === '0,30' && v3.cnt[0] === '400개' && v3.stars[0] === 5 && v3.cnt[1] === '59 / 60' && v3.stars[1] === 2 && v3.near.join() === '10' && /다음 별: 모자 1개 더/.test(v3.h3[1]) && v3.cnt[2] === '4 / 20' && v3.stars[2] === 1 && v3.bars[2] === '15.8%' && /^12만( 3,?456)?개$/.test(v3.cnt[3]) && v3.bars[0] === '100%' && v3.bars[1] === '97.5%' && v3.unk === 5 && v3.clip === 0 && v3.over <= 1 && v3.overG <= 1,
+        `${tag} 다 모은 칸(초록 · 400개) · 다음 별이 가장 가까운 칸(모자 59 / 60) 테두리 · 큰 수도 안 넘침`, JSON.stringify([v3.done, v3.cnt, v3.stars, v3.near, v3.h3[1], v3.bars.slice(0, 3), v3.clip]));
+      ok(v3.sum === 5 + 2 + 1 + 5 + 1 && /범★14/.test(v3.gs) && v3.alts[0] === '범품 무기' && /그림자/.test(v3.alts[4]), `${tag} 등급 단추의 별 수 = 그 등급 합 · 그림 설명(얻은 것 / 그림자)`, JSON.stringify([v3.sum, v3.gs, v3.alts[0], v3.alts[4]]));
+      await page.screenshot({ path: path.join(OUT, `s2-gdx831-${VW}.png`) });
+      // 5) 얻는 곳 → 뽑기 창 · 뽑기 결과에 「도감 ★ +n」 · 기록 한 줄
+      await page.evaluate(() => { const r = [...document.querySelectorAll('#wb .row, #wb .r')].find((x) => /얻는 곳/.test(x.textContent)); r.querySelector('.btn').click(); }); await page.waitForSelector('#wb .gch');
+      // 도감을 비우고 같은 자리에서 바로 누른다(뽑기는 누르는 그 자리에서 끝난다) → 이번 뽑기로 붙은 별만 센다
+      const s1 = await page.evaluate(() => { const g = window.__s2.g, n = g.S.gdx.n; for (const k of Object.keys(n)) delete n[k]; g.dirtyStats = true; const sub = document.querySelector('#panel-body .subtabs button.on')?.textContent, tix = g.S.wallet['ticket:gear'] || 0;
+        document.querySelector('#wb .gch-tile.main .btn').click(); g.S.gacha.eliteQ = 0; return { sub, tix, sum: g.gdxStarSum(), n: Object.values(n).reduce((a, b) => a + b, 0), gx: !!document.querySelector('.gx') }; });
+      await page.waitForSelector('.gx'); await page.evaluate(() => { document.querySelector('.gx .skip').click(); }); await page.waitForTimeout(250);
+      const s1b = await page.evaluate(() => { const c = document.querySelector('.gx .gxs .gxs-dx'), gx = document.querySelector('.gx').getBoundingClientRect(), cr = c?.getBoundingClientRect(); return { chip: c?.textContent || '', fit: !!cr && cr.left >= gx.left - 1 && cr.right <= gx.right + 1 && cr.top >= gx.top - 1 && cr.bottom <= gx.bottom + 1, chips: [...document.querySelectorAll('.gx .gxs span')].map((x) => x.textContent).join(' · ') }; });
+      ok(s1.sub === '뽑기' && s1.tix >= 10 && s1.n === 10 && s1.sum >= 3 && s1b.chip === `도감 ★ +${s1.sum}` && s1b.fit, `${tag} 「뽑기로」 → 뽑기 창 · 10번 뽑으면 결과에 「도감 ★ +${s1.sum}」(화면 안)`, JSON.stringify([s1, s1b]));
+      const lg = await until(() => page.evaluate(() => document.getElementById('loglines')?.textContent || ''), (t) => /장비 도감 별 \+/.test(t), 2500);
+      ok(new RegExp(`장비 도감 별 \\+${s1.sum} — 모두 ${s1.sum}개`).test(lg), `${tag} 기록에 한 줄(장비 도감 별 +n — 모두 n개)`, lg.slice(0, 120));
+      // 5-1) 창 안에서 뽑는 동안 뜨는 「전투력 ▲」 알림 — 한 줄 크기 · 결과의 글 · 칩 · 카드 · 단추를 안 가린다(v638~: top과 bottom이 함께 걸려 화면 위아래로 늘어졌다)
+      await page.evaluate(() => { for (const o of document.querySelectorAll('.pwpop')) o.remove(); }); await page.waitForTimeout(600);
+      await page.evaluate(() => { const g = window.__s2.g; for (let i = 0; i < 10; i++) for (let gr = 2; gr < 7; gr++) g.S.gdx.n[i * 10 + gr] = 400; g.dirtyStats = true; });
+      const pp = await until(() => page.evaluate(() => { const p = document.querySelector('.pwpop'); if (!p || !document.querySelector('.gx')) return null; const r = p.getBoundingClientRect();
+        const hit = [...document.querySelectorAll('.gx .gxt, .gx .gxs span, .gx .gc, .gx .gxb .btn')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && r.left < q.right - 1 && r.right > q.left + 1 && r.top < q.bottom - 1 && r.bottom > q.top + 1; }).map((e) => e.className);
+        const gx = document.querySelector('.gx').getBoundingClientRect();
+        return { h: p.offsetHeight, w: p.offsetWidth, hit, up: p.classList.contains('up'), win: document.body.classList.contains('winopen'), fit: r.left >= gx.left - 1 && r.right <= gx.right + 1 && r.top >= gx.top - 1 && r.bottom <= gx.bottom + 1, tx: p.textContent }; }), (x) => !!x, 3000);
+      ok(pp && pp.win && pp.up && pp.h >= 14 && pp.h <= 34 && pp.w <= 200 && !pp.hit.length && pp.fit, `${tag} 창 안에서 뽑는 동안의 「전투력 ▲」 알림 — 한 줄 크기(늘어지지 않음) · 결과 글 · 칩 · 카드 · 단추를 안 가림`, JSON.stringify(pp));
+      await page.evaluate(() => { document.querySelector('.gx .skip').click(); }); await page.waitForTimeout(150);
+      // 6) 별이 안 붙는 뽑기에는 칩이 없다(모든 칸을 다 모은 것으로 해 두고)
+      await page.evaluate(() => { const g = window.__s2.g; for (let i = 0; i < 10; i++) for (let gr = 0; gr < 7; gr++) g.S.gdx.n[i * 10 + gr] = 1000; g.dirtyStats = true; document.querySelector('#wb .gch-tile.main .btn').click(); }); await page.waitForSelector('.gx'); await page.evaluate(() => { document.querySelector('.gx .skip').click(); }); await page.waitForTimeout(250);
+      const s2 = await page.evaluate(() => ({ chip: !!document.querySelector('.gx .gxs .gxs-dx'), chips: document.querySelectorAll('.gx .gxs .gxs-c').length, sum: window.__s2.g.gdxStarSum() }));
+      ok(!s2.chip && s2.chips >= 1 && s2.sum === 350, `${tag} 별이 안 붙은 뽑기에는 「도감 ★」 칩이 없다`, JSON.stringify(s2));
+      await page.evaluate(() => { document.querySelector('.gx .skip').click(); }); await page.waitForTimeout(150);
+      await openDx(); const v4 = await view();
+      ok(v4.sum === 350 && /별 350 \/ 350 · 보스 피해 \+35% · 체력 \+35%/.test(v4.h3[0]) && /다 모음/.test(v4.h3[1]) && v4.done.length === 10 && v4.near.length === 0 && v4.clip === 0 && v4.over <= 1 && v4.overG <= 1 && v4.cnt.every((t) => /^1,?0\d\d개$/.test(t)), `${tag} 모두 모으면 별 350 / 350 · 보스 피해 · 체력 +35% · 글이 안 넘침`, JSON.stringify([v4.h3, v4.done.length, v4.clip, v4.over, v4.overG, v4.cnt[0]]));
+      ok(!errs.length, `${tag} 콘솔 오류 없음`, errs.join(' | '));
       await ctx.close();
     }
   }

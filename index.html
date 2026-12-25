@@ -516,6 +516,21 @@
     .mx-c.done .mx-bar > i { background: #86efac; }
     .mx-b { flex: 1 0 100%; min-height: 32px; padding: 2px 8px; font-size: 12px; }
     html.h500 .mx-art { width: 48px; height: 48px; } html.h500 .mx-grid { gap: 5px; }
+    /* v831 장비 도감(gdx-) — 등급 띠(요괴록의 장 띠 틀 · 일곱 칸이 줄을 채운다) + 열 칸(다섯 × 둘 · 그림 위 · 글 아래) */
+    body.land #wb > .card:has(.gdx-grid) { column-span: all; display: block; }
+    .gdx-gs .gdx-g { flex: 1 1 0; } .gdx-g b { color: var(--gc, #fff); }
+    .gdx-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+    .gdx-c { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 5px 6px; border-radius: 10px; background: rgba(0,0,0,.3); border: 1px solid color-mix(in srgb, var(--gc, #888) 35%, transparent); min-width: 0; }
+    .gdx-c.done { border-color: rgba(134,239,172,.55); } .gdx-c.near { box-shadow: 0 0 0 1.5px #fde68a inset; }
+    .gdx-art { width: 44px; height: 44px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--gc, #888) 22%, transparent), rgba(0,0,0,.2) 70%); }
+    .gdx-art img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 4px; box-sizing: border-box; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+    .gdx-c.unk .gdx-art img { filter: brightness(0) drop-shadow(0 0 3px rgba(191,219,254,.55)); opacity: .6; }
+    .gdx-c > b { font-size: 12px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .gdx-c.unk > b { color: rgba(255,255,255,.6); }
+    .gdx-st i { width: 11px; height: 11px; }
+    .gdx-c > small { font-size: 10.5px; color: rgba(255,255,255,.65); white-space: nowrap; } .gdx-c > small u { text-decoration: none; color: #fff; font-weight: 700; }
+    .gdx-c .mx-bar { align-self: stretch; } .gdx-c.done .mx-bar > i { background: #86efac; }
+    .gdx-note { margin-top: 6px; }
+    html.h500 .gdx-art { width: 38px; height: 38px; } html.h500 .gdx-grid { gap: 5px; }
     html.h500 .dex-stage { min-height: 150px; } html.h500 .dex-stage img { max-height: 170px; } html.h500 .dex-d { gap: 10px; } html.h500 .dex-info { gap: 3px; }
     /* v550 문파 토벌 */
     .gr-top { display: flex; gap: 10px; align-items: center; margin: 2px 0 6px; } .gr-top img { width: 64px; height: 64px; object-fit: cover; object-position: 50% 20%; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); } .gr-top > div { flex: 1; } .gr-top small { font-size: 10.5px; color: rgba(255,255,255,.6); }
@@ -2185,6 +2200,7 @@
     body.winopen .achpop, body.winopen:has(.pwpop) .achpop { left: auto; right: calc(var(--sr, 0px) + 196px); top: calc(var(--st, 0px) + 12px) !important; max-width: 190px; padding: 3px 12px 3px 8px; gap: 6px; transform: none; animation-name: achpop2; z-index: 70; }
     body.winopen .achpop i { font-size: 18px; } body.winopen .achpop small, body.winopen .achpop span { display: none; } body.winopen .achpop b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
     body.winopen .pwpop { left: calc(var(--sl, 0px) + 128px); top: calc(var(--st, 0px) + 14px); padding: 2px 8px; gap: 4px; } body.winopen .pwpop small { display: none; } body.winopen .pwpop b { font-size: 14px; } body.winopen .pwpop em { font-size: 11px; }
+    body.winopen:has(.gx) .pwpop { left: calc(var(--sl, 0px) + 6px); top: auto; }   /* v831 창 안에서 뽑는 동안 — 위 줄의 top과 뽑기 화면 자리의 bottom이 함께 걸려 알림이 화면 위아래로 늘어졌다(v638~) → 뽑기 화면이 떠 있으면 왼쪽 아래 한 자리만 */
     body.winopen #lootbox { top: calc(var(--st, 0px) + 10px) !important; right: auto; left: calc(var(--sl, 0px) + 268px); z-index: 70; }
     body.winopen #lootbox .loot { min-width: 0; max-width: 170px; padding: 3px 10px 3px 4px; gap: 6px; } body.winopen #lootbox .loot img { width: 28px; height: 28px; } body.winopen #lootbox .loot b { font-size: 12px; white-space: nowrap; } body.winopen #lootbox .loot small, body.winopen #lootbox .loot ~ .loot { display: none; }
     html.w720 body.winopen #lootbox { display: none; }

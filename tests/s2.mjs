@@ -2927,7 +2927,7 @@ console.log('\n=== v631 장비 — 자동 장착은 종합(전투력 × 보스 �
     // 예전 점수가 무시하던 몹 피해 반지 → 전투력이 오르면 낀다 · 오른 만큼(dp) · 알림 · NEW 표시
     const r0 = { uid: 7e8 + 2, slot: 'ring', g: 0, up: 0, subs: [{ k: 'defP', v: 17 }, { k: 'bossDmg', v: 13 }, { k: 'critDmg', v: 32 }, { k: 'atkL1', v: 16 }], rr: 0, lock: false };
     const r1 = { uid: 7e8 + 3, slot: 'ring', g: 1, up: 0, subs: [{ k: 'mobDmg', v: 29 }, { k: 'mobDmg', v: 16 }, { k: 'mobDmg', v: 29 }], rr: 0, lock: false };
-    G.eq.ring = r0; g.feed.length = 0; delete g.S.gearNew;
+    G.eq.ring = r0; g.feed.length = 0; delete g.S.gearNew; g.S.gdx.n[91] = 2;   // v831 이 반지(양품)로 장비 도감 별이 붙지 않게 — 붙으면 전투력이 그만큼 더 올라 dp와 달라진다
     const p0 = g.gearVal(), miss = GR.gearScore(r1, 80) <= GR.gearScore(r0, 80), g2 = g.obtain([r1]), p1 = g.gearVal();
     const fe = g.feed.find((f) => f.k === 'gear-eq'), nw = g.gearNews().ring;
     ok(miss && G.eq.ring === r1 && p1 > p0 && g2[0]?.equipped && g2[0].dp === p1 - p0, '예전 점수로는 놓치던 몹 피해 반지 → 종합이 오르니 낀다 · 오른 만큼을 돌려줌', `${p0} → ${p1} · dp ${g2[0]?.dp}`);
@@ -3876,6 +3876,70 @@ console.log('\n=== v829 방치 보상 — 받기 하나 · 하루에 몇 번이�
     const one = botPlay({ days: 2, job: 'sword', seed: 3, active: 60, marks: [] }).g, two = botPlay({ days: 2, job: 'sword', seed: 3, active: 60, ad: true, marks: [] }).g;
     ok(two.S.hero.lv >= one.S.hero.lv && !one.S.offline.pending && !two.S.offline.pending && !('adUsed' in two.S.offline), '봇 — ad를 켜면(실제 게임) 레벨이 같거나 높다 · 안 받은 몫이 남지 않는다', `Lv ${one.S.hero.lv} / ${two.S.hero.lv}`); }
 }
+console.log('\n=== v831 장비 도감 — 얻은 장비가 전부 남는다 ===');
+{
+  const GT = await import('../js/s2/tables/gear.js');
+  ok(GT.GDX.steps.join() === '1,20,60,150,400' && GT.GDX.each.bossDmg === 1 && GT.GDX.each.hpP === 1 && Object.keys(GT.GDX.each).length === 2 && GT.SLOTS.length * GT.GRADES.length === 70, '칸 70(부위 10 × 등급 7) · 별 다섯(1 · 20 · 60 · 150 · 400개째) · 별마다 보스 피해 · 체력 +0.1%');
+  ok([0, 1, 19, 20, 59, 60, 149, 150, 399, 400, 1e6].map((n) => Game.gdxStars(n)).join() === '0,1,1,2,2,3,3,4,4,5,5', '얻은 수 → 별(1 · 20 · 60 · 150 · 400)');
+  ok(Game.gdxId({ slot: 'weapon', g: 0 }) === 0 && Game.gdxId({ slot: 'ring', g: 6 }) === 96 && Game.gdxId({ slot: 'hat', g: 3, up: 1 }) === 13 && Game.gdxId({ slot: 'nope', g: 1 }) === -1 && Game.gdxId({ slot: 'ring', g: 7 }) === -1 && Game.gdxId({ slot: 'ring', g: 1.5 }) === -1 && Game.gdxId(null) === -1, '칸 번호 = 부위 번호 × 10 + 등급 · 본품과 上은 같은 칸 · 없는 부위 / 등급은 안 센다');
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 43), T0); g.tick(T0);
+  const sumN = (G = g) => Object.values(G.S.gdx.n).reduce((a, b) => a + b, 0);
+  ok(g.S.gdx && sumN() === 0 && g.gdxStarSum() === 0 && g.gdxSources().length === 0 && g.gdxNear() === null && g.gdxList().length === 7 && g.gdxList().every((r) => r.cells.length === 10 && !r.seen && !r.full && r.stars === 0), '새 게임은 빈 도감(등급 일곱 줄 × 열 칸)');
+  // 뽑기 → 얻은 만큼 센다 · 별이 저절로 붙는다(받기 없음)
+  g.feed.length = 0;
+  const r1 = g.pullGear(10), want = {}; for (const it of r1.items) { const id = GT.SLOTS.indexOf(it.slot) * 10 + it.g; want[id] = (want[id] || 0) + 1; }
+  const s1 = Object.values(want).reduce((a, n) => a + Game.gdxStars(n), 0), fd = g.feed.filter((f) => f.k === 'gdx');
+  ok(r1.items.length === 10 && sumN() === 10 && JSON.stringify(Object.entries(g.S.gdx.n).sort()) === JSON.stringify(Object.entries(want).sort()), '뽑기 10번 → 10개가 제 칸(부위 × 등급)에 쌓인다', JSON.stringify(g.S.gdx.n));
+  ok(s1 >= 3 && g.gdxStarSum() === s1 && r1.got.dx === s1 && fd.length === 1 && fd[0].add === s1 && fd[0].stars === s1, '처음 얻은 칸마다 별 하나가 저절로 — 뽑기 결과에 붙은 별 수 · 알림 하나', JSON.stringify([s1, r1.got.dx, fd]));
+  // 스탯 — 같은 상태에서 도감만 비우고 견준다(뽑은 장비를 끼면서 오른 것과 섞이지 않게)
+  const keep = g.S.gdx.n; g.S.gdx.n = {}; const stA = g.fighter(false).st, pwA = g.power(); g.S.gdx.n = keep; g.dirtyStats = true; const stB = g.fighter(false).st, src1 = g.gdxSources();
+  ok(src1.length === 1 && src1[0].src === '장비 도감' && src1[0].stats.bossDmg === s1 && src1[0].stats.hpP === s1 && Object.keys(src1[0].stats).length === 2 && g.sources().filter((s) => s.src === '장비 도감').length === 1, '별마다 보스 피해 +1‰ · 체력 +1‰(출처 「장비 도감」 하나)', JSON.stringify(src1));
+  ok((stB.bossDmg || 0) - (stA.bossDmg || 0) === s1 && (stB.hpP || 0) - (stA.hpP || 0) === s1 && stB.hp >= stA.hp && stB.atk === stA.atk && pwA > 0, '무인 스탯에 그대로 붙는다(보스 피해 · 체력만 · 공격은 그대로)', JSON.stringify([stA.bossDmg, stB.bossDmg, stA.hp, stB.hp]));
+  // 분해해도 그대로
+  const n0 = sumN(), sA = g.gdxStarSum(), low = GR.makeGear(g.rng, 'ring', 0); g.S.gear.autoDis = -1; g.obtain([low]);
+  const uids = g.S.gear.bag.map((it) => it.uid); GR.dismantleMany(g.S.gear, uids, g.S.wallet);
+  ok(uids.length > 0 && g.S.gear.bag.length === 0 && sumN() === n0 + 1 && g.S.gdx.n[90] === (want[90] || 0) + 1 && g.gdxStarSum() >= sA, '분해해도 도감의 수 · 별은 그대로', JSON.stringify([uids.length, sumN(), n0]));
+  // 같은 칸 스무 개째(본품 · 上 섞어) → 별 둘 · 예순 개째 → 셋 · 별이 붙을 때만 알림
+  const idC = 6 * 10 + 4, c0n = g.S.gdx.n[idC] || 0, mkN = (n, up) => Array.from({ length: n }, () => ({ ...GR.makeGear(g.rng, 'cape', 4), up }));
+  g.feed.length = 0; const rA = g.obtain(mkN(12, 0)), rB = g.obtain(mkN(8, 1));
+  ok(c0n === 0 && g.S.gdx.n[idC] === 20 && rA.dx === 1 && rB.dx === 1 && Game.gdxStars(g.S.gdx.n[idC]) === 2, '같은 칸 스무 개째(본품 열둘 + 上 여덟)에 별 둘', JSON.stringify([c0n, g.S.gdx.n[idC], rA.dx, rB.dx]));
+  const rC = g.obtain(mkN(40, 0)), rD = g.obtain(mkN(1, 0)), fd2 = g.feed.filter((f) => f.k === 'gdx');
+  ok(g.S.gdx.n[idC] === 61 && rC.dx === 1 && rD.dx === 0 && fd2.length === 3 && fd2.at(-1).stars === g.gdxStarSum(), '예순 개째에 별 셋 · 별이 안 붙으면 알림 없음', JSON.stringify([g.S.gdx.n[idC], rC.dx, rD.dx, fd2.length]));
+  const Lx = g.gdxList(), cellC = Lx[4].cells[6];
+  ok(Lx[4].seen && cellC.id === idC && cellC.slot === 'cape' && cellC.g === 4 && cellC.n === 61 && cellC.star === 3 && cellC.next === 150 && Lx[4].stars === 3 && !Lx[4].full && Lx.reduce((a, r) => a + r.stars, 0) === g.gdxStarSum(), '등급 줄 — 칸마다 얻은 수 · 별 · 다음 별 · 줄의 별 합 = 모두', JSON.stringify(cellC));
+  const nr = g.gdxNear(), pOf = (c) => (c.n - (GT.GDX.steps[c.star - 1] || 0)) / (c.next - (GT.GDX.steps[c.star - 1] || 0));
+  ok(nr && nr.n > 0 && nr.next > nr.n && nr.left === nr.next - nr.n && nr.p >= 0 && nr.p < 1 && Lx.flatMap((r) => r.cells).every((c) => !c.n || !c.next || pOf(c) <= nr.p + 1e-9), '가장 가까운 별 — 얻은 칸 가운데 다음 별까지 찬 만큼이 가장 큰 칸', JSON.stringify(nr));
+  // 저장 → 불러오기
+  const g2 = Game.load(g.save(), T0);
+  ok(g2 && JSON.stringify(g2.S.gdx) === JSON.stringify(g.S.gdx) && g2.gdxStarSum() === g.gdxStarSum(), '저장 → 불러오기에 도감이 그대로');
+  // 끝 — 칸 70 × 별 5 = 350 · 손댄 세이브도 거기까지
+  const g3 = new Game(newGame('sword', T0, 46), T0); for (let i = 0; i < 10; i++) for (let gr = 0; gr < 7; gr++) g3.S.gdx.n[i * 10 + gr] = 1e9;
+  ok(g3.gdxStarSum() === 350 && g3.gdxList().every((r) => r.full && r.stars === 50) && g3.gdxNear() === null && g3.gdxSources()[0].stats.bossDmg === 350, '끝은 칸 70 × 별 5 = 350(보스 피해 · 체력 +35%)');
+  Object.assign(g3.S.gdx.n, { 999: 1e9, x: 5, 97: 1e9, 5: -3, 6: 'abc', 15: Infinity, 7: 1e9, 8: 1e9 });
+  ok(g3.gdxStarSum() === 340 && g3.gdxSources()[0].stats.hpP === 340 && g3.gdxList()[5].cells[0].n === 0 && g3.gdxList()[6].cells[0].n === 0 && g3.gdxList()[5].cells[1].star === 5, '없는 칸 · 음수 · 글자는 0으로 · 아무리 커도 칸마다 별 다섯(손댄 세이브)', String(g3.gdxStarSum()));
+  let okBad = true; for (const bad of [{ n: null }, 5, 'x', [], { n: 7 }]) { try { g3.S.gdx = bad; if (g3.gdxStarSum() !== 0 || g3.gdxList().length !== 7 || g3.gdxCount([{ slot: 'hat', g: 0 }]) !== 1 || g3.gdxStarSum() !== 1) okBad = false; } catch { okBad = false; } }
+  ok(okBad, '도감 칸이 깨진 세이브도 빈 도감으로 고쳐 쓴다');
+  // 옛 세이브(도감 없음) — 한 번만 되짚어 센다
+  const old = (f) => { const s = JSON.parse(JSON.stringify(newGame('sword', T0, 44))); delete s.gdx; f(s); return s; };
+  const expect = (pulls, lv, elite) => { const e = GT.GRADES.map(() => 0), f = 1 + 3 * elite / pulls; let left = pulls; for (let l = 1; l <= lv && left > 0; l++) { const n = l < lv ? Math.min(left, GT.gachaExpNeed(l)) : left; left -= n; GT.gachaWeights(l).forEach((w, gr) => { e[gr] += n * f * w / 1000; }); } return e.map((x) => Math.floor(x / 10)); };
+  const rows = (G) => GT.GRADES.map((_, gr) => GT.SLOTS.map((_, i) => G.S.gdx.n[i * 10 + gr] || 0));
+  const sA2 = old((s) => { s.gacha.pulls = 3000; s.gacha.lv = 10; }), gA = new Game(sA2, T0), eA = expect(3000, 10, 300);
+  ok(rows(gA).every((row, gr) => row.every((v) => v === eA[gr])) && sumN(gA) === eA.reduce((a, b) => a + b, 0) * 10 && sumN(gA) <= 3900 && sumN(gA) > 3900 - 70, '옛 세이브: 뽑기 3,000번(10단계) → 단계별 확률로 나눈 기댓값(내림) · 정예 몫은 「열 번에 한 마리」로(처치 수를 안 적던 때)', JSON.stringify([eA, sumN(gA)]));
+  ok(eA[0] >= 60 && eA[1] >= 60 && eA[2] >= 60 && eA[3] >= 20 && eA[5] === 0 && eA[6] === 0 && gA.gdxStarSum() === eA.reduce((a, c) => a + 10 * Game.gdxStars(c), 0) && gA.gdxStarSum() >= 100, '그 세이브는 켜자마자 별 100개 넘게(범 · 양 · 정 ★3 · 진 ★2)', JSON.stringify([eA, gA.gdxStarSum()]));
+  const gB = new Game(old((s) => { s.gacha.pulls = 1000; s.gacha.lv = 7; s.eliteN = 250; }), T0), eB = expect(1000, 7, 250);
+  ok(sumN(gB) === eB.reduce((a, b) => a + b, 0) * 10 && sumN(gB) > 1750 - 70 && sumN(gB) <= 1750, '정예 처치 수를 적어 둔 세이브는 그 수로(뽑기 1,000 · 정예 250 → 1,750개쯤)', JSON.stringify([eB, sumN(gB)]));
+  const gB2 = new Game(old((s) => { s.gacha.pulls = 1000; s.gacha.lv = 7; s.gacha.eliteQ = 40; s.eliteN = 3; }), T0), eB2 = expect(1000, 7, 60);
+  ok(sumN(gB2) === eB2.reduce((a, b) => a + b, 0) * 10 && sumN(gB2) > 1180 - 70 && sumN(gB2) <= 1180, '아직 안 잡은 정예(대기)는 뺀다(뽑기 1,000 · 대기 40 → 정예 60 → 1,180개쯤)', JSON.stringify([eB2, sumN(gB2)]));
+  const gC = new Game(old((s) => { s.gear.bag.push({ uid: 1, slot: 'cape', g: 4, up: 0, subs: [], rr: 0, lock: false }, { uid: 2, slot: 'cape', g: 4, up: 1, subs: [], rr: 0, lock: false }); s.gear.eq.neck = { uid: 3, slot: 'neck', g: 6, up: 0, subs: [], rr: 0, lock: false }; }), T0);
+  ok(gC.S.gdx.n[6 * 10 + 4] === 2 && gC.S.gdx.n[8 * 10 + 6] === 1 && sumN(gC) === 3 && gC.gdxStarSum() === 2, '뽑기 기록이 없어도 지금 가진 것(가방 · 낀 것)은 센다', JSON.stringify(gC.S.gdx.n));
+  const sD = JSON.parse(JSON.stringify(gA.S)); sD.gacha.pulls = 99999; const gD = new Game(sD, T0);
+  ok(JSON.stringify(gD.S.gdx) === JSON.stringify(gA.S.gdx), '되짚어 세는 것은 한 번뿐(도감이 있는 세이브는 그대로)');
+  const sE = old((s) => { s.gacha.pulls = 3000; s.gacha.lv = 10; }), sF = JSON.parse(JSON.stringify(sE)); sF.gdx = { n: {} };
+  ok(JSON.stringify(new Game(sE, T0).rng.state()) === JSON.stringify(new Game(sF, T0).rng.state()), '되짚어 셀 때 주사위를 굴리지 않는다');
+  let okG = true; try { const gG = new Game(old((s) => { s.gacha = { lv: 'x', pulls: -5 }; s.eliteN = 'y'; }), T0); okG = sumN(gG) === 0; const gH = new Game(old((s) => { s.gacha.pulls = 1e15; s.gacha.lv = 999; }), T0); okG = okG && gH.gdxStarSum() <= 350; } catch { okG = false; }
+  ok(okG, '뽑기 기록이 깨진 세이브에도 터지지 않고 · 아무리 커도 별은 350까지');
+}
+
 console.log('\n=== S0 규칙 ===');
 {
   const files = [];
