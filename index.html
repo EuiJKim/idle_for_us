@@ -1418,6 +1418,14 @@
     #panel-title .ic { width: 22px; height: 22px; color: var(--gold); }
     #panel-head .res-row { flex: 1; display: flex; justify-content: flex-end; gap: 6px; margin: 0; }
     #panel-head .cur-pill { color: #fff; }
+    /* v830 창 머리의 싸움 띠 — 창이 싸움을 다 가려도 무인 둘레가 한 줄로 보인다(사냥 화면 그림을 줄여 옮김 · 누를 수 없음 · 양 끝은 흐리게). 아래 끝의 가는 줄 = 칸 진행(두목전이면 두목 체력) */
+    #pv { position: relative; flex: 0 1000 var(--pvw, 260px); min-width: 0; align-self: stretch; margin: -10px auto; overflow: hidden; pointer-events: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+    #pv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #pv::before, #pv::after { content: ''; position: absolute; z-index: 1; left: 14%; bottom: 0; height: 2px; border-radius: 1px; }
+    #pv::before { right: 14%; background: rgba(0,0,0,.45); } #pv::after { width: calc(72% * var(--sp, 0)); background: linear-gradient(90deg, #d49a2a, #ffd56a); } #pv.boss::after { background: linear-gradient(90deg, #7f1d1d, #ef4444); }
+    #pv.nil canvas, #pv.nil::before, #pv.nil::after { visibility: hidden; }   /* 자리가 너무 좁으면(재화 글이 길 때) 비워 둔다 */
+    #panel-head #pv ~ .res-row { flex: 0 0 auto; }   /* 띠가 가운데 빈 자리에 놓이고, 재화는 전처럼 오른쪽 끝에 — 자리가 모자라면 띠만 줄어든다(재화 · 제목은 제 크기 그대로) */
     #panel-close { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 16px; }
     /* 왼쪽 레일: 창 일곱 */
     #ptabs, body:not(.pc-wide) #ptabs { grid-area: rail; display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; overflow-y: auto; background: rgba(0,0,0,.25); border-right: 1px solid rgba(255,255,255,.06); border-radius: 0 0 0 16px; scrollbar-width: none; }
@@ -1695,7 +1703,7 @@
     @media (prefers-reduced-motion: reduce) { #panel, #panel.open { transition: none; transform: none; } }
     /* 키 낮은 가로 폰: 창 머리 · 레일 · 칸을 낮게(레일 일곱이 다 보이게) */
     /* (h500: JS가 돌린 뒤의 실제 가로 · 세로로 붙인다) */ html.h500 #panel-head, html.h500 #panel.full #panel-head, html.h500 body.land #panel-head { padding: 5px 10px 5px 14px; }
-    html.h500 #panel-title { font-size: 16px; }
+    html.h500 #panel-title { font-size: 16px; } html.h500 #pv { margin-top: -5px; margin-bottom: -5px; }
     html.h500 #panel-close { width: 30px; height: 30px; font-size: 14px; }
     html.h500 #ptabs, html.h500 body:not(.pc-wide) #ptabs { gap: 1px; padding: 4px 5px; }
     html.h500 #ptabs button, html.h500 body:not(.pc-wide) #ptabs button { height: 35px; padding: 0; justify-content: center; gap: 2px; font-size: 9.5px; }
@@ -2429,6 +2437,7 @@
       <div id="panel-head">
         <button id="panel-grip" aria-label="창 펼치기"></button>
         <b id="panel-title"></b>
+        <div id="pv" aria-hidden="true"><canvas></canvas></div>
         <div class="res-row"></div>
         <button id="panel-close" aria-label="닫기">✕</button>
       </div>

@@ -5357,6 +5357,74 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     { const L = await cutY(844, 390), R = await cutY(390, 844);
       ok(R.rot && L.y !== null && R.y !== null && Math.abs(L.y - R.y) <= 3 && R.y < R.bh * 0.5 && Math.abs(R.y - (R.t + 6)) <= 3, 'v825 세워 든 화면 — 5차 컷인 띠가 위 창들 바로 아래(눕힌 화면과 같은 자리 · 화면 안)', `가로 ${L.y}(위 창 ${L.t}) | 세움 ${R.y}(위 창 ${R.t}) · 화면 높이 ${R.bh}`); }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p830')) {
+    console.log('— v830 창 머리의 싸움 띠 — 창을 열어도 싸움이 보인다');
+    for (const [VW, VH, touch, low] of [[844, 390, false, false], [568, 320, false, false], [1280, 720, false, false], [390, 844, true, false], [667, 375, false, true]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: touch, isMobile: touch }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      if (low) await ctx.addInitScript(() => { try { localStorage.setItem('ifu.s2.opt', JSON.stringify({ gfx: 'low' })); } catch { /* 없음 */ } });
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(700);
+      const tag = `v830 ${VW}x${VH}${touch ? ' 돌린 화면' : ''}${low ? ' 가벼운 그래픽' : ''}`;
+      const T = () => page.evaluate(() => window.__s2.pvT());
+      // 재기: 띠 · 제목 · 재화 · 닫기의 자리(돌린 화면에서도 「겹침 · 안에 있음」은 그대로 셀 수 있다)
+      const geo = () => page.evaluate(() => { const R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, h = document.getElementById('panel-head'), pv = document.getElementById('pv');
+        const hit = (a, c) => a[0] < c[2] - 0.5 && c[0] < a[2] - 0.5 && a[1] < c[3] - 0.5 && c[1] < a[3] - 0.5, inn = (a, c) => a[0] >= c[0] - 0.6 && a[1] >= c[1] - 0.6 && a[2] <= c[2] + 0.6 && a[3] <= c[3] + 0.6;
+        const P = R(pv), H = R(h), title = R(document.getElementById('panel-title')), pills = [...h.querySelectorAll('.res-row > *')].map(R), close = R(document.getElementById('panel-close')), others = [title, ...pills, close];
+        const c = document.elementFromPoint((P[0] + P[2]) / 2, (P[1] + P[3]) / 2), cs = getComputedStyle(pv), cv = pv.querySelector('canvas');
+        return { inHead: inn(P, H), clash: others.filter((o) => hit(P, o)).length, allIn: others.every((o) => inn(o, H)), headH: h.offsetHeight, pvH: pv.offsetHeight, pvW: pv.offsetWidth, title, pills, close, under: c ? c.id || c.tagName : null,
+          sp: cs.getPropertyValue('--sp').trim(), spHud: document.getElementById('sp-fill').style.width, boss: pv.classList.contains('boss'), bossHud: document.getElementById('sp').classList.contains('boss'), cvVis: getComputedStyle(cv).visibility }; });
+      const px = () => page.evaluate(() => { const c = document.querySelector('#pv canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let on = 0, n = 0, sum = 0; const seen = new Set();
+        for (let i = 0; i < d.length; i += 28) { n++; if (d[i + 3] > 200) on++; sum = (sum * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000003; seen.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4)); } return { on: on / n, sum, colors: seen.size }; });
+      // 1) 닫혀 있는 동안에는 그리지 않는다
+      const c0 = await T(); await page.waitForTimeout(350); const c1 = await T();
+      ok(c0.n === 0 && c1.n === 0, `${tag} 창이 닫혀 있으면 띠를 그리지 않는다`, JSON.stringify([c0.n, c1.n]));
+      // 2) 창을 열면 창 머리 안, 제목과 재화 사이에 — 이어서 그린다
+      await page.evaluate(() => window.__s2.openKey('gear:0')); await page.waitForTimeout(900);
+      const g1 = await geo(), t1 = await T(); await page.waitForTimeout(700); const t2 = await T();
+      ok(g1.inHead && !g1.clash && g1.allIn && g1.pvW >= 150 && Math.abs(g1.pvH - g1.headH) <= 2 && g1.under === 'panel-head', `${tag} 띠는 창 머리 안 — 제목 · 재화 · 닫기와 겹치지 않고, 눌러도 걸리지 않는다`, JSON.stringify(g1));
+      ok(!t1.nil && t1.n >= 1 && t2.n > t1.n && t1.cw * t1.ch >= 65792 && g1.cvVis === 'visible', `${tag} 창이 열려 있는 동안 이어서 그린다(그림판 넓이는 가속 문턱 위)`, JSON.stringify([t1, t2.n, g1.cvVis]));
+      // 3) 띠가 없던 때와 견줘 창 머리 높이 · 제목 · 재화 · 닫기 자리가 그대로
+      const g0 = await page.evaluate(() => { const R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, h = document.getElementById('panel-head'), pv = document.getElementById('pv'), nx = pv.nextSibling;
+        pv.remove(); const o = { headH: h.offsetHeight, title: R(document.getElementById('panel-title')), pills: [...h.querySelectorAll('.res-row > *')].map(R), close: R(document.getElementById('panel-close')) }; h.insertBefore(pv, nx); return o; });
+      const same = (a, c) => a.length === c.length && a.every((v, i) => Math.abs(v - c[i]) <= 0.6);
+      ok(g0.headH === g1.headH && same(g0.title, g1.title) && same(g0.close, g1.close) && g0.pills.length === g1.pills.length && g0.pills.every((p, i) => same(p, g1.pills[i])), `${tag} 창 머리의 높이 · 제목 · 재화 · 닫기 자리는 전과 같다`, JSON.stringify([g0, g1.headH, g1.title, g1.pills, g1.close]));
+      await page.waitForTimeout(250);
+      // 4) 무인은 늘 띠 안(머리 위 ~ 발밑) — 여덟 번 재서 모두
+      const hs = []; for (let i = 0; i < 8; i++) { hs.push(await page.evaluate(() => { const s = window.__s2.pvT().src; return s ? [s[4] >= s[0] && s[4] <= s[0] + s[2], s[5] - 74 * s[6] >= s[1], s[5] <= s[1] + s[3], s[0] >= 0 && s[1] >= 0] : null; })); await page.waitForTimeout(140); }
+      ok(hs.every((h) => h && h.every(Boolean)), `${tag} 무인이 늘 띠 안에 있다(가로 · 머리 · 발)`, JSON.stringify(hs));
+      // 5) 그림이 있고(비어 있지 않음) 싸움이 움직인다
+      const p1 = await px(); let moved = false; for (let i = 0; i < 4 && !moved; i++) { await page.waitForTimeout(500); const p2 = await px(); moved = p2.sum !== p1.sum; }
+      ok(p1.on > 0.9 && p1.colors >= 10 && moved, `${tag} 띠에 사냥 그림이 차 있고 움직인다`, JSON.stringify([p1, moved]));
+      // 6) 아래 끝의 줄 = 들판 위 가운데 칸 진행과 같은 값
+      await page.evaluate(() => { const g = window.__s2.g, S = g.stage(); S.auto = false; S.kills = 10; }); await page.waitForTimeout(700);
+      const g6 = await geo();
+      ok(Math.abs(parseFloat(g6.sp) * 100 - parseFloat(g6.spHud)) <= 1.01 && parseFloat(g6.sp) >= 0.5 && g6.boss === g6.bossHud && !g6.boss, `${tag} 띠 아래 줄이 칸 진행(처치 n/20)과 같다`, JSON.stringify([g6.sp, g6.spHud, g6.boss, g6.bossHud]));
+      // 7) 재화 글이 길어져도 겹치지 않는다 · 아주 좁으면 비워 둔다
+      await page.evaluate(() => { const g = window.__s2.g; g.S.wallet.gold = 98765432109876540000; g.S.wallet['ticket:gear'] = 99999; window.__s2.openKey('gear:0'); }); await page.waitForTimeout(600);
+      const g7 = await geo(), t7 = await T();
+      ok(g7.inHead && !g7.clash && g7.allIn && (t7.nil ? g7.cvVis === 'hidden' : g7.pvW >= 110), `${tag} 재화 글이 길어도 띠가 줄어들 뿐 겹치지 않는다`, JSON.stringify([g7, t7.nil, t7.w]));
+      await page.evaluate(() => { document.getElementById('pv').style.maxWidth = '90px'; }); await page.waitForTimeout(500);
+      const g8 = await geo(), t8 = await T(); await page.waitForTimeout(300); const t8b = await T();
+      await page.evaluate(() => { document.getElementById('pv').style.maxWidth = ''; }); await page.waitForTimeout(500);
+      const g9 = await geo(), t9 = await T();
+      ok(t8.nil && g8.cvVis === 'hidden' && t8b.n === t8.n && !t9.nil && g9.cvVis === 'visible' && t9.n > t8.n, `${tag} 자리가 110px보다 좁으면 띠를 비우고, 넓어지면 다시 그린다`, JSON.stringify([t8.nil, g8.cvVis, t8.n, t8b.n, t9.nil, g9.cvVis, t9.n]));
+      // 8) 두목전이면 줄이 붉게(두목 체력) — 한 크기에서만
+      if (VW === 844) {
+        await page.evaluate(() => { const g = window.__s2.g, S = g.stage(); S.kills = 20; S.auto = false; g.challenge(); }); await page.waitForTimeout(700);
+        const gb = await geo(), inBoss = await page.evaluate(() => !!window.__s2.g.bossFight);
+        ok(!inBoss || (gb.boss && gb.bossHud && Math.abs(parseFloat(gb.sp) * 100 - parseFloat(gb.spHud)) <= 1.01), `${tag} 두목전이면 띠 아래 줄이 두목 체력`, JSON.stringify([inBoss, gb.sp, gb.spHud, gb.boss, gb.bossHud]));
+        ok(inBoss, `${tag} (시험 준비) 두목전에 들어갔다`, String(inBoss));
+        await page.evaluate(() => { const g = window.__s2.g; if (g.bossFight) g.endChallenge(false); }); await page.waitForTimeout(300);
+        await page.evaluate(() => { if (!document.getElementById('modal').classList.contains('hidden')) document.querySelector('#modal .btn')?.click(); document.getElementById('result')?.classList.remove('open'); });
+      }
+      // 9) 닫으면 그리기를 멈춘다
+      await page.evaluate(() => document.getElementById('panel-close').click()); await page.waitForTimeout(350);
+      const e1 = await T(); await page.waitForTimeout(450); const e2 = await T();
+      ok(e2.n === e1.n, `${tag} 창을 닫으면 그리기를 멈춘다`, JSON.stringify([e1.n, e2.n]));
+      ok(!errs.length, `${tag} 콘솔 오류 없음`, JSON.stringify(errs));
+      await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

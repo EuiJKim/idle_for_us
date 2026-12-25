@@ -3667,6 +3667,7 @@ function paintHud() {
   const waiting = !boss && T.auto && T.failIdx === T.idx && g.canChallenge() && !g.autoReady();   // v526 진 칸: 더 강해질 때까지 반복 사냥
   const dgs = g.dgStatus();   // v531 실제 던전 안
   if (dgs) { $('sp').classList.add('boss'); $('sp-fill').style.width = `${dgs.p * 100}%`; }
+  pvSp(dgs ? dgs.p : spR, boss || !!dgs);   // v830 창 머리의 싸움 띠 아래 줄
   $('sp-txt').textContent = dgs ? `던전 · ${dgs.title}` : g.bossFight?.def.raid ? `${g.bossFight.def.practice ? '연습' : '토벌'} · 두목 ${Math.ceil(spR * 100)}%` : boss ? `Stage ${st}/10 · 두목 ${Math.ceil(spR * 100)}%` : waiting ? `Stage ${st}/10 · 반복 사냥` : `Stage ${st}/10 · ${Math.min(T.kills, STAGE_KILLS)}/${STAGE_KILLS}`;
   // 왼쪽 아래: 무인 체력
   const hpR = Math.max(0, Hh.hp / Hh.st.hp);
@@ -3815,6 +3816,37 @@ const goKey = (go) => ({ gear: 'gear:0', gacha: 'gear:1', skill: 'hero:1', slot:
 
 // ── 옆보기 사냥 화면 ──
 const cv = $('cv'), cx = cv.getContext('2d');
+// v830 창 머리의 싸움 띠 — 창이 사냥 화면을 다 가리니, 무인 둘레(머리 위 ~ 발밑)를 한 줄 띠로 줄여 창 머리에 옮겨 그린다
+//   사냥 화면 그림을 그대로 복사한다(1초에 30번쯤 · 가벼운 그래픽은 15번) — 따로 그리는 것이 없어 두목 · 무공 · 쓰러짐이 그대로 보인다
+const pvEl = $('pv'), pvCv = pvEl.querySelector('canvas'), pvX = pvCv.getContext('2d');
+const PV_BAND = 104, PV_UP = 92;   // 띠에 담는 높이 · 그 가운데 발 위쪽 몫(무인 그림 크기 sc에 곱한다 — 무인이 띠 높이의 2/3쯤)
+let pvCam = null, pvW = 0, pvH = 0, pvAt = 0, pvTop = null, pvBasis = 0, pvNil = false, pvN = 0, pvSrc = null;
+if (typeof ResizeObserver === 'function') new ResizeObserver(() => { pvW = pvEl.clientWidth; pvH = pvEl.clientHeight; }).observe(pvEl);
+function pvPaint(t) {
+  if (!open || !pvCam) { pvTop = null; return; }
+  const dtp = t - pvAt; if (dtp < (opt.gfx === 'low' ? 62 : 30)) return;
+  const nil = pvW < 110 || pvH < 24; if (nil !== pvNil) { pvNil = nil; pvEl.classList.toggle('nil', nil); }
+  if (nil || !cv.width || !cv.height) return;   // 빈 그림판은 옮겨 그릴 수 없다(예외)
+  pvAt = t; pvN++;
+  const [hx, hy, sc, W, Hh, dpr] = pvCam, bandH = Math.min(Hh, PV_BAND * sc), z = pvH / bandH;
+  // 위아래: 무인을 천천히 따라간다(0.28초 — 뛸 때마다 배경이 출렁이지 않게). 다만 머리 · 발이 띠 밖으로 나가지는 않게
+  const want = hy - PV_UP * sc;
+  pvTop = pvTop === null || dtp > 500 ? want : pvTop + (want - pvTop) * (1 - Math.exp(-dtp / 280));
+  pvTop = Math.max(hy - bandH + 4 * sc, Math.min(hy - 78 * sc, pvTop));
+  const top = Math.max(0, Math.min(Hh - bandH, pvTop));
+  const basis = Math.max(160, Math.min(420, Math.round(W * z))); if (basis !== pvBasis) { pvBasis = basis; pvEl.style.setProperty('--pvw', `${basis}px`); }   // 자리가 되면 화면 가로를 다 담는다
+  const srcW = Math.min(W, pvW / z), sx = Math.max(0, Math.min(W - srcW, hx - srcW / 2)), dw = srcW * z;   // 자리가 좁으면 무인 둘레만
+  const q = Math.max(dpr, Math.sqrt(72000 / (pvW * pvH)));   // 그림판이 아주 작으면 그래픽 가속을 끄는 브라우저가 있어(옮겨 그리기가 느려진다) 넓이를 그 문턱 위로 둔다
+  const bw = Math.round(pvW * q), bh = Math.round(pvH * q); if (pvCv.width !== bw || pvCv.height !== bh) { pvCv.width = bw; pvCv.height = bh; }
+  pvX.clearRect(0, 0, bw, bh);
+  pvX.drawImage(cv, sx * dpr, top * dpr, srcW * dpr, bandH * dpr, ((pvW - dw) / 2) * q, 0, dw * q, bh);
+  pvSrc = [sx, top, srcW, bandH, hx, hy, sc];   // 시험용(띠에 담은 자리 · 그때의 무인 자리)
+}
+function pvSp(r, boss) {   // 띠 아래 끝의 칸 진행 줄 — 들판 위 가운데 줄과 같은 값
+  const v = Math.round(Math.max(0, Math.min(1, r)) * 100);
+  if (pvSp.v !== v) { pvSp.v = v; $('pv').style.setProperty('--sp', String(v / 100)); }
+  if (pvSp.b !== boss) { pvSp.b = boss; $('pv').classList.toggle('boss', boss); }
+}
 const floats = [];
 const mobHit = new Map();   // 몹 id → 맞은 때(번쩍 · 밀림)
 // v600 타격감 1 — 치명타 임팩트: 맞는 자리에 충격 고리 + 튀는 불티, 몹이 더 크게 밀리고 눌림, 짧은 흔들림 · 진동. 두목전 · 던전에선 0.03초 멈칫(사냥터는 사냥 속도가 줄지 않게 멈칫 없음)
@@ -5777,6 +5809,7 @@ function draw() {
   // 무공 연출 — 모양마다(일직선 검기 · 부채꼴 베기 · 주변 폭발 · 하늘에서 쏟아짐 · 버프 기운)
   const [hx, hy] = P(lx(H), ly(H));
   window.__cam = [camX, camY, hx, hy, t, s, H.plat, H.face || 1];   // 시험용(모션 측정)
+  pvCam = [hx, hy, sc, W, Hh, dpr];   // v830 창 머리의 싸움 띠가 읽는다
   heroAt = [hx + cv.offsetLeft, hy - 100 * sc + cv.offsetTop];   // v624 레벨 업 「Lv n!」 자리(머리 위)
   for (let i = skillFx.length - 1; i >= 0; i--) {
     const f = skillFx[i], sk = skillById(f.id), col = sk?.col || '#ffe9a8';
@@ -5982,6 +6015,7 @@ function draw() {
   if (mobPrev.size > 300) mobPrev.clear();
   if (mobHit.size > 300) mobHit.clear();
   if (mobSk.size > 300) mobSk.clear();
+  pvPaint(t);   // v830 다 그린 뒤 — 창이 열려 있을 때만 옮겨 그린다
 }
 
 // ── 돌리기 ──
@@ -7082,7 +7116,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다
