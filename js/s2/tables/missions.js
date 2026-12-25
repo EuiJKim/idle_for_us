@@ -13,7 +13,9 @@ export const GUIDE = [
   { id: 'g5', ev: 'kill', cond: 'elite', need: 1, ui: 'elite', huntMin: 0.5 },
   { id: 'g2', ev: 'level', cond: 'lv >= 3', need: 1, ui: 'exp', huntMin: 0.3 },
   { id: 'g6', ev: 'skill', need: 1, ui: 'skill', go: 'skill', huntMin: 0.5 },
-  { id: 'g7', ev: 'level', cond: 'lv >= 10', need: 1, huntMin: 0.5 },
+  // v836 Lv 10 보상에 강화석 120개 — 바로 다음이 「장비 강화 3번」(+0 세 칸 = 강화석 111개)인데, 길잡이만 따라온 사람은 강화석이 0개였다
+  //   (강화석은 성장 봇짐 · 우편 · 업적 · 상점에서 나오는데 길잡이는 그리로 데려가지 않는다 · v772 분해 안내로도 26개쯤 — 67분을 멈춰 있었다)
+  { id: 'g7', ev: 'level', cond: 'lv >= 10', need: 1, huntMin: 0.5, items: { 'item:stone': 120 } },
   { id: 'g8', ev: 'enhance', need: 3, ui: 'enhance', go: 'slot', huntMin: 0.5 },
   { id: 'g10', ev: 'pull', cond: "sys == 2", add: 'n', need: 10, ui: 'pal', go: 'pal', huntMin: 0.5 },
   { id: 'g12', ev: 'kill', cond: 'boss', need: 1, ui: 'boss', huntMin: 1 },
@@ -44,7 +46,8 @@ export const GUIDE = [
 // v827 잇는 임무 — 길잡이가 「기다리는 단계」(GUIDE_WAIT_EV)에 머무는 동안과 다 끝낸 뒤, 같은 칸에 한 줄씩 끝없이 이어진다.
 //   돌림 차례(LOOP_ORDER)대로 고르되 지금 못 하는 것(뽑기권 · 은자 · 강화석이 모자람 · 두목에게 막힘 …)은 건너뛴다 — 사냥은 늘 되므로 막히지 않는다(game.loopCan).
 //   보상(LOOP_REW)은 작게: 은자(사냥 huntMin분 몫) + 뽑기권 1장(하루 tixDay번까지 · 그 뒤는 은자만) — 봇 곡선이 거의 움직이지 않는 크기
-//   첫 30분의 짧은 레벨 대기(Lv 3 · 10 · 15)에는 끼지 않는다: LOOP_FROM 단계부터
+//   첫 대기(Lv 3 · 한두 분)에는 끼지 않는다: LOOP_FROM 단계부터
+//   v836 Lv 10 대기부터(전엔 Lv 20 대기부터) — 길잡이만 따라온 사람이 「Lv 10 달성」을 24분 반(3분 37초 → 28분 11초) 동안 할 일 없이 기다렸다
 export const LOOP = {
   kill: { ev: 'kill', need: 50 },
   gacha: { ev: 'gacha', need: 10, go: 'gacha' },
@@ -55,7 +58,7 @@ export const LOOP = {
 };
 export const LOOP_ORDER = ['kill', 'gacha', 'stage', 'enh', 'kill', 'realm', 'stat'];
 export const LOOP_REW = { huntMin: 0.5, tixDay: 10 };
-export const LOOP_FROM = 'g16';
+export const LOOP_FROM = 'g7';
 export const GUIDE_WAIT_EV = ['level', 'coll', 'offline'];   // 사냥 · 시간만이 채우는 단계 — 이 동안은 달리 할 일이 없다
 // 일일 미션(전부 하면 사냥 15분 상당 — tables/content.js DAILY_MISSION_MIN과 같음)
 export const DAILY_MISSIONS = [

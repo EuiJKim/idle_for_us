@@ -3735,7 +3735,9 @@ console.log('\n=== v827 잇는 임무 — 길잡이가 기다리는 동안 · �
   // 가) 꺼져 있을 때 — 새 게임 · 첫 30분의 짧은 레벨 대기 · 할 수 있는 길잡이 단계
   { const g = new Game(newGame('sword', T0, 5), T0); g.achSync(); g.emit('kill', { n: 500 });
     ok(!g.loopState().on && !g.S.q.loop && g.claimLoop() === null, '새 게임 — 잇는 임무는 꺼져 있다(길잡이가 먼저)');
-    const b = at('g11', 12); b.achSync(); ok(idx('g11') < idx(MS.LOOP_FROM) && !b.loopState().on, '첫 30분의 짧은 레벨 대기(Lv 15)에는 끼지 않는다');
+    const b = at('g2', 2); b.achSync(); ok(idx('g2') < idx(MS.LOOP_FROM) && !b.loopState().on, '첫 대기(Lv 3 · 한두 분)에는 끼지 않는다');
+    { const b2 = at('g7', 5); b2.achSync(); const b3 = at('g11', 12); b3.achSync();
+      ok(MS.LOOP_FROM === 'g7' && b2.loopState().on && b2.loopState().id === 'kill' && b3.loopState().on, 'v836 Lv 10 · Lv 15를 기다리는 동안에도 잇는 임무(전엔 Lv 20 대기부터 — 길잡이만 따라오면 Lv 10을 24분 반 기다렸다)', JSON.stringify([MS.LOOP_FROM, b2.loopState().id, b3.loopState().on])); }
     const c = at('g9', 20); c.achSync(); ok(idx('g9') > idx(MS.LOOP_FROM) && !c.loopState().on, '할 수 있는 길잡이 단계(전직 던전)가 있으면 꺼져 있다'); }
   // 나) Lv 20을 기다리는 동안 — 켜지고 · 세고 · 받고 · 다음 것
   { const g = at('g16', 12); g.S.wallet['ticket:gear'] = 0; g.achSync(); const s = g.loopState();
@@ -3968,6 +3970,21 @@ console.log('\n=== S0 규칙 ===');
   ok(/js\/s2\/ui\/app\.js/.test(idx) && /js\/wmain\.js|js\/boot\.js/.test(old) && !/js\/s2\//.test(old), 'v524 교체: 첫 화면(index.html)은 새 시즌 · 옛 게임은 classic.html');
   ok(/location\.replace\('\.\/'/.test(fs.readFileSync(new URL('../s2.html', import.meta.url), 'utf8')), '옛 주소 s2.html(?s2=1)은 첫 화면으로 이어 준다');
   ok(/정한 것 \(2026-11-14\)/.test(fs.readFileSync(new URL('../docs/새시즌_계획.md', import.meta.url), 'utf8')), '계획서가 있다');
+}
+
+console.log('\n=== v836 길잡이만 따라와도 「장비 강화 3번」이 되게 — Lv 10 보상의 강화석 ===');
+{
+  const T0 = 1.8e12, g = new Game(newGame('sword', T0, 5), T0); g.addExp(EX.cumExp(10)); g.tick(T0);
+  const i7 = MS.GUIDE.findIndex((q) => q.id === 'g7'), q7 = MS.GUIDE[i7], q8 = MS.GUIDE[i7 + 1];
+  MS.GUIDE.forEach((q, k) => { g.S.q.guide[q.id] = { p: k < i7 ? q.need : 0, done: k < i7, got: k < i7 }; });
+  g.S.wallet['item:stone'] = 0; g.S.wallet.gold = 50000; g.emit('level', { lv: g.S.hero.lv }); g.achSync();   // 길잡이만 따라온 사람(은자는 넉넉 — 본 판에선 이때 10만쯤) — 성장 봇짐 · 우편 · 업적을 안 열어 강화석이 0개
+  const need3 = 3 * GS.enhStones(0), give = q7.items?.['item:stone'] || 0;
+  ok(q8.id === 'g8' && q8.ev === 'enhance' && q8.need === 3 && give >= need3 && give <= need3 * 1.5, 'Lv 10 보상의 강화석 — +0 세 칸 강화에 드는 만큼(다음 걸음이 「장비 강화 3번」) · 그보다 많이는 아니게', `${give} · 세 번 ${need3}`);
+  ok(g.S.q.guide.g7.done && !g.loopState().on, 'Lv 10이 되면 길잡이가 먼저(잇는 임무는 멈춤)');
+  const r = g.claimGuide();
+  ok(r?.id === 'g7' && g.S.wallet['item:stone'] === give && MS.guideCurrent(g.S.q.guide).id === 'g8', '받으면 강화석이 들어오고 다음은 「장비 강화 3번」', `${g.S.wallet['item:stone']}`);
+  const ra = g.enhanceAll();
+  ok(!!ra && ra.ok + ra.fail >= 3 && g.S.q.guide.g8.done, '「모두 강화」 한 번으로 길잡이의 강화 3번이 찬다', JSON.stringify(ra && { ok: ra.ok, fail: ra.fail, stones: ra.stones }));
 }
 
 console.log(`\n${fail === 0 ? '전부 통과' : `문제 ${fail}건`}\n`);

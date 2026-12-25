@@ -990,6 +990,7 @@
     #modal .sheet.enhs { position: relative; }
     /* v528 강화 창 · 강화 탭 */
     .enh2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .enh2 section { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .enh2 section.gd-on { border-color: rgba(232,194,106,.8); box-shadow: 0 0 0 1px rgba(232,194,106,.35), 0 0 14px rgba(232,194,106,.2); } .enh2 h3 .gd-tag { font-style: normal; font-size: 11px; font-weight: 800; line-height: 1.5; padding: 0 7px; border-radius: 999px; background: var(--gold); color: #1a1408; }   /* v836 길잡이가 지금 시키는 쪽 */
     .enh2 h3 { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; } .enh2 h3 span { font-size: 12px; font-weight: 600; color: var(--gold); }
     .enh2 .cmp { max-height: 24vh; } html.rot .enh2 .cmp { max-height: 24vw; } .enh2 .cmp-r { grid-template-columns: 1fr auto auto; }
     .enh2 .note { margin: 0; font-size: 11.5px; } .enh2 .btn-row { margin-top: auto; display: flex; gap: 6px; } .enh2 .btn-row .btn { flex: 1; min-height: 44px; }
@@ -998,13 +999,14 @@
     .need-r b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .ct { white-space: nowrap; }   /* v832 값 하나(은자 22만 2758)는 줄 끝에서 둘로 꺾이지 않는다 */ .need-r small { grid-column: 1 / -1; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
     .need-r.ok small { color: #86efac; } .need-r.no { border-color: rgba(252,165,165,.45); } .need-r.no small { color: #fca5a5; }
     #modal .sheet.enhs { max-height: 94vh; overflow-y: auto; } html.rot #modal .sheet.enhs { max-height: 94vw; }
+    body.land #modal .sheet.enhs { max-width: min(640px, 94vw); } html.rot body.land #modal .sheet.enhs { max-width: min(640px, 94vh); }   /* v836 가로 화면의 창은 520px에 묶여 있다(body.land) — 강화 · 성혼 두 칸은 한 칸이 209px뿐이라 재료 줄(이름 · 값 · 가진 것)이 한 줄에 안 들어갔다. 640px까지 넓힌다(844 · 740 · 667 화면에서 한 칸 +60px · 568에서 +10px) */
     .enhs .cmp-h small .hl { font-style: normal; font-weight: 800; color: var(--gold); }
     .need-r span, .need-r b { color: #fff; } .need-r.no b { color: #fca5a5; }
-    html.h500 .need-r { grid-template-columns: auto auto 1fr; grid-template-rows: auto; align-items: center; } html.h500 .need-r small { grid-column: auto; } .need-r > span { white-space: nowrap; } .need-r small i { font-style: normal; } .need-r small .nw { white-space: nowrap; } .need-hunt { color: var(--gold); } .need-hunt::before { content: ' · '; color: var(--mute); } html.h500 .need-hunt { display: block; } html.h500 .need-hunt::before { content: none; }   /* v678 재료 이름이 「은/자」로 쪼개지던 것 — 이름은 한 줄 · 남는 폭은 가진 것 · 부족 글에 */ html.h500 .enh2 .cmp { max-height: 15vh; } html.rot.h500 .enh2 .cmp { max-height: 15vw; } html.h500 .need-h { display: none; }
+    html.h500 .need-r { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; } html.h500 .need-r small { flex: 1 1 auto; min-width: 0; }   /* v836 가진 것 · 부족 글이 길면 아랫줄로 접힌다 — 세 칸 한 줄(이름 · 값 · 가진 것)은 줄어들지 못해 줄이 칸보다 넓어졌고(은자가 모자랄 때 26px · 가진 것이 억을 넘으면 30~40px) 옆의 성혼 칸을 덮었다 */ .need-r > span { white-space: nowrap; } .need-r small i { font-style: normal; } .need-r small .nw { white-space: nowrap; } .need-hunt { color: var(--gold); } .need-hunt::before { content: ' · '; color: var(--mute); } /* v678 재료 이름이 「은/자」로 쪼개지던 것 — 이름은 한 줄 · 남는 폭은 가진 것 · 부족 글에 */ html.h500 .enh2 .cmp { max-height: 15vh; } html.rot.h500 .enh2 .cmp { max-height: 15vw; } html.h500 .need-h { display: none; }
     html.h500 .enhs .cmp-h img { width: 40px; height: 40px; } html.h500 .enhs h2 { display: none; } html.h500 .enh2 .note { display: none; } html.h500 .enh2 .btn-row .btn { min-height: 40px; }
     .prot { display: inline-flex; gap: 4px; align-items: center; color: #fff; }
     .row .dn { color: #fca5a5; } .row .up { color: #86efac; } .row.can { box-shadow: inset 3px 0 0 #86efac; }
-    html.h500 .enh2 { gap: 6px; } html.h500 .enh2 section { padding: 6px 8px; gap: 4px; } html.h500 .enh2 .cmp { max-height: 20vh; } html.h500 .need-r { padding: 3px 8px; font-size: 12px; }
+    html.h500 .enh2 { gap: 6px; } html.h500 .enh2 section { padding: 6px 8px; gap: 4px; } html.h500 .enh2 .cmp { max-height: 20vh; } html.h500 .need-r { padding: 3px 6px; font-size: 12px; }
     /* v626 강화·성혼(en-) — 재료 칩 셋(그림) · 「모두 강화」 줄 · 칸 카드 격자 · 강화 창 큰 그림 · 성공 고리 · 끝난 뒤 번쩍/흔들림 */
     html.w640up body.land #panel #wb:has(> .card > .en-grid) { column-count: auto; }   /* 재료 · 칸 격자는 한 줄 전체(두 단으로 나누면 칩 글이 잘렸다) */
     .en-mats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -1818,7 +1820,7 @@
     html.h420 .enhs .cmp-h { padding-right: 190px; min-height: 36px; }
     #modal .enh2 .btn-row .btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding-left: 4px; padding-right: 4px; font-size: 13.5px; }   /* v714 넓은 화면에서도 「최대 10번」 한 줄 */
     /* v709 낮은 화면 — 성혼 재료가 두 줄이면 단추 아래쪽이 테두리에 묻히고 「최대 10번」이 두 줄로 접혔다 */
-    html.h420 .enh2 .cmp-r { padding-top: 1px; padding-bottom: 1px; } html.h420 .enh2 .need-r { padding: 1px 8px; } html.h420 .enh2 .need { gap: 2px; } html.h420 .enh2 .cmp { gap: 1px; }
+    html.h420 .enh2 .cmp-r { padding-top: 1px; padding-bottom: 1px; } html.h420 .enh2 .need-r { padding: 1px 6px; } html.h420 .enh2 .need { gap: 2px; } html.h420 .enh2 .cmp { gap: 1px; }
     html.h420 #modal:not(.hidden) .sheet.enhs { display: flex; flex-direction: column; } html.h420 .enhs > * { flex: none; } html.h420 .enhs > .enh2 { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
     html.h420 .enh2 section { min-height: 0; } html.h420 .enh2 section > * { flex: none; } html.h420 .enh2 section > .cmp { flex: 0 1 auto; min-height: 42px; max-height: none; overflow-y: auto; }   /* 줄어드는 것은 스탯 목록뿐 */
     html.h420 #modal .enh2 .btn-row { margin-top: auto !important; padding-top: 2px; } html.h420 #modal .enh2 .btn-row .btn { white-space: nowrap; padding: 4px 3px; font-size: 13px; min-width: 0; }

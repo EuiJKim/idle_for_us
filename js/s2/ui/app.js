@@ -110,6 +110,7 @@ const loopLabel = (lp) => LOOP_LABEL[lp.id]?.(lp.need) || '';
 const guideWait = (q) => (q.ev === 'level' ? `Lv ${q.cond.split('>=')[1].trim()}` : q.ev === 'coll' ? `수집 ${q.cond.split('>=')[1].trim()}가지` : '방치 보상');
 const guideLabel = (q) => {
   if (q.ev === 'level') return `Lv ${q.cond.split('>=')[1].trim()} 달성`;
+  if (q.id === 'g14') return '장비 성혼(★ 올리기)';   // v836 「성혼」 두 글자뿐이었다
   if (q.ev === 'kill' && q.cond === 'elite') return '정예 잡기(뽑기 10번마다 나옴)';
   if (q.ev === 'kill' && q.cond === 'boss') return '사냥터 두목 잡기';
   if (q.ev === 'pull') return `${COLLECT[COLLECTS[+q.cond.split('==')[1] - 1]].name} 뽑기 ${q.need}번`;
@@ -812,6 +813,7 @@ function secScroll(key, hit) {
   if (hit) { const a = go1(); if (a) { a.classList.remove('sec-hit'); void a.offsetWidth; a.classList.add('sec-hit'); } }
   requestAnimationFrame(go1); setTimeout(go1, 160); setTimeout(go1, 420);
 }
+let passIv = 0;   // v836 강호 패스 — 창이 열려 있는 동안 점수가 바뀌면 다시 그린다
 let dgIv = 0;   // v6xx 수련동 · 원정 — 창이 열려 있는 동안만 1초마다 남은 시간을 고친다(닫으면 멈춤)
 const dgStop = () => { clearInterval(dgIv); dgIv = 0; };
 let open = null, tab = 0, treeSel = null, eqSel = null, lkPrev = {};   // lkPrev: 외형 창에서 눌러 입혀 보는 중인 것(부위 → 등급) · 「이 외형으로」 전에는 보이기만
@@ -1843,7 +1845,7 @@ function paintWin() {
     const rows = document.createElement('div'); rows.className = 'gr-rows'; c0(rows);   // 넓으면 두 줄 나란히
     rows.append(R('자동 분해', G.autoDis < 0 ? `끔 · 가방이 ${BAG.max}개를 넘을 때만 안 쓰는 낮은 것부터` : `${GRADES[G.autoDis]}품 이하는 주우면 바로 분해`, [['바꾸기', act(() => { G.autoDis = G.autoDis >= 3 ? -1 : G.autoDis + 1; return true; })]], '分'));
     { const sh = W['item:shard'] || 0;
-      rows.append(R(`뽑기 조각 ${sh}개`, `${SHARD_PER_TICKET}개마다 장비 뽑기권 1장 · 분해하면 모여요`, [['바꾸기', act(() => { const r = g.shardExchange(); if (r) setTimeout(() => toast(`장비 뽑기권 +${r.tickets} · 조각 ${r.left}개 남음`), 0); return !!r; }), sh < SHARD_PER_TICKET]], '片')); }
+      rows.append(R(`뽑기 조각 ${sh}개`, sh < SHARD_PER_TICKET ? `${SHARD_PER_TICKET}개마다 장비 뽑기권 1장 · ${SHARD_PER_TICKET - sh}개 더(분해하면 모여요)` : `${SHARD_PER_TICKET}개마다 장비 뽑기권 1장 · 지금 ${Math.floor(sh / SHARD_PER_TICKET)}장`, [['뽑기권으로', act(() => { const r = g.shardExchange(); if (r) setTimeout(() => toast(`장비 뽑기권 +${r.tickets} · 조각 ${r.left}개 남음`), 0); return !!r; }), sh < SHARD_PER_TICKET]], '片')); }
     // v521 부위 고르기 · 정렬(gr- 칩 셋: 등급순 · 부위순 · 새로 얻은 순) · 일괄 분해(아래 붙은 띠)
     if (bagF !== 'all' && !G.bag.some((x) => x.slot === bagF)) bagF = 'all';   // v717 고른 부위의 마지막 것을 분해하면 칩은 사라지는데 거르기는 남아 「가방이 비었어요」로 보였다
     const chips = document.createElement('div'); chips.className = 'chip-row bagf';
@@ -2054,10 +2056,12 @@ function paintWin() {
     }
     c0(slots);
     const go = document.createElement('button'); go.className = 'btn primary pt-go'; go.textContent = '출발'; go.disabled = ps.left <= 0 || !!(g.dg || g.bossFight);
-    go.onclick = () => { play('click'); const r = g.partyFight(partyTier, partySel.map((u) => partyDecks[u])); if (!r) { toast(g.partyState().left ? '지금은 갈 수 없어요' : '오늘은 다 했어요'); return; } save(); partyTier = 0; partyShow(r); paintWin(); paintHud(); };
+    // v836 빈 자리는 출발할 때 가장 센 동료로 채운다 — 큰 「출발」만 누르면 혼자 갔고, 혼자서는 1단계도 못 깼다(Lv 28~30 · 스무 번에 0번 · 동행 둘이면 스무 번 다). 하루 두 번뿐인 횟수만 사라져 길잡이 「동행 토벌 1단계 깨기」가 다음 날까지 멈췄다
+    go.onclick = () => { play('click'); const fill = list.filter((x) => partyDecks[x.uid] && !partySel.includes(x.uid)).sort((x, y) => partyPw(partyDecks[y.uid]) - partyPw(partyDecks[x.uid])).slice(0, Math.max(0, PARTY.allies - partySel.length)).map((x) => x.uid), team = [...partySel, ...fill];
+      const r = g.partyFight(partyTier, team.map((u) => partyDecks[u])); if (!r) { toast(g.partyState().left ? '지금은 갈 수 없어요' : '오늘은 다 했어요'); return; } partySel = team; save(); partyTier = 0; partyShow(r); paintWin(); paintHud(); };
     c0(go);
     ptRun(slots);
-    c0(note('빈 자리를 누르면 가장 센 동료가 들어와요 · 동행은 내가 넣은 피해만큼까지만 거들어요 · 싸우면 이기든 지든 한 번이에요'));
+    c0(note('빈 자리는 출발할 때 가장 센 동료로 채워져요 · 동행은 내가 넣은 피해만큼까지만 거들어요 · 싸우면 이기든 지든 한 번이에요'));
     const c1 = card('함께 갈 무인', `${partySel.length} / ${PARTY.allies}명 골랐어요`); B.lastChild.classList.add('pt-list');
     if (net.online) { pvpFetch(); if (g.S.guildId) guildLoad(); }
     const seen = new Set([net.uid]), list = [];
@@ -2766,6 +2770,7 @@ function paintWin() {
     const all = document.createElement('button'); all.className = 'btn primary'; all.textContent = nCan > 1 ? `모두 받기 ${nCan}` : '모두 받기'; all.disabled = !nCan;
     all.onclick = act(() => { const L = g.passClaimAll(); if (L.length) setTimeout(() => toast(L.length === 1 ? `${L[0].tier}단 — ${gotName(L[0])} 받음` : `패스 ${L.length}단 보상 받음`), 0); return L.length > 0; });
     head.append(all); c(head);
+    { const p0 = g.passSt().pts; clearInterval(passIv); passIv = setInterval(() => { if (!onKey('pass:0')) { clearInterval(passIv); passIv = 0; return; } if (g.passSt().pts !== p0) paintWin(); }, 1000); }   /* v836 창을 열어 둔 채 사냥으로 점수가 차도 줄 · 단 · 「모두 받기」가 열 때 그대로였다(닫았다 열어야 켜짐) — 길잡이 「강호 패스 보상 받기」로 와서 기다리는 사람이 그랬다 */
     const tr = document.createElement('div'); tr.className = 'pass-track'; tr.id = 'pass-track';
     for (const x of P.rewards) {
       const ks = Object.keys(x.reward), big = ks.length > 1, k0 = ks[0], b = document.createElement('button');
@@ -2802,7 +2807,7 @@ function paintWin() {
     for (const q of [...GUIDE].sort((a, b) => gGot(a) - gGot(b))) {
       const s = g.S.q.guide[q.id], now2 = cur && q.id === cur.id, can1 = !!(now2 && s?.done && !s?.got), lvT = q.ev === 'level' ? +q.cond.split('>=')[1] : 0;
       const prog = s?.got ? '<span class="ms-ok">✓ 받음</span>' : now2 ? msBar(can1 ? 1 : lvT ? g.S.hero.lv / lvT : (s?.p || 0) / q.need, can1 ? '끝 — 받기' : lvT ? `Lv ${g.S.hero.lv} / ${lvT}` : `${s?.p || 0} / ${q.need}`) : '';
-      const r = R(`${gdNo(q.id)}. ${guideLabel(q)}`, `${prog}${s?.got ? '' : msChips(msRew(q, 'gold'))}`, can1 ? [['받기', () => onGuide()]] : now2 && q.go && !['hunt', 'fate'].includes(q.go) ? [['가기', () => { play('click'); openKey(goKey(q.go)); }]] : [], s?.got ? '✓' : now2 ? 'i:mission:▶' : '·');
+      const r = R(`${gdNo(q.id)}. ${guideLabel(q)}`, `${prog}${s?.got ? '' : msChips(msRew(q, 'gold'))}`, can1 ? [['받기', () => onGuide()]] : now2 && q.go && !['hunt', 'fate'].includes(q.go) ? [['가기', () => { play('click'); guideGo(q); }]] : [], s?.got ? '✓' : now2 ? 'i:mission:▶' : '·');
       r.classList.add('quest-row', 'ms-row', s?.got ? 'ms-done' : can1 ? 'ms-can' : now2 ? 'ms-on' : 'ms-lock'); if (now2) r.classList.add('now'); c(r);
     }
   } else if (key === 'mission:1' || key === 'mission:2') {
@@ -2827,7 +2832,7 @@ function paintWin() {
     if (opt.autoGrow) cI(tg('단약 자동', 'bfAuto', '자동 성장이 꺼진 단약(청심단 · 재물부 · 혈기단)을 저절로 먹어요 — 하루 3번씩 · 끄면 직접 먹어요', '丹'));   // v634
     if (opt.autoGrow) cI(tg('자동 성장 — 은자 쓰기', 'agGold', '끄면 은자가 드는 무공 올리기 · 강화 · 성혼(잃는 것 없는 것만) · 마스터리 · 경지 · 강호행 열기는 건너뛰어요(보상 · 뽑기권 · 하루 일 · 강호행 두목 도전 · 무한 탑만)', '銀'));
     if (opt.autoGrow) cI(tg('자동 성장 — 쌓인 재화 쓰기', 'agSpend', '교환소(명성 · 공적 · 혈전패) · 축제 교환 · 우편 · 남는 원정권 · 시간 티켓(사냥 몫) · 심법 구슬(경지 · 강호행 줄 — 나아질 때만 바꿈 · 잠근 줄은 그대로)도 저절로 써요 — 끄면 모아 둬요', '兌'));   // v682
-    cI(tg('절전', 'saver', '2분 동안 손대지 않으면 화면을 어둡게 · 덜 그림(사냥은 그대로)', '眠'), tg('화면 켜 두기(방치)', 'wake', wakeOK() ? '손전화가 저절로 화면을 끄지 않게 — 켜 두면 계속 사냥(절전과 같이 쓰면 배터리 덜 씀)' : '이 브라우저는 지원하지 않아요 — 꺼져도 돌아오면 방치 보상', '燈'));   // v578 · v586
+    cI(tg('절전', 'saver', `${g.S.hero.lv < SAVER_NEW_LV ? '5분' : '2분'} 동안 손대지 않으면 화면을 어둡게 · 덜 그림(사냥은 그대로)`, '眠'), tg('화면 켜 두기(방치)', 'wake', wakeOK() ? '손전화가 저절로 화면을 끄지 않게 — 켜 두면 계속 사냥(절전과 같이 쓰면 배터리 덜 씀)' : '이 브라우저는 지원하지 않아요 — 꺼져도 돌아오면 방치 보상', '燈'));   // v578 · v586
     const dOn = g.S.dodge !== false;   // v540
     cI(sw(R('두목 패턴 자동 피하기', dOn ? '자동 전투 때 붉은 범위 밖으로 비켜요' : '붉은 범위는 회피 단추(점프 위 · Shift)로 직접 · 터지기 직전에 피하면 완벽 회피(피해 ×1.3) · 장 두목을 처음 깨면 강화석 +50', [[dOn ? '켜짐' : '꺼짐', () => { g.setDodge(g.S.dodge === false); play('click'); save(); paintWin(); }]], '避'), dOn));
     const c1 = sec('화면', '', 'screen');
@@ -2892,7 +2897,8 @@ function statRows(a, b) {
 }
 const COST_ICO = { gold: 'silver', 'item:stone': 'stone', 'item:restore': 'reset' };   // v626 재료 그림(art/s2/ui)
 function needRows(cost) {
-  return `<div class="need">${cost.map((c2) => { const h = g.S.wallet[c2.k] || 0; return `<div class="need-r ${h >= c2.n ? 'ok' : 'no'}" data-gqmat="${c2.k}" data-gqneed="${c2.n}" role="button" tabindex="0"><span>${COST_ICO[c2.k] ? `<img src="art/s2/ui/${COST_ICO[c2.k]}.webp" alt="">` : ''}${COST_NAME[c2.k] || c2.k}</span><b>${unit(c2.n)}</b><small><i class="nw">가진 것 ${unit(h)}</i>${h < c2.n ? ` · <i class="nw">부족 ${unit(c2.n - h)}</i>${c2.k === 'gold' ? `<i class="need-hunt nw">사냥 ${huntFor(c2.n - h)}</i>` : ''}` : ''}</small></div>`; }).join('')}</div>`;   // v678 은자는 사냥 몇 분 몫인지도
+  const tight = document.documentElement.classList.contains('h500');   // v836 낮은 화면(가로로 든 손전화)은 한 칸 폭이 209px뿐 — 모자랄 때는 「부족 · 사냥」만(가진 것 = 필요 − 부족) · 넉넉할 때 가진 것은 한 단위로(5.4만 · 1.2억). 그래도 길면 아랫줄로 접힌다(index.html)
+  return `<div class="need">${cost.map((c2) => { const h = g.S.wallet[c2.k] || 0, lack = h < c2.n, have = `<i class="nw">가진 것 ${tight ? unitC(h) : unit(h)}</i>`; return `<div class="need-r ${lack ? 'no' : 'ok'}" data-gqmat="${c2.k}" data-gqneed="${c2.n}" role="button" tabindex="0"><span>${COST_ICO[c2.k] ? `<img src="art/s2/ui/${COST_ICO[c2.k]}.webp" alt="">` : ''}${COST_NAME[c2.k] || c2.k}</span><b>${unit(c2.n)}</b><small>${lack ? `${tight ? '' : `${have} · `}<i class="nw">부족 ${unit(c2.n - h)}</i>${c2.k === 'gold' ? `<i class="need-hunt nw">사냥 ${huntFor(c2.n - h)}</i>` : ''}` : have}</small></div>`; }).join('')}</div>`;   // v678 은자는 사냥 몇 분 몫인지도
 }
 const pctTxt = (pm) => `${(pm / 10).toFixed(pm % 10 ? 1 : 0)}%`;
 // v626 ★ — 열까지는 작은 별(한 줄 다섯) · 넘으면 숫자
@@ -3030,6 +3036,8 @@ function enhPop(sl, fx) {
   const G = g.S.gear, L = g.S.hero.lv, it = G.eq[sl], S2 = G.slots[sl], sh = $('modal').querySelector('.sheet');
   if (!it) { closeModal(); eqSel = sl; openWin('bag', 0); return; }
   sh.classList.add('wide', 'enhs'); gqEnhSl = sl;
+  const gdEv = (() => { const c = guideCurrent(g.S.q.guide), lp = g.loopState(); return lp.on && lp.id === 'enh' && !lp.done ? 'enhance' : c && !g.S.q.guide[c.id]?.done && (c.ev === 'enhance' || c.ev === 'star') ? c.ev : ''; })();   // v836
+  const gdTag = '<em class="gd-tag">길잡이</em>';
   const now0 = itemStats(it, S2, L);
   // 강화
   const eMax = S2.enh >= enhMax(L), eTr = S2.enh >= ENH_MAX, eCost = eMax ? [] : enhCost(S2.enh, L), eOk = eMax ? 0 : enhOk(S2.enh);
@@ -3048,12 +3056,12 @@ function enhPop(sl, fx) {
       <div class="en-hi"><div class="en-hn"><b class="g${it.g}t">${GRADES[it.g]}품${it.up ? '上' : ''} ${SLOT_NAME[sl]}</b><small>${S2.broken ? '파괴 — 복구 필요 · ' : ''}전투력 ${pwN(g.power())}</small></div>
         <div class="en-nums"><span><small>강화</small><b class="en-cur">+${S2.enh}</b>${eMax ? '<em>끝</em>' : `<i>→</i><b class="up">+${S2.enh + 1}</b>`}</span><span><small>성혼</small><b class="en-scur${S2.broken ? ' dn' : ''}">★${S2.broken ? `${S2.broken} 파괴` : S2.star}</b>${sMax ? '' : `<i>→</i><b class="up">★${S2.star + 1}</b>`}</span></div></div></div>
     <div class="enh2">
-      <section><div class="en-sh"><h3>${eTr ? '초월 강화' : '강화'} <span>${eMax ? '끝' : `+${S2.enh} → +${S2.enh + 1} · 성공 ${pct(eOk)}`}</span></h3>${eMax ? '' : enRing(eOk)}</div>
+      <section${gdEv === 'enhance' ? ' class="gd-on"' : ''}><div class="en-sh"><h3>${eTr ? '초월 강화' : '강화'}${gdEv === 'enhance' ? gdTag : ''} <span>${eMax ? '끝' : `+${S2.enh} → +${S2.enh + 1} · 성공 ${pct(eOk)}`}</span></h3>${eMax ? '' : enRing(eOk)}</div>
         <div class="cmp">${statRows(now0, eAfter)}</div>
         ${eMax ? `<p class="note">${eTr && L < ENH_TR_LV ? `+20 끝 — Lv ${ENH_TR_LV}이 되면 초월 강화(+21~+30 · 강화석을 많이 씀)가 열려요.` : '강화를 끝까지 했어요.'}</p>` : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(eCost)}<p class="note">실패해도 단계는 그대로 · 재료만 들어요.</p>`}
         <div class="btn-row"><button class="btn primary" id="ep-e1" ${eMax || !have(eCost) ? 'disabled' : ''}>강화</button><button class="btn" id="ep-e5" ${eMax || !have(eCost) ? 'disabled' : ''}>5번 강화</button></div>
       </section>
-      <section><div class="en-sh"><h3>성혼 <span>${sMax ? (S2.broken ? '파괴됨' : '끝') : `★${S2.star} → ★${S2.star + 1} · 성공 ${pct(od.ok)}${od.down ? ` · 하락 ${pct(od.down)}` : ''}${od.brk ? ` · 파괴 ${pct(od.brk)}` : ''}`}</span></h3>${sMax ? '' : enRing(od.ok, 'st')}</div>
+      <section${gdEv === 'star' ? ' class="gd-on"' : ''}><div class="en-sh"><h3>성혼${gdEv === 'star' ? gdTag : ''} <span>${sMax ? (S2.broken ? '파괴됨' : '끝') : `★${S2.star} → ★${S2.star + 1} · 성공 ${pct(od.ok)}${od.down ? ` · 하락 ${pct(od.down)}` : ''}${od.brk ? ` · 파괴 ${pct(od.brk)}` : ''}`}</span></h3>${sMax ? '' : enRing(od.ok, 'st')}</div>
         <div class="cmp">${statRows(now0, sAfter)}</div>
         ${sMax ? '' : `<div class="need-h">필요한 것 / 가진 것</div>${needRows(sCost)}<p class="note">실패가 쌓이면 다음 한 번은 성공(${S2.pity || 0}/${PITY_POINTS}).${S2.star >= STAR_SCROLL.from && nScroll >= STAR_SCROLL.n ? ` <label class="prot"><input type="checkbox" id="ep-scroll" ${enhScroll ? 'checked' : ''}> 복구 주문서로 보호 — 파괴 · 하락 없음(${STAR_SCROLL.n}장 · 가진 ${nScroll}장)</label>` : ''}${!scrollP && S2.star >= PROTECT_FROM && S2.star <= PROTECT_TO ? ` <label class="prot"><input type="checkbox" id="ep-prot" ${enhProt ? 'checked' : ''}> 파괴 방지(은자 ×${1 + PROTECT_BREAK_COST_X})</label>` : ''}${S2.star < BREAK_FROM ? ' 15성부터 파괴될 수 있어요.' : ''}</p>`}
         ${S2.broken ? `<div class="need-h">복구 — 필요한 것 / 가진 것</div>${needRows(RS_COST)}<p class="note">되살리면 ★${rsTo}부터 다시 성혼할 수 있어요.</p>` : ''}
@@ -3165,6 +3173,7 @@ const unitX = (n, mode) => {
 };
 const unit = (n) => unitX(n, 0), pwN = (n) => unitX(n, 2), unitS = (n) => unitX(n, 1);
 // 좁은 화면(폭 720 이하)의 왼쪽 위 은자 칸 — 한 단위만(8만 · 132만 · 1.2억 · 307억). 은자 칸이 길어지면 뽑기권 칸이 가운데 진행 줄 밑으로 들어갔다(「1억 2345만」부터 — 전부터 있던 것)
+const unitC = (n) => { n = Math.floor(n || 0); if (n < 1e4) return String(n); const [v, u] = n >= 1e16 ? [1e16, '경'] : n >= 1e12 ? [1e12, '조'] : n >= 1e8 ? [1e8, '억'] : [1e4, '만'], a = n / v; return `${a < 100 ? Math.floor(a * 10) / 10 : Math.floor(a)}${u}`; };   // v836 한 단위 · 100 아래는 소수 한 자리(5.4만 · 16만 · 1.2억 · 9876억) — 좁은 칸의 「가진 것」
 const unitT = (n) => { n = Math.floor(n || 0); if (n < 1e8) return unitS(n); const [v, u] = n >= 1e16 ? [1e16, '경'] : n >= 1e12 ? [1e12, '조'] : [1e8, '억'], a = n / v; return `${a < 100 ? Math.floor(a * 10) / 10 : Math.floor(a)}${u}`; };
 let hudNarrow = false;   // fitLand가 정한다(w720과 같은 값)
 // 한 줄짜리 큰 숫자 칸 — 넘치면 들어갈 때까지 글자를 줄인다(「87만 6…」처럼 잘리지 않게 · 바로 한 번, 아직 안 붙었으면 다음 틀에 한 번)
@@ -3855,9 +3864,13 @@ function onGuide() {
   if (!cur) { const td = todayNext(); if (td) { play('click'); openKey(td.go); } return; }
   if (cs?.done) { const w0 = { ...g.S.wallet }, r = g.claimGuide(); if (r) { const t = msGot(w0, g.S.wallet); toast(`길잡이 ${gdNo(r.id)} 보상${t ? ` · ${t}` : ''}`); play('loot'); coinFly($('qc'), $('g-gold'), 8); } save(); paintHud(); }   // v835 「· 물건」이라고만 했다 → 받은 것의 이름(장비 뽑기권 +10)
   else if (cur.go === 'fate' && g.fateState().ready > 0) { play('click'); fatePop(); }   // 기연 — 카드가 있으면 바로 고르기(없으면 사냥 칸으로)
-  else if (cur.go) openKey(goKey(cur.go));
+  else if (cur.go) guideGo(cur);
   else { play('click'); openKey('mission:0'); }   // v770 레벨 · 정예 · 두목 · 방치처럼 사냥이 채우는 단계 — 전엔 눌러도 아무 일이 없었다
 }
+// v836 길잡이 「가기」 — 성혼은 창(장비 > 강화·성혼)을 연 뒤 칸의 강화 · 성혼 창까지 연다.
+//   열린 화면 첫 장에는 재료 · 모두 강화 · 복구 주문서뿐이라(칸 카드는 그 아래 · 단추 이름은 「열기」) 길잡이만 따라온 사람이 「성혼」 앞에서 56분을 멈춰 있었다
+const starSlot = () => { const G = g.S.gear, L = g.S.hero.lv, ok = SLOTS.filter((s) => G.eq[s] && !G.slots[s].broken && G.slots[s].star < STAR_MAX); return ok.find((s) => have(starCost(G.slots[s].star, L))) || ok[0] || null; };
+function guideGo(q) { openKey(goKey(q.go)); if (q.ev === 'star') { const sl = starSlot(); if (sl) enhPop(sl); } }
 const goKey = (go) => ({ gear: 'gear:0', gacha: 'gear:1', skill: 'hero:1', slot: 'gear:2', job: 'hero:3', pal: 'grow:1', weapon: 'grow:0', relic: 'grow:2', daily: 'content:0', realm: 'grow:3', hunt: 'content:3', stat: 'hero:0', fate: 'content:3', shop: 'shop:0', shard: 'gear:3', party: 'party:0', pass: 'pass:0', coll: 'grow:0' }[go] || 'mission:0');
 
 // ── 옆보기 사냥 화면 ──
