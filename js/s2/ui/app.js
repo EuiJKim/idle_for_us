@@ -98,7 +98,7 @@ const $ = (id) => document.getElementById(id);
 const now = () => Date.now();
 const fmt = (n) => { n = Math.floor(n || 0); if (n >= 1e12) return (n / 1e12).toFixed(1) + '조'; if (n >= 1e8) return (n / 1e8).toFixed(1) + '억'; if (n >= 1e4) return (n / 1e4).toFixed(1) + '만'; return String(n); };
 // v673 자동 성장이 다시 도전할 때 — 진 뒤 적어 둔 전투력보다 1% 넘게 강해지면
-const agHint = (fp, idle) => (fp > 0 ? (g.power() > fp * 1.01 ? '전투력이 올라 다음 자동 성장 때 다시 도전해요' : `졌을 때 전투력 ${fmt(fp)} — ${fmt(fp * 1.01 + 1)} 넘으면 다시 도전(지금 ${fmt(g.power())})`) : idle);
+const agHint = (fp, idle) => (fp > 0 ? (g.power() > fp * 1.01 ? '전투력이 올라 다음 자동 성장 때 다시 도전해요' : `졌을 때 전투력 ${pwN(fp)} — ${pwN(fp * 1.01 + 1)} 넘으면 다시 도전(지금 ${pwN(g.power())})`) : idle);
 const hms = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };   // 남은 시간 1:23:45
 const left = (endMs) => { const s = Math.max(0, Math.ceil((endMs - now()) / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -631,7 +631,7 @@ function stepsCard(card, note) {
   const D = g.steps(14), R = D.rows, max = Math.max(1, ...R.map((x) => x.pw)), stg = (t) => `${Math.ceil(t / 10)}장 ${((t - 1) % 10) + 1}칸`, dt = (d) => { const x = new Date(d * 86400000); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}`; };
   const c = card('요즘 걸음', '날마다 처음 들어왔을 때의 전투력'), el = document.createElement('div'); el.className = 'sp-w';
   if (R.length < 2 || !D.days) { c(note('내일부터 날마다의 전투력이 막대로 쌓여요')); return; }
-  const sum = [D.pwP > 0 && (D.pwP >= 200 ? `전투력 ${unit(Math.round(D.pwP / 10 + 10) / 10)}배` : `전투력 +${D.pwP}%`), D.lv > 0 && `Lv +${D.lv}`, D.top > 0 && `${D.top}칸 나아감`, D.kills > 0 && `${unit(D.kills)}마리 처치`].filter(Boolean);
+  const sum = [D.pwP > 0 && (D.pwP >= 200 ? `전투력 ${((x) => (x < 100 ? x : unit(Math.round(x))))(Math.round(D.pwP / 10 + 10) / 10)}배` : `전투력 +${D.pwP}%`), D.lv > 0 && `Lv +${D.lv}`, D.top > 0 && `${D.top}칸 나아감`, D.kills > 0 && `${unit(D.kills)}마리 처치`].filter(Boolean);
   el.innerHTML = `<p class="sp-s"><small>${D.days}일 전보다</small> ${sum.length ? sum.map((x) => `<b>${x}</b>`).join('') : '<b>그대로</b>'}</p><div class="sp-b" role="group" aria-label="날마다의 전투력">${R.map((x, i) => `<button type="button" data-i="${i}" aria-label="${x.now ? '지금' : dt(x.day)} 전투력 ${pwN(x.pw)}"><i style="height:${Math.max(3, Math.round(x.pw / max * 100))}%"></i></button>`).join('')}</div><div class="sp-x"><span>${dt(R[0].day)}</span><span>지금</span></div><p class="sp-d" aria-live="polite"></p>`;
   const pick = (i) => { const x = R[i]; for (const b of el.querySelectorAll('.sp-b button')) b.classList.toggle('on', +b.dataset.i === i); el.querySelector('.sp-d').innerHTML = `<b>${x.now ? '지금' : dt(x.day)}</b> 전투력 ${pwN(x.pw)} · Lv ${x.lv} · ${stg(Math.max(1, x.top))}${x.dk ? ` · 그사이 ${unit(x.dk)}마리` : ''}`; };
   for (const b of el.querySelectorAll('.sp-b button')) { b.onclick = () => { play('click'); pick(+b.dataset.i); }; b.onpointerenter = (e) => { if (e.pointerType === 'mouse') pick(+b.dataset.i); }; }
@@ -1401,7 +1401,7 @@ function raidAim(B) {
 }
 const gdNo = (id) => GUIDE.findIndex((q) => q.id === id) + 1;   // v769 길잡이 번호는 순서대로(전엔 만든 차례라 11 → 18 → 16 → 9로 뛰었다)
 const MS_GO = { d_dungeon: 'content:0', d_gacha: 'gear:1', d_star: 'gear:2', w_dungeon: 'content:0', w_wboss: 'rival:0', w_pvp: 'rival:1' };   // v713 직접 해야 차는 임무 → 하는 곳(사냥 · 접속은 저절로)
-const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : unit(n));   // v715 「1만」끼리는 견줄 수 없다 — 백만 아래는 온전한 수로
+const duelPw = (n) => (n < 1e6 ? Math.round(n).toLocaleString() : n < 1e7 ? pwN(n) : unit(n));   // v834 백만 대도 끝자리까지(「135만」끼리는 견줄 수 없다) · 천만부터는 네 자리(1354만)   // v715 「1만」끼리는 견줄 수 없다 — 백만 아래는 온전한 수로
 // v719 은자가 모자라면 얼마나 모자라고 어디서 얻는지 재료 창으로(전엔 「할 수 없어요(재료 · 조건)」)
 function goldShort(need) { if (need <= (g.S.wallet.gold || 0)) return false; play('click'); gqMatPop('gold', need); return true; }
 // v717 칸 옮기기 — 싸우는 중이면 까닭을 알린다(전엔 「재료 · 조건」이라 했다)
@@ -1543,7 +1543,7 @@ function paintWin() {
     t2.innerHTML = [['atk', '공격', unit(st.atk || 0)], ['hp', '체력', unit(st.hp || 0)], ['def', '방어', unit(st.def || 0)], ['crit', '치명 확률', pm(st.crit || 0)]].map(([ic, n, v]) => `<div class="st-t" data-k="${ic}">${stIc(ic)}<span class="st-l">${n}</span><b>${v}</b></div>`).join('');
     const mo = document.createElement('div'); mo.className = 'st-more';
     mo.innerHTML = [['치명 피해', pm(st.critDmg || 0)], ['보스 피해', pm(st.bossDmg || 0)], ['경험치', `+${pm(st.expP || 0)}`], ['무공 피해', `+${pm(st.skillP || 0)}`]].map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('');
-    c2(t2, mo); t2.parentNode.classList.add('st-card');
+    c2(t2, mo); t2.parentNode.classList.add('st-card'); fitNums(t2, '.st-t > b', 11);   // v834 「13만 5543」이 옆 칸에 닿았다
     // 최종 피해 — 넷이 곱으로(battle/damage.js ⑩) · 어디서 오는지는 표 그대로(core/stats.js LAYER_OWNER · 5차 상시 무공 · tables/s5.js)
     const c3 = card('최종 피해', '곱으로 붙는 넷');
     const FD = [['final1', '마스터리 · 5차 상시 무공'], ['final2', `낀 영물 ${COLLECT.relic.slots}칸`], ['final3', `강호행 단계마다 +${pm(JOURNEY_STEP_P)} · 옵션 줄`], ['final4', `낀 동료 ${COLLECT.pal.slots}칸 · 둘째 칸부터 ${Math.round(COLLECT.pal.subShare * 100)}%`]];
@@ -2443,7 +2443,7 @@ function paintWin() {
       const el = document.createElement('div'); el.className = `duel-opp ${hc}`;
       el.innerHTML = `<canvas class="duel-cv" width="180" height="200"></canvas><span class="pill duel-who${o.real ? ' pv-real' : ''}">${o.real ? '무인' : '연습'}</span><div class="duel-oi"><b title="${esc(o.name)}">${esc(o.name)}</b><small>${esc(JOBS[o.f.job].name)} · Lv ${o.f.lv}</small>
         <div class="duel-tags"><span class="duel-chip ${hc}">${hard}</span>${edge ? `<span class="duel-chip ${edge > 0 ? 'easy' : 'hard'} duel-edge">상성 ${edge > 0 ? '유리' : '불리'}</span>` : ''}</div>
-        <div class="duel-pw">⚔ ${duelPw(o.pw)}${o.real ? ` <em>${o.score}점</em>` : ''}</div><div class="duel-sd"><span class="w">승 +${sw}</span><span class="l">패 ${sl}</span></div></div>`;
+        <div class="duel-pw"><span>⚔ ${duelPw(o.pw)}</span>${o.real ? ` <em>${o.score}점</em>` : ''}</div><div class="duel-sd"><span class="w">승 +${sw}</span><span class="l">패 ${sl}</span></div></div>`;
       const cv = el.querySelector('canvas'); cv._d = { job: o.f.job, lv: o.f.lv, eq: lookEqOf(o.lk, o.f.lv), ph: i * 0.7 };
       const bt = document.createElement('div'); bt.className = 'duel-bt';
       [['도전', act(() => duelGo(i)), used >= 5], ...(o.real ? [['정보', () => { play('click'); playerCard(o.uid); }]] : [])].forEach(([lb, fn, dis], k) => { const b = document.createElement('button'); b.className = `btn${k ? '' : ' primary'}`; b.textContent = lb; b.disabled = !!dis; b.onclick = fn; bt.append(b); });   // v568 진짜 상대 정보
@@ -3328,7 +3328,7 @@ function egRows() {
 let egAt = 0;
 function egTick() {
   const t = Date.now(); if (t - egAt < 2500) return; egAt = t;
-  if (!g || g.S.hero.lv < LEVEL_MAX || g.S.egSeen || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat, .jb-ban') || coachStep >= 0) return;
+  if (!g || !last || g.S.hero.lv < LEVEL_MAX || g.S.egSeen || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat, .jb-ban') || coachStep >= 0) return;
   g.S.egSeen = 1; save();
   pop('만렙! 이제부터 이렇게 강해져요', `<div class="eg-l">${egRows().map(([, nm, d]) => `<div class="eg-r"><b>${nm}</b><span>${d}</span></div>`).join('')}</div><p class="note">임무 → 오늘 맨 위에 늘 있어요.</p>`, [['나중에', null], ['오늘 창에서 보기', () => openKey('today:0')]]);
 }
@@ -3337,7 +3337,7 @@ let sumAt = 0;
 const sumAllowed = () => !navigator.webdriver || !!window.__s2sum;
 function daySumTick() {
   const t = Date.now(); if (t - sumAt < 2000) return; sumAt = t;
-  if (!g || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat') || coachStep >= 0) return;
+  if (!g || !last || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat') || coachStep >= 0) return;   // v834 !last — 켜는 중(첫 틱 전)에는 띄우지 않는다
   const D = g.daySumTake(); if (!D) return;
   const a = D.from, b = D.to, pwP = a.pw ? Math.round(((b.pw - a.pw) / a.pw) * 1000) / 10 : 0, row = (n, x, y, z) => `<div class="ds-r"><span>${n}</span><b>${x}</b><u>→</u><b>${y}</b>${z ? `<em>${z}</em>` : ''}</div>`;
   pop('오늘의 요약', `<p class="ds-h">지난 접속 날과 견줘 이만큼 강해졌어요</p><div class="ds-l">${row('레벨', `Lv ${a.lv}`, `Lv ${b.lv}`, b.lv > a.lv ? `+${b.lv - a.lv}` : '')}${row('전투력', pwN(a.pw), pwN(b.pw), pwP > 0 ? `+${pwP}%` : '')}${row('가장 먼 칸', `${Math.ceil(a.top / 10)}장 ${((a.top - 1) % 10) + 1}칸`, `${Math.ceil(b.top / 10)}장 ${((b.top - 1) % 10) + 1}칸`, b.top > a.top ? `+${b.top - a.top}칸` : '')}${row('처치', unit(a.kills), unit(b.kills), b.kills > a.kills ? `+${unit(b.kills - a.kills)}` : '')}</div>`, g.stepsSt().length > 2 ? [['요즘 걸음', () => { openKey('rec:0'); document.querySelector('.sp-w')?.scrollIntoView({ block: 'center' }); }], ['확인', null]] : undefined);
@@ -3387,10 +3387,10 @@ function mxWin(B, card, R) {
   grid.innerHTML = X.cells.map((c) => {
     const seen = c.n > 0, st = c.star > c.got, prev = c.star ? MX.steps[c.kind][c.star - 1] : 0, p = c.next ? Math.max(0, Math.min(1, (c.n - prev) / (c.next - prev))) : 1;
     const tag = c.kind === 'elite' ? '<i class="mx-k el">정예</i>' : c.kind === 'boss' ? '<i class="mx-k bs">칸 두목</i>' : '';
-    return `<div class="mx-c${seen ? '' : ' unk'}${st ? ' can' : ''}${c.got >= 3 ? ' done' : ''}" data-id="${c.id}">${mxPic(c, seen)}<div class="mx-t"><b>${seen ? esc(c.name) : '???'}${tag}</b>${dexStars(c.got)}<small>처치 <u>${unit(c.n)}</u>${c.next ? ` / ${unit(c.next)}` : ' · 다 모음'}</small><i class="mx-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></i></div>${st ? `<button class="btn primary mx-b" data-id="${c.id}">새기기 +${c.star - c.got}</button>` : ''}</div>`;
+    return `<div class="mx-c${seen ? '' : ' unk'}${st ? ' can' : ''}${c.got >= 3 ? ' done' : ''}" data-id="${c.id}">${mxPic(c, seen)}<div class="mx-t"><b>${seen ? esc(c.name) : '???'}${tag}</b>${dexStars(c.got)}<small>처치 <u>${c.next ? unit(c.n) : unitS(c.n)}</u>${c.next ? ` / ${unit(c.next)}` : ' · 다 모음'}</small><i class="mx-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></i></div>${st ? `<button class="btn primary mx-b" data-id="${c.id}">새기기 +${c.star - c.got}</button>` : ''}</div>`;
   }).join('');
   for (const b of grid.querySelectorAll('.mx-b')) b.onclick = act(() => { const r = g.mxClaim(b.dataset.id); if (r) { play('rare', 3); buzz(30); toast(`${mxEntryName(r)} — 별 ${r.add}개 새김${r.title ? ` · 칭호 「${r.title}」` : ''}`); } return r; });
-  c1(grid);
+  c1(grid); fitNums(grid, '.mx-t > small', 9);   // v834
   if (mxCh !== cur && g.stage().top > (mxCh - 1) * 10) c1(R('이 장에서 사냥', `${mxCh}장 ${((g.mxCell(mxCh) - 1) % 10) + 1}칸으로 가요`, [['가기', goCh(mxCh)]], 'i:map:地'));
   const tl = X.title, has = (g.S.titles || []).includes(tl), n3 = X.cells.filter((c) => c.got >= 3).length;
   c1(R(`칭호 「${esc(tl)}」`, has ? '얻었어요 — 캐릭터 › 기록 › 칭호에서 달 수 있어요' : `여섯 칸 모두 ★3을 새기면(지금 ${n3} / 6) · 칭호 하나마다 공격 · 보스 피해 +1%`, [], 'i:title:稱'));
@@ -4036,13 +4036,14 @@ const agSum = { claim: 0, pull: 0, kit: 0, enh: 0, daily: 0, train: 0, star: 0, 
 let lastInput = Date.now(), saverOn = false, saverFrame = 0, saverFrom = null, saverForce = false, saverAuto = false;   // saverAuto: 시험에서 진짜 손전화처럼 저절로 켜지기를 살림   // 자동 시험(webdriver)에서는 저절로 켜지지 않게(시험이 부를 때만)
 // v833 절전을 깨운 누름 — 절전 막은 누르는 순간 걷히는데 손가락은 「뗄 때 그 자리에 있는 것」을 누른다(click). 그래서 깨우는 손가락이 아래 단추(창 · 자동 끄기)와
 //   창 바깥(= 안내의 「알겠어요」)을 눌렀다 → 그 누름이 낳은 click은 아래에 닿기 전에 삼킨다(진짜 누름만 · 뗀 뒤 0.4초까지). 자판으로 깨운 글쇠도 거기서 끝.
-let wakeEat = 0;   // 깨운 누름의 시각(0 = 없음)
+let wakeEat = 0, wakeKey = '';   // 깨운 누름의 시각(0 = 없음) · 깨운 글쇠(누르고 있는 동안)
+const wakeCtl = (el) => !!(el && el.closest && !el.closest('#saver') && el.closest('button, a[href], input, select, [role="button"]'));   // v834 절전 막 위에 보이는 단추
 const wake = (e) => {   // v587 고침: 프레임 시각(now = Date.now)과 같은 시계로 — 전엔 performance.now라 깨우자마자 「2분 지남」으로 다시 절전
   const t = Date.now(), was = saverOn; lastInput = t;
-  if (e && (e.type === 'pointerdown' || e.type === 'touchstart')) { if (was) { wakeEat = t; clearTimeout(wake.t); } else if (wakeEat && t - wakeEat > 80) { wakeEat = 0; clearTimeout(wake.t); } }   /* 한 누름의 pointerdown · touchstart는 잇달아 온다(80ms 안) — 그 뒤의 새 누름은 삼키지 않는다 */
-  if (!was) return;
+  if (e && (e.type === 'pointerdown' || e.type === 'touchstart')) { if (was) { wakeEat = wakeCtl(e.target) ? 0 : t; clearTimeout(wake.t); } else if (wakeEat && t - wakeEat > 80) { wakeEat = 0; clearTimeout(wake.t); } }   /* 한 누름의 pointerdown · touchstart는 잇달아 온다(80ms 안) — 그 뒤의 새 누름은 삼키지 않는다 */
+  if (!was) { if (e && e.type === 'keydown') { if (wakeKey && e.repeat && e.code === wakeKey) { e.stopPropagation(); if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); } else wakeKey = ''; } return; }   /* v834 깨운 글쇠의 되풀이 눌림도 거기서 끝 */
   saverOff();
-  if (e && e.type === 'keydown') { e.stopPropagation(); if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); }   /* 깨운 글쇠: Esc가 아래 창을 닫거나 숫자가 창을 열거나 Delete가 자동을 끄지 않게 · 초점 둔 단추도 안 눌리게 */
+  if (e && e.type === 'keydown') { wakeKey = e.code || ''; e.stopPropagation(); if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); }   /* 깨운 글쇠: Esc가 아래 창을 닫거나 숫자가 창을 열거나 Delete가 자동을 끄지 않게 · 초점 둔 단추도 안 눌리게 */
 };
 for (const ev of ['pointerdown', 'wheel', 'touchstart']) addEventListener(ev, wake, { capture: true, passive: true });
 addEventListener('keydown', wake, true);
@@ -4058,6 +4059,7 @@ function saverTick(t) {
 function saverStart(t = now()) {
   if (saverOn || !g) return;
   if (open) closeWin(); if (!$('modal').classList.contains('hidden')) closeModal();
+  document.activeElement?.blur?.();   // v834 「절전」 단추에 초점이 남으면 깨우는 Space · Enter가 그 단추를 다시 누른다
   saverOn = true; saverFrom = { kills: g.S.kills || 0, gold: g.S.wallet.gold || 0, lv: g.S.hero.lv, exp: g.S.hero.exp, at: t, ag: { ...agSum } };
   const o = document.createElement('div'); o.id = 'saver'; o.innerHTML = `<div><b>절전 중</b><span>홀로 사냥하는 중…</span><em>누르면 돌아와요${opt.wake && wakeOK() ? ' · 화면은 켜 둔 채 홀로 사냥' : ''}</em></div>`; document.body.append(o);
   save();
@@ -6086,7 +6088,30 @@ function frameFail(e, where) {
   if (msg !== frErr.msg || t - frErr.at > 60000) { frErr.msg = msg; frErr.at = t; setTimeout(() => { throw e; }, 0); }   // 같은 것은 1분에 한 번만 알린다(시험 · 콘솔이 보게 밖으로 던진다)
   if (++frErr.run >= 120 && !frErr.told) { frErr.told = true; toast('화면에 문제가 생겼어요 — 사냥과 저장은 계속돼요 · 새로 열면 나아질 수 있어요'); }
 }
+// v834 느린 기기 — 그래픽 「높음」에서 20초 내내 초당 24장을 못 내는 일이 두 번 잇달으면 「낮음」을 권한다(기기에 한 번만 묻는다).
+//   재 본 것(CPU를 4배 느리게): 높음 초당 7장 → 낮음 21장. 낮음은 화면 점을 1/4만 그리고 흙먼지 · 은자 연출을 끈다.
+//   세지 않는 것: 절전(일부러 초당 4장) · 가려진 탭 · 0.5초 넘는 끊김(탭을 바꿨다 옴). 초당 30장으로 묶는 기기(저전력 모드)는 느린 것이 아니다.
+const SLOW_KEY = 'ifu.s2.slow', SLOW_WIN = 20000, SLOW_FPS = 24;
+let slowAsked = false, slowAt = 0, slowMs = 0, slowN = 0, slowBad = 0, slowForce = false;
+try { slowAsked = !!localStorage.getItem(SLOW_KEY); } catch { /* 못 읽으면 이번 판에서 한 번 */ }
+const slowAllowed = () => !navigator.webdriver || slowForce;   // 시험 기계는 여러 판을 한꺼번에 돌려 늘 느리다 — 시험은 손잡이(slowT.feed)로만
+function slowTick(t) {
+  if (slowAsked || !g || opt.gfx === 'low' || saverOn || document.hidden || !slowAllowed()) { slowAt = 0; return; }
+  const d = t - slowAt; slowAt = t; if (!(d > 0 && d < 500)) return;   /* 첫 프레임 · 끊김(탭을 바꿨다 옴 · 뒤에 깔려 초당 1장으로 묶인 창)은 버린다 */
+  slowMs += d; slowN++;
+  if (slowBad >= 2 && slowN % 20 === 0) slowAsk();   /* 느리다고 본 뒤 — 한가해질 때 묻는다 */
+  if (slowMs < SLOW_WIN) return;
+  const fps = slowN * 1000 / slowMs; slowMs = 0; slowN = 0;
+  slowBad = fps < SLOW_FPS ? slowBad + 1 : 0;
+}
+function slowAsk() {
+  if (slowAsked || coachStep >= 0 || g.bossFight || g.dg || open || popBusy() || document.querySelector('#feat') || document.body.classList.contains('bossing')) return;
+  slowAsked = true; try { localStorage.setItem(SLOW_KEY, '1'); } catch { /* 못 써도 이번 판에선 다시 안 묻는다 */ }
+  pop('화면이 느려 보여요', '<p class="note">이 기기에서는 그래픽 「높음」이 버거워 보여요. 「낮음」으로 바꾸면 한결 부드럽고 배터리도 덜 써요.<br>설정 → 그래픽에서 언제든 되돌릴 수 있어요.</p>',
+    [['그대로 두기', null], ['낮음으로 바꾸기', () => { opt.gfx = 'low'; saveOpt(); toast('그래픽을 「낮음」으로 바꿨어요 — 설정에서 되돌릴 수 있어요'); }]]);
+}
 function frame() {
+  slowTick(performance.now());
   let ok = true; try { ok = frameDo(); } catch (e) { ok = false; frameFail(e, 'frame'); if (now() - lastSave > 10000) { lastSave = now(); try { save(); } catch { /* 다음에 */ } } }
   if (ok) frErr.run = 0;
   if (saverOn) setTimeout(frame, SAVER_TICK); else requestAnimationFrame(frame);   // v587 절전: 초당 4번만(엔진은 50ms 틱으로 따라잡는다 — 한 번에 최대 1초)
@@ -6953,6 +6978,7 @@ function retCount(box) {
   const els = [...box.querySelectorAll('.ret-n')];
   const fin = () => { stop = true; for (const e of els) e.textContent = e.dataset.p + unit(+e.dataset.n); box.classList.add('ret-done'); };
   let stop = false;
+  for (const e of els) { const t = e.textContent; e.textContent = e.dataset.p + unit(+e.dataset.n); let fs = parseFloat(getComputedStyle(e).fontSize) || 16; while (fs > 11 && e.scrollWidth > e.clientWidth) e.style.fontSize = `${--fs}px`; e.textContent = t; }   // v834 끝 값이 칸보다 길면 글자를 줄여 둔다(세는 동안의 수는 그보다 짧다)
   if (opt.gfx === 'low' || !els.length) return fin();
   const t0 = performance.now(), D = 800;
   const step = (t) => {
@@ -7132,7 +7158,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown' && !e.repeat) g.down();
   else if ((e.key === 'Shift' || e.key === 'e' || e.key === 'E') && !e.repeat) g.dash();   // v546 회피
   else if (e.key === 'q' || e.key === 'Q') g.ensureFight().press('skill');
-  else if (e.key === 'Delete') { g.setAuto(g.S.auto === false); paintHud(); }
+  else if (e.key === 'Delete' && !e.repeat) { g.setAuto(g.S.auto === false); paintHud(); }   // v834 누르고 있어도 한 번만
 });
 document.addEventListener('pointerdown', () => { unlock(); bgm(chapterOf(g?.zoneLv?.() || 1)); }, { once: false, passive: true });
 document.addEventListener('keyup', (e) => { if (g && keyDir[e.key]) g.hold(0); });
@@ -7176,7 +7202,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, wakeT: () => wakeEat, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, wakeT: () => wakeEat, retCardT: (rows) => retCard('돌아오셨군요', { ms: 3 * 3600000, sub: '동안 홀로 사냥했어요', bar: 25, rows }, [['받기', null]]), slowT: { feed: (ms, sec) => { slowForce = true; try { let t = slowAt || performance.now(); slowAt = t; for (let i = 0, n = Math.round(sec * 1000 / ms); i < n; i++) slowTick(t += ms); } finally { slowForce = false; } }, st: () => ({ asked: slowAsked, bad: slowBad, n: slowN, ms: Math.round(slowMs) }), reset: () => { slowAsked = false; slowBad = 0; slowMs = 0; slowN = 0; slowAt = 0; } }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다

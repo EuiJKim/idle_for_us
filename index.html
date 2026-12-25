@@ -46,6 +46,7 @@
     #boot i { width: min(260px, 60vw); height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; } #boot em { display: block; width: 4%; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #c98a2a, #f6cf62); transition: width .2s; }
     #boot button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: #e8c26a; color: #1a1408; font: inherit; font-weight: 800; cursor: pointer; } #boot button[hidden] { display: none; } #boot button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     :root { --mute: var(--muted); --ink: var(--text); --red: #e06a5a; --blue: #6aa8e0; --green: #7cc47a; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* v834 브라우저가 긴 글만 골라 키우지 않게(아이폰 가로 · 안드로이드 글자 크게) */
     /* 새 시즌만의 것 — 옆보기 조작(◀▼▶ · 점프) · 두목 도전 · 길잡이 자리 · 피해 측정기 · 결과 · 장비 창 · 뽑기 연출 */
     #panel-body .card .row:last-child { margin-bottom: 0; }
     #panel-body .row .btn { flex: none; padding: 8px 12px; min-width: 56px; }
@@ -502,6 +503,7 @@
     .mx-ch.dot-on::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5); }
     .mx-ch:focus-visible, .mx-b:focus-visible { outline: 2px solid #fde68a; outline-offset: 1px; }
     .mx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+    html.w600 .mx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* v834 568 폭 — 세 장씩이면 글 자리가 67px라 「처치 420 / 1000」도 칸을 넘었다 */
     .mx-c { display: flex; gap: 7px; align-items: center; padding: 5px 6px; border-radius: 10px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); min-width: 0; min-height: 44px; flex-wrap: wrap; }
     .mx-c.can { border-color: rgba(239,68,68,.55); background: linear-gradient(135deg, rgba(239,68,68,.14), rgba(0,0,0,.32) 60%); }
     .mx-c.done { border-color: rgba(134,239,172,.45); }
@@ -834,7 +836,7 @@
     .duel-oi { min-width: 0; display: flex; flex-direction: column; gap: 2px; } .duel-oi b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .duel-oi small { font-size: 11px; color: var(--muted); white-space: nowrap; }
     .duel-tags { display: flex; gap: 4px; flex-wrap: wrap; } .duel-chip { font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; border: 1px solid; }
     .duel-chip.easy { color: #bbf7d0; border-color: #4ade80; background: rgba(20,83,45,.55); } .duel-chip.even { color: #fef3c7; border-color: #fbbf24; background: rgba(120,53,15,.5); } .duel-chip.hard { color: #fecaca; border-color: #f87171; background: rgba(127,29,29,.55); }
-    .duel-pw { white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .duel-pw em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 11px; }
+    .duel-pw { font-size: 12px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .duel-pw span, .duel-pw em { display: inline-block; white-space: nowrap; } .duel-pw em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 11px; }   /* v834 진짜 상대의 「전투력 + 점수」가 칸(86px)을 넘었다 — 안 들어가면 점수는 다음 줄 */
     .duel-sd { display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 10.5px; white-space: nowrap; font-variant-numeric: tabular-nums; } .duel-sd .w { color: #86efac; } .duel-sd .l { color: #fca5a5; }
     .duel-bt { display: flex; gap: 4px; } .duel-bt .btn { flex: 1; min-height: 44px; padding: 0 8px; }
     /* v538 업적 */
@@ -2129,7 +2131,7 @@
     #panel .st-t { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 7px 4px 8px; border-radius: 10px; text-align: center; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
     #panel .st-ic { display: block; width: 34px; height: 34px; } #panel .st-ic img, #panel .rc-ic img, #panel .ma-ic img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
     #panel .st-l { font-size: 11px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    #panel .st-t b { font-size: 16px; font-weight: 900; line-height: 1.15; color: #fff; white-space: nowrap; }
+    #panel .st-t b { font-size: 16px; font-weight: 900; line-height: 1.15; color: #fff; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     #panel .st-more { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 7px; font-size: 11.5px; color: rgba(255,255,255,.55); } #panel .st-more b { font-weight: 700; color: rgba(255,255,255,.9); }
     #panel .st-fin { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #panel .st-f { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l v" "w w"; align-items: center; justify-items: stretch; column-gap: 7px; row-gap: 2px; padding: 7px 10px; text-align: left; box-shadow: inset 3px 0 0 rgba(232,194,106,.55), inset 0 0 0 1px rgba(255,255,255,.06); }

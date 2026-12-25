@@ -5637,6 +5637,135 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
   }
+  // v834 느린 기기면 그래픽 「낮음」을 한 번 권한다 · 글자 크기 고정
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p834')) {
+    console.log('— v834 느린 기기면 그래픽 「낮음」을 한 번 권한다');
+    for (const [VW, VH, rot] of [[844, 390, false], [568, 320, false], [390, 844, true]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: true, isMobile: rot, deviceScaleFactor: 2 }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      const tag = `v834 ${VW}x${VH}${rot ? ' 돌린 화면' : ''}`;
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; });
+      for (let i = 0; i < 6; i++) { const had = await page.evaluate(() => { const e = document.querySelector('.co-skip'); if (e && e.offsetHeight) { e.click(); return 1; } return 0; }); if (!had) break; await page.waitForTimeout(250); }
+      const st = () => page.evaluate(() => { const cv = document.getElementById('cv'); let o = {}; try { o = JSON.parse(localStorage.getItem('ifu.s2.opt') || '{}'); } catch { /* 없음 */ }
+        return { ...window.__s2.slowT.st(), gfx: window.__s2.opt.gfx, saved: o.gfx || '', modal: !document.getElementById('modal').classList.contains('hidden'), h: document.querySelector('#modal h2')?.textContent || '', btns: [...document.querySelectorAll('#modal .btn-row .btn')].map((x) => x.textContent + (x.classList.contains('primary') ? '*' : '')).join('|'), key: localStorage.getItem('ifu.s2.slow'), low: document.documentElement.classList.contains('hb-low'), px: +(cv.width / Math.max(1, cv.clientWidth)).toFixed(2) }; });
+      const feed = (ms, sec) => page.evaluate(([a, c]) => window.__s2.slowT.feed(a, c), [ms, sec]);
+      const reset = () => page.evaluate(() => window.__s2.slowT.reset());
+      const press = (re) => page.evaluate((src) => { const x = [...document.querySelectorAll('#modal .btn-row .btn')].find((y) => new RegExp(src).test(y.textContent)); x.click(); }, re);
+      // 1) 빠른 기기 · 초당 30장으로 묶인 기기(저전력 모드) · 한 번만 느렸던 기기는 묻지 않는다
+      await reset(); await feed(16.7, 65); const a1 = await st();
+      await reset(); await feed(33.4, 65); const a2 = await st();
+      await reset(); await feed(50, 21); const a3 = await st(); await feed(16.7, 21); const a4 = await st();
+      ok(!a1.modal && !a1.asked && a1.bad === 0 && !a2.modal && a2.bad === 0 && a3.bad === 1 && !a3.modal && a4.bad === 0 && !a4.modal && a4.key === null, `${tag} 초당 60장 · 30장(저전력 모드) · 20초만 느렸던 기기는 묻지 않는다`, JSON.stringify([a1, a2, a3, a4]));
+      // 2) 초당 12장이 40초 넘게 — 창을 보는 중이면 기다렸다가, 닫은 뒤 한가할 때 묻는다
+      await reset(); await page.evaluate(() => window.__s2.openKey('hero:0')); await page.waitForTimeout(250); await feed(80, 46); const b1 = await st();
+      await page.evaluate(() => document.getElementById('panel-close').click()); await page.waitForTimeout(250); await feed(80, 4); await page.waitForTimeout(150); const b2 = await st();
+      ok(b1.bad >= 2 && !b1.modal && !b1.asked && b1.key === null && b2.modal && b2.h === '화면이 느려 보여요' && b2.asked && b2.key === '1' && b2.gfx === 'high' && b2.btns === '그대로 두기|낮음으로 바꾸기*' && b2.px > 1.9, `${tag} 초당 12장이 40초 넘게 — 창을 보는 동안은 기다리고, 닫으면 「낮음」을 권한다(권하는 쪽이 강조 단추)`, JSON.stringify([b1, b2]));
+      // 3) 「낮음으로 바꾸기」 → 바로 바뀌고 저장된다(화면 점 2배 → 1배) · 다시 묻지 않는다(되돌려도 · 새로 열어도)
+      await press('낮음으로'); await page.waitForTimeout(400); const c1 = await st();
+      await feed(80, 46); const c2 = await st();
+      await page.evaluate(() => { window.__s2.opt.gfx = 'high'; }); await feed(80, 46); await page.waitForTimeout(150); const c3 = await st();
+      ok(!c1.modal && c1.gfx === 'low' && c1.saved === 'low' && c1.low && c1.px < 1.1 && !c2.modal && !c3.modal && c3.asked, `${tag} 「낮음으로 바꾸기」 — 바로 바뀌고 저장(화면 점 ${b2.px}배 → ${c1.px}배) · 그 뒤엔 다시 묻지 않는다`, JSON.stringify([c1, c2, c3]));
+      if (VW === 844) {
+        await page.evaluate(() => { localStorage.setItem('ifu.s2.save', window.__s2.g.save()); localStorage.setItem('ifu.s2.save.at', String(Date.now())); }); await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__s2 && window.__s2.g); await page.waitForTimeout(600);
+        await page.evaluate(() => { const m = document.getElementById('modal'); if (!m.classList.contains('hidden')) m.classList.add('hidden'); window.__s2.opt.gfx = 'high'; const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; });
+        const r0 = await st(); await feed(80, 50); await page.waitForTimeout(150); const r1 = await st();
+        ok(r0.asked && r0.key === '1' && !r1.modal, `${tag} 새로 열어도 다시 묻지 않는다(기기에 한 번)`, JSON.stringify([r0, r1]));
+        // 4) 「그대로 두기」 — 높음 그대로 · 다시 묻지 않는다
+        await page.evaluate(() => { localStorage.removeItem('ifu.s2.slow'); }); await reset(); await feed(80, 46); await page.waitForTimeout(150); const d1 = await st();
+        await press('그대로'); await page.waitForTimeout(300); const d2 = await st(); await feed(80, 46); await page.waitForTimeout(150); const d3 = await st();
+        ok(d1.modal && d1.h === '화면이 느려 보여요' && !d2.modal && d2.gfx === 'high' && d2.key === '1' && !d3.modal, `${tag} 「그대로 두기」 — 높음 그대로 · 다시 묻지 않는다`, JSON.stringify([d1, d2, d3]));
+        // 5) 절전 중 · 두목전 중에는 세지도 묻지도 않는다
+        await page.evaluate(() => { localStorage.removeItem('ifu.s2.slow'); }); await reset(); await page.evaluate(() => window.__s2.saverStart()); await page.waitForTimeout(200); await feed(80, 46); const e1 = await st();
+        await page.evaluate(() => window.__s2.saverOff()); await page.waitForTimeout(200);
+        ok(e1.bad === 0 && e1.n === 0 && !e1.asked, `${tag} 절전 중(일부러 초당 4장)은 세지 않는다`, JSON.stringify(e1));
+      }
+      // 6) 글자 크기 고정 — 브라우저가 긴 글만 골라 키우지 않게
+      const ts = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return [c.textSizeAdjust, c.webkitTextSizeAdjust].filter(Boolean); });
+      ok(ts.length > 0 && ts.every((v) => v === '100%'), `${tag} 글자 크기 고정(text-size-adjust 100%)`, JSON.stringify(ts));
+      ok(errs.length === 0, `${tag} 오류 없음`, errs.slice(0, 3).join(' | '));
+      await ctx.close();
+    }
+  }
+  // v834 (2) 요약은 돌아옴 카드 뒤에 · 절전 위 단추 · 깨운 글쇠 · 긴 수 · 글 다듬기 — 검토(v832 · v833)에서 나와 화면에서 확인한 것
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p834')) {
+    console.log('— v834 요약은 돌아옴 카드 뒤에 · 절전 위 단추 · 깨운 글쇠 · 긴 수');
+    const boot834 = async (VW, VH, o = {}) => { const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: !o.mouse }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); if (o.init) await ctx.addInitScript(o.init);
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      for (let i = 0; i < 6; i++) { const had = await page.evaluate(() => { const e = document.querySelector('.co-skip'); if (e && e.offsetHeight) { e.click(); return 1; } return 0; }); if (!had) break; await page.waitForTimeout(250); }
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; });
+      return { ctx, page, errs }; };
+    // 1) 어제 못 본 요약이 저장에 남은 채 두 시간 뒤 켠다 — 「돌아오셨군요」가 먼저, 요약은 그 뒤에 한 번만(전엔 켜자마자 요약이 먼저 떴다)
+    { const { ctx, page, errs } = await boot834(844, 390, { init: () => { window.__s2sum = true; } });
+      await page.evaluate(() => { const g = window.__s2.g, S = g.S, d = S.daySnap.day; S.daySnap = { ...S.daySnap, day: d - 1, lv: 2, pw: 200, kills: 20, top: 2 }; S.steps = [{ ...S.daySnap }]; S.daySum = { from: { day: d - 2, lv: 1, pw: 100, kills: 10, top: 1 }, to: { day: d - 1, lv: 2, pw: 200, kills: 20, top: 2 } };
+        window.__s2.sleepTest(2 * 3600000); localStorage.setItem('ifu.s2.save', g.save()); localStorage.setItem('ifu.s2.save.at', String(Date.now() - 2 * 3600000)); });
+      await page.reload({ waitUntil: 'domcontentloaded' }); const t0 = Date.now(), seq = []; let cur = '', since = Date.now();
+      while (Date.now() - t0 < 16000 && !(seq.includes('오늘의 요약') && !cur && Date.now() - since > 2600)) { await page.waitForTimeout(100);
+        const s = await page.evaluate(() => { const m = document.getElementById('modal'); return !m || m.classList.contains('hidden') ? '' : (m.querySelector('h2')?.textContent || '?'); }).catch(() => '');
+        if (s !== cur) { if (s) seq.push(s); cur = s; since = Date.now(); }
+        else if (s && Date.now() - since > 700) { await page.evaluate(() => { const m = document.getElementById('modal'), x = [...m.querySelectorAll('button')].filter((y) => y.offsetHeight).find((y) => /받기|확인|나중에|알겠|닫기/.test(y.textContent)); if (x) x.click(); }); since = Date.now() + 400; } }
+      ok(seq[0] === '돌아오셨군요' && seq.filter((x) => x === '오늘의 요약').length === 1 && seq.indexOf('오늘의 요약') > 0 && !errs.length, 'v834 어제 못 본 요약이 남은 채 켜도 — 「돌아오셨군요」가 먼저, 요약은 그 뒤에 한 번만', JSON.stringify([seq, errs]));
+      await ctx.close(); }
+    // 2) 절전 위에 그려진 띠(앱 속 브라우저 안내 · z 400)의 단추는 한 번에 눌린다 · 단추가 아닌 곳은 깨우기만
+    { const { ctx, page, errs } = await boot834(844, 390);
+      const sleepOn = async () => { await page.evaluate(() => window.__s2.saverStart()); await page.waitForTimeout(250); };
+      await page.evaluate(() => { const d = document.createElement('div'); d.className = 'inapp'; d.id = 't834'; d.innerHTML = '<span>시험 띠 — 절전 위에 보인다</span>'; const x = document.createElement('button'); x.className = 'btn'; x.textContent = '닫기'; x.onclick = () => { window.__t834 = (window.__t834 || 0) + 1; }; d.append(x); document.body.append(d); });
+      await sleepOn(); const bx = await page.evaluate(() => { const r = document.querySelector('#t834 button').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, top: !!document.elementFromPoint(x, y)?.closest('#t834'), saver: !!document.getElementById('saver') }; });
+      await page.touchscreen.tap(bx.x, bx.y); await page.waitForTimeout(600);
+      const p1 = await page.evaluate(() => ({ n: window.__t834 || 0, saver: !!document.getElementById('saver'), eat: window.__s2.wakeT() }));
+      await sleepOn(); const sx = await page.evaluate(() => { const r = document.querySelector('#t834 span').getBoundingClientRect(); return { x: r.left + 8, y: r.top + r.height / 2 }; }); await page.touchscreen.tap(sx.x, sx.y); await page.waitForTimeout(700);
+      const p2 = await page.evaluate(() => ({ n: window.__t834 || 0, saver: !!document.getElementById('saver'), win: document.body.classList.contains('winopen'), eat: window.__s2.wakeT() }));
+      ok(bx.top && bx.saver && p1.n === 1 && !p1.saver && p1.eat === 0, 'v834 절전 위에 보이는 단추는 한 번에 눌린다(깨우며 · 전엔 두 번 눌러야 했다)', JSON.stringify([bx, p1]));
+      ok(p2.n === 1 && !p2.saver && !p2.win && p2.eat === 0, 'v834 절전 위 띠의 글(단추 아님)을 누르면 깨우기만 한다', JSON.stringify(p2));
+      ok(errs.length === 0, 'v834 절전 위 단추 — 오류 없음', errs.slice(0, 3).join(' | ')); await ctx.close(); }
+    // 3) 깨운 글쇠를 누르고 있어도 — 「절전」 단추가 다시 눌리지 않고(초점을 뗀다), 자동이 뒤집히지 않는다
+    { const { ctx, page, errs } = await boot834(1280, 720, { mouse: true });
+      await page.click('#b-saver'); await page.waitForTimeout(450);
+      const k0 = await page.evaluate(() => ({ saver: !!document.getElementById('saver'), focus: document.activeElement?.id || document.activeElement?.tagName }));
+      for (let i = 0; i < 5; i++) { await page.keyboard.down(' '); await page.waitForTimeout(50); } await page.keyboard.up(' '); await page.waitForTimeout(600);
+      const k1 = await page.evaluate(() => !!document.getElementById('saver'));
+      ok(k0.saver && k0.focus === 'BODY' && !k1, 'v834 「절전」을 누른 뒤 Space를 길게 눌러 깨워도 다시 절전되지 않는다(단추에 초점을 남기지 않는다)', JSON.stringify([k0, k1]));
+      await page.evaluate(() => window.__s2.saverStart()); await page.waitForTimeout(250); const a0 = await page.evaluate(() => window.__s2.g.S.auto !== false);
+      for (let i = 0; i < 5; i++) { await page.keyboard.down('Delete'); await page.waitForTimeout(50); } await page.keyboard.up('Delete'); await page.waitForTimeout(300);
+      const a1 = await page.evaluate(() => ({ auto: window.__s2.g.S.auto !== false, saver: !!document.getElementById('saver') }));
+      for (let i = 0; i < 4; i++) { await page.keyboard.down('Delete'); await page.waitForTimeout(50); } await page.keyboard.up('Delete'); await page.waitForTimeout(300);
+      const a2 = await page.evaluate(() => window.__s2.g.S.auto !== false);
+      ok(a1.auto === a0 && !a1.saver && a2 === !a0, 'v834 Delete를 길게 눌러 깨워도 자동이 그대로 · 깬 뒤 길게 누르면 한 번만 바뀐다', JSON.stringify([a0, a1, a2]));
+      ok(errs.length === 0, 'v834 깨운 글쇠 — 오류 없음', errs.slice(0, 3).join(' | ')); await ctx.close(); }
+    // 4) 긴 수가 칸 안에 — 능력치 칸(13만 5543)은 글자를 줄이고, 요괴록은 좁은 화면에서 두 장씩 · 다 모은 칸은 짧게
+    for (const [VW, VH] of [[844, 390], [667, 375], [568, 320]]) { const { ctx, page, errs } = await boot834(VW, VH);
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m));
+        const f0 = g.fighter.bind(g); g.fighter = (...a) => { const F = f0(...a); F.st.atk = 12672; F.st.hp = 135543; F.st.def = 99944; return F; };
+        S.openKey('hero:0'); await Z(400);
+        const T = [...document.querySelector('#panel .st-tiles').querySelectorAll('.st-t > b')].map((e) => ({ t: e.textContent, fs: parseFloat(getComputedStyle(e).fontSize), fit: e.scrollWidth <= e.clientWidth, in: e.offsetWidth <= e.parentElement.clientWidth - 6 }));
+        g.fighter = f0; const X = g.mxSt(); X.k[10] = 123456; X.k[11] = 420; S.openKey('mx:0'); await Z(400);
+        const G = document.querySelector('.mx-grid'), M = [...G.querySelectorAll('.mx-t > small')].map((e) => ({ t: e.textContent, fit: e.scrollWidth <= e.clientWidth + 1 }));
+        return { T, cols: getComputedStyle(G).gridTemplateColumns.split(' ').length, M }; });
+      ok(r.T.length === 4 && r.T[1].t === '13만 5543' && r.T.every((x) => x.fit && x.in && x.fs >= 11) && (VW !== 844 || r.T[1].fs < 16), `v834 ${VW}x${VH} 능력치 칸 — 「13만 5543」이 칸 안에(글자 ${r.T[1]?.fs}px)`, JSON.stringify(r.T));
+      ok(r.cols === (VW <= 600 ? 2 : 3) && r.M[0].t === '처치 12만 · 다 모음' && r.M[1].t === '처치 420 / 1000' && r.M.every((x) => x.fit), `v834 ${VW}x${VH} 요괴록 — ${r.cols}장씩 · 처치 수가 칸 안에`, JSON.stringify([r.cols, r.M]));
+      // 돌아옴 카드 네 칸 — 「+87만 6543」이 「…」로 잘리지 않는다(세는 연출이 끝난 뒤의 글로 본다)
+      await page.evaluate(() => { document.getElementById('panel-close')?.click(); window.__s2.retCardT([['silver', '은자', 876543], ['mastery', '경험치', 123456], ['realm', '레벨', 12], ['atk', '처치', 98765]]); }); await page.waitForTimeout(1500);
+      const rc = await page.evaluate(() => [...document.querySelectorAll('#modal .ret-i b')].map((e) => ({ t: e.textContent, fs: parseFloat(getComputedStyle(e).fontSize), fit: e.scrollWidth <= e.clientWidth })));
+      ok(rc.length === 4 && rc[0].t === '+87만 6543' && rc[1].t === '+12만 3456' && rc[2].t === '+12' && rc.every((x) => x.fit && x.fs >= 11) && rc[0].fs < 16 && rc[2].fs === 16, `v834 ${VW}x${VH} 돌아옴 카드 네 칸 — 「+87만 6543」이 잘리지 않는다(글자 ${rc[0]?.fs}px)`, JSON.stringify(rc));
+      ok(errs.length === 0, `v834 ${VW}x${VH} 긴 수 — 오류 없음`, errs.slice(0, 3).join(' | ')); await ctx.close(); }
+    // 5) 글 다듬기 — 자동 성장 안내(같은 수 셋) · 「전투력 3.5배」(전엔 3배) · 대결 전투력(백만 대도 끝자리까지 · 진짜 상대의 점수는 칸 안에서 다음 줄)
+    { const { ctx, page, errs } = await boot834(844, 390);
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), { cumExp } = await import(new URL('js/s2/tables/exp.js', location.href).href);
+        g.addExp(cumExp(120) - cumExp(g.S.hero.lv) - g.S.hero.exp + 1); g.tick(Date.now()); const m = document.getElementById('modal'); if (!m.classList.contains('hidden')) m.classList.add('hidden'); document.getElementById('res').className = ''; document.querySelector('#feat')?.remove();
+        const p0 = g.power.bind(g); g.power = () => 26990; S.opt.autoGrow = true; (g.S.tower ??= { best: 0, ms: [] }).failPw = 26935; S.openKey('content:1'); await Z(400);
+        const hint = [...document.querySelectorAll('#panel-body .row')].map((e) => e.textContent).find((t) => /졌을 때 전투력/.test(t)) || '';
+        g.power = p0; S.opt.autoGrow = false; const d = g.S.daySnap.day, pw = Math.round(g.power()); g.S.steps = [{ day: d - 7, lv: 1, pw: Math.round(pw / 3.5), kills: 0, top: 1 }, { ...g.S.daySnap }]; S.openKey('rec:0'); await Z(400);
+        const sp = document.querySelector('.sp-s')?.textContent || '';
+        g.power = (k) => (k === 'pvp' ? 1354321 : p0(k)); const L = g.pvpOpponents(); Object.assign(L[0], { real: true, score: 1234, pw: 135432, uid: 'x834' }); const o0 = g.pvpOpponents; g.pvpOpponents = () => L; S.openKey('rival:1'); await Z(500);
+        const C = [...document.querySelectorAll('#wb .duel-opp')], e0 = C[0]?.querySelector('.duel-pw');
+        const duel = { me: document.querySelector('#wb .card h3 small')?.textContent || '', n: C.length, txt: (e0?.textContent || '').replace(/\s+/g, ' ').trim(), over: C.some((c) => c.scrollWidth > c.clientWidth + 1 || [...c.querySelectorAll('.duel-pw')].some((e) => e.scrollWidth > e.clientWidth + 1)), two: !!e0?.querySelector('em') && e0.querySelector('em').offsetTop > e0.querySelector('span').offsetTop + 4, one: C.slice(1).every((c) => c.querySelector('.duel-pw').offsetHeight < 24) };
+        g.pvpOpponents = o0; g.power = p0; return { hint, sp, duel }; });
+      ok(/졌을 때 전투력 2만 6935 — 2만 7205 넘으면 다시 도전\(지금 2만 6990\)/.test(r.hint), 'v834 자동 성장 안내 — 끝자리까지(전엔 「2.7만 — 2.7만 넘으면(지금 2.7만)」)', r.hint);
+      ok(/전투력 3\.5배/.test(r.sp), 'v834 요즘 걸음 — 「전투력 3.5배」(전엔 버림으로 3배)', r.sp);
+      ok(r.duel.me.includes('135만 4321') && r.duel.n === 3 && r.duel.txt === '⚔ 135,432 1234점' && !r.duel.over && r.duel.two && r.duel.one, 'v834 대결 — 내 전투력 「135만 4321」 · 진짜 상대의 점수는 칸 안에서 다음 줄(연습 상대는 한 줄 그대로)', JSON.stringify(r.duel));
+      ok(errs.length === 0, 'v834 글 다듬기 — 오류 없음', errs.slice(0, 3).join(' | ')); await ctx.close(); }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
