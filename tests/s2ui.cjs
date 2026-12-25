@@ -1492,11 +1492,15 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         ok(good && inV(r.hole) && inV(r.bub) && /rgba?\(0, 0, 0/.test(r.shadow) && r.modal, `v614 길 안내 ${i + 1}/3 — 구멍이 대상과 겹침 · 말풍선 화면 안 · 어둡게`, `${r.t} · 구멍 ${r.hole.map(Math.round)} · 대상 ${r.tg.map(Math.round)}`);
         if (i > 0) ok(ov(r.hole, r.bub) === 0, `v614 길 안내 ${i + 1}/3 — 말풍선이 구멍을 가리지 않음`);
         seen.push(r.t);
+        if (i === 2) ok(await page.evaluate(() => document.querySelector('#coach .co-next').textContent === '뽑으러 가기' && document.querySelector('#coach .co-skip').textContent === '나중에'), 'v835 길 안내 마지막 걸음 — 단추가 「나중에 · 뽑으러 가기」');
+        else ok(await page.evaluate(() => document.querySelector('#coach .co-next').textContent === '다음' && document.querySelector('#coach .co-skip').textContent === '건너뛰기'), `v835 길 안내 ${i + 1}/3 — 단추는 「건너뛰기 · 다음」 그대로`);
         await page.click('#coach .co-next');
       }
       ok(seen[0].startsWith('싸움은 저절로') && seen[1].startsWith('길잡이') && seen[2].startsWith('장비 뽑기'), 'v614 길 안내 — 들판 · 길잡이 · 장비 순서', seen.join(' / '));
       await page.waitForTimeout(300);
       ok(await page.evaluate(() => !document.querySelector('#coach') && localStorage.getItem('ifu.s2.coach') === 'done' && window.__s2.coachStep() === -1), 'v614 길 안내 끝 — 사라지고 이 기기에 적힘');
+      ok(await page.evaluate(() => document.getElementById('panel').classList.contains('open') && /뽑기/.test(document.querySelector('#panel .subtabs .on')?.textContent || '') && [...document.querySelectorAll('#panel-body .btn')].some((x) => /뽑기/.test(x.textContent))), 'v835 길 안내 끝 — 장비 뽑기 화면이 열린다(전엔 닫히기만 했다)');
+      await page.evaluate(() => document.getElementById('panel-close').click()); await page.waitForTimeout(300);
       // 길잡이 1~5 — 20초 손대지 않으면 살짝 빛남(시험 손잡이로 시간을 건너뜀)
       ok(await page.evaluate(() => window.__s2.nudgeTest() && document.getElementById('qc').classList.contains('nudge')), 'v614 길잡이 1~5 — 가만히 있으면 길잡이 칸이 빛남');
       // 다시 열면 안 뜸(같은 세이브 · 첫 판 아님 — 이때는 출석 창이 뜬다)
@@ -5765,6 +5769,107 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(/전투력 3\.5배/.test(r.sp), 'v834 요즘 걸음 — 「전투력 3.5배」(전엔 버림으로 3배)', r.sp);
       ok(r.duel.me.includes('135만 4321') && r.duel.n === 3 && r.duel.txt === '⚔ 135,432 1234점' && !r.duel.over && r.duel.two && r.duel.one, 'v834 대결 — 내 전투력 「135만 4321」 · 진짜 상대의 점수는 칸 안에서 다음 줄(연습 상대는 한 줄 그대로)', JSON.stringify(r.duel));
       ok(errs.length === 0, 'v834 글 다듬기 — 오류 없음', errs.slice(0, 3).join(' | ')); await ctx.close(); }
+  }
+  // v835 처음 5분 — 절전이 저절로 켜지는 때(새 무인 5분 · 두목 뒤 8초 · 길 안내 중엔 기다림) · 새 기능 띠 접기 · 길 안내 놓치지 않기 · 마지막 걸음은 뽑기 화면
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p835')) {
+    console.log('— v835 처음 5분: 절전이 켜지는 때 · 길 안내');
+    const mk = async (init) => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block', hasTouch: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); if (init) await ctx.addInitScript(init);
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); return { ctx, page, errs }; };
+    const sv = (page) => page.evaluate(() => { const g = window.__s2.g; return { on: window.__s2.saverOn(), el: !!document.getElementById('saver'), boss: !!g.bossFight, lv: g.S.hero.lv, coach: window.__s2.coachStep(), feat: document.getElementById('feat')?.dataset.id || '', cur: window.__s2pz.featCur()?.id || '' }; });
+    const idle = (page, ms) => page.evaluate((m) => window.__s2.saverIdleT(m), ms);
+    const wakeUp = async (page) => { await page.mouse.click(5, 200); await page.waitForTimeout(350); };
+    // 가) 절전이 저절로 켜지는 때
+    { const { ctx, page, errs } = await mk(); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; window.__s2.saverAutoTest(true); });
+      // 1) 새 무인(Lv 1) — 2분으로는 안 켜지고 5분이 지나야
+      await idle(page, 130000); await page.waitForTimeout(700); const a1 = await sv(page);
+      await idle(page, 175000); await page.waitForTimeout(700); const a2 = await sv(page);
+      ok(a1.lv < 10 && !a1.on && !a1.el && a2.on && a2.el, 'v835 새 무인(Lv 10 아래) — 손을 뗀 지 2분에는 절전이 안 켜지고 5분이 지나야 켜진다', JSON.stringify({ a1, a2 }));
+      await wakeUp(page); const a3 = await sv(page);
+      // 2) Lv 10부터는 전처럼 2분
+      await page.evaluate(() => { const g = window.__s2.g; g.S.hero.lv = 12; g.dirtyStats = true; }); await idle(page, 130000); await page.waitForTimeout(700); const a4 = await sv(page);
+      ok(!a3.on && a4.on && a4.lv === 12, 'v835 Lv 10부터는 전처럼 2분 뒤 절전', JSON.stringify({ a3, a4 })); await wakeUp(page);
+      // 3) 두목과 싸우는 동안 · 끝난 바로 뒤(8초)에는 안 켜진다 — 전엔 끝나는 그 틀에 켜졌다
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().kills = 99; g.challenge(); }); await idle(page, 130000); await page.waitForTimeout(700); const c1 = await sv(page);
+      await page.evaluate(() => { const g = window.__s2.g; if (g.bossFight) g.endChallenge(false); }); await page.waitForTimeout(900); const c2 = await sv(page);
+      await idle(page, 9000); await page.waitForTimeout(700); const c3 = await sv(page);
+      ok(c1.boss && !c1.on && !c2.boss && !c2.on && c3.on, 'v835 두목과 싸우는 동안 · 끝나고 8초 동안은 절전이 안 켜진다(그 뒤에 켜짐)', JSON.stringify({ c1, c2, c3 })); await wakeUp(page);
+      // 4) 새 기능 띠가 떠 있을 때 절전이 켜지면 — 띠를 접어 두었다가(안 본 것으로) 돌아오면 다시 띄운다. 전엔 검은 화면 위에 띠만 떠 있었다
+      await page.evaluate(() => { window.__s2feat = true; document.getElementById('res').className = ''; localStorage.setItem('ifu.s2.feat', '[]'); window.__s2pz.featReset(); });
+      for (let i = 0; i < 16; i++) { if ((await sv(page)).feat) break; await page.evaluate(() => window.__s2pz.featTick()); await page.waitForTimeout(250); }
+      const f1 = await sv(page); await idle(page, 140000); await page.waitForTimeout(700);
+      const f2 = await page.evaluate(() => ({ on: window.__s2.saverOn(), feat: !!document.getElementById('feat'), cur: window.__s2pz.featCur()?.id || '', seen: JSON.parse(localStorage.getItem('ifu.s2.feat') || '[]') }));
+      ok(!!f1.feat && f1.cur === f1.feat && f2.on && !f2.feat && !f2.cur && !f2.seen.includes(f1.feat), 'v835 새 기능 띠가 떠 있을 때 절전 — 띠를 접는다(안 본 것으로 되돌림)', JSON.stringify({ f1, f2 }));
+      await wakeUp(page); for (let i = 0; i < 16; i++) { if ((await sv(page)).feat) break; await page.evaluate(() => window.__s2pz.featTick()); await page.waitForTimeout(250); }
+      const f3 = await sv(page);
+      ok(!f3.on && f3.feat === f1.feat, 'v835 절전에서 돌아오면 접어 둔 띠가 다시 뜬다', JSON.stringify(f3));
+      // 띠가 뜨는 순간에 닿은 손가락은 띠를 닫지 않는다(0.6초 뒤부터 어두운 곳을 누르면 닫힘)
+      const g1 = await page.evaluate(() => { document.querySelector('#feat .co-skip')?.click(); window.__s2pz.featTick(); const box = document.getElementById('feat'), id = box?.dataset.id || ''; box?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 4, clientY: 4 })); return { id, still: !!document.getElementById('feat') }; });
+      await page.waitForTimeout(750);
+      const g2 = await page.evaluate(() => { window.__s2feat = false; document.getElementById('feat')?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 4, clientY: 4 })); return { still: !!document.getElementById('feat') }; }); await page.waitForTimeout(250);   // 다음 띠가 이어 뜨지 않게 끈다
+      ok(!!g1.id && g1.id !== f1.feat && g1.still && !g2.still, 'v835 새 기능 띠 — 뜨는 순간의 누름은 띠를 닫지 않고, 0.6초 뒤의 누름(어두운 곳)은 닫는다', JSON.stringify({ g1, g2 }));
+      // 5) 깨운 손짓이 누름이 아니었으면(밀기 — click이 안 생김) 바로 다음 누름을 삼키지 않는다
+      await page.evaluate(() => { window.__s2.saverAutoTest(false); window.__s2.saverStart(); }); await page.waitForTimeout(300);
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 150 }] });   // 천천히 민다(빠르게 밀면 브라우저가 바로 다음 누름을 「미끄러짐 멈춤」으로 보고 click을 안 만든다 — 게임 밖의 일)
+      for (let i = 1; i <= 4; i++) { await page.waitForTimeout(80); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300 + i * 20, y: 150 }] }); }
+      await page.waitForTimeout(300); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(150); const w1 = await page.evaluate(() => ({ on: window.__s2.saverOn(), eat: window.__s2.wakeT() > 0, open: document.getElementById('panel').classList.contains('open') }));
+      const nb = await page.$eval('#mb .nb[data-tab="char"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.touchscreen.tap(nb[0], nb[1]); await page.waitForTimeout(450);
+      const w2 = await page.evaluate(() => ({ eat: window.__s2.wakeT() > 0, open: document.getElementById('panel').classList.contains('open') }));
+      ok(!w1.on && !w1.open && w2.open && !w2.eat, 'v835 밀어서 깨운 뒤 0.15초 만의 새 누름은 삼키지 않는다(캐릭터 창이 열림)', JSON.stringify({ w1, w2 }));
+      await page.evaluate(() => document.getElementById('panel-close').click()); await page.waitForTimeout(250);
+      // 견줌: 깨우는 누름 자체는 아래 단추를 누르지 않는다(v833 그대로)
+      await page.evaluate(() => window.__s2.saverStart()); await page.waitForTimeout(300); await page.touchscreen.tap(nb[0], nb[1]); await page.waitForTimeout(450);
+      const w3 = await page.evaluate(() => ({ on: window.__s2.saverOn(), open: document.getElementById('panel').classList.contains('open') }));
+      ok(!w3.on && !w3.open, 'v835 견줌 — 깨우는 누름은 아래 단추를 누르지 않는다(v833 그대로)', JSON.stringify(w3));
+      ok(errs.length === 0, 'v835 절전이 켜지는 때 — 오류 없음', errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+    // 나) 길 안내 — 시작하자마자 창을 연 사람도 닫은 뒤에 본다 · 길 안내가 떠 있는 동안엔 절전이 안 켜진다
+    { const { ctx, page, errs } = await mk(() => { window.__s2coach = true; }); await page.click('#modal .jobcard[data-job="sword"]');
+      await page.evaluate(() => document.getElementById('rc').click()); await page.waitForTimeout(1700);
+      const b1 = await page.evaluate(() => ({ modal: document.querySelector('#modal:not(.hidden) h2')?.textContent || '', coach: !!document.getElementById('coach'), step: window.__s2.coachStep(), done: localStorage.getItem('ifu.s2.coach') }));
+      await page.evaluate(() => [...document.querySelectorAll('#modal .btn-row .btn')].find((x) => /닫기/.test(x.textContent)).click());
+      const shown = await page.waitForSelector('#coach .co-hole', { timeout: 4000 }).then(() => true, () => false); await page.waitForTimeout(350);
+      const b2 = await page.evaluate(() => ({ step: document.getElementById('coach')?.dataset.step || '', t: document.querySelector('#coach .co-t')?.textContent || '', modal: !document.getElementById('modal').classList.contains('hidden') }));
+      ok(b1.modal === '받을 보상' && !b1.coach && b1.step === -1 && b1.done === null && shown && b2.step === '1' && !b2.modal, 'v835 시작하자마자 「받을 보상」을 연 사람 — 닫은 뒤에 길 안내가 뜬다(전엔 영영 안 떴다)', JSON.stringify({ b1, b2 }));
+      await page.evaluate(() => { window.__s2.saverAutoTest(true); window.__s2.saverIdleT(400000); }); await page.waitForTimeout(700); const b3 = await sv(page);
+      await page.evaluate(() => document.querySelector('#coach .co-skip').click()); await page.waitForTimeout(700); const b4 = await sv(page);
+      ok(b3.coach === 0 && !b3.on && b4.coach === -1 && b4.on, 'v835 길 안내가 떠 있는 동안엔 절전이 안 켜진다(닫으면 켜짐)', JSON.stringify({ b3, b4 }));
+      ok(errs.length === 0, 'v835 길 안내 다시 띄우기 — 오류 없음', errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+    // 다) 마지막 걸음 — 밝힌 「장비」 단추를 눌러도 뽑기 화면 · 거기서 10번 뽑으면 길잡이 「장비 뽑기 10번」이 미리 찬다 · 「나중에」는 닫기만
+    for (const [VW, VH, rot] of [[844, 390, false], [390, 844, true]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: true, isMobile: rot }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); await ctx.addInitScript(() => { window.__s2coach = true; });
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard');
+      const tag = `v835 ${VW}x${VH}${rot ? ' 돌린 화면' : ''}`;
+      await page.evaluate(() => document.querySelector('#modal .jobcard[data-job="sword"]').click()); await page.waitForSelector('#coach .co-hole', { timeout: 5000 });
+      for (let i = 0; i < 2; i++) { await page.waitForFunction((n) => document.querySelector('#coach')?.dataset.step === String(n), i + 1); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('#coach .co-next').click()); }
+      await page.waitForFunction(() => document.querySelector('#coach')?.dataset.step === '3'); await page.waitForTimeout(400);
+      const d1 = await page.evaluate(() => { const R = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }; const bub = document.querySelector('#coach .co-bub'), nx = document.querySelector('#coach .co-next'), sk = document.querySelector('#coach .co-skip');
+        const h = R(document.querySelector('#coach .co-hole')), bb = R(bub), rn = R(nx), rs = R(sk), inB = (a) => a[0] >= bb[0] - 1 && a[1] >= bb[1] - 1 && a[2] <= bb[2] + 1 && a[3] <= bb[3] + 1;
+        return { nx: nx.textContent, sk: sk.textContent, inV: bb[0] >= -1 && bb[1] >= -1 && bb[2] <= innerWidth + 1 && bb[3] <= innerHeight + 1, btnIn: inB(rn) && inB(rs), one: nx.scrollWidth <= nx.clientWidth + 1 && nx.getClientRects().length === 1, ov: Math.max(0, Math.min(h[2], bb[2]) - Math.max(h[0], bb[0])) * Math.max(0, Math.min(h[3], bb[3]) - Math.max(h[1], bb[1])), hc: [(h[0] + h[2]) / 2, (h[1] + h[3]) / 2] }; });
+      ok(d1.nx === '뽑으러 가기' && d1.sk === '나중에' && d1.inV && d1.btnIn && d1.one && d1.ov === 0, `${tag} 길 안내 마지막 걸음 — 「나중에 · 뽑으러 가기」가 말풍선 안 · 화면 안 · 구멍을 안 가림`, JSON.stringify(d1));
+      await page.touchscreen.tap(d1.hc[0], d1.hc[1]); await page.waitForTimeout(700);
+      const d2 = await page.evaluate(() => ({ coach: !!document.getElementById('coach'), done: localStorage.getItem('ifu.s2.coach'), open: document.getElementById('panel').classList.contains('open'), tab: document.querySelector('#panel .subtabs .on')?.textContent || '', tk: window.__s2.g.S.wallet['ticket:gear'] }));
+      ok(!d2.coach && d2.done === 'done' && d2.open && /뽑기/.test(d2.tab) && d2.tk >= 10, `${tag} 밝힌 「장비」 단추를 누르면 뽑기 화면이 열린다(전엔 아무 창도 안 열렸다)`, JSON.stringify(d2));
+      await page.evaluate(() => [...document.querySelectorAll('#panel-body .btn.primary')].find((x) => /뽑기/.test(x.textContent)).click());
+      await page.waitForFunction(() => (window.__s2.g.S.gacha.pulls || 0) >= 10, null, { timeout: 6000 }).catch(() => {});
+      const d3 = await page.evaluate(() => { const g = window.__s2.g; return { pulls: g.S.gacha.pulls || 0, have: g.guideHave('g4'), eq: Object.values(g.S.gear.eq).filter(Boolean).length }; });
+      ok(d3.pulls === 10 && d3.have && d3.eq >= 3, `${tag} 거기서 10번 뽑기 — 더 좋은 것은 바로 끼고, 길잡이 「장비 뽑기 10번」은 미리 찬다`, JSON.stringify(d3));
+      // 길잡이 보상 알림 — 「· 물건」이 아니라 받은 것의 이름
+      await page.evaluate(() => { [...document.querySelectorAll('.gx button')].find((x) => /닫기/.test(x.textContent))?.click(); }); await page.waitForTimeout(400);
+      await page.evaluate(() => { document.getElementById('panel-close').click(); const g = window.__s2.g; g.emit('kill', { n: 5 }); }); await page.waitForTimeout(400);
+      const toasts = () => page.evaluate(() => [...document.querySelectorAll('#toast > *')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+      await page.evaluate(() => document.getElementById('qc').click()); await page.waitForTimeout(350); const t1 = await toasts();
+      await page.evaluate(() => document.getElementById('qc').click()); await page.waitForTimeout(350); const t2 = await toasts();
+      ok(t1.some((x) => /^길잡이 1 보상 · 은자 \+/.test(x)) && t2.some((x) => /^길잡이 2 보상 · 은자 \+[\d만 ]+ · 장비 뽑기권 \+10$/.test(x)) && !t2.some((x) => /물건/.test(x)), `${tag} 길잡이 보상 알림 — 받은 것의 이름으로(「장비 뽑기권 +10」 · 전엔 「물건」)`, JSON.stringify({ t1, t2 }));
+      ok(errs.length === 0, `${tag} 길 안내 마지막 걸음 — 오류 없음`, errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+    // 라) 「나중에」는 닫기만(창을 열지 않는다)
+    { const { ctx, page, errs } = await mk(() => { window.__s2coach = true; }); await page.click('#modal .jobcard[data-job="bow"]'); await page.waitForSelector('#coach .co-hole', { timeout: 5000 });
+      for (let i = 0; i < 2; i++) { await page.waitForFunction((n) => document.querySelector('#coach')?.dataset.step === String(n), i + 1); await page.waitForTimeout(300); await page.click('#coach .co-next'); }
+      await page.waitForFunction(() => document.querySelector('#coach')?.dataset.step === '3'); await page.waitForTimeout(300); await page.click('#coach .co-skip'); await page.waitForTimeout(400);
+      const e1 = await page.evaluate(() => ({ coach: !!document.getElementById('coach'), done: localStorage.getItem('ifu.s2.coach'), open: document.getElementById('panel').classList.contains('open'), modal: !document.getElementById('modal').classList.contains('hidden') }));
+      ok(!e1.coach && e1.done === 'done' && !e1.open && !e1.modal, 'v835 마지막 걸음의 「나중에」 — 닫기만 한다', JSON.stringify(e1));
+      ok(errs.length === 0, 'v835 「나중에」 — 오류 없음', errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
