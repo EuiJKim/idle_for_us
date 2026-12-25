@@ -1963,6 +1963,13 @@
     #coach .co-acts { display: flex; gap: 6px; justify-content: flex-end; } #coach .co-acts .btn { min-height: 44px; padding: 6px 14px; font-size: 13px; flex: none; }
     #coach .co-skip { background: transparent !important; border-color: rgba(255,255,255,.2) !important; color: rgba(255,255,255,.75) !important; }
     /* v634 기능 열림 띠 — 길 안내와 같은 구멍 · 말풍선(#feat) + 위 가운데 띠 */
+    /* v837 기능 소개 한 장 — 둘 넘게 밀렸을 때(돌아온 날) 띠 대신 목록 */
+    .ftl { display: grid; gap: 5px; text-align: left; }
+    .ftl-r { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); }
+    .ftl-r small { font-size: 11px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+    .ftl-r b { display: block; font-size: 13.5px; } .ftl-r span { display: block; font-size: 11.5px; line-height: 1.3; color: rgba(255,255,255,.72); }
+    .ftl-r .btn { flex: none; min-height: 40px; padding: 4px 12px; font-size: 12.5px; white-space: nowrap; }
+    html.h420 .ftl { gap: 4px; } html.h420 .ftl-r { padding: 3px 6px 3px 10px; } html.h420 .ftl-r .btn { min-height: 36px; }
     #feat { position: fixed; inset: 0; z-index: 94; }
     body.rot #feat { position: absolute; }
     #feat .co-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(0,0,0,.62); border: 2px solid rgba(255,213,106,.95); pointer-events: none; animation: ft-ring 1.4s ease-in-out infinite; }

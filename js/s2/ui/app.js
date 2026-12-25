@@ -583,6 +583,10 @@ function whenFree(k, fn, first = 0) {
   const go = () => { if (popBusy() && !over()) { setTimeout(go, 400); return; } const f = freeQ[k]; delete freeQ[k]; f(); };
   if (first) setTimeout(go, first); else go();
 }
+// v837 결과 창(#res)은 열린 알림 창(돌아옴 · 출석 · 오늘의 요약 …) 위를 덮지 않는다 — 그 창이 닫힌 뒤에 뜬다.
+//   창이 떠 있는 동안에도 사냥은 돌아서, 그사이 두목을 잡으면 결과 창이 알림 창을 덮었다(#res가 #modal보다 위) — 「확인」 자리에 「다음 스테이지」가 와서 잘못 눌렸다
+//   late — 10초 넘게 묵었으면 창 대신 할 일(진 결과: 그사이 사냥이 이어져 지난 이야기가 된다 → 기록 한 줄만). 첫 처치 · 던전 · 토벌 결과는 늦어도 보여 준다
+const resWait = (fn, late = null) => { if ($('modal').classList.contains('hidden')) return false; const at = now(); whenFree('res', () => (late && now() - at > 10000 ? late() : fn())); return true; };
 function closeModal() { $('modal').classList.add('hidden'); $('modal').classList.remove('first'); $('modal').querySelector('.sheet').classList.remove('rets', 'retsm'); modalOne = null; }
 // v594 알림 창 바깥(어두운 곳)을 누르면 닫힌다 — 단추가 「확인」 하나뿐이면 그 단추를 누른 것과 같게, 여럿이면 그냥 닫기(고르지 않음).
 //   창이 뜨자마자(0.3초) 누른 것은 잘못 누름으로 보고 넘긴다
@@ -6134,11 +6138,16 @@ function frame() {
   if (ok) frErr.run = 0;
   if (saverOn) setTimeout(frame, SAVER_TICK); else requestAnimationFrame(frame);   // v587 절전: 초당 4번만(엔진은 50ms 틱으로 따라잡는다 — 한 번에 최대 1초)
 }
+const HID_GAP = 5000;   // v837 가려진 탭 — 이보다 벌어진 틈은 「비운 시간」(방치 보상)으로
 function frameDo() {
   let ok = true; const t = now();
   // v689 화면이 「보이는 채로」 멎었다 깨어남(노트북 덮기 · 잠자기) — visibilitychange가 안 와서 그 시간이 1초로 잘렸다 → 돌아온 것으로 셈(1분 넘을 때)
   if (last && t - last > 60000 && !document.hidden) { returnQueue(); last = t; }
-  if (t < freezeUntil) { last = t; } else acc = Math.min(1000, acc + (t - last) * (t < slowUntil ? 0.22 : 1)); last = t;   // v532 장 두목 마지막 일격은 느린 화면   // 멈칫 동안은 엔진 시간을 쌓지 않는다
+  // v837 가려진 탭에서 벌어진 틈 — 절전 중엔 이 루프가 타이머로 도는데, 브라우저는 가려진 탭의 타이머를 묶는다(크롬: 1초에 한 번 · 5분 뒤부터는 1분에 한 번).
+  //   전엔 그 1분을 1초로 자르고 lastSeen까지 지금으로 옮겨서, 절전을 켠 채 다른 탭에서 두 시간을 보내면 사냥 2분 몫만 받고 방치 보상도 없었다(흉내로 잼: 120분 → 2.0분 몫).
+  //   → 틈이 HID_GAP을 넘으면 엔진도 lastSeen도 그대로 둔다(last도 안 옮긴다 — 다음 틀도 건너뛴다). 돌아오면 visibilitychange가 그때부터를 방치 보상으로 센다. HID_GAP까지의 틈은 그만큼 다 따라잡는다
+  if (last && document.hidden && t - last > HID_GAP) return true;
+  if (t < freezeUntil) { last = t; } else acc = Math.min(document.hidden ? HID_GAP : 1000, acc + (t - last) * (t < slowUntil ? 0.22 : 1)); last = t;   // v532 장 두목 마지막 일격은 느린 화면   // 멈칫 동안은 엔진 시간을 쌓지 않는다
   const dt = acc - (acc % 50); acc -= dt;   // 엔진은 50ms 틱 — 남는 몫은 다음 프레임으로
   g.tick(t);
   { const pt = g.S.hero.adv >= 3 ? g.S.hero.path || null : null; if (pt !== pathTintOf()) setPathTint(pt); }   // v646 갈래 빛깔
@@ -6301,6 +6310,10 @@ function showResult(f) {
     if (document.body.classList.contains('winopen')) toast(`${ch}장 ${st}칸 클리어 — 은자 +${unit(f.gold)}`); else { play('clear'); bgm(chapterOf(g.zoneLv())); stageBand(f, ch, st); }
     addLog(`${ch}장 ${st}칸 클리어 · ${(f.ms / 1000).toFixed(1)}초`); return;
   }
+  // v837 창을 보는 중에 진 것도 이긴 것처럼 한 줄 알림 — 진 뒤엔 전투력이 5% 오르면 저절로 다시 도전하는데, 그 5%는 거의 장비 · 무공 창에서 오른다. 전엔 지면 「도전 실패」 창이 강화하던 창을 3초 덮었다
+  const lost = () => addLog(`${ch}장 ${st}칸 두목에게 졌어요(${f.bossLeft}% 남음)`);
+  if (!win && auto && document.body.classList.contains('winopen')) { toast(`${ch}장 ${st}칸 두목에게 졌어요 — 두목 체력 ${f.bossLeft}% 남음`); lost(); return; }
+  if (resWait(() => showResult(f), win ? null : lost)) return;   // v837
   play(win ? 'clear' : 'fail'); bgm(chapterOf(g.zoneLv()));
   const sec = (f.ms / 1000).toFixed(1), nch = Math.ceil(f.next / 10), nst = ((f.next - 1) % 10) + 1, newCh = win && nch !== ch;
   const tile = (cls, n, label, i) => `<div class="rt" style="--d:${0.35 + i * 0.12}s"><i class="coin ${cls}"></i><b data-n="${n}">0</b><small>${label}</small></div>`;
@@ -6664,6 +6677,7 @@ function showWbResult(f) {
 }
 function showDgResult(f) {
   if (auHold(f)) return;   // v628 전직 순간이 도는 동안은 붙잡았다가 끝나면(넘기면) 바로
+  if (resWait(() => showDgResult(f))) return;   // v837
   const win = f.cleared, auto = opt.autoNext, R = $('res');
   play(win ? 'clear' : 'fail');
   const tile = (cls, n, label, i) => `<div class="rt" style="--d:${0.35 + i * 0.12}s"><i class="coin ${cls}"></i><b data-n="${n}">0</b><small>${label}</small></div>`;
@@ -6692,6 +6706,7 @@ function showDgResult(f) {
 }
 // v541 토벌 결과 — 별이 하나씩 박힌다(새로 딴 별은 번쩍) · 최고 기록 · 보상
 function showRaidResult(f) {
+  if (resWait(() => showRaidResult(f))) return;   // v837
   const win = f.win, auto = opt.autoNext, R = $('res');
   play(win ? 'clear' : 'fail');
   const NM = { 'ticket:gear': ['t', '뽑기권'], 'item:stone': ['st', '강화석'] };
@@ -6867,9 +6882,18 @@ function featTick() {
   if (wait.length > 3) { for (const f of wait.slice(0, -3)) featSeen.add(f.id); featSave(); }   // 한꺼번에 많이 오르면(돌아온 날) 마지막 셋만
   const busy = Date.now() < featHold || coachStep >= 0 || saverOn || g.bossFight || g.dg || open || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel') || document.body.classList.contains('bossing');
   if (busy) return false;
-  const f = wait.find((x) => !featSeen.has(x.id));
-  if (!f || !featEl(f)) return false;
-  featShow(f); return true;
+  const rdy = wait.filter((x) => !featSeen.has(x.id) && featEl(x));
+  if (!rdy.length) return false;
+  if (rdy.length > 1) featMany(rdy); else featShow(rdy[0]);
+  return true;
+}
+// v837 둘 넘게 밀렸으면(돌아온 날 방치 보상으로 레벨이 한꺼번에 오름 · Lv 20처럼 둘이 같이 열림) 띠를 잇달아 띄우지 않고 한 장으로 — 전엔 어둠 + 띠가 세 번 연달아 떠 세 번 닫아야 했다.
+//   「닫기」 = 다 본 것 · 「가 보기」 = 그것만 본 것(나머지는 그 창을 닫은 뒤 다시 — 하나 남으면 띠로)
+function featMany(L) {
+  for (const f of L) featSeen.add(f.id); featSave();
+  pop('새로 가 볼 곳', `<div class="ftl">${L.map((f, i) => `<div class="ftl-r"><small>Lv ${f.lv}</small><div><b>${esc(f.name)}</b><span>${esc(f.t)}</span></div><button class="btn" data-i="${i}">가 보기</button></div>`).join('')}</div>`, [['닫기', null]]);
+  for (const b of $('modal').querySelectorAll('.ftl-r .btn')) b.onclick = () => { const f = L[+b.dataset.i]; play('click'); for (const o of L) if (o !== f) featSeen.delete(o.id); featSave(); closeModal(); openKey(f.key); if (f.at) featScroll(f.at); };
+  buzz(30);
 }
 const featEl = (f) => document.querySelector(`.nb[data-tab="${f.tab}"]`);
 function featShow(f) {
@@ -6914,7 +6938,7 @@ function pulseTip() {
   return pulseLow ? `<span class="rpz">가장 뒤처진 것 <b>${esc(pulseLow.name)}</b> · 기준의 ${pulsePct(pulseLow.pct)} <button class="btn rpz-go" id="rpz">가기</button></span>` : '전투력을 올려 보세요 — 장비 뽑기 · 무공 강화 · 동료';
 }
 function pulseTipWire() { const b = document.querySelector('#rpz'), L = pulseLow; if (b && L) b.onclick = () => { play('click'); closeResult(); openKey(L.go); }; }
-window.__s2pz = { featTick, featScroll, featList: () => FEAT.map((f) => ({ id: f.id, lv: f.lv, key: f.key, tab: f.tab, at: f.at || '' })), featCur: () => featCur, featReset: () => { featSeen = null; featEnd(); }, pulse: () => pulse(g), pulseLow: () => pulseLow };   // v634 시험 손잡이
+window.__s2pz = { featTick, featScroll, featList: () => FEAT.map((f) => ({ id: f.id, lv: f.lv, key: f.key, tab: f.tab, at: f.at || '' })), featCur: () => featCur, featReset: () => { featSeen = null; featEnd(); if ($('modal').querySelector('.ftl')) closeModal(); }, pulse: () => pulse(g), pulseLow: () => pulseLow };   // v634 시험 손잡이
 // v614 처음 몇 걸음(길잡이 1~5) — 20초 동안 아무것도 안 누르면 길잡이 칸이 살짝 빛난다(20초마다). 절전 · 두목전 · 던전 · 창 · 알림 · 그래픽 낮음이면 안 함
 const NUDGE_MS = 20000;
 let nudgeAt = 0;

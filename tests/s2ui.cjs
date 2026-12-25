@@ -5795,7 +5795,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await idle(page, 9000); await page.waitForTimeout(700); const c3 = await sv(page);
       ok(c1.boss && !c1.on && !c2.boss && !c2.on && c3.on, 'v835 두목과 싸우는 동안 · 끝나고 8초 동안은 절전이 안 켜진다(그 뒤에 켜짐)', JSON.stringify({ c1, c2, c3 })); await wakeUp(page);
       // 4) 새 기능 띠가 떠 있을 때 절전이 켜지면 — 띠를 접어 두었다가(안 본 것으로) 돌아오면 다시 띄운다. 전엔 검은 화면 위에 띠만 떠 있었다
-      await page.evaluate(() => { window.__s2feat = true; document.getElementById('res').className = ''; localStorage.setItem('ifu.s2.feat', '[]'); window.__s2pz.featReset(); });
+      await page.evaluate(() => { window.__s2feat = true; document.getElementById('res').className = ''; localStorage.setItem('ifu.s2.feat', JSON.stringify(window.__s2pz.featList().map((f) => f.id).filter((x) => x !== 'exped'))); window.__s2pz.featReset(); });   // v837 둘이 밀리면 목록 — 띠는 하나만 남겨 본다
       for (let i = 0; i < 16; i++) { if ((await sv(page)).feat) break; await page.evaluate(() => window.__s2pz.featTick()); await page.waitForTimeout(250); }
       const f1 = await sv(page); await idle(page, 140000); await page.waitForTimeout(700);
       const f2 = await page.evaluate(() => ({ on: window.__s2.saverOn(), feat: !!document.getElementById('feat'), cur: window.__s2pz.featCur()?.id || '', seen: JSON.parse(localStorage.getItem('ifu.s2.feat') || '[]') }));
@@ -5804,7 +5804,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const f3 = await sv(page);
       ok(!f3.on && f3.feat === f1.feat, 'v835 절전에서 돌아오면 접어 둔 띠가 다시 뜬다', JSON.stringify(f3));
       // 띠가 뜨는 순간에 닿은 손가락은 띠를 닫지 않는다(0.6초 뒤부터 어두운 곳을 누르면 닫힘)
-      const g1 = await page.evaluate(() => { document.querySelector('#feat .co-skip')?.click(); window.__s2pz.featTick(); const box = document.getElementById('feat'), id = box?.dataset.id || ''; box?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 4, clientY: 4 })); return { id, still: !!document.getElementById('feat') }; });
+      const g1 = await page.evaluate(() => { document.querySelector('#feat .co-skip')?.click(); localStorage.setItem('ifu.s2.feat', JSON.stringify(window.__s2pz.featList().map((f) => f.id).filter((x) => x !== 'tower'))); window.__s2pz.featReset(); window.__s2pz.featTick(); const box = document.getElementById('feat'), id = box?.dataset.id || ''; box?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 4, clientY: 4 })); return { id, still: !!document.getElementById('feat') }; });
       await page.waitForTimeout(750);
       const g2 = await page.evaluate(() => { window.__s2feat = false; document.getElementById('feat')?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 4, clientY: 4 })); return { still: !!document.getElementById('feat') }; }); await page.waitForTimeout(250);   // 다음 띠가 이어 뜨지 않게 끈다
       ok(!!g1.id && g1.id !== f1.feat && g1.still && !g2.still, 'v835 새 기능 띠 — 뜨는 순간의 누름은 띠를 닫지 않고, 0.6초 뒤의 누름(어두운 곳)은 닫는다', JSON.stringify({ g1, g2 }));
@@ -5978,6 +5978,83 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const lab = async () => { await page.click('#b-opt'); await page.waitForSelector('#wb .op-sec'); const t = await page.evaluate(() => [...document.querySelectorAll('#wb .row')].find((r) => r.querySelector('.name')?.textContent === '절전')?.textContent.replace(/\s+/g, ' ') || ''); await page.click('#panel-close'); await page.waitForTimeout(250); return t; };
       const e1 = await lab(); await at(page, 'g7', 10); const e2 = await lab();
       ok(/5분 동안 손대지/.test(e1) && /2분 동안 손대지/.test(e2) && errs.length === 0, `${tag} — 절전 설명이 새 무인(Lv 10 아래)은 5분 · 그 뒤 2분(v835에서 바뀐 것이 글에는 2분 그대로였다)`, JSON.stringify([e1.slice(0, 40), e2.slice(0, 40), errs.slice(0, 2)])); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+  }
+  // v837 돌아온 날 — 가려진 탭에서 벌어진 틈은 방치 보상으로 · 결과 창은 열린 알림 창을 덮지 않는다 · 기능 소개가 둘 넘게 밀리면 한 장으로
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p837')) {
+    console.log('— v837 돌아온 날: 가려진 탭의 시간 · 결과 창 겹침 · 기능 소개 한 장');
+    const mk = async (vp = { width: 844, height: 390 }, init = null) => { const ctx = await b.newContext({ viewport: vp, serviceWorkers: 'block', hasTouch: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); if (init) await ctx.addInitScript(init);
+      const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard');
+      await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(500);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); document.getElementById('res').className = ''; g.attend(); });
+      return { ctx, page, errs }; };
+    const until = async (page, fn, pred, ms = 5000) => { const t = Date.now(); for (;;) { const v = await page.evaluate(fn); if (pred(v) || Date.now() - t > ms) return v; await page.waitForTimeout(100); } };
+    // 가) 가려진 탭 — 5초 넘게 벌어진 틈은 엔진도 lastSeen도 그대로 두고, 돌아오면 방치 보상으로
+    { const { ctx, page, errs } = await mk();
+      const hide = (on) => page.evaluate((on) => { if (!('__hid' in window)) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hid === true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (window.__hid ? 'hidden' : 'visible') }); } window.__hid = on; document.dispatchEvent(new Event('visibilitychange')); }, on);
+      const st = () => page.evaluate(() => { const g = window.__s2.g, O = g.S.offline; return { seen: O.lastSeen, age: Date.now() - O.lastSeen, kills: g.S.kills || 0, exp: g.S.hero.exp, lv: g.S.hero.lv, ret: !!document.querySelector('#modal:not(.hidden) .ret'), t: document.querySelector('#modal:not(.hidden) .ret-t b')?.textContent || '' }; });
+      // 3초 틈(1초에 한 번으로 묶인 타이머쯤) — 엔진이 그대로 돈다(lastSeen이 지금으로 온다) · 카드 없음
+      await hide(true); await page.evaluate(() => window.__s2.sleepTest(3000)); await page.waitForTimeout(500); const a1 = await st();
+      ok(a1.age < 1500 && !a1.ret, 'v837 가려진 탭 3초 틈 — 엔진이 그대로 돈다(전과 같다)', JSON.stringify(a1));
+      // 2시간 틈(1분에 한 번으로 묶인 타이머가 쌓인 것) — 엔진도 lastSeen도 그대로: 사냥이 멈추고 카드도 아직 없다
+      const a2 = await page.evaluate(() => { const g = window.__s2.g; window.__s2.sleepTest(2 * 3600e3); return { kills: g.S.kills || 0, exp: g.S.hero.exp, lv: g.S.hero.lv }; }); await page.waitForTimeout(900); const a3 = await st();   // 같은 틀에서 재고 벌린다(사이에 한 틀이 끼지 않게)
+      ok(a3.age > 2 * 3600e3 - 5000 && a3.kills === a2.kills && a3.exp === a2.exp && a3.lv === a2.lv && !a3.ret, 'v837 가려진 탭 2시간 틈 — 1초로 자르지 않고 그대로 둔다(전엔 lastSeen이 지금으로 옮겨져 방치 보상이 사라졌다)', JSON.stringify({ age: Math.round(a3.age / 1000), k: [a2.kills, a3.kills], ret: a3.ret }));
+      // 돌아오면 그 두 시간이 방치 보상으로
+      await hide(false); await page.waitForSelector('#modal:not(.hidden) .ret', { timeout: 6000 }).catch(() => {}); const a4 = await st();
+      ok(a4.ret && a4.t === '2:00', 'v837 돌아오면 「돌아오셨군요 2:00」 — 가려져 있던 시간이 방치 보상으로', JSON.stringify({ ret: a4.ret, t: a4.t }));
+      const g0 = await page.evaluate(() => window.__s2.g.S.wallet.gold); await page.click('#modal .btn.primary'); await page.waitForTimeout(500);
+      const a5 = await page.evaluate(() => ({ gold: window.__s2.g.S.wallet.gold, age: Date.now() - window.__s2.g.S.offline.lastSeen }));
+      ok(a5.gold > g0 && a5.age < 1500, 'v837 받기 → 은자가 들어오고 사냥이 다시 돈다', JSON.stringify({ d: a5.gold - g0, age: a5.age }));
+      ok(errs.length === 0, 'v837 가려진 탭 — 오류 없음', errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+    // 나) 결과 창은 열린 알림 창을 덮지 않는다 — 창이 닫힌 뒤에 뜬다
+    { const { ctx, page, errs } = await mk();
+      await page.evaluate(() => { const S = window.__s2, g = S.g; S.retCardT([['silver', '은자', 1234], ['mastery', '경험치', 567]]); g.stage().kills = 99; g.challenge(); }); await page.waitForTimeout(300);
+      const b0 = await page.evaluate(() => ({ modal: !document.getElementById('modal').classList.contains('hidden'), boss: !!window.__s2.g.bossFight }));
+      await page.evaluate(() => { const g = window.__s2.g; if (g.bossFight) g.endChallenge(false); }); await page.waitForTimeout(1300);
+      const b1 = await page.evaluate(() => ({ modal: !document.getElementById('modal').classList.contains('hidden'), res: document.getElementById('res').classList.contains('open') }));
+      ok(b0.modal && b0.boss && b1.modal && !b1.res, 'v837 알림 창(돌아옴 카드)이 떠 있는 동안 두목전이 끝나도 결과 창이 덮지 않는다', JSON.stringify({ b0, b1 }));
+      await page.click('#modal .btn.primary');
+      const b2 = await until(page, () => ({ modal: !document.getElementById('modal').classList.contains('hidden'), res: document.getElementById('res').classList.contains('open'), t: document.querySelector('#res .rtitle')?.textContent || '' }), (v) => v.res);
+      ok(!b2.modal && b2.res && b2.t === '도전 실패', 'v837 알림 창을 닫으면 그때 결과 창이 뜬다', JSON.stringify(b2));
+      // 알림 창이 없을 때는 전처럼 바로
+      await page.evaluate(() => { document.getElementById('res').className = ''; const g = window.__s2.g; g.stage().kills = 99; g.challenge(); if (g.bossFight) g.endChallenge(false); });
+      const b3 = await until(page, () => document.getElementById('res').classList.contains('open'), (v) => v, 2500);
+      ok(b3, 'v837 알림 창이 없으면 결과 창은 전처럼 바로 뜬다', String(b3));
+      // 묵은 「도전 실패」는 기록만 · 첫 처치는 늦어도 창으로 / 창을 보는 중에 지면 한 줄 알림
+      const b4 = await page.evaluate(async () => { const S = window.__s2, R = document.getElementById('res'), M = document.getElementById('modal'), wait = (ms) => new Promise((q) => setTimeout(q, ms)), o = {}, real = Date.now;
+        const lose = { k: 'stage-fail', idx: 7, next: 7, ms: 60000, limitMs: 60000, bossLeft: 31, deaths: 0 }, first = { k: 'stage-clear', idx: 10, next: 11, ms: 20000, gold: 1000, tix: 10, deaths: 0, bossLeft: 0, chb: { ch: 1, name: '시험 두목', title: '시험', first: true, gear: { g: 2, up: 0, slot: 'weapon' }, stones: 0, tix2: 0 } };
+        const late = async (f) => { R.className = ''; S.retCardT([['silver', '은자', 10]]); S.showResult(f); const held = !R.classList.contains('open'); Date.now = () => real() + 15000; M.querySelector('.btn.primary').click(); await wait(900); Date.now = real; const r = { held, open: R.classList.contains('open'), t: R.classList.contains('open') ? R.querySelector('.rtitle')?.textContent : '' }; R.className = ''; return r; };
+        o.lose = await late(lose); o.first = await late(first); o.log = document.getElementById('log')?.textContent || '';
+        S.openKey('gear:0'); await wait(400); for (const t of document.querySelectorAll('#toast > *')) t.remove(); S.showResult(lose); await wait(150); o.win = { res: R.classList.contains('open'), toast: [...document.querySelectorAll('#toast > *')].map((t) => t.textContent).join('|') }; document.getElementById('panel-close').click(); return o; });
+      ok(b4.lose.held && !b4.lose.open, 'v837 10초 넘게 묵은 「도전 실패」는 창으로 안 뜬다(기록만)', JSON.stringify(b4.lose));
+      ok(b4.first.held && b4.first.open && b4.first.t === 'BOSS DEFEATED', 'v837 첫 장 두목 처치(확정 장비 · 칭호)는 늦어도 창으로', JSON.stringify(b4.first));
+      ok(!b4.win.res && /1장 7칸 두목에게 졌어요 — 두목 체력 31% 남음/.test(b4.win.toast), 'v837 창을 보는 중에 지면 결과 창이 덮지 않고 한 줄 알림', JSON.stringify(b4.win));
+      ok(errs.length === 0, 'v837 결과 창 — 오류 없음', errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+    // 다) 기능 소개 — 둘 넘게 밀리면 한 장의 목록 · 「가 보기」는 그것만 본 것 · 「닫기」는 다 본 것 / 하나면 전처럼 띠
+    for (const [VW, VH] of [[844, 390], [568, 320]]) { const { ctx, page, errs } = await mk({ width: VW, height: VH }, () => { window.__s2feat = true; });
+      const lvTo = (L) => page.evaluate(async (L) => { const { cumExp } = await import(new URL('js/s2/tables/exp.js', location.href).href), g = window.__s2.g; g.addExp(cumExp(L) - cumExp(g.S.hero.lv) - g.S.hero.exp + 1); }, L);
+      const calm = () => page.evaluate(() => { const g = window.__s2.g; g.stage().auto = false; if (g.bossFight) g.bossFight = null; document.getElementById('res').className = ''; });
+      await lvTo(34); await calm();
+      await page.evaluate(() => { localStorage.setItem('ifu.s2.feat', JSON.stringify(window.__s2pz.featList().map((f) => f.id).filter((x) => !['party', 'pvp', 'ex'].includes(x)))); window.__s2pz.featReset(); });
+      const c1 = await until(page, () => { window.__s2pz.featTick(); const m = document.getElementById('modal'), sh = m.querySelector('.sheet'), R = [...m.querySelectorAll('.ftl-r')], r = sh.getBoundingClientRect();
+        return { open: !m.classList.contains('hidden') && R.length > 0, n: R.length, names: R.map((e) => e.querySelector('b').textContent), h2: sh.querySelector('h2')?.textContent || '', band: !!document.getElementById('feat'), inV: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1,
+          over: R.some((e) => e.scrollWidth > e.clientWidth + 1), bh: Math.min(...R.map((e) => e.querySelector('.btn').getBoundingClientRect().height)), seen: JSON.parse(localStorage.getItem('ifu.s2.feat') || '[]').filter((x) => ['party', 'pvp', 'ex'].includes(x)).length }; }, (v) => v.open);
+      ok(c1.open && c1.n === 3 && c1.names.join() === '동행 토벌,대결,교환소' && c1.h2 === '새로 가 볼 곳' && !c1.band && c1.inV && !c1.over && c1.bh >= 36 && c1.seen === 3, `v837 ${VW}x${VH} 셋이 밀렸으면 띠 대신 한 장의 목록 — 화면 안 · 넘침 없음 · 「가 보기」 ${c1.bh}px`, JSON.stringify(c1));
+      // 「가 보기」(대결) → 그 창 · 나머지 둘은 안 본 것으로 남아 창을 닫으면 다시(둘이라 또 목록)
+      await page.click('#modal .ftl-r:nth-child(2) .btn'); await page.waitForTimeout(500);
+      const c2 = await page.evaluate(() => ({ modal: !document.getElementById('modal').classList.contains('hidden'), key: document.getElementById('panel-body').dataset.key || '', sub: document.querySelector('#panel-body .subtabs button.on')?.textContent || '', seen: JSON.parse(localStorage.getItem('ifu.s2.feat') || '[]').filter((x) => ['party', 'pvp', 'ex'].includes(x)).join() }));
+      ok(!c2.modal && c2.sub === '대결' && c2.seen === 'pvp', `v837 ${VW}x${VH} 「가 보기」 → 대결 창 · 그것만 본 것으로`, JSON.stringify(c2));
+      await page.click('#panel-close'); await page.waitForTimeout(250); await calm();
+      const c3 = await until(page, () => { window.__s2pz.featTick(); const m = document.getElementById('modal'); return { open: !m.classList.contains('hidden'), names: [...m.querySelectorAll('.ftl-r b')].map((e) => e.textContent).join() }; }, (v) => v.open);
+      ok(c3.open && c3.names === '동행 토벌,교환소', `v837 ${VW}x${VH} 창을 닫으면 남은 둘이 다시 목록으로`, JSON.stringify(c3));
+      // 「닫기」 → 다 본 것 — 다시 안 뜬다
+      await page.click('#modal .btn-row .btn'); await page.waitForTimeout(300);
+      const c4 = await page.evaluate(() => ({ t: window.__s2pz.featTick(), modal: !document.getElementById('modal').classList.contains('hidden'), band: !!document.getElementById('feat'), seen: JSON.parse(localStorage.getItem('ifu.s2.feat') || '[]').filter((x) => ['party', 'pvp', 'ex'].includes(x)).length }));
+      ok(c4.t === false && !c4.modal && !c4.band && c4.seen === 3, `v837 ${VW}x${VH} 「닫기」 → 셋 다 본 것 · 다시 안 뜬다`, JSON.stringify(c4));
+      // 하나만 밀렸으면 전처럼 띠(구멍 · 가 보기)
+      await page.evaluate(() => { localStorage.setItem('ifu.s2.feat', JSON.stringify(window.__s2pz.featList().map((f) => f.id).filter((x) => x !== 'ex'))); window.__s2pz.featReset(); });
+      const c5 = await until(page, () => { window.__s2pz.featTick(); return { band: document.getElementById('feat')?.dataset.id || '', modal: !document.getElementById('modal').classList.contains('hidden') }; }, (v) => !!v.band);
+      ok(c5.band === 'ex' && !c5.modal, `v837 ${VW}x${VH} 하나만 밀렸으면 전처럼 띠`, JSON.stringify(c5));
+      ok(errs.length === 0, `v837 ${VW}x${VH} 기능 소개 — 오류 없음`, errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
