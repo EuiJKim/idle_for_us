@@ -439,5 +439,25 @@ console.log('=== 11. 큰 수를 보통 셈으로 다루는 곳 ===');
   const { graph, listed } = await import('../tools/preload.mjs'), G = graph(), L = listed(read('index.html')), miss = G.filter((x) => !L.includes(x)), old = L.filter((x) => !G.includes(x));
   ok(G.length > 50 && !miss.length && !old.length, 'index.html 미리 받기 목록이 실제 모듈과 같다(다르면 node tools/preload.mjs)', [...miss.map((x) => `+${x}`), ...old.map((x) => `-${x}`)].join(' '));
 }
+{   // v825 손전화를 세워 든 화면(html.rot)은 body를 90° 돌려 그린다 — vh · vw는 기기 기준이라 뒤바뀌고 @media의 폭 · 높이 조건도 기기 기준이다.
+  //   vh · vw를 쓰는 규칙마다 돌린 화면 짝(html.rot …)이 있어야 하고, 폭 · 높이 조건은 @media가 아니라 돌린 뒤의 크기 반(html.w800 · h420 …)으로 건다
+  const css = [...read('index.html').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].split(',').map((s) => s.trim().replace(/\s+/g, ' ')), m[2]]);
+  const isRot = (s) => /(html|body)[.\w-]*\.rot\b/.test(s);
+  const tail = (s) => s.replace(/^html(\.[\w-]+|:not\([^)]*\))*\s+/, '').replace(/^body\.land\s+/, '');
+  const rot = new Map();
+  for (const [sels, body] of rules) for (const s of sels) if (isRot(s)) { const t = tail(s); if (!rot.has(t)) rot.set(t, new Set()); for (const p of body.matchAll(/([\w-]+)\s*:/g)) rot.get(t).add(p[1]); }
+  const SKIP = ['#boot i'];   // 화면을 돌리기 전(첫 불러오기)에만 보이는 것
+  const miss = [];
+  for (const [sels, body] of rules) for (const d of body.split(';')) {
+    if (!/\d(vh|vw)\b/.test(d)) continue;
+    const prop = d.split(':')[0].trim();
+    for (const s of sels) { if (isRot(s) || SKIP.includes(s)) continue; const t = tail(s);
+      if (![...rot].some(([k, ps]) => ps.has(prop) && (k === t || k.endsWith(' ' + t) || t.endsWith(' ' + k)))) miss.push(`${s} { ${prop} }`); }
+  }
+  ok(rot.size > 20 && miss.length === 0, 'vh · vw를 쓰는 규칙마다 돌린 화면(html.rot) 짝이 있다', miss.slice(0, 6).join(' | '));
+  const media = [...css.matchAll(/@media[^{]*\b(?:max|min)-(?:width|height)[^{]*\{/g)].map((m) => m[0].trim());
+  ok(media.length === 0, '폭 · 높이 조건은 @media가 아니라 돌린 뒤의 크기 반(html.w800 · h420 …)으로 건다', media.slice(0, 4).join(' | '));
+}
 console.log(`\n${fail === 0 ? '짝이 전부 맞는다' : `짝이 안 맞는 것 ${fail}건`}\n`);
 process.exit(fail === 0 ? 0 : 1);

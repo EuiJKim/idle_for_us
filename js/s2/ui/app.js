@@ -802,7 +802,7 @@ function openKey(key) { if (key === 'lvbox:0') { lvbPop(); return; } for (const 
 // 합친 칸 안의 묶음으로 내려가기 — 창이 곧바로 한 번 더 그려지면 맨 위로 돌아가므로 잠깐 뒤에 두 번 더 맞춘다(featScroll과 같은 까닭) · hit: 그 묶음 첫 카드를 한 번 빛낸다
 function secScroll(key, hit) {
   const go1 = () => { const pb = $('panel-body'), a = pb.querySelector(`#wb > [data-sec="${key}"]`); if (!a) return null; const st = pb.querySelector('.subtabs');
-    pb.scrollTop = a === pb.querySelector('#wb > [data-sec]') ? 0 : pb.scrollTop + a.getBoundingClientRect().top - pb.getBoundingClientRect().top - (st ? st.getBoundingClientRect().height : 0) - 6; return a; };
+    pb.scrollTop = a === pb.querySelector('#wb > [data-sec]') ? 0 : pb.scrollTop + topIn(a, pb) - (st ? st.offsetHeight : 0) - 6; return a; };
   if (hit) { const a = go1(); if (a) { a.classList.remove('sec-hit'); void a.offsetWidth; a.classList.add('sec-hit'); } }
   requestAnimationFrame(go1); setTimeout(go1, 160); setTimeout(go1, 420);
 }
@@ -2543,7 +2543,7 @@ function paintWin() {
         if (!grid.isConnected || !open) return;   // 창을 닫거나 다른 칸으로 가면 멈춤
         const low = opt.gfx === 'low';
         if (ts - last > (low ? 1000 : 66)) { last = ts; const T = low ? 0.4 : now() / 1000, vb = PB.getBoundingClientRect();
-          for (const m of minis) { const r = m.cv.getBoundingClientRect(); if (r.bottom < vb.top || r.top > vb.bottom) continue;
+          for (const m of minis) { const r = m.cv.getBoundingClientRect(); if (document.body.classList.contains('rot') ? r.right < vb.left || r.left > vb.right : r.bottom < vb.top || r.top > vb.bottom) continue;   // v825 돌린 화면은 기기의 좌우가 창의 위아래
             const x = m.cv.getContext('2d'); x.clearRect(0, 0, 120, 150);
             titleAura(x, 60, 140, 1.05, T, m.col);
             drawHero(x, 60, 140, job, lv, { t: low ? 0 : T, scale: 0.95, eq: E });
@@ -4126,6 +4126,9 @@ function klRect(e, c) {
   const r = e.getBoundingClientRect();
   return document.body.classList.contains('rot') ? { l: r.top - c.top, r: r.bottom - c.top, t: c.right - r.right, b: c.right - r.left } : { l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top };
 }
+// v825 창 안 조각(e)의 윗변이 창 본문(box)의 윗변에서 얼마나 아래인지 — 돌린 화면(body.rot)은 기기 좌표의 「오른쪽」이 게임의 「위」다
+//   (전엔 기기의 위 · 아래로 재서, 세워 든 손전화에서는 묶음 · 새 기능 카드로 내려가지 못하고 맨 위에 머물렀다)
+function topIn(e, box) { const a = e.getBoundingClientRect(), b = box.getBoundingClientRect(); return document.body.classList.contains('rot') ? b.right - a.right : a.top - b.top; }
 // 들판 위 HUD 덩어리(캔버스 좌표 { l, r, b }) — 날아가는 주검이 그 밑으로만 가게. 1초에 한 번만 다시 잰다(처치가 있을 때만)
 let klHudAt = -1e9, klHudKey = '';
 const klHudR = [];
@@ -4426,8 +4429,8 @@ function poCutDraw(cx, W, Hh, dpr, t, sc, hy) {
   const C = poCutS; if (!C) return;
   const ms = t - C.at; if (ms > poCutEnd(C.pre)) { poCutS = null; return; }
   if (C.y0 === null) {
-    const top0 = cv.getBoundingClientRect().top; let top = 0;
-    for (const el of [$('tc'), $('tr'), $('contest-hud')]) { if (!el || el.classList.contains('hidden')) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom - top0); }
+    const c0 = cv.getBoundingClientRect(); let top = 0;   // v825 돌린 화면에서도 맞게(klRect) — 전엔 기기 좌표의 아래를 써서 세워 든 손전화에서는 띠가 화면 밖에 그려졌다
+    for (const el of [$('tc'), $('tr'), $('contest-hud')]) { if (!el || el.classList.contains('hidden')) continue; const R = klRect(el, c0); if (R.b - R.t > 0) top = Math.max(top, R.b); }
     C.bh = Math.round(Math.max(44, Math.min(64, Hh * 0.165))); C.y0 = Math.round(top + 6);
     const head = hy - 112 * sc; if (C.y0 + C.bh > head - 4 && hy + 16 + C.bh < Hh * 0.74) C.y0 = Math.round(hy + 16);
     C.see = g.bossFight || g.dg ? 0.72 : 1;
@@ -6536,14 +6539,15 @@ function coachMaybe() {
 // 화면 위 사각형 — 손전화를 세로로 들어 body가 90° 돌았으면 body 안 좌표로 바꾼다
 function coachRect(st) {
   const el = st.el(); if (!el || !el.offsetHeight) return null;
-  let r = el.getBoundingClientRect();
+  // v825 먼저 body 안 좌표로 바꾼 다음에 들판 띠를 셈한다 — 전엔 기기 좌표로 셈한 뒤에 돌려서, 세워 든 손전화에서는 무인이 없는 곳이 밝았다
+  const B = document.body, rot = B.classList.contains('rot'), hb = B.offsetHeight;
+  const inB = (q) => (rot ? { left: q.top, top: hb - q.right, right: q.bottom, bottom: hb - q.left } : { left: q.left, top: q.top, right: q.right, bottom: q.bottom });
+  let r = inB(el.getBoundingClientRect());
   if (st.field) {   // 들판 — 무인이 서 있는 곳(가로 20~80%는 늘 무인이 있는 띠) · 위 진행 줄 아래부터 발밑까지
-    const tc = $('tc').getBoundingClientRect(), cam = window.__cam, hy = r.top + (cam ? cam[3] : r.height * 0.75);
+    const tc = inB($('tc').getBoundingClientRect()), cam = window.__cam, w = r.right - r.left, hy = r.top + (cam ? cam[3] : (r.bottom - r.top) * 0.75);
     const top = Math.max(tc.bottom + 8, hy - 150), bot = Math.max(top + 60, Math.min(r.bottom - 8, hy + 16));
-    r = { left: r.left + r.width * 0.2, top, right: r.right - r.width * 0.2, bottom: bot };
+    r = { left: r.left + w * 0.2, top, right: r.right - w * 0.2, bottom: bot };
   }
-  const B = document.body;
-  if (B.classList.contains('rot')) { const hb = B.offsetHeight; r = { left: r.top, top: hb - r.right, right: r.bottom, bottom: hb - r.left }; }
   return { l: r.left, t: r.top, w: r.right - r.left, h: r.bottom - r.top };
 }
 function coachShow(i) {
@@ -6653,7 +6657,7 @@ function featShow(f) {
 }
 // v644 그 카드까지 내려 준다(창이 그려진 다음 틀에서 · 카드 머리가 칸 줄 바로 아래로)
 function featScroll(sel) {   // 창이 곧바로 한 번 더 그려지면(1초 시계 · 점) 맨 위로 돌아가므로 — 잠깐 뒤에 두 번 더 맞춘다(이미 그 자리면 그대로)
-  const go1 = () => { const el = document.querySelector(`#panel-body ${sel}`), pb = $('panel-body'); if (!el || !pb) return; const c = el.closest('.card') || el, st = pb.querySelector('.subtabs'); pb.scrollTop += c.getBoundingClientRect().top - pb.getBoundingClientRect().top - (st ? st.getBoundingClientRect().height : 0) - 6; };
+  const go1 = () => { const el = document.querySelector(`#panel-body ${sel}`), pb = $('panel-body'); if (!el || !pb) return; const c = el.closest('.card') || el, st = pb.querySelector('.subtabs'); pb.scrollTop += topIn(c, pb) - (st ? st.offsetHeight : 0) - 6; };
   requestAnimationFrame(go1); setTimeout(go1, 160); setTimeout(go1, 420);
 }
 function featPlace() { const box = document.querySelector('#feat'); if (box && featCur) coachPut(box, { el: () => featEl(featCur) }); }
@@ -6954,7 +6958,7 @@ function fitLand() {
   // 돌린 뒤의 실제 가로 · 세로로 크기 반(media query는 기기 기준이라 돌린 화면에서 뒤바뀐다)
   //   v774 폭은 여백을 뺀 몫으로 — 852 아이폰은 양옆 59px씩 빼면 754라 좁은 화면 배치여야 한다(전엔 넓은 배치로 그려 「자동」이 무공 칸에 깔리고 칩끼리 겹쳤다)
   const ew = (rot ? H : W) - safeExtra(), eh = rot ? W : H, D = document.documentElement.classList;
-  D.toggle('w800', ew <= 800); D.toggle('w720', ew <= 720); D.toggle('w640up', ew >= 640); D.toggle('h500', eh <= 500); D.toggle('h420', eh <= 420); D.toggle('h340', eh <= 340);
+  D.toggle('w800', ew <= 800); D.toggle('w760', ew <= 760); D.toggle('w720', ew <= 720); D.toggle('w600', ew <= 600); D.toggle('w560', ew <= 560); D.toggle('w640up', ew >= 640); D.toggle('h500', eh <= 500); D.toggle('h420', eh <= 420); D.toggle('h340', eh <= 340);
 }
 addEventListener('resize', fitLand); addEventListener('orientationchange', () => setTimeout(fitLand, 120));
 fitLand(); bigSync(); setTimeout(fitLand, 500);   // v774 여백이 첫 그림 뒤에야 정해지는 전화기도 있다
@@ -6998,6 +7002,6 @@ Object.assign(window.__s2, { baTier: () => baLast, baLive: () => baFx.length, ba
 Object.assign(window.__s2, { klLive: () => corpses.length, klLast: () => klLastTxt, klInfo: () => (klLast ? { ...klLast } : null), klFly: () => corpses.filter((c) => c.L && c.L.T && klClock - c.L.at >= 0 && klClock - c.L.at < c.L.T).length, klBig: () => klBigN, klRot: () => corpses.filter((c) => c.L?.T).map((c) => [c.L.lie, c.L.rot, c.L.el ? 1 : 0, klClock - c.L.at >= c.L.t3 ? 1 : 0]), klMotes: () => klMo.length, klStat: (reset) => { const r = { ...klStat }; if (reset) { klStat.peak = corpses.length; klStat.launched = 0; klStat.motes = 0; klStat.calls = 0; } return r; } });
 // v628 무공 · 오라 시험 손잡이 — skTier: 마지막에 그린 무공(차수 · 빛깔 · 크기 · 불티) · auTier: 이 프레임 오라 차수(끔이면 0) · auLive: 오라 겹 · 전직 순간 · 붙잡은 결과 창
 Object.assign(window.__s2, { skTier: () => ({ adv: g ? advOf(g.S) : 0, last: sk2Last && { ...sk2Last }, cur: sk2Cur && { ...sk2Cur }, casts: sk2CastN, pre: SK2_PRE, rel: SK2_REL, post: SK2_POST, hits: sk2HitLog.slice() }), skVar: () => sk2VarSeen.slice(), auTier: () => auNow.tier, auLive: () => ({ ...auNow, I: Math.round(auNow.I * 100) / 100, trans: auTr ? { n: auTr.n, ms: Math.round(now() - auTr.at), low: auTr.low } : null, held: !!auHeld, skip: !!document.querySelector('#au-skip') }) });
-Object.assign(window.__s2, { poLast: () => ({ n: poLog.n, id: poLog.id, tier: poLog.tier, phase: poPhase(poCur), seen: poLog.seen.slice(), why: poLog.why, off: poOffNow.slice(), cut: !!poCutS, cam: !!poCamS, ghosts: poGh.length }) });   // v628 무공 동작(r13-pose) — 마지막 무공 · 지금 단계(pre → rel → post → idle) · 몸을 옮긴 몫(px)
+Object.assign(window.__s2, { poLast: () => ({ n: poLog.n, id: poLog.id, tier: poLog.tier, phase: poPhase(poCur), seen: poLog.seen.slice(), why: poLog.why, off: poOffNow.slice(), cut: !!poCutS, cutY: poCutS ? poCutS.y0 : null, cam: !!poCamS, ghosts: poGh.length }) });   // v628 무공 동작(r13-pose) — 마지막 무공 · 지금 단계(pre → rel → post → idle) · 몸을 옮긴 몫(px)
 Object.assign(window.__s2, { amState: () => ({ ...amSt, auto: !!g?.ensureFight().auto }) });   // v632 자동 움직임 시험 손잡이
 Object.assign(window.__s2, { rgState: () => ({ ...rgSt, adv: g ? advOf(g.S) : 0, cfg: RG_T[rgSt.tier], ranged: !!g && rgRanged(g.ensureFight()), hopping: !!rgPh, ph: rgPh ? (rgPh.w !== null ? 'w' : rgPh.p !== null ? 'p' : 'l') : '', p: rgPh?.p ?? null, flip: !!rgPh?.flip, fx: rgFx.length, gh: rgGh.length }) });   // v628 원거리 시험 손잡이

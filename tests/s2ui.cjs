@@ -4981,7 +4981,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         await page.click('#wb .row:has(.name:text-is("익명 플레이 기록")) .btn'); await page.waitForTimeout(150); await page.evaluate(() => document.getElementById('panel-close')?.click());
         // 소식 창에서 익명 기록 글을 본 기기도 안내를 본 것 — 안내를 못 본 기기 · 바로 앞 판(821)에서 올라온 세이브
         await page.evaluate(() => { const S = window.__s2; S.statT.st().ok = 0; S.g.S.newsV = 821; S.newsCheck(); }); await page.waitForSelector('#modal:not(.hidden) .news-i', { timeout: 15000 });
-        const n1 = await page.evaluate(() => ({ ok: window.__s2.statT.st().ok, first: document.querySelector('#modal .news-i b')?.textContent || '', txt: document.querySelector('#modal .news-i')?.textContent || '' }));
+        const n1 = await page.evaluate(() => { const it = [...document.querySelectorAll('#modal .news-i')].find((e) => /익명 플레이 기록/.test(e.querySelector('b')?.textContent || ''));   // v825 맨 윗글이 아니어도(뒤에 새 소식이 쌓여도) 목록 안에 있으면 본 것
+          return { ok: window.__s2.statT.st().ok, first: it?.querySelector('b')?.textContent || '', txt: it?.textContent || '', n: document.querySelectorAll('#modal .news-i').length }; });
         await page.click('#modal .btn-row .btn'); await page.waitForSelector('#modal', { state: 'hidden' });
         const n2 = await tick();
         ok(s1 === 1 && n1.ok === 1 && /익명 플레이 기록/.test(n1.first) && /판 번호 · 보낸 날짜와 시각/.test(n1.txt) && /끌 수 있어요/.test(n1.txt) && !ask(n2), `v822 ${VW} 설정 스위치를 만졌거나 소식 창에서 익명 기록 글을 본 기기는 안내를 본 것(안내 창은 안 뜬다)`, JSON.stringify([s1, n1, n2]));
@@ -5012,6 +5013,74 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await ctx.close();
     }
     ok(!bad.length, 'v824 첫 화면 — 열네 크기(세워 든 손전화 일곱) 모두 넘침 없이 안내 줄 · 「Google로 이어하기」가 창 안 · 그림 90px 이상', bad.length ? JSON.stringify(bad) : seen.join(' · '));
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p825')) {
+    console.log('— v825 세워 든 손전화(돌린 화면) — 눕힌 화면과 같은 배치 · 묶음으로 내려가기 · 길 안내 구멍 · 5차 컷인 띠');
+    const mk = async (w, h, init, arg) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: true, isMobile: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      if (init) await ctx.addInitScript(init, arg); const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); return { ctx, page, errs }; };
+    const fresh = async (P, job = 'sword') => { await P.page.goto(BASE, { waitUntil: 'domcontentloaded' }); await P.page.waitForSelector('#modal:not(.hidden) .jobcard'); await P.page.click(`#modal .jobcard[data-job="${job}"]`); await P.page.waitForSelector('#modal', { state: 'hidden' }); };
+    // 가) 같은 세이브를 눕힌 화면(W×H)과 세워 든 화면(H×W)으로 열어 창마다 크기 · 목록 높이 한도를 견준다(다르면 돌린 화면에서만 어긋나는 셈이 있다는 뜻)
+    const P0 = await mk(844, 390); await fresh(P0);
+    const store = await P0.page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; if (g.bossFight) g.endChallenge(false); g.S.hero.lv = 70; g.dirtyStats = true; g.S.wallet.gold = 5e7; g.S.newsV = 99999; S.freeze(); S.save();
+      const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+    await P0.ctx.close();
+    const sig = async (w, h) => {
+      const P = await mk(w, h, (st) => { window.__s2hud = true; if (!localStorage.getItem('ifu.s2.save')) for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, store);
+      await P.page.goto(BASE, { waitUntil: 'domcontentloaded' }); await P.page.waitForFunction(() => window.__s2 && window.__s2.g); await P.page.evaluate(() => window.__s2.freeze()); await P.page.waitForTimeout(900);
+      for (let i = 0; i < 6 && !(await P.page.evaluate(() => document.getElementById('modal').classList.contains('hidden'))); i++) { await P.page.keyboard.press('Escape'); await P.page.waitForTimeout(300); }
+      const out = await P.page.evaluate(async () => { const S = window.__s2, o = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms)), M = document.getElementById('modal');
+        const caps = (root) => [...root.querySelectorAll('.gchat, .news, .cmp, .gxg, .lvbx-l, .rl2-jg, .gc-q')].map((e) => getComputedStyle(e).maxHeight).join('/');
+        o.rot = document.documentElement.classList.contains('rot');
+        for (const id of ['tc', 'mb', 'qc', 'sk']) { const e = document.getElementById(id); o['hud ' + id] = e ? [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join(',') : '-'; }
+        for (const [, k] of S.tabKeys()) { if (k === 'lvbox:0') continue; S.openKey(k); await wait(80); const P = document.getElementById('panel'), B = document.getElementById('panel-body');
+          o['win ' + k] = [P.offsetWidth, P.offsetHeight, B.clientWidth, B.clientHeight, B.scrollHeight, B.querySelectorAll('#wb .row').length, caps(B)].join(','); }
+        S.g.S.newsV = 0; S.newsCheck(); for (let i = 0; i < 40 && !M.querySelector('.news'); i++) await wait(100); await wait(150);
+        const sh = M.querySelector('.sheet'), nw = sh.querySelector('.news');
+        o['pop 소식'] = nw ? [sh.offsetWidth, sh.offsetHeight, sh.scrollHeight - sh.clientHeight, nw.offsetHeight, caps(sh)].join(',') : '안 뜸';
+        return o; });
+      return { ...P, out };
+    };
+    for (const [w, h] of [[740, 360], [568, 320]]) {
+      // 같다 = 칸 수 · 목록 높이 한도는 똑같고, 크기는 1px(안의 글 높이 합은 3px)까지 — 돌려 그리면 소수점 올림이 한두 px 달라진다
+      const same = (k, x, y) => { const a = String(x).split(','), c = String(y).split(','); return a.length === c.length && a.every((v, i) => v === c[i] || (/^-?\d+$/.test(v) && /^-?\d+$/.test(c[i]) && !(k.startsWith('win ') && i === 5) && Math.abs(v - c[i]) <= (k.startsWith('win ') && i === 4 ? 3 : 1))); };
+      const L = await sig(w, h), R = await sig(h, w), diff = Object.keys(L.out).filter((k) => k !== 'rot' && !same(k, L.out[k], R.out[k])).map((k) => `${k}: 가로 ${L.out[k]} | 세움 ${R.out[k]}`);
+      ok(!L.out.rot && R.out.rot && Object.keys(L.out).length > 30 && L.out['pop 소식'] !== '안 뜸' && !diff.length, `v825 ${h}×${w} 세워 든 화면 — 창 ${Object.keys(L.out).length - 6}개 · 위 칸 · 소식 창이 눕힌 화면(${w}×${h})과 같은 크기`, diff.slice(0, 4).join(' ‖ '));
+      ok(+R.out['pop 소식'].split(',')[2] <= 1, `v825 ${h}×${w} 소식 창 — 창이 따로 밀리지 않는다(목록만 밀린다)`, R.out['pop 소식']);
+      if (w === 740) {   // 나) 임무 창처럼 묶음을 합친 칸 — 그 묶음까지 내려간다(전엔 세워 든 화면에서 맨 위에 머물렀다)
+        await R.page.keyboard.press('Escape'); await R.page.waitForTimeout(300);
+        const j = await R.page.evaluate(async () => { const S = window.__s2, wait = (ms) => new Promise((r) => setTimeout(r, ms)), pb = document.getElementById('panel-body'), got = [];
+          for (const [, k0] of S.tabKeys()) { if (k0 === 'lvbox:0') continue; S.openKey(k0); await wait(80); const secs = [...pb.querySelectorAll('#wb > [data-sec]')].map((e) => e.dataset.sec); if (secs.length < 2) continue;
+            const k = secs[1]; S.openKey(k); await wait(620); const a = pb.querySelector(`#wb > [data-sec="${k}"]`); if (!a) { got.push({ k, gone: 1 }); continue; }   // 둘째 묶음으로(열쇠로 열기 = 묶음 단추 · 길잡이가 쓰는 길)
+            const st = pb.querySelector('.subtabs'), A = a.getBoundingClientRect(), Bx = pb.getBoundingClientRect();
+            got.push({ k, top: Math.round(Bx.right - A.right), want: (st ? st.offsetHeight : 0) + 6, sc: Math.round(pb.scrollTop), max: pb.scrollHeight - pb.clientHeight }); if (got.length >= 3) break; }
+          return got; });
+        ok(j.length >= 2 && j.every((x) => x.sc > 0 && (Math.abs(x.top - x.want) <= 3 || x.sc >= x.max - 2)), 'v825 세워 든 화면 — 합친 칸의 묶음까지 내려간다(묶음 머리가 칸 줄 바로 아래 · 끝이면 맨 아래)', JSON.stringify(j));
+      }
+      ok(!L.errs.length && !R.errs.length, `v825 ${w}×${h} · ${h}×${w} 콘솔 오류 없음`, [...L.errs, ...R.errs].join(' | ').slice(0, 200));
+      await L.ctx.close(); await R.ctx.close();
+    }
+    // 다) 첫 길 안내의 들판 구멍 — 세워 든 화면에서도 무인이 선 띠(눕힌 화면과 같은 자리)
+    const hole = async (w, h) => { const P = await mk(w, h, () => { window.__s2coach = true; }); await fresh(P); await P.page.waitForSelector('#coach .co-hole', { timeout: 5000 }); await P.page.waitForFunction(() => document.querySelector('#coach')?.dataset.step === '1'); await P.page.waitForTimeout(400);
+      const r = await P.page.evaluate(() => { const c = window.__s2.coachRect(), B = document.body, cam = window.__cam; return { ...c, bw: B.offsetWidth, bh: B.offsetHeight, hx: cam ? cam[2] : null, hy: cam ? cam[3] : null, rot: B.classList.contains('rot') }; }); await P.ctx.close(); return r; };
+    { const L = await hole(740, 360), R = await hole(360, 740), near = (a, c) => Math.abs(a - c) <= 4;
+      ok(R.rot && !L.rot && near(L.l, R.l) && near(L.t, R.t) && near(L.w, R.w) && near(L.h, R.h) && R.w > R.bw * 0.5 && R.t + R.h <= R.bh, 'v825 세워 든 화면 — 길 안내 첫 걸음의 구멍이 눕힌 화면과 같은 자리(가로 60% · 무인이 선 띠)', `가로 ${[L.l, L.t, L.w, L.h].map(Math.round)} | 세움 ${[R.l, R.t, R.w, R.h].map(Math.round)} · 무인 y ${Math.round(R.hy ?? -1)}`);
+      ok(R.hy === null || (R.t <= R.hy && R.hy <= R.t + R.h + 20), 'v825 세워 든 화면 — 구멍 안에 무인의 발이 있다', `구멍 ${Math.round(R.t)}~${Math.round(R.t + R.h)} · 발 ${Math.round(R.hy ?? -1)}`); }
+    // 라) 5차 컷인 띠 — 세워 든 화면에서도 위 창들 바로 아래(전엔 화면 밖)
+    const cutY = async (w, h) => { const P = await mk(w, h); await fresh(P);
+      await P.page.evaluate(() => { const g = window.__s2.g, h0 = g.hunt.bind(g); g.S.hero.lv = 150; g.dirtyStats = true; window.__s2.freeze(); g.setAuto(false);
+        g.hunt = (ms) => { const F = g.ensureFight(), H = F?.hero, f = (window.__pf ??= H?.face || 1); for (const m of F?.mobs || []) { if (!m.__tk) { m.__tk = 1; m.st = { ...m.st, hp: m.st.hp * 300 }; m.hp = m.st.hp; } if (H && m.kind !== 'boss' && ((m.x - H.x) * f < 400 || Math.abs(m.y - H.y) > 300)) { m.x = H.x + f * (900 + (m.id % 5) * 220); m.y = H.y; m.plat = H.plat; m.px = m.x; m.py = m.y; } } return h0(ms); }; });
+      await P.page.waitForTimeout(1200); let y = null, top = null;
+      for (let k = 0; k < 3 && y === null; k++) {
+        await P.page.evaluate(async () => { const g = window.__s2.g; g.S.hero.adv = 5; g.hero.kitUnlock?.(); const { KIT } = await import(new URL('js/s2/tables/kit.js', location.href).href), sk = KIT.sword.find((x) => x.tier === 5 && x.kind === 'active');
+          const K = g.hero.kitState(); K.lv[sk.id] = Math.max(1, K.lv[sk.id] || 1); K.slots = [sk.id]; K.off = []; g.dirtyStats = true; g.stage().kills = 0;
+          const F = g.ensureFight(), H = F.hero, f = window.__pf || H.face || 1; let i = 0; for (const m of F.mobs) { if (m.kind === 'boss') continue; m.x = H.x + f * (700 + (i % 5) * 260); m.y = H.y; m.plat = H.plat; m.px = m.x; m.py = m.y; i++; }
+          H.cds = undefined; H.kit = g.hero.battleKit(); F.press({ slot: 0 }); });
+        const t0 = Date.now(); while (Date.now() - t0 < 5000 && y === null) { const p = await P.page.evaluate(() => window.__s2.poLast()); if (p.cut && p.cutY !== null) y = p.cutY; else await P.page.waitForTimeout(25); }
+      }
+      top = await P.page.evaluate(() => { const B = document.body, rot = B.classList.contains('rot'); let t = 0; for (const id of ['tc', 'tr', 'contest-hud']) { const e = document.getElementById(id); if (!e || e.classList.contains('hidden')) continue; const r = e.getBoundingClientRect(), bot = rot ? B.offsetHeight - r.left : r.bottom; if (r.width && r.height) t = Math.max(t, bot); } return { t: Math.round(t), bh: B.offsetHeight, rot }; });
+      await P.ctx.close(); return { y, ...top }; };
+    { const L = await cutY(844, 390), R = await cutY(390, 844);
+      ok(R.rot && L.y !== null && R.y !== null && Math.abs(L.y - R.y) <= 3 && R.y < R.bh * 0.5 && Math.abs(R.y - (R.t + 6)) <= 3, 'v825 세워 든 화면 — 5차 컷인 띠가 위 창들 바로 아래(눕힌 화면과 같은 자리 · 화면 안)', `가로 ${L.y}(위 창 ${L.t}) | 세움 ${R.y}(위 창 ${R.t}) · 화면 높이 ${R.bh}`); }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
