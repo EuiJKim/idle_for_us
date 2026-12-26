@@ -2217,13 +2217,14 @@ export class Game {
     if (away >= BACK.from) { const n = Math.min(BACK.max, away), rew = Object.fromEntries(Object.entries(BACK.per).map(([k, v]) => [k, v * n])); this.mailPush('gift', MAIL_TXT.back(away), rew); if (p) p.back = { d: away, rew }; }   // v752
     if (!p) return prev || null;
     OF.boostPending(p, x);   // 은자 획득 · 좌공 비결을 얹은 뒤에 — 전의 「두 배로 받기」와 같은 차례(받는 양이 똑같다)
-    if (prev) { O.pending = prev; this.claimOffline(); O.pending = p; p.prev = { exp: prev.exp, gold: prev.gold }; }
+    if (prev) { O.pending = prev; this.claimOffline(); O.pending = p; p.prev = { exp: prev.exp, gold: prev.gold, tix: prev.tix || 0 }; }
     return p;
   }
   claimOffline() {   // v829 받기는 하나 — 적어 둔 몫 그대로
     const r = OF.claimOffline(this.S.offline);
     if (!r) return null;
     this.bfOff = true; try { this.addExp(r.exp); } finally { this.bfOff = false; } this.S.wallet.gold += r.gold;   // v634 방치 보상엔 단약 없음
+    if (r.tix) this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + r.tix;   // v858
     this.emit('offline');
     return r;
   }

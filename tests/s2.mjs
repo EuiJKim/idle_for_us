@@ -2442,6 +2442,22 @@ console.log('\n=== v856 자동 움직임 — 공중에서 떨지 않는다 · �
   waitE.sort((a, b) => a - b); ok(waitE[12] <= 16 && waitE[18] <= 32 && waitE.filter((x) => x > 40).length <= 4, '첫 뽑기로 부른 정예 — 절반은 16초, 넷 중 셋은 32초 안에 잡는다(24판)', waitE.join());
 }
 
+console.log('\n=== v858 비운 동안의 장비 뽑기권 ===');
+{
+  const { OFFLINE_TIX_MIN, OFFLINE_CAP_H } = await import('../js/s2/tables/economy.js'), T0 = 1.8e12, M = 60000, H = 60 * M, W = 'ticket:gear';
+  const mk = (lv = 40) => { const g = new Game(newGame('sword', T0, 31), T0); g.addExp(EX.cumExp(lv)); g.returnCheck(T0); g.tick(T0); return g; };
+  const cap = (OFFLINE_CAP_H * 60) / OFFLINE_TIX_MIN;
+  { const g = mk(), w0 = g.S.wallet[W], p = g.returnCheck(T0 + 3 * H), t = p.tix, r = g.claimOffline(); ok(t === 12 && r.tix === 12 && g.S.wallet[W] === w0 + 12 && g.claimOffline() === null && g.S.wallet[W] === w0 + 12, '세 시간 비우면 12장 — 카드에 보인 만큼 · 한 번만', `${w0} → ${g.S.wallet[W]}`); }
+  { const g = mk(), p = g.returnCheck(T0 + 30 * H); ok(p.tix === cap && cap === 48 && p.capped, '서른 시간을 비워도 12시간 몫(48장)까지', p.tix); }
+  { const g = mk(), w0 = g.S.wallet[W]; let t = T0, n = 0; for (let i = 0; i < 9; i++) { t += 10 * M; const p = g.returnCheck(t); n += p.tix; g.claimOffline(); } ok(n === 6 && g.S.wallet[W] === w0 + 6, '10분씩 아홉 번 끊어 비워도 90분 몫(6장) — 모자란 분은 다음으로 넘긴다', n); }
+  { const g = mk(), w0 = g.S.wallet[W]; g.returnCheck(T0 + 2 * H); const p = g.returnCheck(T0 + 5 * H); ok(p.prev.tix === 8 && p.tix === 12 && g.S.wallet[W] === w0 + 8, '안 받고 또 비우면 앞 몫의 뽑기권부터 넣는다', JSON.stringify([p.prev.tix, p.tix])); g.claimOffline(); ok(g.S.wallet[W] === w0 + 20, '이어서 받으면 새 몫도', g.S.wallet[W] - w0); }
+  { const g = mk(), a = g.returnCheck(T0 + 3 * H, 1), b = mk().returnCheck(T0 + 3 * H); ok(a.tix === b.tix, '뽑기권에는 배수(두 배)가 안 붙는다 — 설계 곡선 봇과 실제 게임이 같은 수', `${a.tix} · ${b.tix}`); }
+  { const g = mk(); g.returnCheck(T0 + 3 * H); delete g.S.offline.pending.tix; delete g.S.offline.tixMs; const h = Game.load(g.save(), T0 + 3 * H + 1000), w0 = h.S.wallet[W], r = h.claimOffline(); ok(r && r.tix === 0 && h.S.wallet[W] === w0, '옛 세이브의 안 받은 몫(뽑기권 없음)도 그대로 받힌다', r.tix); const p = h.returnCheck(T0 + 5 * H); ok(p.tix > 0 && Number.isFinite(h.S.offline.tixMs), '그다음 비움부터 뽑기권이 쌓인다', p.tix); }
+  { const g = mk(), p = g.returnCheck(T0 + 3 * H), q = g.returnCheck(T0 + 1 * H); ok((!q || q === p) && g.S.offline.pending === p, '시계를 거꾸로 돌려도 더 쌓이지 않는다', p.tix); }
+  // 켜 둔 쪽이 더 번다 — 사냥 꾸러미(80마리에 1장)와 견줌
+  { const { HUNT_PACK } = await import('../js/s2/game.js'), on = (28 * 60) / HUNT_PACK.every, off = 60 / OFFLINE_TIX_MIN; ok(on >= off * 4, '한 시간 뽑기권 — 켜 두면(분당 28마리) 비운 때의 네 배 넘게', `${on.toFixed(1)} : ${off}`); }
+}
+
 console.log('\n=== v634 뜻대로 굴리기 · 전투력 미리보기 ===');
 {
   const WI = await import('../js/s2/core/wish.js');

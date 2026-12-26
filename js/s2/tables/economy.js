@@ -15,6 +15,7 @@ export const GOLD_SINK_SHARE = { gearGacha: 0.5, starEnhance: 0.3, skill: 0.1, r
 // 오프라인 — v814 주간 상한(84시간 · 넘으면 절반)은 없앴다: 하루 두세 번 들르는 사람이 주 후반마다 절반만 받았다
 export const OFFLINE_CAP_H = 12;
 export const OFFLINE_X = 2;   // v829 방치 몫은 늘 두 배 — 전에는 「두 배로 받기」(하루 3번)를 눌러야 붙었다. 광고가 없어 고를 것이 없었다
+export const OFFLINE_TIX_MIN = 15;   // v858 비운 15분마다 장비 뽑기권 1장(배수 없이 · 12시간이면 48장) — 하루 두 번째부터 들르는 사람은 돌아와도 바로 뽑을 것이 0~3장뿐이었다. 켜 두면 사냥으로 2~3분에 1장이라 켜 둔 쪽이 여전히 다섯 배
 
 // 대기 시간(분)
 export const realmWaitMin = (n) => Math.min(12 * 60, n * 20);

@@ -33,6 +33,7 @@ const ACH = achievements(), achById = new Map(ACH.map((a) => [a.id, a]));
 import { youngX, YOUNG, expToNext, mobExp, KILLS_PER_MIN } from '../tables/exp.js';
 import { staminaNow, nextRegenMs, towerLv } from '../content/idle.js';
 import { buildQueue } from '../content/offline.js';
+import { OFFLINE_TIX_MIN } from '../tables/economy.js';
 import { kindGrade, totalAwake, traitVal, isManual, resoActive } from '../grow/collect.js';
 import { TRAIT, TRAIT_GX, TRAIT_SYS_P, traitOf, RESO, RESO_NEED } from '../tables/traits.js';
 import { PULL_P, PULL_PITY, PULL_TEN_FLOOR } from '../tables/option.js';
@@ -3616,7 +3617,7 @@ function idlPop() {
   const bar = (p, cls = '') => `<b class="idl-pb${cls}"><u style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)}%"></u></b>`;
   const ex = R ? `<div class="idl-r${R.done ? ' red' : ''}"><div><b>원정 ${R.hours}시간</b><small>${R.done ? '도착 — 받을 수 있어요' : `${idlHm(R.leftMs)} 남음 · ${idlClock(R.leftMs)}에 도착`} · 사냥 ${gain(R.hours).min}분 몫(은자 약 ${unitS(gain(R.hours).gold)})</small></div>${bar(R.p)}</div>`
     : `<div class="idl-r${I.canSend ? ' can' : ''}"><div><b>원정</b><small>${I.canSend ? `원정권 ${I.tix}장 — 12시간 보내면 사냥 ${gain(12).min}분 몫을 들고 와요` : '원정권이 없어요 — 날마다 1장'}</small></div>${bar(0)}</div>`;
-  const off = `<div class="idl-r"><div><b>자리 비움</b><small>1분에 몹 약 ${Math.round(KILLS_PER_MIN * I.rate)}마리 몫의 은자 · 경험치가 쌓여요 · 한 번에 최대 ${I.capH}시간<br>지금 떠나면 ${idlClock(I.capH * H)}에 가득 · 몇 번을 비워도 줄지 않아요</small></div></div>`;   // v814 주간 상한이 없어 막대도 없다
+  const off = `<div class="idl-r"><div><b>자리 비움</b><small>1분에 몹 약 ${Math.round(KILLS_PER_MIN * I.rate)}마리 몫의 은자 · 경험치, ${OFFLINE_TIX_MIN}분마다 장비 뽑기권 1장<br>한 번에 최대 ${I.capH}시간 — 지금 떠나면 ${idlClock(I.capH * H)}에 가득 · 몇 번을 비워도 줄지 않아요</small></div></div>`;   // v814 주간 상한이 없어 막대도 없다
   const note = `<p class="bf-note">${opt.autoGrow ? '자동 성장이 켜져 있어 원정은 저절로 받고 12시간으로 다시 보내요' : '자동 성장을 켜면 원정을 저절로 받고 다시 보내요'}</p>`;
   const acts = [['닫기', null]];
   if (R?.done) acts.push(['받기', idlClaim]);
@@ -7278,16 +7279,17 @@ function retOpen(p2, ag = '') {
   retShown = p2 || null; g.daySnapTick();   // 켜자마자 뜨는 카드에도 「지난번보다」가 있게(첫 틱보다 먼저일 수 있다)
   const L = rcList().filter((x) => x[2] !== 'ret'), n = L.reduce((a, x) => a + x[1], 0), ask = !!p2 && agAskNow();
   const todo = at && g.S.hero.lv >= 32 && g.todayChest().left > 0;   // v739 출석한 김에 — 오늘 할 일도
-  retCard(p2 ? '돌아오셨군요' : '오늘의 출석', { ...(p2 ? { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100), back: p2.back,
-    rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]] } : { rows: [] }),
+  const grow = !todo && !!p2 && !opt.autoGrow && g.S.hero.lv >= 10 && (p2.tix > 0 || growList().length > 0);   // v858 그날 두 번째부터는 받은 것으로 바로 키우기 — 전엔 받고 나서 창을 열어 세 번 더 눌렀다
+  retCard(p2 ? '돌아오셨군요' : '오늘의 출석', { ...(p2 ? { ms: p2.ms, sub: `동안 홀로 ${unitD(p2.kills)}${p2.kills >= 10000 ? ' ' : ''}마리를 잡았어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100), back: p2.back,
+    rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['pull', '뽑기권', p2.tix || 0]] } : { rows: [] }),
     ag, agAsk: ask, note: ask || !p2 ? '' : retXNote() || noteHint(p2), at: at ? retAttend() : '', more: (n ? retLn('rc', 'chest', `받을 보상 ${n}개`, rcText(L)) : '') + (p2?.back && n && (ask || ag) ? '' : sumLine(g.S.daySum)) },   // 줄이 넷을 넘으면 「지난번보다」는 뺀다(낮은 화면에서 단추를 밀어낸다)
-  [...(todo ? [['받고 오늘 할 일까지', null]] : []), [at || n ? '모두 받기' : '받기', null]]);
+  [...(todo ? [['받고 오늘 할 일까지', null]] : grow ? [['받고 한 번에 키우기', null]] : []), [at || n ? '모두 받기' : '받기', null]]);
   const box = $('modal').querySelector('.ret'), bs = [...$('modal').querySelectorAll('.btn-row .btn')], main = bs.at(-1);
   let took = false, timer = 0, say = '', want = false;   // want: 「받고 오늘 할 일까지」를 누른 뒤 급히 한 번 더(어디든) 눌러도 할 일은 그대로 한다
   const shut = () => {
     clearTimeout(timer); if (!box.isConnected || $('modal').classList.contains('hidden')) return;
     coinFly(box.querySelector('.ret-i img, .ra-g .stamp') || main, $('g-gold'), 8); closeModal(); if (say) toast(say); paintHud(); paintRc(true); paintWin();
-    if (want) { todayDo(); save(); paintHud(); }
+    if (want) { if (todo) todayDo(); else growGo(); save(); paintHud(); }
   };
   const take = (go) => {   // 받기는 누르는 순간 한 번 — 도장이 찍히는 0.7초 뒤 저절로 닫힌다(한 번 더 누르면 바로)
     want ||= go; if (took) { shut(); return; } took = true;
@@ -7298,7 +7300,7 @@ function retOpen(p2, ag = '') {
     const c = r && box.querySelector('.ra-g .today'); if (c) { c.classList.remove('today'); c.classList.add('stamp'); c.insertAdjacentHTML('beforeend', '<span class="seal">받음</span>'); buzz(60); }
     if (c && opt.gfx !== 'low') { main.textContent = '받았어요'; timer = setTimeout(shut, 700); } else shut();
   };
-  main.onclick = () => take(false); if (todo) bs[0].onclick = () => take(true);
+  main.onclick = () => take(false); if (todo || grow) bs[0].onclick = () => take(true);
   modalOne = () => main.click();   // 단추가 둘이어도 바깥 누름 · Esc는 받기
 }
 let retShown = null;   // 지금 카드가 보여 주는 방치 몫
@@ -7311,7 +7313,7 @@ function returnQueue() {
   for (const it of q) if (it.kind === 'offline') {
     const p2 = it.p, ag = agLine(retAg), openRet = (() => { const sh = $('modal').querySelector('.sheet'); return !$('modal').classList.contains('hidden') && sh.classList.contains('rets') && !sh.classList.contains('retsm'); })();
     if (openRet) { if (retShown === p2) continue; closeModal(); }   // 카드가 열린 채 또 비웠다 — 새 몫으로 다시(앞 몫은 엔진이 이미 넣음)
-    if (p2.prev) toastLate(`앞서 안 받은 방치 보상도 넣었어요 · 은자 +${unit(p2.prev.gold)}`, true);   // v842 곧 뜨는 카드가 닫힌 뒤에
+    if (p2.prev) toastLate(`앞서 안 받은 방치 보상도 넣었어요 · 은자 +${unit(p2.prev.gold)}${p2.prev.tix ? ` · 뽑기권 +${p2.prev.tix}` : ''}`, true);   // v842 곧 뜨는 카드가 닫힌 뒤에
     whenFree('ret', () => retOpen(p2, ag));
     retAg = { ...agSum };
   }

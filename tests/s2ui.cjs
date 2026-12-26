@@ -1254,17 +1254,17 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => window.__s2.retTest(2 * 3600e3 + 5 * 60000)); await page.waitForSelector('#modal:not(.hidden) .ret'); await page.waitForTimeout(1100);
       const r = await page.evaluate(() => { const n = document.querySelector('.ret-i .ret-n'); return { t: document.querySelector('#modal .sheet h2').textContent, hm: document.querySelector('.ret-t b').textContent, n: +n.dataset.n, txt: n.textContent, done: !!document.querySelector('.ret.ret-done'), pend: window.__s2.g.S.offline.pending?.gold || 0, btns: [...document.querySelectorAll('#modal .btn-row .btn')].map((b) => b.textContent), hero: !!document.querySelector('canvas.ret-hero'), all: !!document.querySelector('#modal .ret-at, #modal .ln-rc'), pics: [...document.querySelectorAll('.ret-i img')].map((i) => i.getAttribute('src').split('/').pop()) }; });
       ok(r.t === '돌아오셨군요' && r.hm === '2:05' && r.n > 0 && r.n === r.pend && r.done && r.txt !== '+0' && r.hero, '돌아옴 카드 — 비운 시간 2:05 · 은자 세어 올림', `${r.hm} ${r.txt}`);
-      ok(r.btns.join('|') === (r.all ? '모두 받기' : '받기') && r.pics[0] === 'silver.webp', '돌아옴 카드 — 단추는 하나(v829) · 출석이나 받을 보상이 함께 있으면 「모두 받기」(v839) · 은자 그림', JSON.stringify([r.btns, r.all]));
+      ok(r.btns.filter((x) => x !== '받고 한 번에 키우기').join('|') === (r.all ? '모두 받기' : '받기') && r.pics[0] === 'silver.webp', '돌아옴 카드 — 받는 단추는 하나(v829) · 키울 것이 있으면 앞에 「받고 한 번에 키우기」(v858) · 출석이나 받을 보상이 함께 있으면 「모두 받기」(v839) · 은자 그림', JSON.stringify([r.btns, r.all]));
       ok(await retFit(), `돌아옴 카드 — 넘치지 않고 단추가 화면 안(${W})`);
       const g0 = await page.evaluate(() => window.__s2.g.S.wallet.gold);
-      await page.click('#modal .btn-row .btn >> nth=0'); await page.waitForTimeout(200);
+      await page.click('#modal .btn-row .btn >> nth=-1'); await page.waitForTimeout(200);
       const g1 = await page.evaluate(() => ({ gold: window.__s2.g.S.wallet.gold, pend: window.__s2.g.S.offline.pending, again: window.__s2.g.claimOffline(), hidden: document.querySelector('#modal').classList.contains('hidden') || !document.querySelector('#modal .ret') }));
       ok(g1.gold - g0 >= r.pend && g1.pend === null && g1.again === null && g1.hidden, '돌아옴 카드 — 받기는 딱 한 번', `+${g1.gold - g0} / ${r.pend}`);
       if (!(await page.$('#modal.hidden'))) { await page.evaluate(() => { const b = document.querySelector('#modal .btn:has-text("나중에")') || [...document.querySelectorAll('#modal .btn')].find((x) => /나중에|확인/.test(x.textContent)); b?.click(); }); await page.waitForTimeout(200); }
       await page.evaluate(() => window.__s2.retTest(30 * 60000)); await page.waitForSelector('#modal:not(.hidden) .ret');
       await page.click('.ret-t'); const sk = await page.evaluate(() => { const n = document.querySelector('.ret-i .ret-n'); return { done: !!document.querySelector('.ret.ret-done'), txt: n.textContent, hm: document.querySelector('.ret-t b').textContent }; });
       ok(sk.done && sk.txt !== '+0' && sk.hm === '0:30', '돌아옴 카드 — 누르면 세기를 건너뜀', sk.txt);
-      await page.click('#modal .btn-row .btn >> nth=0'); await page.waitForTimeout(200);
+      await page.click('#modal .btn-row .btn >> nth=-1'); await page.waitForTimeout(200);
       if (!(await page.$('#modal.hidden'))) { await page.evaluate(() => [...document.querySelectorAll('#modal .btn')].find((x) => /나중에|확인/.test(x.textContent))?.click()); await page.waitForTimeout(200); }
       // 받기 뒤 0.35초부터 출석 창이 예약돼 있다 — 기계가 바쁘면 절전 카드보다 먼저 떴다. 먼저 보고 닫는다
       await page.waitForTimeout(1000); await page.evaluate(() => { const m = document.querySelector('#modal:not(.hidden)'); if (m) [...m.querySelectorAll('.btn')].find((x) => /나중에|확인/.test(x.textContent))?.click(); }); await page.waitForTimeout(200);
@@ -3801,7 +3801,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
           shown.push(await page.evaluate(() => (/받기에 합쳤어요/.test(document.querySelector('#modal .ret-note')?.textContent || '') ? 1 : 0)));
           const more = await page.evaluate(() => { const b = [...document.querySelectorAll('#modal .btn-row .btn')].find((x) => x.textContent === '모두 받기'); b?.click(); return !!b; }); if (!more || i > 8) break; await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(150); }
         return page.evaluate(() => { const g = window.__s2.g, sh = document.querySelector('#modal .sheet'), p = g.S.offline.pending, bs = [...sh.querySelectorAll('.btn-row .btn')], r = bs.map((x) => x.getBoundingClientRect());
-          return { b: bs.map((x) => x.textContent), t: sh.textContent, note: sh.querySelector('.ret-note')?.textContent || '', x: p?.x, kills: p?.kills, gold: p?.gold, n: +sh.querySelector('.ret-i .ret-n').dataset.n,
+          return { b: bs.map((x) => x.textContent).filter((t) => t !== '받고 한 번에 키우기'), t: sh.textContent, note: sh.querySelector('.ret-note')?.textContent || '', x: p?.x, kills: p?.kills, gold: p?.gold, n: +sh.querySelector('.ret-i .ret-n').dataset.n,
             fit: sh.scrollHeight <= sh.clientHeight + 1 && r.length > 0 && r.every((q) => q.top >= 0 && q.bottom <= innerHeight && q.height > 0) }; }); };
       const take = async () => { const r = await page.evaluate(() => { const g = window.__s2.g, w = g.S.wallet.gold; [...document.querySelectorAll('#modal .btn-row .btn')].find((x) => x.textContent === '받기').click(); return [g.S.wallet.gold - w, g.S.offline.pending === null]; }); await page.waitForTimeout(250); return r; };
       // 가) 단추는 「받기」 하나 · 카드의 수 = 받는 수 = 한 배 몫 × 2
@@ -6133,7 +6133,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(!s2.win && !s2.left.length && !s2.sum && s2.stone >= s0.stone + 7 && /모두 받았어요 — 은자 \+/.test(s2.toast) && !w.length, `${tag} 한 번으로 끝 — 저절로 닫히고 · 남은 보상 0 · 뒤따라 뜨는 창 없음`, JSON.stringify([s2, w]));
       // 나) 같은 날 또 돌아오면 — 출석 줄 없이 · 누르면 바로 닫힌다
       await reopen({ hrs: 2, day: 0, lv: 40, n: 5 }); const c = await look(); await page.click('#modal .btn-row .btn.primary'); await page.waitForTimeout(200); const c1 = await st();
-      ok(c.h === '돌아오셨군요' && !c.at && c.btns === (c.rc ? '모두 받기' : '받기') && !c1.win && !c1.pend && c1.n === 5, `${tag} 같은 날 다시 — 출석 줄 없음 · 바로 닫힘`, JSON.stringify([c, c1]));
+      ok(c.h === '돌아오셨군요' && !c.at && c.btns === `받고 한 번에 키우기|${c.rc ? '모두 받기' : '받기'}` && !c1.win && !c1.pend && c1.n === 5, `${tag} 같은 날 다시 — 출석 줄 없음 · 바로 닫힘`, JSON.stringify([c, c1]));
       // 다) 잠깐 비웠다 온 새 날 — 방치 보상 없이 「오늘의 출석」 · 두 번 눌러도 한 번만
       await reopen({ hrs: 0, day: 1, lv: 20, n: 20 }); const d = await look(); await page.screenshot({ path: path.join(OUT, `s2-v839-day-${VW}.png`) });
       await page.evaluate(() => { const x = document.querySelector('#modal .btn-row .btn.primary'); x.click(); x.click(); }); await page.waitForTimeout(150); const d1 = await st();
@@ -6621,6 +6621,27 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         T.innerHTML = ''; S.openKey('hero:0'); await Z(350); S.toast('시험 알림'); await Z(60); o.push(T.style.getPropertyValue('--tb')); return o; });
       ok(r[0].ov <= 10 && r[1].ov <= 12 && r[0].in && r[1].in && r[2] === '' && !errs.length, `v857 ${w}×${h} 바닥 · 위층 어디서도 알림이 무인 몸을 덮지 않는다 · 창이 열리면 전 자리`, JSON.stringify([r, errs])); await ctx.close(); }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '858' || x === 'p858' || x === '844')) {   // v858 비운 동안의 장비 뽑기권
+    console.log('— v858 비운 동안의 장비 뽑기권');
+    for (const [w, h] of [[844, 390], [664, 390], [800, 304], [568, 320], [390, 844]]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: true }), page = await ctx.newPage(), errs = []; await ctx.route(/gstatic\.com/, (r) => r.abort()); page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.evaluate(() => document.querySelector('#modal .jobcard[data-job="sword"]').click()); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)); g.stage().auto = false; g.S.newsV = 99999; g.S.hero.lv = 60; g.hunt = () => { g.lastEvents = []; }; localStorage.setItem('ifu-s2-agAsk', '3');
+        S.retTest(12.5 * 3600e3); for (let i = 0; i < 40 && !document.querySelector('#modal:not(.hidden) .ret'); i++) await Z(100); await Z(1600);
+        const sh = document.querySelector('#modal .sheet'), p = g.S.offline.pending, fit = (e) => e.scrollWidth <= e.clientWidth + 1, box = sh.getBoundingClientRect(), T = [...sh.querySelectorAll('.ret-i')].map((e) => [e.querySelector('small').textContent, e.querySelector('.ret-n').textContent]);
+        const o = { tix: p?.tix, tiles: T, sub: sh.querySelector('.ret-t span').textContent, fit: [...sh.querySelectorAll('.ret-t span, .ret-n, .ret-i small')].every(fit) && sh.scrollHeight <= sh.clientHeight + 1, in: box.top >= 0 && box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 };
+        const w0 = g.S.wallet['ticket:gear']; [...sh.querySelectorAll('.btn-row .btn')].at(-1).click(); o.got = g.S.wallet['ticket:gear'] - w0; for (let i = 0; i < 30 && !document.getElementById('modal').classList.contains('hidden'); i++) await Z(100);
+        g.S.wallet['ticket:exped'] = 0; S.paintIdl(true); document.getElementById('idl').click(); await Z(300); const s2 = document.querySelector('#modal .sheet'), b2 = s2.getBoundingClientRect(); o.idl = [/15분마다 장비 뽑기권 1장/.test(s2.textContent), s2.scrollHeight <= s2.clientHeight + 1, b2.top >= 0 && b2.bottom <= innerHeight + 1 && b2.left >= 0 && b2.right <= innerWidth + 1].join(); return o; });
+      ok(r.tix === 48 && r.tiles.some(([a, n]) => a === '뽑기권' && n === '+48') && !r.tiles.some(([a]) => a === '처치') && /마리를 잡았어요 · 최대 12시간/.test(r.sub) && r.fit && r.in && r.got >= 48, `v858 ${w}×${h} 돌아온 날 카드 — 뽑기권 +48 · 잡은 수는 글줄로 · 안 넘침 · 받으면 지갑에`, JSON.stringify(r));
+      // 그날 두 번째부터 — 「받고 한 번에 키우기」 한 번이면 받고 · 뽑고 · 키운 결과까지 · 자동 성장을 켰으면 없다
+      const q = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), M = document.getElementById('modal'), shut = () => { M.classList.add('hidden'); M.classList.remove('open'); }; [...document.querySelectorAll('#modal .btn')].find((x) => x.textContent === '닫기')?.click(); await Z(200); S.opt.growOk = true; if (g.canAttend()) g.attend(); g.S.wallet['ticket:gear'] = 0;
+        S.retTest(3 * 3600e3); for (let i = 0; i < 40 && !document.querySelector('#modal:not(.hidden) .ret'); i++) await Z(100); await Z(400); const bs = [...document.querySelectorAll('#modal .btn-row .btn')], sh = document.querySelector('#modal .sheet'), o = { b: bs.map((x) => x.textContent), h: bs.map((x) => x.offsetHeight), fit: bs.every((x) => x.scrollWidth <= x.clientWidth + 1) && sh.scrollHeight <= sh.clientHeight + 1, pw: g.power() };
+        bs[0].click(); for (let i = 0; i < 40 && !document.querySelector('#modal:not(.hidden) .gw-pw'); i++) await Z(100); o.res = document.querySelector('#modal .gw-sum')?.textContent || ''; o.up = g.power() > o.pw; o.left = g.S.wallet['ticket:gear']; [...document.querySelectorAll('#modal .btn')].find((x) => x.textContent === '확인')?.click(); await Z(200);
+        S.opt.autoGrow = true; S.retTest(3 * 3600e3); for (let i = 0; i < 40 && !document.querySelector('#modal:not(.hidden) .ret'); i++) await Z(100); await Z(300); o.auto = [...document.querySelectorAll('#modal .btn-row .btn')].map((x) => x.textContent).join(); return o; });
+      ok(q.b[0] === '받고 한 번에 키우기' && q.b.length === 2 && q.h.every((x) => x >= 34) && q.fit && /뽑기/.test(q.res) && q.up && q.left < 10 && !/키우기/.test(q.auto), `v858 ${w}×${h} 「받고 한 번에 키우기」 — 한 번에 받고 뽑고 키운다 · 자동 성장이면 없다`, JSON.stringify(q));
+      ok(r.idl === 'true,true,true' && !errs.length, `v858 ${w}×${h} 방치 쌓임 창 — 15분마다 1장을 알려 준다`, JSON.stringify([r.idl, errs])); await ctx.close(); }
+  }
+
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
