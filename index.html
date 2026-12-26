@@ -260,7 +260,7 @@
     /* 위 가운데: 장 이름 · Stage 진행 */
     #tc { position: absolute; z-index: 20; left: 50%; transform: translateX(-50%); top: var(--st); width: min(300px, 34vw); text-align: center; pointer-events: none; }
     #chap-row { display: inline-flex; align-items: center; gap: 3px; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.7); }
-    #chap-row .ic { width: 15px; height: 15px; color: var(--gold); }
+    #chap-row .ic { width: 15px; height: 15px; color: var(--gold); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.95)); }   /* v851 이끼 낀 발판 위에서도 핀이 보이게 */
     #sp { position: relative; margin-top: 3px; height: 16px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); overflow: hidden; }
     #sp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #d49a2a, #ffd56a); transition: width .25s; }
     #sp.boss #sp-fill { background: linear-gradient(90deg, #7f1d1d, #ef4444); transition: none; }

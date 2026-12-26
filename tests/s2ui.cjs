@@ -6439,6 +6439,30 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(Object.values(rs).every((r) => r.on && r.t <= 12 && r.b <= 84 && r.w >= 150 && !r.ov.length && r.ep !== '잘림'), 'v850 좁은 화면 · 세워 든 화면에서도 막대가 얼굴 상자 · 메뉴와 겹치지 않는다', JSON.stringify(rs));
     ok(!errs.length, 'v850 오류 없음', errs.join('|').slice(0, 200));
   }
+  // v851 길 안내 — 손대지 않으면 저절로 넘어가고 마지막엔 어둠을 걷는다 · 손을 대면 「뽑으러 가기」만 다시 · 무공 그림 미리 받기
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '851' || x === 'p851' || x === '844')) {
+    console.log('— v851 길 안내가 어두운 채로 멈춰 있지 않게 · 무공 그림 미리');
+    const mk = async (coach) => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); await ctx.addInitScript((c) => { window.__s2coach = c; }, coach); const page = await ctx.newPage(); page.setDefaultTimeout(15000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal .jobcard[data-job="sword"]'); return { ctx, page, errs }; };
+    const at = (page) => page.evaluate(() => ({ step: document.querySelector('#coach')?.dataset.step || '', done: localStorage.getItem('ifu.s2.coach'), i: window.__s2.coachStep() }));
+    { const { ctx, page, errs } = await mk(true); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#coach .co-hole'); const a = await at(page);
+      const idle = async (ms) => { await page.evaluate((m) => window.__s2.coachIdle(m), ms); await page.waitForTimeout(650); return at(page); };
+      const b1 = await idle(4000), b2 = await idle(6000), b3 = await idle(12000), b4 = await idle(21000);
+      ok(a.step === '1' && b1.step === '1' && b2.step === '2' && b3.step === '3' && b4.step === '' && b4.i === -1 && b4.done === null, 'v851 지켜보기만 하는 사람 — 길 안내가 저절로 넘어가고 끝에는 어둠이 걷힌다(전엔 1/3에서 끝없이 어두웠다)', JSON.stringify([a, b1, b2, b3, b4]));
+      await page.waitForTimeout(1600); const c0 = await at(page);   // 손을 안 대면 그대로
+      await page.evaluate(() => { const e = new PointerEvent('pointerdown', { bubbles: true }); document.getElementById('cv').dispatchEvent(e); }); await page.waitForSelector('#coach .co-hole', { timeout: 5000 }).catch(() => {}); const c1 = await at(page), t1 = await page.evaluate(() => document.querySelector('#coach .co-next')?.textContent || '');
+      ok(c0.step === '' && c1.step === '3' && t1 === '뽑으러 가기', 'v851 돌아와 화면에 손을 대면 마지막 걸음만 다시 보인다', JSON.stringify([c0, c1, t1]));
+      await page.evaluate(() => document.querySelector('#coach .co-skip').click()); await page.waitForTimeout(900); const c2 = await at(page); ok(c2.step === '' && c2.done === 'done', 'v851 「나중에」를 누르면 끝낸 것으로 — 다시 안 뜬다', JSON.stringify(c2));
+      ok(errs.length === 0, 'v851 길 안내 — 오류 없음', errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+    { const { ctx, page, errs } = await mk(true); await page.click('#modal .jobcard[data-job="bow"]'); await page.waitForSelector('#coach .co-hole');   // 접어 둔 사이 뽑아 본 사람
+      for (const ms of [10000, 12000, 21000]) { await page.evaluate((m) => window.__s2.coachIdle(m), ms); await page.waitForTimeout(650); }
+      await page.evaluate(() => { window.__s2.g.S.gacha.pulls = 10; }); await page.waitForTimeout(1000); await page.evaluate(() => document.getElementById('cv').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.waitForTimeout(1200); const d = await at(page);
+      ok(d.step === '' && d.done === 'done', 'v851 접어 둔 사이 장비를 뽑아 봤으면 다시 안 띄운다', JSON.stringify(d)); ok(errs.length === 0, 'v851 길 안내(뽑아 본 사람) — 오류 없음', errs.slice(0, 3).join(' | '));
+      // 무공 그림 — 처음 무공(찌르기 한 장)이 첫 시전 전에 와 있고, 목록의 그림은 다 있는 파일이다
+      const L = await page.evaluate(async () => { const w = window.__s2.warm, all = new Set(), J = ['sword', 'spear', 'fist', 'bow', 'mage']; for (const j of J) for (const u of w(j, [0, 1, 3, 4, 5, 7, 8, 9].map((i) => `${j}_${i}`), ['taiji', 'petal', 'eye', 'orb', 'dash', 'ult'])) all.add(u); const bad = []; for (const u of all) { const r = await fetch(u, { method: 'HEAD' }); if (!r.ok) bad.push(u); } return { n: all.size, bad, first: w('bow', ['bow_0'], []), ult: w('sword', ['sword_9'], []) }; });
+      ok(L.n > 40 && L.bad.length === 0 && L.first.length === 2 && L.ult.includes('art/jfx/cut-sword.jpg') && L.ult.includes('art/bfx/sword-rain.jpg'), 'v851 미리 받을 그림 — 처음엔 둘뿐 · 궁극기는 장면 그림까지 · 목록의 파일이 모두 있다', JSON.stringify(L).slice(0, 400));
+      await page.waitForFunction(() => performance.now() > 7000); const got = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.initiatorType === 'img' && /bow_(line|hit)\.webp/.test(r.name)).length); ok(got === 2, 'v851 들어와 5초 뒤 — 지금 무공의 그림이 와 있다', String(got));
+      await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
