@@ -73,7 +73,7 @@
     #res.win .rtitle { background: linear-gradient(180deg, #fff7d6, #f2c14e 55%, #c9821f); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 6px rgba(232,180,60,.45)); }
     #res.lose .rtitle { color: #e9a99f; }
     #res .rmeta { position: relative; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: rgba(255,255,255,.6); }
-    #res .rmeta b { color: #fff; font-variant-numeric: tabular-nums; }
+    #res .rmeta b { color: #fff; font-variant-numeric: tabular-nums; } #res .rmeta .rmore, #res .rmeta .rmore b { color: #86efac; }
     #res .rtiles { position: relative; display: flex; justify-content: center; gap: 10px; margin: 14px 0 10px; }
     #res .rt { width: 92px; padding: 9px 4px 7px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; align-items: center; gap: 3px; opacity: 0; animation: rtile .34s cubic-bezier(.2,1.5,.4,1) var(--d) forwards; }
     #res .rt .coin { width: 26px; height: 26px; }
@@ -286,7 +286,7 @@
     #contest-pop { display: none; position: absolute; top: -1px; bottom: -1px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px 3px #ffe9a8; }
     #contest-pop.on { display: block; animation: cb-pop .42s ease-out both; }
     @keyframes cb-pop { 0% { transform: scale(7, 1.6); opacity: 1; } 35% { transform: scale(1.6, 1.3); opacity: 1; } 100% { transform: scale(1, 1); opacity: 0; } }
-    #contest-sub { color: rgba(255,255,255,.7); font-size: 11px; }
+    #contest-sub { color: rgba(255,255,255,.7); font-size: 11px; } #contest-hud.over #contest-sub { color: #ffd56a; font-weight: 700; }   /* v840 연장전 */
     /* v636 기세동 — 기세 막대(처치마다 1단 · 끝 50단) */
     #sg-row { display: none; align-items: center; gap: 6px; margin: 1px 0 2px; } #contest-hud.sg #sg-row { display: flex; }
     #sg-n { flex: none; min-width: 58px; font-size: 11.5px; font-weight: 900; color: #fdba74; font-variant-numeric: tabular-nums; }
@@ -879,8 +879,7 @@
     .pwpop { position: fixed; left: calc(var(--sl, 0px) + 150px); top: calc(var(--st, 0px) + 6px); z-index: 60; pointer-events: none; display: flex; align-items: baseline; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.6); animation: pwpop 1.8s ease forwards; font-variant-numeric: tabular-nums; }
     .pwpop small { font-size: 11px; color: rgba(255,255,255,.7); } .pwpop b { font-size: 18px; font-weight: 900; } .pwpop em { font-style: normal; font-size: 12px; font-weight: 800; }
     .pwpop.up b, .pwpop.up em { color: #86efac; text-shadow: 0 0 10px rgba(134,239,172,.6); } .pwpop.dn b, .pwpop.dn em { color: #fca5a5; }
-    html.rot .pwpop { left: 150px; }
-    @keyframes pwpop { 0% { opacity: 0; transform: translateY(10px) scale(.8); } 12% { opacity: 1; transform: translateY(0) scale(1.08); } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+    @keyframes pwpop { 0% { opacity: 0; transform: translateY(10px) scale(.8); } 12% { opacity: 1; transform: translateY(0) scale(1.05); } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
     #pw.pwup { animation: pwflash .7s ease; } #pw.pwdn { animation: pwflashdn .7s ease; }
     @keyframes pwflash { 30% { color: #86efac; text-shadow: 0 0 12px #86efac; transform: scale(1.15); } } @keyframes pwflashdn { 30% { color: #fca5a5; } }
     #lootbox { position: fixed; right: calc(var(--sr, 0px) + 12px); top: calc(var(--st, 0px) + 96px); z-index: 55; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
@@ -918,7 +917,7 @@
     html.w800 .sband { gap: 6px; padding: 0 9px; } html.w800 .sband small, html.w720 .sband span em { display: none; } html.w800 .sband b { font-size: 12.5px; } html.w800 .sband span { font-size: 11.5px; } html.w720 .sband span .coin:first-of-type { margin-left: 0; }
     @keyframes sband { 0% { opacity: 0; transform: translateY(-8px) scale(.94); } 8% { opacity: 1; transform: scale(1.06); } 14% { transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
     @media (prefers-reduced-motion: reduce) { .sband { animation: none; } }
-    .cbban.ult b { color: #f87171; font-size: 40px; } .cbban.stun b { color: #fde68a; } .cbban.win { animation-duration: 1.6s; } .cbban.win b { color: #fff; font-size: 46px; text-shadow: 0 0 18px #facc15, 0 0 36px #f59e0b; }
+    .cbban.ult b { color: #f87171; font-size: 40px; } .cbban.stun b { color: #fde68a; } .cbban.over b { color: #ffd56a; font-size: 40px; text-shadow: 0 0 16px rgba(248,113,113,.9), 0 3px 10px #000; } .cbban.win { animation-duration: 1.6s; } .cbban.win b { color: #fff; font-size: 46px; text-shadow: 0 0 18px #facc15, 0 0 36px #f59e0b; }
     /* 전직 사다리(jb-) — 왼쪽 무인 · 오른쪽 차수 카드 다섯 · 전직 순간 띠 */
     .jb { display: grid; grid-template-columns: minmax(150px, 34%) 1fr; gap: 10px; align-items: start; }
     .jb-side { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; background: radial-gradient(ellipse at 50% 70%, #2a2113, #120e09 75%); border: 1px solid #e8c26a33; border-radius: 12px; padding: 6px 6px 8px; }
@@ -2214,8 +2213,9 @@
     html.w800 #btn-boss { left: calc(var(--sl) + 204px); transform: none; top: calc(var(--st) + 146px); }
     html.w800 body:has(#bf:not(.hidden)) #btn-boss { top: calc(var(--st) + 188px); }   /* v710 단약 칩을 통째로 덮었다 → 그 아래로 */
     html.w800:not(.w720) .lvb { bottom: 52px; }   /* v710 봇짐 칩이 아래 메뉴 「캐릭터」와 겹쳤다 → 메뉴 위로 */
-    .pwpop { left: calc(var(--sl, 0px) + 62px); top: calc(var(--st, 0px) + 2px); }
-    html.w800 .pwpop { padding: 2px 8px; gap: 4px; } html.w800 .pwpop small { display: none; } html.w800 .pwpop b { font-size: 14px; } html.w800 .pwpop em { font-size: 11px; } html.w720 .pwpop em { display: none; }
+    /* v840 전투력 숫자 바로 아래 줄(직업 이름 자리)에 — 전엔 바뀌는 바로 그 숫자를 덮었고, 넓은 화면은 긴 수가 Stage 줄 앞머리를, 세워 든(돌린) 화면은 늘 사냥터 이름을 덮었다. 넘치면 화면.js pwFit이 줄인다 */
+    .pwpop { left: calc(var(--sl, 0px) + 60px); top: calc(var(--st, 0px) + 17px); padding: 1px 9px; gap: 5px; background: rgba(10,14,20,.86); transform-origin: 0 50%; white-space: nowrap; } .pwpop small { display: none; } .pwpop b { font-size: 15px; line-height: 1.3; } .pwpop em { font-size: 11px; }
+    html.w720 .pwpop em, .pwpop.xs em { display: none; }
     /* v638 다듬기
        · 창이 열려 있을 때 알림(업적 달성 · 새 장비 장착 · 한 줄 알림)이 창 내용 · 단추(모두 받기 · 바꾸기 …)를 가리던 것 → 창 머리 줄의 빈 자리(제목과 은자 사이)로 작게, 한 줄 알림은 창 아래 끝으로
        · 들판 왼쪽 아래 기록 줄은 한 줄씩(길면 …) — 네댓 줄로 접혀 사냥터를 덮던 것

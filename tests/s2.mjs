@@ -4036,5 +4036,36 @@ console.log('\n=== v838 이미 깬 칸 — 사냥 칸 ↔ 도전 칸 ===');
   { let bad = 0, n = 0; for (let d = 0; d < 40; d++) { const g = mk(60, 40, 58, 'sword', { home: 40 }); g.S.seed = d + 1; g.tick(T0 + d * 86400e3); g.waitHere(); const x = g.bountySt().list.find((q) => q.kind === 'stage'); if (x) { n++; if (x.target > 40) bad++; } } ok(n > 0 && bad === 0, '현상수배의 칸은 사냥 칸보다 앞이 아니다', `${n}일 · 어긋남 ${bad}`); }
 }
 
+console.log('\n=== v840 첫 접속의 벽 — 연장전 · 쓰러져 물러나면 5분 뒤 다시 ===');
+{
+  const { OVERTIME, RETREAT_BACK_MS, STAGE_BOSS_MS } = await import('../js/s2/game.js'), T0 = 1.8e12;
+  const mk = (lv, idx, o = {}, job = 'sword') => { const g = new Game(newGame(job, T0, 5), T0); if (lv > 1) g.addExp(EX.cumExp(lv)); g.tick(T0); const T = g.stage(); Object.assign(T, { idx, top: idx, auto: true, kills: 0 }, o); g.feed.length = 0; return g; };
+  const run = (g, sec, f) => { const L = []; for (let i = 0; i < sec; i++) { g.tick(g.now + 1000); g.hunt(1000); for (const e of g.feed.splice(0)) L.push(e); if (f && f(L)) break; } return L; };
+  // 두목 체력을 p‰만 남기고 시간이 거의 다 된 때로(무인은 약해서 그 사이 못 잡는다)
+  const near = (g, p) => { g.stage().kills = STAGE_KILLS; g.challenge(); g.feed.length = 0; const F = g.bossFight, m = F.mobs.find((x) => x.kind === 'boss'); m.hp = Math.round(m.st.hp * p / 1000); F.t = F.limitMs - 200; return F; };
+  // 1) 칸 두목 — 15% 이하면 12초 더, 한 번만
+  { const g = mk(5, 48), F = near(g, 119), L = run(g, 1), o = L.find((e) => e.k === 'overtime'); ok(o && o.ms === 12000 && o.left === 12 && F.limitMs === STAGE_BOSS_MS + 12000 && g.bossFight === F && F.over === 12000 && OVERTIME.hpP === 150, '연장전 — 칸 두목 체력 12%면 12초 더', JSON.stringify([o, F.limitMs]));
+    F.t = F.limitMs - 200; const M = run(g, 1), f = M.find((e) => e.k === 'stage-fail'); ok(!g.bossFight && f && !M.some((e) => e.k === 'overtime') && f.over === 12000 && f.limitMs === 72000, '연장전은 한 번만 — 그래도 못 잡으면 진다', JSON.stringify(f)); }
+  // 2) 15%를 넘게 남겼으면 그대로 진다 · 장 두목은 30초
+  { const g = mk(5, 48); near(g, 179); const L = run(g, 1); ok(!g.bossFight && L.some((e) => e.k === 'stage-fail' && e.bossLeft === 18 && !e.over) && !L.some((e) => e.k === 'overtime'), '두목 체력이 18%면 연장전 없음'); }
+  { const g = mk(5, 50), F = near(g, 100), L = run(g, 1), o = L.find((e) => e.k === 'overtime'); ok(o && o.ms === 30000 && F.limitMs === 180000 && !!g.bossFight, '장 두목은 30초 더(150 → 180초)', JSON.stringify(o)); }
+  // 3) 토벌 · 연습은 그대로
+  { const g = mk(60, 50); g.S.chb = { 1: 1 }; g.raid(1); const F = g.bossFight, m = F.mobs.find((x) => x.kind === 'boss'); m.hp = Math.round(m.st.hp * 0.1); m.st = { ...m.st, def: 1e9 }; F.t = F.limitMs - 200; g.feed.length = 0; const L = run(g, 1); ok(!L.some((e) => e.k === 'overtime'), '토벌에는 연장전이 없다', JSON.stringify(L.map((e) => e.k))); }
+  // 4) 연장전에서 잡으면 이긴 것
+  { const g = mk(60, 48), F = near(g, 100), m = F.mobs.find((x) => x.kind === 'boss'); F.hero.x = m.x - 400; F.t = F.limitMs - 50; const hp = m.hp, L = run(g, 14, () => !g.bossFight), w = L.find((e) => e.k === 'stage-clear'); ok(w && w.idx === 48 && g.stage().top === 49, '연장전에서 잡으면 칸을 깬 것', JSON.stringify([hp, w && [w.ms, w.over], L.map((e) => e.k)])); }
+  // 5) 지난번보다 — 같은 칸에서 진 기록 · 이기면 지운다
+  { const g = mk(5, 48); near(g, 399); const a = run(g, 1).find((e) => e.k === 'stage-fail'); near(g, 249); const c = run(g, 1).find((e) => e.k === 'stage-fail'); ok(a.prevLeft === 0 && a.bossLeft === 40 && c.prevLeft === 40 && c.bossLeft === 25 && Game.load(g.save(), g.now).stage().lost?.[1] === 25, '진 창에 지난번 도전에서 남긴 체력(저장에도)', JSON.stringify([a.prevLeft, c.prevLeft, c.bossLeft]));
+    g.stage().kills = STAGE_KILLS; g.challenge(); g.endChallenge(true); ok(!g.stage().lost, '이기면 지운다'); }
+  // 6) 최고 칸 몹에게 쓰러져 물러났으면 5분 뒤 다시 — 잡아 둔 처치부터 · 두목에게 진 것이면 더 강해질 때까지
+  { const g = mk(1, 60, { home: 55 }), T = g.stage(), L = run(g, 400, (x) => x.some((e) => e.k === 'retreat')), tk = T.tk; ok(L.some((e) => e.k === 'retreat' && !e.farm) && T.idx === 55 && T.failTo === g.now + RETREAT_BACK_MS && !g.autoReady(), '물러난 때부터 5분을 잰다', JSON.stringify([T.idx, T.failTo - g.now]));
+    T.cap = 55; const q = Game.load(g.save(), g.now); ok(q.stage().failTo === T.failTo, '5분은 저장했다 불러와도 이어진다');
+    g.now = T.failTo - 2000; T.failLv = 99; const M = run(g, 1), at = T.idx; const N = run(g, 2), p = N.find((e) => e.k === 'push'); ok(!M.some((e) => e.k === 'push') && at < 60 && p && p.rest === 1 && p.kills === tk && T.idx === 60 && !T.failTo, '5분이 지나면 최고 칸으로 — 강해져서가 아니라는 표시(rest) · 잡아 둔 처치부터', JSON.stringify([at, p]));
+    { const c = mk(60, 30, { idx: 25, top: 30, home: 25 }), C = c.stage(); c.waitHere(); C.failTo = c.now + 86400000; ok(c.restMs() === 0 && c.autoReady(), '기기 시계를 되돌려 남은 시간이 5분을 넘으면 기다리지 않는다'); C.failTo = c.now + 60000; ok(c.restMs() === 60000 && !c.autoReady(), '1분 남았으면 1분'); }
+    const h = mk(60, 30, { idx: 25, top: 30, home: 25 }), H = h.stage(); h.climb(); H.kills = STAGE_KILLS; h.challenge(); h.endChallenge(false); ok(H.idx === 25 && !H.failTo && !h.autoReady(), '두목에게 진 것은 시간으로 풀리지 않는다', JSON.stringify([H.idx, H.failTo]));
+    h.S.hero.lv++; h.feed.length = 0; const P = run(h, 1).find((e) => e.k === 'push'); ok(P && !P.rest, '강해져서 다시 가는 것은 rest가 아니다', JSON.stringify(P)); }
+  // 7) 지도에서 다른 칸에 다녀와도 5분은 그대로
+  { const g = mk(60, 30, { idx: 25, top: 30, home: 25 }), T = g.stage(); g.waitHere(); T.failTo = g.now + 200000; const to = T.failTo; T.failLv = 60; g.goStage(12); const mid = T.failTo; g.backHome(); ok(!mid && T.idx === 25 && T.failTo === to, '고른 칸에 다녀와도 남은 시간은 그대로', JSON.stringify([mid, T.failTo - g.now])); }
+}
+
 console.log(`\n${fail === 0 ? '전부 통과' : `문제 ${fail}건`}\n`);
 process.exit(fail ? 1 : 0);

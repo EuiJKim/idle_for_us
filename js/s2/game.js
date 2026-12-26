@@ -132,6 +132,8 @@ export const DG_SIDE = {
   growth: { n: 16 },                                    // 수련장: 16마리 다 잡기 · 90초
 };
 export const AUTO_RETRY_PW = 50;
+export const RETREAT_BACK_MS = 300000;   // v840 도전 칸 몹에게 쓰러져 물러났으면(두목에게 진 것이 아니면) 이만큼 뒤 다시 — 잡아 둔 처치는 남아 있어 몇 번이면 두목 앞에 선다. 전엔 레벨업 · 전투력 +5%까지 기다려 첫날 15분을 두목도 못 보고 서 있었다
+export const OVERTIME = { hpP: 150, p: 200 };   // v840 연장전 — 시간이 다 됐을 때 두목 체력이 15% 이하면 제한 시간의 20%만큼 한 번 더(칸 두목 12초 · 장 두목 30초 · 토벌 · 연습 · 던전은 그대로)
 export const RETREAT_DEATHS = 3;   // v527 자동 사냥 중 한 칸에서 이만큼 쓰러지면 앞 칸으로 물러난다(다시 나아가기는 더 강해진 뒤)   // 자동 재도전: 진 때보다 전투력 +5%(또는 레벨업)   // 칸 두목은 기준 무인으로 20초 남짓(사냥터 두목의 절반)
 
 export function newGame(job = 'sword', nowMs = 0, seed = 1) {
@@ -686,12 +688,13 @@ export class Game {
   //   · 사냥 칸은 안 쓰러지고 잡은 수(calm)로 하나씩 오르고, 버거우면 하나 내려간다 — 내려온 칸(cap)은 더 강해질 때까지 다시 안 오른다
   //   · 지도 · 요괴록 · 현상수배에서 고른 칸(pin)에는 더 강해질 때까지 머문다. 오늘 보상이 남은 장 두목 칸이면 한 번 싸우고 사냥하던 칸으로
   toStage(n, kills = 0) { const T = this.stage(); T.idx = n; T.kills = kills; T.dn = 0; T.dnIdx = n; T.calm = 0; }
-  waitHere() { const T = this.stage(); T.failIdx = T.idx; T.failLv = this.S.hero.lv; T.failPw = this.power(); this.loopSync(); }   // 다시 나아갈 잣대를 지금 힘으로 · v827 「칸 두목 잡기」 임무는 다른 것으로
-  climb() { const T = this.stage(); if (T.idx < T.top && !T.pin) T.home = T.idx; this.toStage(T.top, Math.min(STAGE_KILLS, T.tk || 0)); T.failIdx = 0; T.push = 1; T.cap = 0; T.pin = 0; T.back = 0; }
+  waitHere() { const T = this.stage(); T.failIdx = T.idx; T.failLv = this.S.hero.lv; T.failPw = this.power(); T.failTo = 0; this.loopSync(); }   // 다시 나아갈 잣대를 지금 힘으로 · v827 「칸 두목 잡기」 임무는 다른 것으로
+  climb() { const T = this.stage(); if (T.idx < T.top && !T.pin) T.home = T.idx; this.toStage(T.top, Math.min(STAGE_KILLS, T.tk || 0)); T.failIdx = 0; T.failTo = 0; T.push = 1; T.cap = 0; T.pin = 0; T.back = 0; }
   pushUp(hand = false) {
     const T = this.stage(), from = T.idx;
     if (from >= T.top || this.bossFight || this.dg) return false;
-    this.climb(); this.feed.push({ k: 'push', from, idx: T.idx, kills: T.kills, hand });
+    const rest = !hand && T.failIdx === from && !this.grown() ? 1 : 0;   // v840 강해져서가 아니라 5분이 지나서
+    this.climb(); this.feed.push({ k: 'push', from, idx: T.idx, kills: T.kills, hand, rest });
     return true;
   }
   homeOf(from) { const h = this.stage().home; return h > 0 && h < from ? h : Math.max(1, from - 1); }
@@ -720,14 +723,14 @@ export class Game {
     if (this.bossFight) return false;
     if (n >= T.top) { if (T.idx < T.top) this.climb(); return true; }
     if (T.idx >= T.top) T.tk = T.kills; else if (!T.pin) T.home = T.idx;
-    if (!T.pin) T.back = [T.idx, T.kills, T.auto && !this.autoReady() ? T.failLv : 0, T.failPw || 0];
+    if (!T.pin) T.back = [T.idx, T.kills, T.auto && !this.autoReady() ? T.failLv : 0, T.failPw || 0, T.failTo || 0];
     this.toStage(n); T.cap = 0; T.push = 0; T.pin = T.auto ? n : 0; if (T.auto) this.waitHere();
     return true;
   }
   backHome() {   // 고른 칸에서 떠나기 전 칸으로 — 처치 수 · 기다리던 잣대도 그대로(기다리던 것이 아니면 하던 도전을 잇는다)
-    const T = this.stage(), [n, k, lv, pw] = T.back || [T.top, T.tk || 0, 0, 0];
+    const T = this.stage(), [n, k, lv, pw, to] = T.back || [T.top, T.tk || 0, 0, 0, 0];
     this.toStage(Math.min(n, T.top), k); T.pin = 0; T.push = 0; T.back = 0;
-    if (lv) { T.failIdx = T.idx; T.failLv = lv; T.failPw = pw; this.loopSync(); } else T.failIdx = 0;
+    if (lv) { T.failIdx = T.idx; T.failLv = lv; T.failPw = pw; T.failTo = to || 0; this.loopSync(); } else T.failIdx = 0;
   }
   farming() { const T = this.stage(); return !!T.auto && T.idx < T.top; }   // 자동이고 최고 칸보다 아래에서 사냥 중
   // 「두목 도전」 — 자동으로 사냥 칸에 있으면 최고 칸으로(잡아 둔 처치가 차 있으면 바로 두목) · 직접 고른 칸이거나 자동이 꺼져 있으면 그 칸 두목
@@ -737,9 +740,10 @@ export class Game {
   chbLeft(n) { const ch = Math.ceil(n / 10); return this.isChapterBoss(n) && !!this.S.chb?.[ch] && this.S.chbDay?.[ch] !== dayKey(this.now); }   // 다시 깬 보상(CB_REPEAT)이 오늘 남은 장 두목 칸
   // v526 칸 두목에 지면 자동 재도전은 더 강해진 뒤(레벨업 · 전투력 +AUTO_RETRY_PW‰) — 같은 두목에 계속 지며 접속 시간을 버리지 않게.
   //   그 사이는 그 칸 사냥(반복 사냥). 손으로 누르는 「도전」은 언제든.
-  autoReady() {
+  autoReady() { const T = this.stage(); return T.failIdx !== T.idx || (T.failTo > 0 && !this.restMs()) || this.grown(); }
+  restMs() { const d = (this.stage().failTo || 0) - this.now; return d > 0 && d <= RETREAT_BACK_MS ? d : 0; }   // v840 물러난 뒤 다시 갈 때까지 남은 시간(시계를 되돌려 5분보다 멀어졌으면 기다리지 않는다)
+  grown() {   // 진 때 · 물러난 때보다 강해졌나
     const T = this.stage();
-    if (T.failIdx !== T.idx) return true;
     return this.S.hero.lv > (T.failLv || 0) || this.power() * 1000 >= (T.failPw || 0) * (1000 + AUTO_RETRY_PW);
   }
   // v759 자동이 기다리는 중이면 다시 나아갈 전투력(안 기다리면 0)
@@ -811,6 +815,13 @@ export class Game {
     F.limitMs = chb ? CB.limitMs : STAGE_BOSS_MS;
     return F;
   }
+  // v840 연장전 — 두목을 거의 다 잡았는데 시간이 다 되면 한 번 더. 1% 남기고 지던 것이 아슬아슬한 승리가 된다(첫날 봇 넷이 3장 두목에게 3~16% 남기고 져서 15~50분을 서 있었다)
+  overtime(F) {
+    if (F.over || F !== this.bossFight || F.def.raid) return false;
+    const m = F.mobs.find((x) => x.kind === 'boss'); if (!m || m.hp * 1000 > m.st.hp * OVERTIME.hpP) return false;
+    const ms = Math.round(F.limitMs * OVERTIME.p / 1000); F.over = ms; F.limitMs += ms;
+    this.feed.push({ k: 'overtime', ms, left: Math.ceil((m.hp / m.st.hp) * 100) }); return true;
+  }
   // v765 들판 두목 미루기 — 던전 · 탑에 들어가려고 물러난다. 진 것이 아니라서 처치 칸 · 재도전 조건은 그대로, 자동 도전만 BOSS_HOLD 동안 쉰다(안 그러면 들어가기 전에 다시 시작한다)
   shelveBoss() { if (!this.bossFight || this.bossFight.def.raid) return false; this.bossFight = null; this.outfitBack(); this.bossHold = this.now + BOSS_HOLD; return true; }
   leaveRaid() { if (!this.bossFight?.def.raid) return false; this.endChallenge(false); return true; }   // v712 토벌 · 연습 그만두기(횟수는 이미 썼다)
@@ -840,6 +851,7 @@ export class Game {
     if (this.bossFight?.def.raid) return this.endRaid(win);
     const T = this.stage(), L = T.idx, BF = this.bossFight, ms = BF ? BF.t : 0, deaths = BF ? BF.deaths : 0, bm = BF?.mobs.find((m) => m.kind === 'boss'), bossLeft = !win && bm ? Math.ceil((bm.hp / bm.st.hp) * 100) : 0;
     this.bossFight = null;
+    const prevLeft = !win && T.lost?.[0] === L ? T.lost[1] : 0; T.lost = win ? 0 : [L, bossLeft];   // v840 지난번 도전에서 남긴 두목 체력(같은 칸)
     const fresh = L >= (T.top || 1), calm = !T.dn, pushed = !!T.push;   // v838 fresh: 처음 깨는 칸 · calm: 그 칸 몹은 버틸 만했다
     if (win) {
       if (fresh) { if (calm) T.home = L; T.tk = 0; T.idx = Math.min(STAGE_END, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; T.cap = 0; }
@@ -869,7 +881,7 @@ export class Game {
         else { const dd = (this.S.chbDay ??= {}), dk = dayKey(this.now); if (dd[ch] !== dk) { dd[ch] = dk; chb.stones = CB_REPEAT.stones; chb.tix2 = CB_REPEAT.tix; this.S.wallet['item:stone'] = (this.S.wallet['item:stone'] || 0) + chb.stones; this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + chb.tix2; } }   // 다시 깬 보상은 장마다 하루 한 번
       }
     }
-    this.feed.push({ k: win ? 'stage-clear' : 'stage-fail', idx: L, rewardMin: paid ? 2 : 0, again: win && !fresh, gold, tix, ms, deaths, bossLeft, next: T.idx, limitMs: BF?.limitMs || 0, chb, clean });
+    this.feed.push({ k: win ? 'stage-clear' : 'stage-fail', idx: L, rewardMin: paid ? 2 : 0, again: win && !fresh, gold, tix, ms, deaths, bossLeft, prevLeft, over: BF?.over || 0, next: T.idx, limitMs: BF?.limitMs || 0, chb, clean });
   }
   // 손 조작 — 방향(누르는 동안) · 점프 · 내려가기 · 무공 · 자동 켜고 끄기(세이브에 남음)
   hold(dir) { this.ensureFight().press({ dir }); }
@@ -896,7 +908,7 @@ export class Game {
     const end = F.t + ms;
     while (F.t < end) {
       F.step();
-      if (F.def.boss && (F.killsBy.boss || F.t >= F.limitMs)) break;
+      if (F.def.boss && (F.killsBy.boss || (F.t >= F.limitMs && !this.overtime(F)))) break;
     }
     let n = 0;
     const mxc = this.mxHunt(F);   // v636 요괴록 — 셀 싸움이면 그 장 칸 수
@@ -931,6 +943,7 @@ export class Game {
           T.dn = (T.dn || 0) + d; T.calm = 0;
           if (T.dn >= RETREAT_DEATHS && T.idx > 1) {
             const farm = T.idx < T.top, from = farm ? this.stepDown() : this.fallBack(T.kills);
+            if (!farm) T.failTo = this.now + RETREAT_BACK_MS;
             this.feed.push({ k: 'retreat', from, idx: T.idx, slow: !F.deaths, farm });   // slow: 쓰러지진 않았고 처치가 느렸을 뿐(v759) · farm: 사냥 칸을 하나 내린 것(도전에서 물러난 것이 아님)
           }
         } else if (n) { T.calm = (T.calm || 0) + n; if (T.calm >= FARM.calm) T.dn = 0; if (T.calm >= FARM.creep) this.creepUp(); }

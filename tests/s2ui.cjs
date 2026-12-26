@@ -251,13 +251,13 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         return { a, b, rel, c: window.__s2.wake() }; });
       ok(w.a.lock && w.a.want && !w.b.lock && w.rel === 1 && w.c.lock, 'v586 화면 켜 두기 — 잡고 · 설정에서 끄면 놓고 · 켜면 다시', JSON.stringify(w)); }
     // v587 위 「절전」 단추 → 바로 절전 · 절전 중에도 처치 · 은자 · 경험치가 오른다(초당 4번 · 안 그림)
-    { await page.evaluate(() => { const g = window.__s2.g; if (g.bossFight) g.endChallenge(false); });
+    { await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); if (g.bossFight) g.endChallenge(false); window.__au587 = T.auto; T.auto = false; });   // v840 재는 6초 동안 두목 도전이 시작되면 처치가 그대로다 — 그동안만 자동 도전을 끈다
       const b0 = await page.evaluate(() => { const g = window.__s2.g; return { k: g.S.kills, gold: g.S.wallet.gold, x: g.S.hero.exp + g.S.hero.lv * 1e15 }; });
       await page.click('#b-saver'); await page.waitForTimeout(500);
       ok(await page.isVisible('#saver') && await page.evaluate(() => window.__s2.saverOn()), 'v587 위 절전 단추 → 바로 절전');
       await page.waitForTimeout(6000);
       const b1 = await page.evaluate(() => { const g = window.__s2.g; return { k: g.S.kills, gold: g.S.wallet.gold, x: g.S.hero.exp + g.S.hero.lv * 1e15, txt: document.querySelector('#saver span')?.textContent }; });
-      ok(b1.k > b0.k && b1.gold > b0.gold && b1.x > b0.x && /처치 \+/.test(b1.txt || ''), 'v587 절전 중에도 처치 · 은자 · 경험치', JSON.stringify({ b0, b1 }));
+      ok(b1.k > b0.k && b1.gold > b0.gold && b1.x > b0.x && /처치 \+/.test(b1.txt || ''), 'v587 절전 중에도 처치 · 은자 · 경험치', JSON.stringify({ b0, b1 })); await page.evaluate(() => { window.__s2.g.stage().auto = window.__au587; });
       await page.evaluate(() => window.__s2.saverAutoTest(true));   // 진짜 손전화처럼(저절로 켜지기 살림) — 깨운 뒤 바로 다시 절전되던 고장(v586)
       await page.mouse.click(5, 200); await page.waitForTimeout(1800);
       ok(!(await page.isVisible('#saver')) && !(await page.evaluate(() => window.__s2.saverOn())), 'v587 누르면 돌아옴 · 다시 바로 절전되지 않음');
@@ -6157,6 +6157,45 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => { const S = window.__s2, g = S.g; g.S.daySum = { from: { day: 1, lv: 1, pw: 100, kills: 1, top: 1 }, to: { day: 2, lv: 2, pw: 120, kills: 9, top: 1 } }; S.dayTick(); }); await page.waitForTimeout(300); const x2 = [await win(), await page.evaluate(() => !!window.__s2.g.S.daySum)];
       ok(!x0 && x1 === '오늘의 출석' && !x2[0] && !x2[1] && !errs.length, 'v839 켜 둔 채 날이 바뀐 카드 — 자리를 비운 사이엔 안 뜨고 손이 닿으면 · 이미 출석했으면 안 뜬다', JSON.stringify([x0, x1, x2, errs]));
       await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p840')) {
+    console.log('— v840 첫 접속의 벽 — 연장전 · 5분 뒤 다시 · 지난번보다');
+    for (const [VW, VH] of [[844, 390], [568, 320], [390, 844]]) {
+      const tag = `v840 ${VW}×${VH}`, ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const until = async (f, arg, ms = 6000) => { const t = Date.now(); let v; do { v = await page.evaluate(f, arg); if (v && v.go) return v; await page.waitForTimeout(60); } while (Date.now() - t < ms); return v; };
+      // 라) 전투력 알림 — 전투력 숫자 · 사냥터 이름 · Stage 줄을 덮지 않는다(튀어 오르는 동안까지 · 긴 수도)
+      const pn = await page.evaluate(async () => { const bx = (i) => document.getElementById(i).getBoundingClientRect(), hit = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), out = [];
+        for (const [a, z] of [[3700, 3823], [1e6, 1123456], [1e7, 22340000], [3.6e9, 2365440000], [2e4, 24e8]]) { const d = window.__s2.pwT(a, z); let tc = -999, pw = -999; const t = performance.now(); while (performance.now() - t < 420 && d.isConnected) { await new Promise((r) => requestAnimationFrame(r)); const q = d.getBoundingClientRect(); tc = Math.max(tc, hit(q, bx('tc'))); pw = Math.max(pw, hit(q, bx('pw'))); } const q = d.getBoundingClientRect(); out.push([d.textContent, Math.round(tc), Math.round(pw), q.left >= 0 && q.top >= 0 && q.width > 20]); } return out; });
+      ok(pn.length === 5 && pn.every((x) => x[1] <= 0 && x[2] <= 3 && x[3]), `${tag} 전투력 알림이 전투력 숫자 · 사냥터 이름 · Stage 줄을 덮지 않는다`, JSON.stringify(pn));
+      // 가) 연장전 — 가운데 큰 글자 · 두목 줄 「연장전 · 남은 n초」 · 기록
+      const boss = (p, left) => page.evaluate(([p, left]) => { const g = window.__s2.g, T = g.stage(); if (g.bossFight) g.endChallenge(false); g.feed.length = 0; document.getElementById('rout')?.click(); Object.assign(T, { idx: 48, top: 48, kills: 20, auto: true, pin: 0, push: 0, failIdx: 0, failTo: 0 }); g.challenge(); const F = g.bossFight, m = F.mobs.find((x) => x.kind === 'boss'); m.hp = Math.round(m.st.hp * p / 1000); F.t = F.limitMs - left; }, [p, left]);
+      await boss(119, 300);
+      const o1 = await until(() => { const n = document.querySelector('.cbban.over'), H = document.getElementById('contest-hud'), sub = document.getElementById('contest-sub'), r = n?.getBoundingClientRect(); return { go: !!n && H.classList.contains('over') && /^연장전/.test(sub.textContent), t: n?.textContent || '', sub: sub.textContent, fit: sub.scrollWidth <= sub.clientWidth + 1, inV: !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, log: [...document.querySelectorAll('#loglines div')].map((x) => x.textContent).join('|') }; });
+      ok(o1.go && /^연장전!두목 체력 1[12]% — 12초 더$/.test(o1.t) && /^연장전 · 남은 1[012]초 · /.test(o1.sub) && o1.inV && /연장전 — 두목 체력 1[12]% 남아 12초 더/.test(o1.log), `${tag} 연장전 — 큰 글자 · 「연장전 · 남은 n초」 · 기록`, JSON.stringify(o1));
+      await page.waitForTimeout(250); await page.screenshot({ path: path.join(OUT, `s2-over840-${VW}.png`) });
+      // 나) 지면 — 지난번보다 얼마나 더 깎았는지(창 · 다른 창을 보는 중이면 알림 한 줄)
+      const lose = (prev, p, win) => page.evaluate(async ([prev, p, win]) => { const Z = (n) => new Promise((r) => setTimeout(r, n)), S = window.__s2, g = S.g, T = g.stage(); if (g.bossFight) g.endChallenge(false); g.feed.length = 0; await Z(120); document.getElementById('rout')?.click(); S.opt.autoNext = !!win; if (win) S.openKey('gear:0'); else document.getElementById('panel-close')?.click(); await Z(250); g.feed.length = 0; document.getElementById('toast').textContent = '';
+        Object.assign(T, { idx: 48, top: 48, kills: 20, auto: true, pin: 0, push: 0, failIdx: 0, lost: prev ? [48, prev] : 0 }); g.challenge(); const m = g.bossFight.mobs.find((x) => x.kind === 'boss'); m.hp = Math.round(m.st.hp * p / 1000); g.endChallenge(false); await Z(500);
+        const R = document.getElementById('res'), q = R.classList.contains('open') ? R.querySelector('.rmeta') : null, M = q?.querySelector('.rmore'); return { open: !!q, more: M?.textContent || '', fit: !q || q.scrollWidth <= q.clientWidth + 1, toast: document.getElementById('toast').textContent }; }, [prev, p, win]);
+      const l1 = await lose(31, 199, false); ok(l1.open && l1.more === '지난번보다 11%p 더' && l1.fit, `${tag} 진 창 — 지난번보다 11%p 더`, JSON.stringify(l1)); await page.screenshot({ path: path.join(OUT, `s2-more840-${VW}.png`) });
+      const l2 = await lose(12, 199, false), l3 = await lose(0, 199, false); ok(l2.open && !l2.more && l3.open && !l3.more, `${tag} 덜 깎았거나 처음이면 그 말은 없다`, JSON.stringify([l2, l3]));
+      const l4 = await lose(31, 199, true); ok(!l4.open && /두목에게 졌어요 — 두목 체력 20% 남음 · 지난번보다 11%p 더 깎았어요/.test(l4.toast), `${tag} 창을 보는 중에 지면 알림 한 줄에`, JSON.stringify(l4));
+      await page.evaluate(() => { document.getElementById('panel-close').click(); document.getElementById('rout')?.click(); });
+      // 다) 쓰러져 물러남 — 알림 · 위 줄에 남은 시간 · 지도 줄 · 때가 되면 「숨을 골랐어요」
+      await page.evaluate(() => { const S = window.__s2, g = S.g, T = g.stage(); if (g.bossFight) g.endChallenge(false); g.feed.length = 0; document.getElementById('toast').textContent = ''; g.S.hero.lv = 65; g.dirtyStats = true; g.power = () => 20000; Object.assign(T, { idx: 74, top: 87, kills: 5, tk: 13, home: 74, pin: 0, push: 0, cap: 75, failIdx: 74, failLv: 65, failPw: 19900, auto: true, failTo: g.now + 250000 }); g.feed.push({ k: 'retreat', from: 87, idx: 74, slow: false, farm: false }); });
+      const w1 = await until(() => { const $ = (i) => document.getElementById(i), r = document.createRange(); r.selectNodeContents($('sp-txt')); const t = r.getBoundingClientRect(), s = $('sp').getBoundingClientRect(), rot = document.documentElement.classList.contains('rot'), w = (q) => (rot ? q.height : q.width); return { go: /뒤 다시 도전$/.test($('sp-txt').textContent), sp: $('sp-txt').textContent, fit: w(t) <= w(s) + 1, wait: $('sp').classList.contains('wait'), bar: parseFloat($('sp-fill').style.width), toast: $('toast').textContent, log: $('loglines').textContent }; });
+      ok(w1.go && /^(Stage 4\/10 · )?4:\d\d 뒤 다시 도전$/.test(w1.sp) && w1.fit && w1.wait && w1.bar > 12 && w1.bar < 40 && /사냥하던 칸으로 돌아왔어요 — 5분 뒤 다시 도전해요/.test(w1.toast), `${tag} 쓰러져 물러나면 — 위 줄에 남은 시간 · 알림`, JSON.stringify(w1));
+      await page.screenshot({ path: path.join(OUT, `s2-back840-${VW}.png`) });
+      await page.evaluate(() => window.__s2.openKey('content:3')); await page.waitForSelector('#wb .row');
+      const m1 = await page.evaluate(() => { const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d?.querySelector('.desc'); return { t: q?.textContent || '', fit: !!q && q.scrollWidth <= q.clientWidth + 1 && q.scrollHeight <= q.clientHeight + 1 }; });
+      ok(/^잘 잡히는 칸에서 사냥 — 5분 뒤나 전투력 2만 895이나 레벨업이면 9장 7칸에 도전해요$/.test(m1.t) && m1.fit, `${tag} 지도 — 5분 뒤에도 다시 간다는 말`, JSON.stringify(m1));
+      await page.evaluate(() => { document.getElementById('panel-close').click(); document.getElementById('toast').textContent = ''; const g = window.__s2.g; g.stage().failTo = g.now + 400; });
+      const u1 = await until(() => { const g = window.__s2.g, T = g.stage(), L = [...document.querySelectorAll('#toast > *')].map((x) => x.textContent); return { go: T.idx === 87 && L.includes('숨을 골랐어요 — 9장 7칸에 다시 도전!'), idx: T.idx, kills: T.kills, L }; });
+      ok(u1.go && u1.kills >= 13 && !errs.length, `${tag} 때가 되면 저절로 — 「숨을 골랐어요 — 9장 7칸에 다시 도전!」 · 잡아 둔 13마리부터`, JSON.stringify([u1, errs]));
+      await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');

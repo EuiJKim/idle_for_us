@@ -1,6 +1,6 @@
 // 새 시즌 화면 — v524부터 첫 화면(index.html). 옛 게임은 classic.html(세이브는 따로 · ifu.s2.*가 새 시즌).
 // 화면은 엔진(js/s2/game.js)만 본다. 시계는 화면 쪽에서만 읽어 엔진에 넘긴다(엔진은 결정론).
-import { Game, newGame, BAG, COLLECTS, dayKey, weekKey, STAGE_KILLS, HUNT_PACK, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
+import { Game, newGame, BAG, COLLECTS, dayKey, weekKey, STAGE_KILLS, RETREAT_BACK_MS, HUNT_PACK, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
 import { raidPhase } from '../online/guild.js';
 import { GRES, GRES_DAY, gresNeed, resTarget, resCan, resStats, helpCut, GWAR, rival, rivalNow, GLEAGUE, leagueTable } from '../online/guild.js';   // v635 연공실 · 품앗이 · 겨루기
 import { GUILD, TOGETHER } from '../tables/online.js';
@@ -2227,7 +2227,7 @@ function paintWin() {
     trk.append(mvBtn('◀ 앞 칸', act(() => T.idx > 1 && goCell(T.idx - 1)), T.idx <= 1), nodes,
       mvBtn('다음 칸 ▶', act(() => T.idx < T.top && goCell(T.idx + 1)), T.idx >= T.top));
     c(trk);
-    { const nd = g.autoNeed(), at = `전투력 ${pwN(nd)}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}`, far = g.farming();   // v838 사냥 칸이면 어느 칸에 도전하러 가는지까지
+    { const nd = g.autoNeed(), at = `${T.failTo ? '5분 뒤나 ' : ''}전투력 ${pwN(nd)}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}`, far = g.farming();   // v838 사냥 칸이면 어느 칸에 도전하러 가는지까지
     c(R('두목 자동 도전', nd && far ? `${T.pin ? '고른 칸' : '잘 잡히는 칸'}에서 사냥 — ${at}이면 ${cellName(T.top)}에 도전해요` : nd ? `지금은 이 칸에서 사냥 — ${at}이면 다시 도전해요` : T.auto ? '켬 — 칸 몹을 다 잡으면 저절로 · 이미 깬 칸 두목은 건너뛰어요' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; T.pin = 0; return true; })]], '自')); }
     const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''} · ${CHAPTERS.length}장 뒤는 ${ENDLESS_NAME}`);
     const strip = document.createElement('div'); strip.className = 'mp-strip';
@@ -3719,12 +3719,13 @@ function paintHud() {
   $('sp').classList.toggle('boss', boss); $('sp-fill').style.width = `${spR * 100}%`;
   const far = !boss && g.farming(), waiting = !boss && T.auto && T.failIdx === T.idx && (far || g.canChallenge()) && !g.autoReady();   // v526 진 칸: 더 강해질 때까지 반복 사냥 · v838 사냥 칸은 처치 수와 상관없이
   // v832 기다리는 동안 이 줄이 「다시 나아갈 전투력」 게이지 — 진 때 전투력(0%)에서 +5%(100%)까지. 전엔 「반복 사냥」뿐이라 무엇을 채워야 하는지가 설정 창에만 있었다(레벨업이면 바로 풀린다)
-  const pwNow = g.power(), wNeed = waiting ? g.autoNeed() : 0, wR = wNeed ? Math.max(0, Math.min(1, (pwNow - (T.failPw || 0)) / Math.max(1, wNeed - (T.failPw || 0)))) : 0;
+  const pwNow = g.power(), wNeed = waiting ? g.autoNeed() : 0; let wR = wNeed ? Math.max(0, Math.min(1, (pwNow - (T.failPw || 0)) / Math.max(1, wNeed - (T.failPw || 0)))) : 0;
+  const backMs = wNeed ? g.restMs() : 0; if (backMs) wR = Math.max(wR, 1 - backMs / RETREAT_BACK_MS);   // v840 쓰러져 물러난 것이면 남은 시간으로(전투력이 먼저 차면 그때)
   $('sp').classList.toggle('wait', !!wNeed); if (wNeed) $('sp-fill').style.width = `${wR * 100}%`;
   const dgs = g.dgStatus();   // v531 실제 던전 안
   if (dgs) { $('sp').classList.add('boss'); $('sp-fill').style.width = `${dgs.p * 100}%`; }
   pvSp(dgs ? dgs.p : wNeed ? wR : spR, boss || !!dgs);   // v830 창 머리의 싸움 띠 아래 줄
-  $('sp-txt').textContent = dgs ? `던전 · ${dgs.title}` : g.bossFight?.def.raid ? `${g.bossFight.def.practice ? '연습' : '토벌'} · 두목 ${Math.ceil(spR * 100)}%` : boss ? `Stage ${st}/10 · 두목 ${Math.ceil(spR * 100)}%` : wNeed ? (hudNarrow ? `전투력 ${unit(Math.max(1, wNeed - pwNow))} 남음` : `Stage ${st}/10 · 도전까지 전투력 ${unit(Math.max(1, wNeed - pwNow))}`) : waiting ? `Stage ${st}/10 · 반복 사냥` : `Stage ${st}/10 · ${Math.min(T.kills, STAGE_KILLS)}/${STAGE_KILLS}`;
+  $('sp-txt').textContent = dgs ? `던전 · ${dgs.title}` : g.bossFight?.def.raid ? `${g.bossFight.def.practice ? '연습' : '토벌'} · 두목 ${Math.ceil(spR * 100)}%` : boss ? `Stage ${st}/10 · 두목 ${Math.ceil(spR * 100)}%` : backMs ? `${hudNarrow ? '' : `Stage ${st}/10 · `}${Math.floor(backMs / 60000)}:${String(Math.floor(backMs / 1000) % 60).padStart(2, '0')} 뒤 다시 도전` : wNeed ? (hudNarrow ? `전투력 ${unit(Math.max(1, wNeed - pwNow))} 남음` : `Stage ${st}/10 · 도전까지 전투력 ${unit(Math.max(1, wNeed - pwNow))}`) : waiting ? `Stage ${st}/10 · 반복 사냥` : `Stage ${st}/10 · ${Math.min(T.kills, STAGE_KILLS)}/${STAGE_KILLS}`;
   // 왼쪽 아래: 무인 체력
   const hpR = Math.max(0, Hh.hp / Hh.st.hp);
   $('hp-fill').style.width = `${hpR * 100}%`; $('hp-fill').parentNode.classList.toggle('low', hpR > 0 && hpR < 0.3);   // 흰 줄(#hp-trail)은 heroBarFx가 그린다
@@ -3777,6 +3778,7 @@ function paintHud() {
       $('cb-ph').textContent = stun ? '기절!' : ['', '분노', '필살'][cb.phase];
     }
     $('contest-sub').textContent = B.def.raid ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${raidAim(B)}` : bm?.cb ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${(g.S.chb?.[bm.cb.ch] ? (g.S.chbDay?.[bm.cb.ch] === dayKey(now()) ? '오늘 보상은 받았어요' : '다시 깨면 강화석 · 뽑기권(하루 한 번)') : '첫 처치 — 확정 장비 · 칭호')}` : `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초${T.idx < T.top ? ' · 이미 깬 칸 — 보상은 처음 한 번' : ` · 클리어 보상 은자 ${unit(2 * 27 * goldPerMob(T.idx))} · 뽑기권 ${T.idx % 10 === 0 ? 10 : 1}`}`;
+    if (B.over) $('contest-sub').textContent = `연장전 · ${$('contest-sub').textContent}`; $('contest-hud').classList.toggle('over', !!B.over);   // v840
   } else {
     $('contest-title').textContent = `Stage ${st}/10`;
     $('contest-sub').textContent = ready ? '두목 준비 — 「두목 도전」' : `처치 ${T.kills} / ${STAGE_KILLS}`;
@@ -6252,9 +6254,9 @@ function frameDo() {
     else if (f.k === 'bounty') { toast(f.all ? '현상수배 완료! — 셋 다 끝, 상자를 열어요' : '현상수배 완료!'); addLog('현상수배 하나 끝 — 임무 창 「현상수배」에서 받기'); navDots(); }
     else if (f.k === 'retreat') {   // v759 까닭대로 — 처치가 느려 옮긴 것은 벌이가 나은 자리로 간 것이다(칸마다 재 보면 경험치 1.5배) · 잇따라 물러나면 한 줄 · 알림 한 번
       const at = cellName(f.idx), again = now() - (retreatAt || -1e9) < 600000; if (/ 돌아왔어요 — |에서 사냥해요 — /.test(logLines[0] || '')) logLines.shift();
-      addLog(f.farm ? `${at}에서 사냥해요 — 더 잘 잡히는 칸이에요` : `${f.slow ? '몹이 더디게 잡혀' : '몹이 세서'} ${at}으로 돌아왔어요 — 더 강해지면 다시 도전해요`);
-      if (!f.farm) { retreatAt = now(); if (!again) toast('사냥하던 칸으로 돌아왔어요 — 강해지면 다시 도전해요'); } }   // v838 사냥 칸을 하나 내린 것은 기록만(알림 없음)
-    else if (f.k === 'push') { addLog(`${f.hand ? '' : '더 강해졌어요 — '}${cellName(f.idx)}에 ${f.hand ? '' : '다시 '}도전`); if (!f.hand) toast(`더 강해졌어요 — ${cellName(f.idx)}에 다시 도전!`); }   // v838
+      addLog(f.farm ? `${at}에서 사냥해요 — 더 잘 잡히는 칸이에요` : `${f.slow ? '몹이 더디게 잡혀' : '몹이 세서'} ${at}으로 돌아왔어요 — 5분 뒤나 더 강해지면 다시 도전해요`);
+      if (!f.farm) { retreatAt = now(); if (!again) toast('사냥하던 칸으로 돌아왔어요 — 5분 뒤 다시 도전해요'); } }   // v838 사냥 칸을 하나 내린 것은 기록만(알림 없음)
+    else if (f.k === 'push') { const why = f.rest ? '숨을 골랐어요' : '더 강해졌어요'; addLog(`${f.hand ? '' : `${why} — `}${cellName(f.idx)}에 ${f.hand ? '' : '다시 '}도전`); if (!f.hand) toast(`${why} — ${cellName(f.idx)}에 다시 도전!`); }   // v838
     else if (f.k === 'hunt-pack') addLog(`사냥 꾸러미 — 뽑기권 +${f.tix} · 은자 +${unit(f.gold)}`);   // v838
     else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; toast(t); addLog(t); }   // v746
     else if (f.k === 'fate') { if (!opt.autoGrow) toast('기연이 찾아왔어요 — 왼쪽 위 「기연」을 눌러요'); addLog('기연이 찾아왔어요'); }
@@ -6264,6 +6266,7 @@ function frameDo() {
     else if (f.k === 'gacha-lv') addLog(`뽑기 레벨 ${f.lv}`);
     else if (f.k === 'gdx') addLog(`장비 도감 별 +${f.add} — 모두 ${f.stars}개`);   // v831
     else if (f.k === 'tree') { const sk = skillById(f.id); toast(`${sk?.name} 강화 완료`); }
+    else if (f.k === 'overtime') { const sec = Math.round(f.ms / 1000); play('boss'); buzz(40); chbBanner('연장전!', `두목 체력 ${f.left}% — ${sec}초 더`, 'over'); addLog(`연장전 — 두목 체력 ${f.left}% 남아 ${sec}초 더`); }   // v840
     else if (f.k === 'challenge') { play('boss'); addLog(f.practice ? `연습 — ${CHBOSS[f.chb].name}` : f.raid ? `토벌 — ${CHBOSS[f.chb].name} · Lv ${f.idx}` : `${Math.ceil(f.idx / 10)}장 ${((f.idx - 1) % 10) + 1}칸 ${f.chb ? '장 두목' : '두목'} 도전`); if (f.chb) chbIntro(f.chb); }
     else if (f.k === 'raid-end') showRaidResult(f);
     else if (f.k === 'stage-clear' || f.k === 'stage-fail') { const K = bossFeel.kill; if (f.k === 'stage-clear' && K && K.F === g.lastFight && now() - K.at < 200) setTimeout(() => showResult(f), g.lastFight?.def?.chb ? 850 : 600); else showResult(f); }   // 마지막 일격 연출(파편 · 느린 화면)이 보이도록 결과 창은 그 뒤에
@@ -6316,8 +6319,9 @@ function showResult(f) {
     addLog(`${ch}장 ${st}칸 클리어 · ${(f.ms / 1000).toFixed(1)}초`); return;
   }
   // v837 창을 보는 중에 진 것도 이긴 것처럼 한 줄 알림 — 진 뒤엔 전투력이 5% 오르면 저절로 다시 도전하는데, 그 5%는 거의 장비 · 무공 창에서 오른다. 전엔 지면 「도전 실패」 창이 강화하던 창을 3초 덮었다
-  const lost = () => addLog(`${ch}장 ${st}칸 두목에게 졌어요(${f.bossLeft}% 남음)`);
-  if (!win && auto && document.body.classList.contains('winopen')) { toast(`${ch}장 ${st}칸 두목에게 졌어요 — 두목 체력 ${f.bossLeft}% 남음`); lost(); return; }
+  const more = !win && f.prevLeft > f.bossLeft ? f.prevLeft - f.bossLeft : 0;   // v840 지난번 도전보다 더 깎은 몫(%p)
+  const lost = () => addLog(`${ch}장 ${st}칸 두목에게 졌어요(${f.bossLeft}% 남음${more ? ` · 지난번보다 ${more}%p 더` : ''})`);
+  if (!win && auto && document.body.classList.contains('winopen')) { toast(`${ch}장 ${st}칸 두목에게 졌어요 — 두목 체력 ${f.bossLeft}% 남음${more ? ` · 지난번보다 ${more}%p 더 깎았어요` : ''}`); lost(); return; }
   if (resWait(() => showResult(f), win ? null : lost)) return;   // v837
   play(win ? 'clear' : 'fail'); bgm(chapterOf(g.zoneLv()));
   const sec = (f.ms / 1000).toFixed(1), nch = Math.ceil(f.next / 10), nst = ((f.next - 1) % 10) + 1, newCh = win && nch !== ch;
@@ -6339,7 +6343,7 @@ function showResult(f) {
     : `<div class="rp">
         <div class="rsub">${ch}장 ${esc(chapterName(f.idx))} · Stage ${st}/10</div>
         <div class="rtitle">도전 실패</div>
-        <div class="rmeta"><span>시간 초과 <b>${Math.round((f.limitMs || 0) / 1000)}초</b></span><span>두목 남은 체력 <b>${f.bossLeft}%</b></span>${f.deaths ? `<span>쓰러짐 <b>${f.deaths}</b></span>` : ''}</div>
+        <div class="rmeta"><span>시간 초과 <b>${Math.round((f.limitMs || 0) / 1000)}초</b></span><span>두목 남은 체력 <b>${f.bossLeft}%</b></span>${more ? `<span class="rmore">지난번보다 <b>${more}%p</b> 더</span>` : ''}${f.deaths ? `<span>쓰러짐 <b>${f.deaths}</b></span>` : ''}</div>
         <div class="rtip">${ofTip() || pulseTip()}${g.stage().auto ? '<br>자동 도전은 더 강해지면(레벨업 · 전투력 +5%) 다시 해요 — 그동안은 ' + (f.next === f.idx ? '이 칸' : cellName(f.next)) + '에서 사냥' : ''}</div>
         <div class="racts"><button class="btn" id="rgrow">강해지기</button><button class="btn" id="ragain">다시 도전</button><button class="btn primary rgo" id="rout"><span>사냥 계속</span><i class="rbar"></i></button></div>
         <label class="rauto"><input type="checkbox" id="rautochk" ${auto ? 'checked' : ''}> 3초 뒤 자동 진행</label></div>`;
@@ -6355,7 +6359,7 @@ function showResult(f) {
     $('rgrow').onclick = () => { play('click'); closeResult(); openWin('char', 0); };
     pulseTipWire(); ofTipWire();   // v634 가장 뒤처진 것 「가기」 · v821 낡은 두목 차림 「차림」
   }
-  addLog(win ? `${ch}장 ${st}칸 클리어 · ${sec}초` : `${ch}장 ${st}칸 두목에게 졌어요(${f.bossLeft}% 남음)`);
+  if (win) addLog(`${ch}장 ${st}칸 클리어 · ${sec}초`); else lost();
 }
 // v826 칸 클리어 띠 — Stage 줄(#tc) 바로 아래 한 덩어리 · 누를 수 없고 2.4초 뒤 사라진다 · 잇따라 깨면 앞의 것을 갈아 끼운다
 function stageBand(f, ch, st) {
@@ -6367,6 +6371,12 @@ function stageBand(f, ch, st) {
 }
 // v534 전투력 오름 — 0.5초 안에 바뀐 만큼 모아 「전투력 ▲ +N」 · 위 전투력 숫자가 번쩍(내려가면 붉게)
 let pwLast = 0, pwAcc = 0, pwAt = 0, pwStart = 0;
+function pwFit(d) {   // v840 사냥터 이름 · Stage 줄 앞에서 멈추게 — 수가 길면 백분율을 빼고, 그래도 길면 줄인다. 창 · 뽑기 화면이 떠 있으면 자리가 다르니 그대로(돌린 화면도 같은 셈 — offset은 돌리기 전 좌표)
+  const tc = $('tc'); if (document.body.classList.contains('winopen') || document.querySelector('.gx') || !tc.offsetWidth) return;
+  const room = tc.offsetLeft - (getComputedStyle(tc).transform === 'none' ? 0 : tc.offsetWidth / 2) - d.offsetLeft - 4, w = () => d.offsetWidth * 1.05;
+  if (w() > room) d.classList.add('xs');
+  if (w() > room && room > 40) d.style.scale = (room / w()).toFixed(3);
+}
 function pwWatch(pw) {
   const t = now();
   if (!pwLast) { pwLast = pw; return; }
@@ -6377,7 +6387,7 @@ function pwWatch(pw) {
     const pct = pwStart ? Math.abs(pwAcc) / pwStart : 0;
     d.innerHTML = `<small>전투력</small><b>${up ? '▲' : '▼'} ${unit(Math.abs(pwAcc))}</b>${pct >= 0.002 ? `<em>${up ? '+' : '-'}${(pct * 100).toFixed(pct >= 0.1 ? 0 : 1)}%</em>` : ''}`;
     for (const o of document.querySelectorAll('.pwpop')) o.remove();
-    document.body.append(d); setTimeout(() => d.remove(), 1800);
+    document.body.append(d); setTimeout(() => d.remove(), 1800); pwFit(d);
     const el = $('pw'); el.classList.remove('pwup', 'pwdn'); void el.offsetWidth; el.classList.add(up ? 'pwup' : 'pwdn');
     if (up && pct >= 0.03) play('coin');
     pwAcc = 0;
@@ -7292,7 +7302,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, wakeT: () => wakeEat, retCardT: (rows) => retCard('돌아오셨군요', { ms: 3 * 3600000, sub: '동안 홀로 사냥했어요', bar: 25, rows }, [['받기', null]]), slowT: { feed: (ms, sec) => { slowForce = true; try { let t = slowAt || performance.now(); slowAt = t; for (let i = 0, n = Math.round(sec * 1000 / ms); i < n; i++) slowTick(t += ms); } finally { slowForce = false; } }, st: () => ({ asked: slowAsked, bad: slowBad, n: slowN, ms: Math.round(slowMs) }), reset: () => { slowAsked = false; slowBad = 0; slowMs = 0; slowN = 0; slowAt = 0; } }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, saverIdleT: (ms) => { lastInput -= ms; saverHold -= ms; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, pwT: (from, to) => { const L = pwLast; pwLast = to; pwStart = from; pwAcc = to - from; pwAt = now() - 1000; pwWatch(to); pwLast = L; return document.querySelector('.pwpop'); }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, wakeT: () => wakeEat, retCardT: (rows) => retCard('돌아오셨군요', { ms: 3 * 3600000, sub: '동안 홀로 사냥했어요', bar: 25, rows }, [['받기', null]]), slowT: { feed: (ms, sec) => { slowForce = true; try { let t = slowAt || performance.now(); slowAt = t; for (let i = 0, n = Math.round(sec * 1000 / ms); i < n; i++) slowTick(t += ms); } finally { slowForce = false; } }, st: () => ({ asked: slowAsked, bad: slowBad, n: slowN, ms: Math.round(slowMs) }), reset: () => { slowAsked = false; slowBad = 0; slowMs = 0; slowN = 0; slowAt = 0; } }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, saverIdleT: (ms) => { lastInput -= ms; saverHold -= ms; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다
