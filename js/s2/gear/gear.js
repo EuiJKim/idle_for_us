@@ -154,16 +154,19 @@ export function enhance(G, slot, rng, wallet, heroLv) {
   return ok;
 }
 // ── 칸 성혼 ── opts: { noDown, noBreak } 방지(은자) · scroll(v652 ★20부터 복구 주문서 — 파괴 · 하락 둘 다) · 결과 'ok' | 'fail' | 'down' | 'break'
+// v843 성혼 한 번의 값(하락 방지 · 파괴 방지 · 주문서 보호까지) — 「지금 할 수 있나」도 이 셈으로
+export function starPrice(s, heroLv, opts = {}) {
+  let cost = starCost(s, heroLv);
+  const noDown = opts.noDown && s >= DOWN_FROM, noBreak = opts.noBreak && s >= PROTECT_FROM && s <= PROTECT_TO, scrollP = !!opts.scroll && s >= STAR_SCROLL.from;
+  if (noDown) cost = merge(cost, scale(starCost(s, heroLv), PROTECT_DOWN_COST_X));
+  if (noBreak) cost = merge(cost, scale(starCost(s, heroLv), PROTECT_BREAK_COST_X));
+  if (scrollP) cost = merge(cost, [{ k: 'item:restore', n: STAR_SCROLL.n }]);
+  return { cost, noDown, noBreak, scrollP };
+}
 export function starForce(G, slot, rng, wallet, heroLv, opts = {}) {
   const S = G.slots[slot];
   if (S.broken || S.star >= STAR_MAX) return null;
-  const s = S.star;
-  let cost = starCost(s, heroLv);
-  const noDown = opts.noDown && s >= DOWN_FROM, noBreak = opts.noBreak && s >= PROTECT_FROM && s <= PROTECT_TO;
-  if (noDown) cost = merge(cost, scale(starCost(s, heroLv), PROTECT_DOWN_COST_X));
-  if (noBreak) cost = merge(cost, scale(starCost(s, heroLv), PROTECT_BREAK_COST_X));
-  const scrollP = !!opts.scroll && s >= STAR_SCROLL.from;
-  if (scrollP) cost = merge(cost, [{ k: 'item:restore', n: STAR_SCROLL.n }]);
+  const s = S.star, { cost, noDown, noBreak, scrollP } = starPrice(s, heroLv, opts);
   if (!pay(wallet, cost)) return null;
   if (S.pity >= PITY_POINTS) { S.pity = 0; S.star++; return 'ok'; }   // 실패 누적이 차면 확정
   const o = starOdds(s);

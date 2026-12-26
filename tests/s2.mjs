@@ -4090,5 +4090,24 @@ console.log('\n=== v841 켜 두면 꺼 둔 것보다 더 번다 — 사냥 칸 �
   { const g = mk('sword', 17, 34, 3), n = g.farmPick(); ok(n < 33 && n >= 12, '초심자 경험치 ×3 구간에서도 잘 잡히는 칸', JSON.stringify([n, 34])); }
 }
 
+console.log('\n=== v843 한 번에 키우기 — 자동 성장이 하는 일을 단추로 한 번 ===');
+{
+  const T0 = 1.8e12, { starPrice, starForce } = await import('../js/s2/gear/gear.js'), { Rng } = await import('../js/s2/core/rng.js');
+  const mk = (job, seed, lv = 45, top = 50) => { const g = new Game(newGame(job, T0, seed), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); const T = g.stage(); T.idx = T.top = top; T.auto = false; Object.assign(g.S.wallet, { gold: 8e6, 'item:stone': 400, 'ticket:gear': 60, 'ticket:weapon': 12, 'ticket:pal': 12, 'ticket:relic': 12, 'item:shard': 45 }); g.feed.length = 0; return g; };
+  const off = { daily: false, buff: false, spend: false, path: false };
+  for (const [job, seed] of [['sword', 3], ['mage', 5], ['bow', 7]]) {
+    const g = mk(job, seed), w0 = JSON.stringify(g.S.wallet), c0 = g.growCan(), same = JSON.stringify(g.S.wallet) === w0, pw0 = g.power(), r = g.growAll(), c1 = g.growCan();
+    ok(same && ['뽑기', '무공', '강화', '스탯', '경지'].every((x) => c0.includes(x)) && new Set(c0).size === c0.length, `${job} 올릴 것 이름 — 셈만 하고 지갑은 그대로`, c0.join(' · '));
+    ok(r && r.pw0 === pw0 && r.pw1 === g.power() && r.pw1 > r.pw0 && r.pull > 60 && r.coll >= 36 && r.stat > 0 && g.statPts() === 0 && (g.S.wallet['ticket:gear'] || 0) === 0 && !c1.length, `${job} 한 번 누르면 더 할 것이 없을 때까지 — 뒤엔 올릴 것이 남지 않는다`, JSON.stringify([r, c1]));
+    ok(g.growAll() === null, `${job} 할 것이 없으면 null(지갑 그대로)`);
+    // 은자를 쓰는 차례는 자동 성장 그대로 — 같은 무인을 자동 성장만으로 돌린 것과 저장이 똑같다
+    const a = mk(job, seed), b = mk(job, seed); a.growAll(); for (let i = 0; i < 6; i++) { const q = b.autoGrow(off); if (!Object.keys(q).some((k) => k !== 'daily' && q[k])) break; }
+    const js = (g2) => JSON.stringify(g2.S).replace(/"uid":\d+/g, '');   // 장비 번호는 이 시험 안에서 이어지는 수라 뺀다
+    ok(js(a) === js(b), `${job} 자동 성장을 되풀이한 것과 결과가 똑같다(차례도 그대로)`);
+  }
+  { const g = mk('spear', 9), G0 = g.S.wallet.gold, st0 = g.S.wallet['item:stone'], o = { kit: false, enh: false, train: false }, c = g.growCan(o); g.growAll({ ...o, claim: false }); ok(g.S.wallet.gold === G0 && g.S.wallet['item:stone'] >= st0 && !c.some((x) => ['무공', '강화', '성혼', '마스터리', '경지'].includes(x)) && c.includes('뽑기') && g.statPts() === 0, '「은자 쓰기」를 껐으면 은자 · 강화석은 안 쓰고 뽑기권 · 점수만', JSON.stringify([c, G0, g.S.wallet.gold])); }
+  { const p = (o) => { const g = mk('sword', 11, 85, 90); g.S.hero.adv = Math.max(g.S.hero.adv, 3); g.dirtyStats = true; const P0 = g.pathState(); if (!P0.open) return null; o ? g.growAll() : g.autoGrow({ daily: false }); return !!g.pathState().cur; }; ok(p(true) === false && p(false) === true, '갈래 고르기는 사람 몫 — 단추로는 안 고르고, 자동 성장은 전처럼 고른다', JSON.stringify([p(true), p(false)])); }
+  { let bad = 0, n = 0; for (const star of [0, 9, 10, 12, 14, 15, 16, 19, 20, 25]) for (const o of [{}, { noDown: true }, { noBreak: true }, { noDown: true, noBreak: true }, { scroll: true }]) { const W = { gold: 1e15, 'item:restore': 50 }, S0 = { ...W }, G = { slots: { x: { star, broken: 0, pity: 0, enh: 0 } } }, q = starPrice(star, 60, o); starForce(G, 'x', new Rng(5), W, 60, o); n++; for (const k of ['gold', 'item:restore']) if (S0[k] - W[k] !== q.cost.filter((c) => c.k === k).reduce((z, c) => z + c.n, 0)) bad++; } ok(!bad && n === 50, '성혼 값 셈(starPrice)이 실제로 빠지는 은자 · 주문서와 같다', `${n}가지 · 어긋남 ${bad}`); }
+}
 console.log(`\n${fail === 0 ? '전부 통과' : `문제 ${fail}건`}\n`);
 process.exit(fail ? 1 : 0);

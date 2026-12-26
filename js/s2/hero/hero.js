@@ -86,6 +86,7 @@ export class Hero {
     p[key] += add; return add;
   }
   // 고르게 — 싸움 쪽 셋(두목 피해 → 치명 피해 → 무공 피해)부터 적게 찍은 것에, 다 차면 나머지
+  sp2Can() { const p = this.sp2State(); return this.sp2Free() > 0 && SP2_KEYS.some((k) => p[k] < SP2_CAP); }   // v843
   sp2Auto() {
     const p = this.sp2State(); let n = 0;
     for (let left = this.sp2Free(); left > 0; left--) {

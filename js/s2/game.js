@@ -16,7 +16,7 @@ import { CDR_CAP, KILL_HEAL_CAP } from './tables/traits.js';
 import { SUB_POOL } from './tables/gearstat.js';
 import { DAILY_DUNGEONS, DAILY_RUNS, JOB_DUNGEON, towerMsFloors, towerMsReward, SURGE, surgeStar, TOWER_MAP, STAR_FIELDS, FIELD, TOWER_MAX } from './tables/content.js';
 import { GUIDE, DAILY_MISSIONS, WEEKLY_MISSIONS, achievements, guideCurrent, LOOP, LOOP_ORDER, LOOP_REW, LOOP_FROM, GUIDE_WAIT_EV } from './tables/missions.js';
-import { JOB_ADV, MASTERY, PATH_ADV, PATH_SWAP_MIN, JOB_PATH, pathOf } from './tables/skills.js';
+import { JOB_ADV, MASTERY, masteryCost, PATH_ADV, PATH_SWAP_MIN, JOB_PATH, pathOf } from './tables/skills.js';
 import { SHOP, SHOP_FREE, shopById } from './tables/shop.js';
 import { EXCHANGE, EX_CUR, EX_EARN, exItem } from './tables/exchange.js';   // v635 교환소
 import { PASS, PASS_PTS, PASS_REWARDS } from './tables/pass.js';
@@ -84,7 +84,7 @@ export function lvBoxReward(lv) {
 import { ATTEND, ATTEND_DAYS } from './tables/attend.js';
 import { MAIL_KEEP, BACK, MAIL_MAX, MAIL_GIFTS, MAIL_TXT } from './tables/mail.js';
 import { TITLE_EACH, titleByName } from './tables/titles.js';
-import { treeOf, skillById as kitById, TREE_GATE } from './tables/kit.js';   // v727
+import { treeOf, skillById as kitById, TREE_GATE, kitCost } from './tables/kit.js';   // v727
 import * as GR from './gear/gear.js';
 import * as GC from './gear/gacha.js';
 import * as CL from './grow/collect.js';
@@ -1282,7 +1282,7 @@ export class Game {
     if (o.enh !== false && o.star !== false) { const st = this.starSafeAll(); if (st) out.star = st; }   // v671 잃는 것 없는 성혼만   // v651 파괴된 칸은 복구 주문서로(은자 안 듦 · 설정과 무관)
     // v592 수련 — 배울 수 있는 마스터리 · 경지 돌파(은자가 되는 만큼, 강화 뒤에)
     if (o.stat !== false) { out.train += this.statAuto(); this.stat2Auto(); const tr = this.treeAuto(); if (tr) out.tree = tr; }
-    { const P = this.pathState(); if (P.open && !P.cur && P.list[1]) this.pathPick(P.list[1].id); }   // v642 갈래를 안 골랐으면 둘째를 — 공짜   // 남은 스탯 점수는 고르게(공짜 — v609 은자 아끼기(train 끔)여도 찍는다)
+    if (o.path !== false) { const P = this.pathState(); if (P.open && !P.cur && P.list[1]) this.pathPick(P.list[1].id); }   // v642 갈래를 안 골랐으면 둘째를 — 공짜   // 남은 스탯 점수는 고르게(공짜 — v609 은자 아끼기(train 끔)여도 찍는다)
     if (o.train !== false) {
       for (const m of MASTERY) if (this.learn(m.id)) out.train++;
       for (let i = 0; i < 10 && this.realmUp(); i++) out.train++;
@@ -1296,6 +1296,34 @@ export class Game {
     }
     if (o.daily !== false && this.todayChest().can && this.claimToday()) out.daily.push('하루 상자');   // 받을 것을 다 받은 뒤
     return out;
+  }
+  // ── v843 한 번에 키우기 ── 자동 성장이 1분마다 하는 일을 단추로 한 번(은자를 쓰는 차례도 그대로). 하루 일 · 단약 · 쌓인 재화 쓰기 · 갈래 고르기는 하지 않는다.
+  //   o = 자동 성장 설정(「은자 쓰기」를 껐으면 kit · enh · train: false)
+  // 지금 올릴 것의 이름(지갑은 건드리지 않는다) — 탑 · 강호행 · 받을 보상은 함께 되지만 이것만으로는 「올릴 것」이라 하지 않는다
+  growCan(o = {}) {
+    const S = this.S, W = S.wallet, H = this.hero, G = S.gear.slots, K = H.kitState(), L = S.hero.lv, out = [], has = (k, n = 1) => (W[k] || 0) >= n;
+    if (!this.dg && !this.bossFight && !this.canDungeon('job') && this.power() > (S.jobFail || 0) * 1.01) out.push('전직');
+    if (has('ticket:gear') || has('item:shard', SHARD_PER_TICKET) || COLLECTS.some((s) => has(`ticket:${s}`))) out.push('뽑기');
+    if (o.kit !== false && Object.keys(K.lv).some((id) => H.canKitUp(id) && canPay(W, kitCost(K.lv[id], kitById(id).tier)))) out.push('무공');
+    if (o.enh !== false && SLOTS.some((s) => !G[s].broken && G[s].enh < enhMax(L) && canPay(W, enhCost(G[s].enh, L)))) out.push('강화');
+    if (o.enh !== false && SLOTS.some((s) => { const q = this.starSafeOpts(s); return q && canPay(W, GR.starPrice(G[s].star, L, q).cost); })) out.push('성혼');
+    if (H.spCan() || H.sp2Can()) out.push('스탯');
+    { const P = this.treePts().left > 0 ? this.treePlan() : null; if (P && H.canTreeUp(P.id, P.seq[0], this.stage().top)) out.push('무공 강화'); }   // 다음 것이 비싸면 모으는 중(treeAuto)
+    if (o.train !== false && MASTERY.some((m) => H.canLearn(m.id) && canPay(W, masteryCost(m)))) out.push('마스터리');
+    if (o.train !== false && this.realmAfford(1).n) out.push('경지');
+    return out;
+  }
+  // 받은 보상으로 또 할 것이 생기므로 더 할 것이 없을 때까지(여섯 번까지) → 무엇이 얼마나 올랐는지(없으면 null)
+  growAll(o = {}) {
+    const S = this.S, H = this.hero, G = S.gear, pw0 = this.power(), eq0 = SLOTS.map((s) => G.eq[s]), sp0 = H.spUsed() + H.sp2Used(), ms0 = S.hero.mastery.done.length, rl0 = S.realm.lv, sum = {};
+    let any = false;
+    for (let i = 0; i < 6; i++) {
+      const r = this.autoGrow({ ...o, daily: false, buff: false, spend: false, path: false }), ks = Object.keys(r).filter((k) => k !== 'daily' && r[k]);
+      if (!ks.length) break;
+      any = true; for (const k of ks) sum[k] = k === 'job' ? r.job : (sum[k] || 0) + r[k];
+    }
+    if (!any) return null;
+    return { ...sum, equip: SLOTS.filter((s, i) => G.eq[s] !== eq0[i]).length, stat: H.spUsed() + H.sp2Used() - sp0, mastery: S.hero.mastery.done.length - ms0, realm: S.realm.lv - rl0, pw0, pw1: this.power() };
   }
   // v559 무공 모두 올리기 — 배운 무공 중 가장 낮은 것부터 고르게, 은자가 되는 만큼(상한까지). 무공마다 전 → 후 · 쓴 은자 · 전투력
   kitUpAll(max = 600) {

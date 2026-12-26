@@ -1556,6 +1556,7 @@ function paintWin() {
         if (ts - last > (low ? 500 : 66)) { last = ts; const x = cv.getContext('2d'); x.clearRect(0, 0, 132, 156); const gr = x.createRadialGradient(66, 104, 6, 66, 104, 72); gr.addColorStop(0, '#e8c26a44'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 132, 156); drawHero(x, 66, 150, H0.job, H0.lv, { t: low ? 0 : now() / 1000, scale: 1.1, eq: g.lookEq() }); cv.dataset.n = String((+cv.dataset.n || 0) + 1); }
         requestAnimationFrame(paint);
       }; requestAnimationFrame(paint); }
+    { const L = growList(); if (L.length && !(L.length === 1 && L[0] === '스탯')) { const q = R('한 번에 키우기', L.join(' · '), [['키우기', act(() => growGo())]], '育'); q.classList.add('st-grow'); c1(q); } }   // v843 스탯만 남았으면 아래 「고르게 찍기」로 넉넉하다
     { const n1 = g.statPts(), n2 = g.stat2Pts();   // v706 남은 점수가 있으면 맨 위에서 바로 — 배분 칸은 두 화면 아래라 모르고 지나쳤다
       if (n1 || n2) { const q = R('남은 점수', [n1 ? `스탯 ${n1}점` : '', n2 ? `내공 특수점 ${n2}점` : ''].filter(Boolean).join(' · ') + ' — 하나씩은 아래에서', [['고르게 찍기', act(() => { const a = g.statAuto(), b = g.stat2Auto(); if (a || b) toast([a ? `스탯 ${a}점` : '', b ? `특수점 ${b}점` : ''].filter(Boolean).join(' · ') + ' 찍음'); return a + b; })]], '均'); q.classList.add('st-quick'); c1(q); } }
     pulseCard(card);   // v634 강함 진맥
@@ -6376,7 +6377,7 @@ function showResult(f) {
   $('rout').onclick = () => { play('click'); closeResult(); };
   if (!win) {
     $('ragain').onclick = () => { play('click'); closeResult(); g.retryBoss(f.idx); };   // v838 사냥하던 칸으로 돌아와 있어도 진 칸으로
-    $('rgrow').onclick = () => { play('click'); closeResult(); openWin('char', 0); };
+    $('rgrow').onclick = () => { play('click'); closeResult(); if (growList().length) growGo(() => g.retryBoss(f.idx)); else openWin('char', 0); };   // v843 올릴 것이 있으면 창을 돌지 않고 그 자리에서
     pulseTipWire(); ofTipWire();   // v634 가장 뒤처진 것 「가기」 · v821 낡은 두목 차림 「차림」
   }
   if (win) addLog(`${ch}장 ${st}칸 클리어 · ${sec}초`); else lost();
@@ -6443,6 +6444,30 @@ function duelGo(i) {
   if (r) { if (r.oppUid) net.pvpLog(r.oppUid, { name: g.S.nick, win: r.win, d: r.defD, seed: r.d }).catch(() => {}); rankPush(); closeWin(); duelShow(r, i); }
   return r;
 }
+// ── v843 한 번에 키우기 ── 받은 것으로 무인을 키우려면 창을 여덟아홉 곳 돌아야 했다(자동 성장은 처음에 꺼져 있다) → 자동 성장이 1분마다 하는 일을 단추로 한 번(engine growAll)
+//   「은자 쓰기」를 껐으면 그대로 따른다 · 처음 한 번만 무엇을 쓰는지 묻는다 · 자동 성장을 켰으면 저절로 되니 단추를 보이지 않는다
+const growOpt = () => (opt.agGold ? {} : { kit: false, enh: false, train: false });
+const growList = () => (opt.autoGrow ? [] : g.growCan(growOpt()));
+function growGo(again) {   // again = 진 창에서 눌렀으면 「다시 도전」
+  if (!opt.growOk) {
+    const L = [['뽑기권', '장비 · 병기 · 동료 · 영물 뽑기'], ['은자', opt.agGold ? '무공 · 강화 · 성혼(별이 떨어지지 않는 것만) · 마스터리 · 경지' : '쓰지 않아요 — 설정에서 껐어요'], ['그 밖', '스탯 · 무공 강화 점수 · 좋은 장비 끼기 · 전직 · 무한 탑 · 강호행 · 보상 받기']];
+    pop('한 번에 키우기', `<p class="note gw-q">가진 것으로 지금 할 수 있는 것을 모두 해요</p>${L.map(([k, v]) => `<div class="ds-r op-do"><span>${k}</span><b>${v}</b></div>`).join('')}`, [['취소', null], ['키우기', () => { opt.growOk = true; saveOpt(); growGo(again); }]]); return undefined;
+  }
+  const r = g.growAll(growOpt());
+  if (!r) { toast('지금은 올릴 것이 없어요 — 사냥으로 은자를 모아요'); return undefined; }
+  for (let i = g.feed.length - 1; i >= 0; i--) if (g.feed[i].k === 'realm' || g.feed[i].k === 'gear-eq') g.feed.splice(i, 1);   // 결과 창에 있는 것은 들판 알림으로 또 띄우지 않는다(창 위를 덮었다)
+  pwLast = r.pw1; pwAcc = 0; for (const o of document.querySelectorAll('.pwpop')) o.remove();   // 전투력 알림도 — 누르기 직전에 뜬 옛 알림까지
+  const W = g.S.wallet, n = (r.pull || 0) + (r.coll || 0), pct = (r.pw1 / Math.max(1, r.pw0) - 1) * 100;
+  const L = [r.job && ['전직', `${r.job}차`], n && ['뽑기', `${n}번`], r.equip && ['새 장비', `${r.equip}칸`], r.kit && ['무공', `+${r.kit}`], r.enh && ['강화', `+${r.enh}`], r.star && ['성혼', `+${r.star}`], r.stat && ['스탯', `${r.stat}점`], r.tree && ['무공 강화', `${r.tree}점`], r.mastery && ['마스터리', `${r.mastery}개`], r.realm && ['경지', `+${r.realm}`], r.tower && ['무한 탑', `${r.tower}층`], r.journey && ['강호행', `${g.S.journey.step}단계`], r.restore && ['칸 복구', `${r.restore}칸`], r.trade && ['강화석으로', `주문서 ${r.trade}`], r.claim && ['받은 보상', `${r.claim}개`]].filter(Boolean);
+  save(); play('rare', 5); buzz(40); addLog(`한 번에 키우기 — ${L.map((x) => x.join(' ')).join(' · ')}${pct >= 0.05 ? ` · 전투력 +${pct.toFixed(1)}%` : ''}`);
+  const show = () => {
+    pop('한 번에 키우기', `<div class="gw-pw"><b>${pct >= 0.05 ? `전투력 +${pct.toFixed(1)}%` : '전투력은 그대로예요'}</b>${pct >= 0.05 ? `<small>${pwN(r.pw0)} → ${pwN(r.pw1)}</small>` : ''}</div><div class="duel-sum td-sum gw-sum">${L.map(([k, v]) => `<div><b>${k}</b><i>${v}</i></div>`).join('')}</div>${opt.autoGrow ? '' : '<div class="ret-ag ret-agask"><img alt="" src="art/s2/ui/auto.webp"><span>자동 성장을 켜면 1분마다 알아서 해요</span><button class="ret-agbtn" id="gw-agon">켜기</button></div>'}<p class="note gw-n">남은 은자 ${unit(W.gold || 0)} · 뽑기권 ${W['ticket:gear'] || 0} · 강화석 ${unit(W['item:stone'] || 0)}</p>`, again ? [['닫기', null], ['다시 도전', again]] : [['확인', null]]);
+    const on = $('modal').querySelector('#gw-agon'); if (on) on.onclick = (e) => { e.stopPropagation(); play('click'); opt.autoGrow = true; saveOpt(); toast('자동 성장을 켰어요 — 설정에서 끌 수 있어요'); on.closest('.ret-agask').remove(); };
+  };
+  if (!r.job) { show(); return undefined; }
+  closeWin(); setTimeout(function wait() { if (auTr || popBusy()) setTimeout(wait, 200); else show(); }, 300);   // 전직 순간(들판 연출)을 가리지 않게 — 끝난 뒤에
+  return undefined;
+}
 // v735 오늘 할 일 한 번에 — 무엇을 했고 무엇이 남았는지 한 장으로
 function todayDo(wait = false) {
   if (g.dg || g.bossFight) { if (!wait) { if ('today' in freeQ) return undefined; toast('싸움이 끝나면 바로 할게요'); } whenFree('today', () => { if (todayDo(true)) { save(); paintWin(); paintHud(); } }, 600); return undefined; }   // v739 기다렸다가
@@ -6452,7 +6477,7 @@ function todayDo(wait = false) {
   if (r.guild) sendAdd({ k: 'gchk', gid: g.S.guildId, v: 1, day: S2Net.kstDay() });
   if (r.wb) for (let i = 0; i < r.wb.n; i++) wbPush(r.wb.score);
   play('rare', 4); addLog(`오늘 할 일 — ${r.done.map((x) => x.join(' ')).join(' · ')}`);
-  pop('오늘 할 일', `<div class="duel-sum td-sum">${r.done.map(([n, v]) => `<div><b>${esc(n)}</b><i>${esc(v)}</i></div>`).join('')}</div><p class="note">${r.left.length ? `남은 것 — ${r.left.map(esc).join(' · ')}` : '오늘 할 일을 다 했어요!'}</p>`, [['확인', null]]);
+  pop('오늘 할 일', `<div class="duel-sum td-sum">${r.done.map(([n, v]) => `<div><b>${esc(n)}</b><i>${esc(v)}</i></div>`).join('')}</div><p class="note">${r.left.length ? `남은 것 — ${r.left.map(esc).join(' · ')}` : '오늘 할 일을 다 했어요!'}</p>`, growList().length ? [['한 번에 키우기', () => growGo()], ['확인', null]] : [['확인', null]]);   // v843 받은 것으로 바로
   return r;
 }
 function duelSend(r) {
@@ -6738,7 +6763,7 @@ function showDgResult(f) {
   arm(auto);
   $('rautochk').onchange = (e) => { opt.autoNext = e.target.checked; saveOpt(); arm(opt.autoNext); };
   $('rout').onclick = () => { play('click'); closeResult(); };
-  if (!win) $('rgrow').onclick = () => { play('click'); closeResult(); openWin('char', 0); };
+  if (!win) $('rgrow').onclick = () => { play('click'); closeResult(); if (growList().length) growGo(); else openWin('char', 0); };
   if (chestCan) document.querySelector('#rchest').onclick = (e) => { const r = g.towerMsClaim(f.chest); if (r) { play('coin'); toast(`${f.chest}층 상자 — 뽑기권 ${r.give['ticket:gear']} · 강화석 ${r.give['item:stone']}${r.give['ticket:pal'] ? ' · 병기 · 동료 · 영물 뽑기권 1씩' : ''}`); save(); paintHud(); } e.currentTarget.disabled = true; e.currentTarget.textContent = '받았어요'; };
   addLog(`${f.title} ${win ? '클리어' : '실패'} · ${(f.ms / 1000).toFixed(0)}초`);
 }
