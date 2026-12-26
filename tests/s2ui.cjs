@@ -4169,10 +4169,10 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
       const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
-      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), T = g.stage(), L = () => [...document.querySelectorAll('#loglines div')].map((d) => d.textContent); g.S.hero.lv = 150; T.idx = 169; T.top = 200; T.kills = 0; g.dirtyStats = true; await Z(300);
-        for (const x of [172, 171, 170]) { g.feed.push({ k: 'retreat', from: x + 1, idx: x, slow: true }); await Z(250); } await Z(500); const a = L(); g.feed.push({ k: 'retreat', from: 170, idx: 169, slow: false }); await Z(700); const b = L();
-        T.failIdx = T.idx; T.failLv = 150; T.failPw = 27108631; S.openKey('content:3'); await Z(300); const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d.querySelector('.desc'); return { a, b, t: q.textContent, fit: q.scrollWidth <= q.clientWidth + 1 }; });
-      ok(v.a.filter((x) => /에서 사냥해요/.test(x)).length === 1 && /^17장 10칸에서 사냥해요 — 더 빨리/.test(v.a[0]) && /^몹이 세서 17장 9칸으로/.test(v.b[0]), `v759 ${VW} 잇따라 옮기면 한 줄 · 까닭대로`, JSON.stringify([v.a, v.b])); ok(/전투력 [\d,.만 ]+이면 다시 나아가요/.test(v.t) && v.fit && !errs.length, `v759 ${VW} 지도가 언제 다시 나아가는지 알려 준다`, JSON.stringify([v.t, v.fit, errs])); await ctx.close();
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), T = g.stage(), L = () => [...document.querySelectorAll('#loglines div')].map((d) => d.textContent); g.S.hero.lv = 150; Object.assign(T, { idx: 169, top: 200, home: 169, kills: 0, failIdx: 169, failLv: 150, failPw: 27108631 }); g.dirtyStats = true; await Z(300);
+        for (const x of [172, 171, 170]) { g.feed.push({ k: 'retreat', from: x + 1, idx: x, slow: true, farm: true }); await Z(250); } await Z(500); const a = L(); g.feed.push({ k: 'retreat', from: 200, idx: 169, slow: false }); await Z(700); const b = L(); g.feed.push({ k: 'retreat', from: 200, idx: 169, slow: true }); await Z(700); const c = L();
+        S.openKey('content:3'); await Z(300); const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d.querySelector('.desc'); return { a, b, c, t: q.textContent, fit: q.scrollWidth <= q.clientWidth + 1 }; });
+      ok(v.a.filter((x) => /에서 사냥해요/.test(x)).length === 1 && /^17장 10칸에서 사냥해요 — 더 잘 잡히는/.test(v.a[0]) && /^몹이 세서 17장 9칸으로 돌아왔어요/.test(v.b[0]) && /^몹이 더디게 잡혀 17장 9칸으로 돌아왔어요/.test(v.c[0]), `v759 ${VW} 잇따라 옮기면 한 줄 · 까닭대로`, JSON.stringify([v.a, v.b, v.c])); ok(/전투력 [\d,.만 ]+이면 20장 10칸에 도전해요/.test(v.t) && v.fit && !errs.length, `v759 ${VW} 지도가 언제 다시 나아가는지 알려 준다`, JSON.stringify([v.t, v.fit, errs])); await ctx.close();
     }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p814')) {
@@ -6055,6 +6055,52 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const c5 = await until(page, () => { window.__s2pz.featTick(); return { band: document.getElementById('feat')?.dataset.id || '', modal: !document.getElementById('modal').classList.contains('hidden') }; }, (v) => !!v.band);
       ok(c5.band === 'ex' && !c5.modal, `v837 ${VW}x${VH} 하나만 밀렸으면 전처럼 띠`, JSON.stringify(c5));
       ok(errs.length === 0, `v837 ${VW}x${VH} 기능 소개 — 오류 없음`, errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p838')) {
+    console.log('— v838 이미 깬 칸 — 사냥 칸 ↔ 최고 칸');
+    for (const [VW, VH, rot] of [[844, 390], [568, 320], [390, 844, 1]]) {
+      const tag = `v838 ${VW}×${VH}`, ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const until = async (f, arg, ms = 6000) => { const t = Date.now(); let v; do { v = await page.evaluate(f, arg); if (v && v.go) return v; await page.waitForTimeout(80); } while (Date.now() - t < ms); return v; };
+      // 준비 — Lv 65 · 8장 4칸에서 사냥 · 최고 칸 9장 7칸(몹 13마리를 잡아 둔 채 기다리는 중)
+      await page.evaluate(() => { const S = window.__s2, g = S.g, T = g.stage(); g.S.auto = true; g.S.hero.lv = 65; g.dirtyStats = true; g.power = () => 20000; Object.assign(T, { idx: 74, top: 87, kills: 5, tk: 13, home: 74, failIdx: 74, failLv: 65, failPw: 19900, auto: true }); });
+      const hud = () => { const $ = (i) => document.getElementById(i), sp = $('sp').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents($('sp-txt')); const t = r.getBoundingClientRect(), rot = document.documentElement.classList.contains('rot'), w = (q) => (rot ? q.height : q.width), bb = $('btn-boss'); return { go: $('sp').classList.contains('wait') && !bb.classList.contains('hidden') && /최고/.test(bb.textContent), sp: $('sp-txt').textContent, fit: w(t) <= w(sp) + 1, wait: $('sp').classList.contains('wait'), bb: bb.textContent, vis: !!bb.offsetHeight, pulse: bb.classList.contains('ready'), idx: window.__s2.g.stage().idx }; };
+      const h1 = await until(hud); ok(h1.go && /전투력 895/.test(h1.sp) && h1.fit && h1.vis && !h1.pulse && h1.bb === '최고 칸 도전', `${tag} 사냥 칸 — 다시 도전할 전투력 · 「최고 칸 도전」 단추(기다리는 동안엔 안 반짝임)`, JSON.stringify(h1));
+      await page.screenshot({ path: path.join(OUT, `s2-farm838-${VW}.png`) });
+      // 지도 — 어디에 언제 도전하는지
+      await page.evaluate(() => window.__s2.openKey('content:3')); await page.waitForSelector('#wb .row');
+      const m1 = await page.evaluate(() => { const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d?.querySelector('.desc'); return { t: q?.textContent || '', fit: !!q && q.scrollWidth <= q.clientWidth + 1 && q.scrollHeight <= q.clientHeight + 1 }; });
+      ok(/^잘 잡히는 칸에서 사냥 — 전투력 2만 895이나 레벨업이면 9장 7칸에 도전해요$/.test(m1.t) && m1.fit, `${tag} 지도 — 어느 칸에 언제 도전하러 가는지`, JSON.stringify(m1));
+      // 지도의 장 목록에서 고른 칸 — 머문다
+      const p1 = await page.evaluate(async () => { const Z = (n) => new Promise((r) => setTimeout(r, n)), g = window.__s2.g, T = g.stage(), prev = [...document.querySelectorAll('#wb .btn, #wb button')].find((x) => /◀ 앞 칸/.test(x.textContent)); prev.click(); await Z(1700); const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)); return { idx: T.idx, pin: T.pin, t: d?.querySelector('.desc')?.textContent || '' }; });
+      ok(p1.idx === 73 && p1.pin === 73 && /^고른 칸에서 사냥 — /.test(p1.t), `${tag} 「◀ 앞 칸」 — 고른 칸에 머문다`, JSON.stringify(p1));
+      await page.evaluate(() => { document.getElementById('panel-close').click(); const g = window.__s2.g, T = g.stage(); g.goStage(87); Object.assign(T, { idx: 74, kills: 5, tk: 13, home: 74, pin: 0, push: 0, failIdx: 74, failLv: 65, failPw: 19900 }); });
+      // 단추를 누르면 최고 칸으로 — 모자란 몹 수를 알려 준다
+      await until(hud); await page.click('#btn-boss'); const t1 = await until(() => { const g = window.__s2.g, T = g.stage(), L = [...document.querySelectorAll('#toast > *')].map((x) => x.textContent); return { go: T.idx === 87 && L.some((x) => /9장 7칸 도전 — 몹 \d마리를 잡으면 두목/.test(x)), idx: T.idx, L, log: document.querySelector('#loglines div')?.textContent || '' }; });
+      ok(t1.go, `${tag} 누르면 최고 칸으로 — 「9장 7칸 도전 — 몹 n마리를 잡으면 두목」`, JSON.stringify(t1));
+      // 지면 결과 창 — 어디서 사냥하는지 · 「다시 도전」은 진 칸으로
+      await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); T.kills = 20; T.failIdx = 0; g.challenge(); g.endChallenge(false); });
+      const l1 = await until(() => { const r = document.getElementById('res'), t = r && !r.classList.contains('hidden') ? r.textContent : ''; return { go: /그동안은 8장 4칸에서 사냥/.test(t), t: t.slice(0, 260), idx: window.__s2.g.stage().idx }; });
+      ok(l1.go && l1.idx === 74, `${tag} 진 창 — 「그동안은 8장 4칸에서 사냥」`, JSON.stringify(l1)); await page.screenshot({ path: path.join(OUT, `s2-lose838-${VW}.png`) });
+      await page.click('#ragain'); const r1 = await until(() => { const g = window.__s2.g; return { go: !!g.bossFight && g.bossFight.def.lv === 87, idx: g.stage().idx, lv: g.bossFight?.def.lv }; }); ok(r1.go && r1.idx === 87, `${tag} 「다시 도전」 — 진 칸 두목(사냥하던 칸이 아니라)`, JSON.stringify(r1));
+      // 더 강해지면 저절로 — 알림 · 기록
+      await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); g.endChallenge(false); g.feed.length = 0; T.tk = 2; g.power = () => 21500; });
+      const u1 = await until(() => { const g = window.__s2.g, T = g.stage(), L = [...document.querySelectorAll('#toast > *')].map((x) => x.textContent), G = [...document.querySelectorAll('#loglines div')].map((x) => x.textContent); return { go: T.idx === 87 && L.some((x) => x === '더 강해졌어요 — 9장 7칸에 다시 도전!') && G.some((x) => /더 강해졌어요 — 9장 7칸에 다시 도전/.test(x)), idx: T.idx, L, G }; });
+      ok(u1.go, `${tag} 더 강해지면 저절로 최고 칸으로 — 「더 강해졌어요 — 9장 7칸에 다시 도전!」`, JSON.stringify(u1));
+      // 이미 깬 장 두목을 손으로 다시 — 자동 진행이면 띠(강화석 · 뽑기권만 · 「은자 +0」 없음), 끄면 창(까닭 · 돌아온 칸)
+      const again = (auto) => page.evaluate(async (auto) => { const Z = (n) => new Promise((r) => setTimeout(r, n)), S = window.__s2, g = S.g, T = g.stage(); S.opt.autoNext = auto; document.querySelectorAll('.sband').forEach((x) => x.remove()); if (g.bossFight) g.endChallenge(false); g.feed.length = 0;
+        Object.assign(T, { idx: 74, kills: 5, home: 74, pin: 0, push: 0, back: 0, failIdx: 74, failLv: 65, failPw: 9e8 }); g.S.chb = { ...(g.S.chb || {}), 5: 1 }; (g.S.chbDay ??= {})[5] = ''; g.goStage(50); T.kills = 20;
+        let on = false; for (let i = 0; i < 40 && !on; i++) { await Z(50); on = !!g.bossFight; } await Z(200); const sub = document.getElementById('contest-sub')?.textContent || ''; if (on) g.endChallenge(true); await Z(500);
+        const R = document.getElementById('res'), w = R.classList.contains('open') ? R.textContent.replace(/\s+/g, ' ') : '', d = document.querySelector('.sband')?.textContent || ''; return { on, sub, w, d, idx: T.idx, kills: T.kills, wait: !g.autoReady() }; }, auto);
+      const c1 = await again(true); ok(c1.on && /5장 두목 격파/.test(c1.d) && /\+5\+60$/.test(c1.d) && !c1.w && c1.idx === 74 && c1.wait, `${tag} 장 두목 다시 깨기 — 띠에 뽑기권 5 · 강화석 60만(은자 +0 없음) · 사냥하던 칸으로`, JSON.stringify(c1));
+      const c2 = await again(false); ok(c2.on && /이미 깬 칸 — 칸 보상은 처음 깰 때 한 번/.test(c2.w) && /8장 4칸으로 돌아왔어요/.test(c2.w) && /사냥 계속/.test(c2.w) && !/은자/.test(c2.w), `${tag} 자동 진행을 끄면 창 — 까닭 · 돌아온 칸`, JSON.stringify(c2)); await page.screenshot({ path: path.join(OUT, `s2-again838-${VW}.png`) });
+      await page.evaluate(() => { document.getElementById('rout')?.click(); window.__s2.opt.autoNext = true; });
+      // 뽑기 창 — 뽑기권이 어디서 오는지
+      await page.evaluate(() => window.__s2.openKey('gear:1')); await page.waitForSelector('#wb .gch .note');
+      const g1 = await page.evaluate(() => { const n = document.querySelector('#wb .gch .note'); return { t: n.textContent, fit: n.scrollWidth <= n.clientWidth + 1 }; }); ok(/새 칸을 깰 때 · 사냥 60마리마다\(지금 \d+\)/.test(g1.t) && g1.fit && !errs.length, `${tag} 뽑기 창 — 뽑기권이 들어오는 곳`, JSON.stringify([g1, errs]));
+      await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');

@@ -118,6 +118,10 @@ export const passEndMs = (season) => ((season + 1) * PASS.weeks * 7 - 3) * DAY -
 export const BOSS_EVERY = 300;
 // 스테이지: 칸마다 잡을 수 · 칸 두목 제한 시간 · 옆보기 사냥터 몹 수
 export const STAGE_KILLS = 20, STAGE_BOSS_MS = 60000;
+// v838 사냥 칸 ↔ 도전 칸 — 안 쓰러지고 creep마리를 잡으면 사냥 칸이 하나 위로 · calm마리 동안 안 쓰러지면 그 칸에서 쓰러진 수를 잊는다
+export const FARM = { creep: 60, calm: 20 };
+// v838 사냥 꾸러미 — 들판에서 every마리마다 장비 뽑기권 tix장 · 은자 사냥 goldMin분 몫(되풀이하던 두목전이 주던 몫). 내 레벨보다 gap칸 넘게 낮은 칸은 세지 않는다(낮은 칸에서 빨리 모으지 못하게)
+export const HUNT_PACK = { every: 60, tix: 1, goldMin: 1, gap: 10 };
 export const SIDE_ROOM = { n: 18, coolMs: 1000 };
 export const STAGE_BOSS_HP_X = 0.5;
 // v531 수련동을 옆보기로 — 던전마다 몹 수 · 다시 나오는 빠르기 · 목표(tools/s2sim/play.mjs 봇이 그 레벨에 대부분 깨게)
@@ -676,6 +680,61 @@ export class Game {
     return this.fight;
   }
   canChallenge() { const T = this.stage(); return !this.bossFight && !this.dg && T.kills >= STAGE_KILLS && T.idx < STAGE_END; }
+  // v838 사냥 칸 ↔ 도전 칸 — 최고 칸(top · 아직 안 깬 칸)이 도전 칸, 그 아래가 사냥 칸. 자동이면
+  //   · 이미 깬 칸의 두목과는 다시 싸우지 않는다. 더 강해지면(autoReady) 최고 칸으로 바로 가서, 잡아 둔 처치(tk)부터 잇는다
+  //   · 도전 칸 몹이 세거나(쓰러짐 RETREAT_DEATHS번) 두목에게 지면 사냥하던 칸(home)으로 한 번에 돌아온다
+  //   · 사냥 칸은 안 쓰러지고 잡은 수(calm)로 하나씩 오르고, 버거우면 하나 내려간다 — 내려온 칸(cap)은 더 강해질 때까지 다시 안 오른다
+  //   · 지도 · 요괴록 · 현상수배에서 고른 칸(pin)에는 더 강해질 때까지 머문다. 오늘 보상이 남은 장 두목 칸이면 한 번 싸우고 사냥하던 칸으로
+  toStage(n, kills = 0) { const T = this.stage(); T.idx = n; T.kills = kills; T.dn = 0; T.dnIdx = n; T.calm = 0; }
+  waitHere() { const T = this.stage(); T.failIdx = T.idx; T.failLv = this.S.hero.lv; T.failPw = this.power(); this.loopSync(); }   // 다시 나아갈 잣대를 지금 힘으로 · v827 「칸 두목 잡기」 임무는 다른 것으로
+  climb() { const T = this.stage(); if (T.idx < T.top && !T.pin) T.home = T.idx; this.toStage(T.top, Math.min(STAGE_KILLS, T.tk || 0)); T.failIdx = 0; T.push = 1; T.cap = 0; T.pin = 0; T.back = 0; }
+  pushUp(hand = false) {
+    const T = this.stage(), from = T.idx;
+    if (from >= T.top || this.bossFight || this.dg) return false;
+    this.climb(); this.feed.push({ k: 'push', from, idx: T.idx, kills: T.kills, hand });
+    return true;
+  }
+  homeOf(from) { const h = this.stage().home; return h > 0 && h < from ? h : Math.max(1, from - 1); }
+  fallBack(tk) {
+    const T = this.stage(), from = T.idx, home = this.homeOf(from);
+    T.tk = Math.min(STAGE_KILLS, tk); this.toStage(home); T.home = home; T.push = 0; T.cap = 0; T.pin = 0; T.back = 0;
+    this.waitHere(); return from;
+  }
+  stepDown() {   // 다시 도전할 잣대(failLv · failPw)는 그대로 — 사냥 칸을 옮겼다고 다음 도전이 멀어지지 않게
+    const T = this.stage(), from = T.idx, keep = T.failIdx === from;
+    if (T.pin) { this.backHome(); return from; }
+    this.toStage(from - 1); T.home = T.idx; T.cap = from;
+    if (keep) { T.failIdx = T.idx; this.loopSync(); } else this.waitHere();
+    return from;
+  }
+  creepUp() {
+    const T = this.stage(), n = T.idx + 1;
+    if (T.pin || n >= T.top || (T.cap && n >= T.cap)) return false;
+    const keep = T.failIdx === T.idx;
+    this.toStage(n); T.home = n; if (keep) T.failIdx = n;
+    return true;
+  }
+  // 손으로 고른 칸(지도 · 요괴록 · 현상수배) — 최고 칸이면 도전 칸으로, 이미 깬 칸이면 그 칸에 머문다(자동이 곧바로 데려가지 않게)
+  goStage(n) {
+    const T = this.stage(); n = Math.max(1, Math.min(T.top, Math.floor(n) || 1));
+    if (this.bossFight) return false;
+    if (n >= T.top) { if (T.idx < T.top) this.climb(); return true; }
+    if (T.idx >= T.top) T.tk = T.kills; else if (!T.pin) T.home = T.idx;
+    if (!T.pin) T.back = [T.idx, T.kills, T.auto && !this.autoReady() ? T.failLv : 0, T.failPw || 0];
+    this.toStage(n); T.cap = 0; T.push = 0; T.pin = T.auto ? n : 0; if (T.auto) this.waitHere();
+    return true;
+  }
+  backHome() {   // 고른 칸에서 떠나기 전 칸으로 — 처치 수 · 기다리던 잣대도 그대로(기다리던 것이 아니면 하던 도전을 잇는다)
+    const T = this.stage(), [n, k, lv, pw] = T.back || [T.top, T.tk || 0, 0, 0];
+    this.toStage(Math.min(n, T.top), k); T.pin = 0; T.push = 0; T.back = 0;
+    if (lv) { T.failIdx = T.idx; T.failLv = lv; T.failPw = pw; this.loopSync(); } else T.failIdx = 0;
+  }
+  farming() { const T = this.stage(); return !!T.auto && T.idx < T.top; }   // 자동이고 최고 칸보다 아래에서 사냥 중
+  // 「두목 도전」 — 자동으로 사냥 칸에 있으면 최고 칸으로(잡아 둔 처치가 차 있으면 바로 두목) · 직접 고른 칸이거나 자동이 꺼져 있으면 그 칸 두목
+  pushNow() { const T = this.stage(); if (this.farming() && !(T.pin && this.canChallenge()) && !this.pushUp(true)) return false; return this.canChallenge() ? this.challenge() : T.idx >= T.top && !!T.push; }
+  // 「다시 도전」 — 방금 진 칸으로 돌아가 바로 두목
+  retryBoss(n) { const T = this.stage(); if (this.bossFight || this.dg) return false; if (n && n !== T.idx) this.goStage(n); T.kills = STAGE_KILLS; return this.challenge(); }
+  chbLeft(n) { const ch = Math.ceil(n / 10); return this.isChapterBoss(n) && !!this.S.chb?.[ch] && this.S.chbDay?.[ch] !== dayKey(this.now); }   // 다시 깬 보상(CB_REPEAT)이 오늘 남은 장 두목 칸
   // v526 칸 두목에 지면 자동 재도전은 더 강해진 뒤(레벨업 · 전투력 +AUTO_RETRY_PW‰) — 같은 두목에 계속 지며 접속 시간을 버리지 않게.
   //   그 사이는 그 칸 사냥(반복 사냥). 손으로 누르는 「도전」은 언제든.
   autoReady() {
@@ -781,10 +840,17 @@ export class Game {
     if (this.bossFight?.def.raid) return this.endRaid(win);
     const T = this.stage(), L = T.idx, BF = this.bossFight, ms = BF ? BF.t : 0, deaths = BF ? BF.deaths : 0, bm = BF?.mobs.find((m) => m.kind === 'boss'), bossLeft = !win && bm ? Math.ceil((bm.hp / bm.st.hp) * 100) : 0;
     this.bossFight = null;
-    if (win) { T.idx = Math.min(STAGE_END, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; this.emit('dungeon', { stage: L }); this.emit('reach', { n: T.top }); this.bountyHit('boss', L, true); }
-    else { T.kills = 0; T.failIdx = L; T.failLv = this.S.hero.lv; T.failPw = this.power(); this.loopSync(); }   // 지면 그 칸 몹을 다시 채운 뒤 재도전(자동이면 더 강해진 뒤) · v827 「칸 두목 잡기」 임무는 다른 것으로
+    const fresh = L >= (T.top || 1), calm = !T.dn, pushed = !!T.push;   // v838 fresh: 처음 깨는 칸 · calm: 그 칸 몹은 버틸 만했다
+    if (win) {
+      if (fresh) { if (calm) T.home = L; T.tk = 0; T.idx = Math.min(STAGE_END, L + 1); T.top = Math.max(T.top, T.idx); T.kills = 0; T.failIdx = 0; T.cap = 0; }
+      else if (T.auto) this.backHome();   // 이미 깬 칸을 손으로 다시 깬 것 — 떠나기 전 칸으로
+      else this.toStage(L + 1);
+      T.push = 0; this.emit('dungeon', { stage: L }); this.emit('reach', { n: T.top }); this.bountyHit('boss', L, true);
+    } else if (fresh && L > 1 && T.auto && this.S.auto !== false && (pushed || !calm)) this.fallBack(STAGE_KILLS);   // v838 사냥하던 칸으로 — 다음엔 두목부터
+    else if (!fresh && T.auto) this.backHome();
+    else { T.kills = fresh ? STAGE_KILLS : 0; T.push = 0; this.waitHere(); }   // 그 칸 몹은 버틸 만하면 그 자리에서 사냥 · 잡아 둔 처치는 남는다(자동 재도전은 더 강해진 뒤)
     // 칸 보상: 은자 · 뽑기권(경험치는 사냥이 정한다 — 곡선 J1). 결과 창이 실제 숫자 · 걸린 시간 · 진 까닭을 보여 준다(v513)
-    const gold0 = win ? Math.round(2 * KILLS_PER_MIN * goldPerMob(L)) : 0, tix = win ? (L % 10 === 0 ? 10 : 1) : 0;
+    const paid = win && fresh, gold0 = paid ? Math.round(2 * KILLS_PER_MIN * goldPerMob(L)) : 0, tix = paid ? (L % 10 === 0 ? 10 : 1) : 0;   // v838 칸 보상은 처음 깰 때 한 번 — 전엔 깰 때마다 나와서 1칸부터 다시 오르면 뽑기권이 한 시간에 400장이었다
     // v647 무상처 — 「두목 패턴 자동 피하기」를 끄고(직접) 두목 패턴을 둘 이상 모두 피해 이기면 은자 +50%(장 두목은 강화석 +2). 자동 피하기로는 안 붙는다(봇 곡선이 2레벨 빨라졌다)
     const clean = win && BF && BF.autoDodge === false && (BF.pats || 0) >= CLEAN.minPats && !BF.patHits ? { pats: BF.pats, gold: Math.round(gold0 * CLEAN.goldP / 1000), stones: BF.def.chb ? CLEAN.chbStones : 0 } : null;
     const gold = gold0 + (clean ? clean.gold : 0);
@@ -803,7 +869,7 @@ export class Game {
         else { const dd = (this.S.chbDay ??= {}), dk = dayKey(this.now); if (dd[ch] !== dk) { dd[ch] = dk; chb.stones = CB_REPEAT.stones; chb.tix2 = CB_REPEAT.tix; this.S.wallet['item:stone'] = (this.S.wallet['item:stone'] || 0) + chb.stones; this.S.wallet['ticket:gear'] = (this.S.wallet['ticket:gear'] || 0) + chb.tix2; } }   // 다시 깬 보상은 장마다 하루 한 번
       }
     }
-    this.feed.push({ k: win ? 'stage-clear' : 'stage-fail', idx: L, rewardMin: win ? 2 : 0, gold, tix, ms, deaths, bossLeft, next: T.idx, limitMs: BF?.limitMs || 0, chb, clean });
+    this.feed.push({ k: win ? 'stage-clear' : 'stage-fail', idx: L, rewardMin: paid ? 2 : 0, again: win && !fresh, gold, tix, ms, deaths, bossLeft, next: T.idx, limitMs: BF?.limitMs || 0, chb, clean });
   }
   // 손 조작 — 방향(누르는 동안) · 점프 · 내려가기 · 무공 · 자동 켜고 끄기(세이브에 남음)
   hold(dir) { this.ensureFight().press({ dir }); }
@@ -817,7 +883,10 @@ export class Game {
   hunt(ms) {
     if (this.dg) return this.huntDungeon(ms);
     const S = this.S, T = this.stage();
-    if (!this.bossFight && T.auto && this.now >= (this.bossHold || 0) && this.canChallenge() && this.autoReady()) this.challenge();
+    if (!this.bossFight && T.auto && this.now >= (this.bossHold || 0)) {   // v838 더 강해졌으면 최고 칸으로 · 직접 고른 장 두목 칸은 오늘 보상이 남았을 때 한 번
+      if (this.autoReady()) { if (T.idx < T.top) this.pushUp(); if (this.canChallenge()) this.challenge(); }
+      else if (T.pin === T.idx && this.canChallenge() && this.chbLeft(T.idx)) this.challenge();
+    }
     const F = this.ensureFight();
     if (!F.def.boss) {
       const fs = F.famState;
@@ -847,18 +916,24 @@ export class Game {
       const r = ID.suddenProgress(S.sudden, 1, this.now);
       if (r) { this.giveHuntMin(r.huntMin); this.feed.push({ k: 'sudden-done' }); }
     }
-    // v527 물러나기 — 칸이 레벨보다 앞서 몹에게 계속 쓰러지면 앞 칸에서 사냥. 다시 그 칸으로(앞 칸 두목 도전)는 더 강해진 뒤
+    // v838 사냥 꾸러미
+    if (!F.def.boss && n && F.def.lv >= S.hero.lv - HUNT_PACK.gap) {
+      S.htx = (S.htx || 0) + n; const k = Math.floor(S.htx / HUNT_PACK.every);
+      if (k) { S.htx -= k * HUNT_PACK.every; const gold = k * Math.round(HUNT_PACK.goldMin * KILLS_PER_MIN * goldPerMob(F.def.lv)), tix = k * HUNT_PACK.tix; S.wallet.gold += gold; S.wallet['ticket:gear'] = (S.wallet['ticket:gear'] || 0) + tix; this.passAdd(PASS_PTS.hunt * k); this.feed.push({ k: 'hunt-pack', tix, gold }); }
+    }
+    // v527 물러나기 — 칸이 레벨보다 앞서 몹에게 계속 쓰러지면 앞 칸에서 사냥. 다시 그 칸으로는 더 강해진 뒤 · v838 도전 칸이면 사냥하던 칸으로 한 번에, 사냥 칸이면 하나 아래로
     if (!F.def.boss) {
-      if (T.dnIdx !== T.idx) { T.dnIdx = T.idx; T.dn = 0; }
+      if (T.dnIdx !== T.idx) { T.dnIdx = T.idx; T.dn = 0; T.calm = 0; }
       let d = F.deaths - (F.dSeen ?? 0); F.dSeen = F.deaths;
       if ((JOBS[S.hero.job].range >= RANGED.minRange || S.hero.adv >= 2) && S.auto !== false && T.auto) d += this.rgSlow(T, ms, n);   // v628 원거리는 「처치가 느림」도 센다 · v650 근접도 2차부터(튼튼한 근접이 레벨보다 20칸 앞에서 분당 20마리로 눌러앉던 것 · 1차까지는 곡선 그대로)
-      if (d > 0 && S.auto !== false && T.auto) {
-        T.dn = (T.dn || 0) + d;
-        if (T.dn >= RETREAT_DEATHS && T.idx > 1) {
-          const from = T.idx; T.idx--; T.kills = 0; T.dn = 0; T.dnIdx = T.idx;
-          T.failIdx = T.idx; T.failLv = S.hero.lv; T.failPw = this.power(); this.loopSync();   // v827
-          this.feed.push({ k: 'retreat', from, idx: T.idx, slow: !F.deaths });   // slow: 쓰러지진 않았고 처치가 느렸을 뿐(v759)
-        }
+      if (S.auto !== false && T.auto) {
+        if (d > 0) {
+          T.dn = (T.dn || 0) + d; T.calm = 0;
+          if (T.dn >= RETREAT_DEATHS && T.idx > 1) {
+            const farm = T.idx < T.top, from = farm ? this.stepDown() : this.fallBack(T.kills);
+            this.feed.push({ k: 'retreat', from, idx: T.idx, slow: !F.deaths, farm });   // slow: 쓰러지진 않았고 처치가 느렸을 뿐(v759) · farm: 사냥 칸을 하나 내린 것(도전에서 물러난 것이 아님)
+          }
+        } else if (n) { T.calm = (T.calm || 0) + n; if (T.calm >= FARM.calm) T.dn = 0; if (T.calm >= FARM.creep) this.creepUp(); }
       }
     }
     this.lastEvents = F.events;
@@ -1994,12 +2069,12 @@ export class Game {
     const S = this.S, dk = dayKey(this.now);
     if (S.bounty && S.bounty.day === dk && Array.isArray(S.bounty.list)) return S.bounty;
     if (S.bounty && Array.isArray(S.bounty.list)) this.mailBounty(S.bounty);   // v635 어제 끝내고 안 받은 것 → 우편
-    const r = new Rng(bountySeed(dk, S.seed)), top = Math.max(1, Math.min(LEVEL_MAX, this.stage().top || 1)), pick = (a) => a[r.int(a.length)];
+    const st = this.stage(), r = new Rng(bountySeed(dk, S.seed)), top = Math.max(1, Math.min(LEVEL_MAX, st.top || 1)), pick = (a) => a[r.int(a.length)];
     const list = BOUNTY_SLOTS.map((kind) => {
       const T = BOUNTY_T[kind];
       let target = 0, need;
       if (kind === 'boss') need = pick(T.n);
-      else { need = Math.max(T.unit, Math.round(pick(T.min) * KILLS_PER_MIN / T.unit) * T.unit); if (kind === 'stage') target = Math.max(1, top - r.int(T.back + 1)); }
+      else { need = Math.max(T.unit, Math.round(pick(T.min) * KILLS_PER_MIN / T.unit) * T.unit); if (kind === 'stage') target = Math.max(1, (st.idx < st.top ? Math.min(top, st.home || st.idx) : top) - r.int(T.back + 1)); }
       const ex = pick(BOUNTY_REW.extra);
       return { kind, target, need, n: 0, done: false, got: false, rew: { k: ex.k, n: pick(ex.n) } };
     });

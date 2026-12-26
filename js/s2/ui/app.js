@@ -1,6 +1,6 @@
 // 새 시즌 화면 — v524부터 첫 화면(index.html). 옛 게임은 classic.html(세이브는 따로 · ifu.s2.*가 새 시즌).
 // 화면은 엔진(js/s2/game.js)만 본다. 시계는 화면 쪽에서만 읽어 엔진에 넘긴다(엔진은 결정론).
-import { Game, newGame, BAG, COLLECTS, dayKey, weekKey, STAGE_KILLS, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
+import { Game, newGame, BAG, COLLECTS, dayKey, weekKey, STAGE_KILLS, HUNT_PACK, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
 import { raidPhase } from '../online/guild.js';
 import { GRES, GRES_DAY, gresNeed, resTarget, resCan, resStats, helpCut, GWAR, rival, rivalNow, GLEAGUE, leagueTable } from '../online/guild.js';   // v635 연공실 · 품앗이 · 겨루기
 import { GUILD, TOGETHER } from '../tables/online.js';
@@ -1468,7 +1468,8 @@ function statPop() {
 }
 function goCell(n, msg) {
   if (g.bossFight && !g.shelveBoss()) { toast('토벌 중이에요 — 끝나면 옮길 수 있어요'); return undefined; }   // v765 들판 두목은 그만두고 바로 옮긴다
-  const T = g.stage(); T.idx = n; T.kills = 0; if (msg) toast(msg); return true;
+  if (!g.goStage(n)) return undefined;   // v838 이미 깬 칸이면 더 강해질 때까지 그 칸에 머문다(자동이 곧바로 최고 칸으로 데려가지 않게)
+  if (msg) toast(msg); return true;
 }
 function paintWin() {
   if (winPress && Date.now() - winPress < 1500) { if (!winPend) setTimeout(() => { if (winPend) paintWin(); }, 1510 - (Date.now() - winPress)); winPend = true; return; }   // v679 클릭이 안 오면(밀어서 스크롤 · 손가락을 밖에서 뗌) 1.5초 뒤 스스로 다시 그림
@@ -1803,7 +1804,7 @@ function paintWin() {
       r.onclick = (e) => { if (!e.target.closest('.btn')) btn.click(); };   // 칸 어디를 눌러도 뽑기
       tiles.append(r);
     }
-    body.append(tiles, note('10번마다 사냥터에 정예가 한 마리 나와요.'));
+    body.append(tiles, note(`뽑기권은 새 칸을 깰 때 · 사냥 ${HUNT_PACK.every}마리마다(지금 ${g.S.htx || 0}) 들어와요 · 10번 뽑으면 사냥터에 정예 한 마리`));
     c.append(hero, body); fitNums(tiles, '.desc', 9);   // v832 「은자 45만 2760」이 좁은 칸에서 두 줄로 꺾이지 않게
   } else if (key === 'gear:2') {
     // v528 가진 재료를 맨 위에 · 칸마다 다음 강화로 무엇이 얼마나 오르는지 · 누르면 강화 창
@@ -2225,7 +2226,8 @@ function paintWin() {
     trk.append(mvBtn('◀ 앞 칸', act(() => T.idx > 1 && goCell(T.idx - 1)), T.idx <= 1), nodes,
       mvBtn('다음 칸 ▶', act(() => T.idx < T.top && goCell(T.idx + 1)), T.idx >= T.top));
     c(trk);
-    c(R('두목 자동 도전', g.autoNeed() ? `지금은 이 칸에서 사냥 — 전투력 ${pwN(g.autoNeed())}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}이면 다시 나아가요` : T.auto ? '켬 — 칸 몹을 다 잡으면 저절로' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; return true; })]], '自'));
+    { const nd = g.autoNeed(), at = `전투력 ${pwN(nd)}${g.S.hero.lv < LEVEL_MAX ? '이나 레벨업' : ''}`, far = g.farming();   // v838 사냥 칸이면 어느 칸에 도전하러 가는지까지
+    c(R('두목 자동 도전', nd && far ? `${T.pin ? '고른 칸' : '잘 잡히는 칸'}에서 사냥 — ${at}이면 ${cellName(T.top)}에 도전해요` : nd ? `지금은 이 칸에서 사냥 — ${at}이면 다시 도전해요` : T.auto ? '켬 — 칸 몹을 다 잡으면 저절로 · 이미 깬 칸 두목은 건너뛰어요' : '끔 — 들판의 「두목 도전」으로', [['바꾸기', act(() => { T.auto = !T.auto; T.pin = 0; return true; })]], '自')); }
     const c2 = card('장 목록', `${CHAPTERS.length}장 · 장마다 10칸 · 연 장을 누르면 가기${CHAPTERS.length > 15 ? ' · 16장부터 몹이 칸마다 더 세다' : ''} · ${CHAPTERS.length}장 뒤는 ${ENDLESS_NAME}`);
     const strip = document.createElement('div'); strip.className = 'mp-strip';
     for (let ch = 1; ch <= CHAPTERS.length + 1; ch++) {
@@ -2790,7 +2792,7 @@ function paintWin() {
     c(note('시즌이 끝나면 처음부터 다시 — 안 받은 보상은 우편으로 가요(14일).'));
     const c2 = card('점수 모으기', `하루 ${P.dayCap}점까지 · ${P.need}점마다 한 단`);
     const pl = document.createElement('div'); pl.className = 'pass-pts';
-    pl.innerHTML = [['일일 임무 받기', PASS_PTS.daily], ['주간 임무 받기', PASS_PTS.weekly], ['출석', PASS_PTS.attend], ['수련동 깨기', PASS_PTS.dungeon], ['스테이지 두목', PASS_PTS.stage], ['월드보스', PASS_PTS.wboss], ['대결', PASS_PTS.duel], ['동행 토벌', PASS_PTS.party]].map(([n, v]) => `<div>${n}<b>+${v}</b></div>`).join('');
+    pl.innerHTML = [['일일 임무 받기', PASS_PTS.daily], ['주간 임무 받기', PASS_PTS.weekly], ['출석', PASS_PTS.attend], ['수련동 깨기', PASS_PTS.dungeon], ['스테이지 두목', PASS_PTS.stage], [`사냥 ${HUNT_PACK.every}마리`, PASS_PTS.hunt], ['월드보스', PASS_PTS.wboss], ['대결', PASS_PTS.duel], ['동행 토벌', PASS_PTS.party]].map(([n, v]) => `<div>${n}<b>+${v}</b></div>`).join('');
     c2(pl);
   } else if (key === 'fest:0') { festPane(card, R, note);   // v636 강호 축제
   } else if (key === 'attend:0') {
@@ -3694,7 +3696,7 @@ function paintHud() {
     for (const id of ['tl', 'tc', 'panel-head']) { const go = (e) => { const t = e.target.closest?.('[data-key]'); if (!t || !g) return; e.preventDefault(); play('click'); openKey(t.dataset.key); }; $(id).addEventListener('click', go); $(id).addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') go(e); }); }   // v711 얼굴 → 캐릭터 · 뽑기권 → 뽑기 · 칸 진행 → 지도(은자는 data-gqmat이 재료 창을 연다)
     $('dg-leave').onclick = () => { play('click'); const R = g.bossFight?.def; if (R?.raid) { if (R.practice || confirm('토벌을 그만둘까요? 오늘 횟수는 돌려받지 못해요.')) g.leaveRaid(); return; }   // v712
       if (g.dg && confirm('던전에서 나갈까요? 입장권은 돌려받지 못해요.')) g.leaveDungeon(); };
-    $('btn-boss').onclick = () => { play('click'); if (g.challenge()) toast('칸 두목 도전!'); else toast(`몹을 ${STAGE_KILLS}마리 잡으면 도전할 수 있어요`); };
+    $('btn-boss').onclick = () => { play('click'); bossTap(); };
     $('b-opt').onclick = () => { play('click'); openWin('opt', 0); };
     $('b-saver').onclick = (e) => { e.stopPropagation(); play('click'); setTimeout(() => saverStart(), 120); };   // v587 절전 단추(누른 손이 바로 깨우지 않게 조금 뒤)
     for (const b of document.querySelectorAll('.nb[data-tab]')) b.onclick = () => { play('click'); if (open === b.dataset.tab) closeWin(); else openWin(b.dataset.tab); };
@@ -3720,7 +3722,7 @@ function paintHud() {
   $('chap').textContent = `${ch}. ${chapterName(T.idx)}`;
   const bm0 = boss ? g.bossFight.mobs.find((m) => m.kind === 'boss') : null, spR = boss ? (bm0 ? Math.max(0, bm0.hp / bm0.st.hp) : 0) : Math.min(1, T.kills / STAGE_KILLS);
   $('sp').classList.toggle('boss', boss); $('sp-fill').style.width = `${spR * 100}%`;
-  const waiting = !boss && T.auto && T.failIdx === T.idx && g.canChallenge() && !g.autoReady();   // v526 진 칸: 더 강해질 때까지 반복 사냥
+  const far = !boss && g.farming(), waiting = !boss && T.auto && T.failIdx === T.idx && (far || g.canChallenge()) && !g.autoReady();   // v526 진 칸: 더 강해질 때까지 반복 사냥 · v838 사냥 칸은 처치 수와 상관없이
   // v832 기다리는 동안 이 줄이 「다시 나아갈 전투력」 게이지 — 진 때 전투력(0%)에서 +5%(100%)까지. 전엔 「반복 사냥」뿐이라 무엇을 채워야 하는지가 설정 창에만 있었다(레벨업이면 바로 풀린다)
   const pwNow = g.power(), wNeed = waiting ? g.autoNeed() : 0, wR = wNeed ? Math.max(0, Math.min(1, (pwNow - (T.failPw || 0)) / Math.max(1, wNeed - (T.failPw || 0)))) : 0;
   $('sp').classList.toggle('wait', !!wNeed); if (wNeed) $('sp-fill').style.width = `${wR * 100}%`;
@@ -3752,8 +3754,8 @@ function paintHud() {
   paintBf(); paintLvb();   // v634 단약 · 성장 봇짐
   paintIdl();   // v636 방치 쌓임
   paintUnlock();
-  const ready = !boss && !dgs && g.canChallenge();
-  $('btn-boss').classList.toggle('hidden', !ready); $('btn-boss').classList.toggle('ready', ready);
+  const ready = !boss && !dgs && (g.canChallenge() || far), hop = ready && far && !(T.pin && g.canChallenge());   // v838 hop: 누르면 최고 칸으로(그 밖에는 이 칸 두목)
+  { const bb = $('btn-boss'), tx = hop ? '최고 칸 도전' : '두목 도전'; bb.classList.toggle('hidden', !ready); bb.classList.toggle('ready', ready && !waiting); if (bb.textContent !== tx) bb.textContent = tx; }   // 더 강해져야 하는 동안에는 반짝이지 않는다(누르라고 재촉하지 않게)
   const ch2 = $('contest-hud');
   document.body.classList.toggle('indg', !!dgs);
   ch2.classList.toggle('hidden', !boss && !dgs); if (!boss) ch2.classList.remove('chb'); document.body.classList.toggle('bossing', boss || !!dgs); ch2.classList.toggle('dg', !!dgs); $('dg-leave').classList.toggle('hidden', !dgs && !g.bossFight?.def.raid);   // 두목전엔 길잡이 카드를 숨겨 두목 막대에 눈이 가게   // 두목전일 때만(평소 진행은 위 가운데 막대)
@@ -3779,7 +3781,7 @@ function paintHud() {
       $('cb-gg').style.width = `${stun ? 100 : cb.gg / 10}%`; $('cb-gg').parentNode.classList.toggle('stun', stun);
       $('cb-ph').textContent = stun ? '기절!' : ['', '분노', '필살'][cb.phase];
     }
-    $('contest-sub').textContent = B.def.raid ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${raidAim(B)}` : bm?.cb ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${(g.S.chb?.[bm.cb.ch] ? (g.S.chbDay?.[bm.cb.ch] === dayKey(now()) ? '오늘 보상은 받았어요' : '다시 깨면 강화석 · 뽑기권(하루 한 번)') : '첫 처치 — 확정 장비 · 칭호')}` : `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · 클리어 보상 은자 ${unit(2 * 27 * goldPerMob(T.idx))} · 뽑기권 ${T.idx % 10 === 0 ? 10 : 1}`;
+    $('contest-sub').textContent = B.def.raid ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${raidAim(B)}` : bm?.cb ? `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초 · ${(g.S.chb?.[bm.cb.ch] ? (g.S.chbDay?.[bm.cb.ch] === dayKey(now()) ? '오늘 보상은 받았어요' : '다시 깨면 강화석 · 뽑기권(하루 한 번)') : '첫 처치 — 확정 장비 · 칭호')}` : `남은 ${Math.max(0, Math.ceil((B.limitMs - B.t) / 1000))}초${T.idx < T.top ? ' · 이미 깬 칸 — 보상은 처음 한 번' : ` · 클리어 보상 은자 ${unit(2 * 27 * goldPerMob(T.idx))} · 뽑기권 ${T.idx % 10 === 0 ? 10 : 1}`}`;
   } else {
     $('contest-title').textContent = `Stage ${st}/10`;
     $('contest-sub').textContent = ready ? '두목 준비 — 「두목 도전」' : `처치 ${T.kills} / ${STAGE_KILLS}`;
@@ -3849,6 +3851,11 @@ function todayNext() {
   const x = g.today().find((t) => t.open && !t.done);
   return x ? { key: `${x.id}:${x.n}`, label: x.name, sub: x.of ? `${x.n}/${x.of} ▶` : `받을 것 ${x.n} ▶`, go: x.go } : null;
 }
+// v838 「두목 도전」 — 이 칸 두목 · 자동으로 사냥 칸에 있으면 최고 칸으로(처치가 차 있으면 바로 두목, 아니면 몹부터)
+function bossTap() {
+  if (!g.pushNow()) { toast(`몹을 ${STAGE_KILLS}마리 잡으면 도전할 수 있어요`); return; }
+  const T = g.stage(); toast(g.bossFight ? '칸 두목 도전!' : `${cellName(T.idx)} 도전 — 몹 ${STAGE_KILLS - T.kills}마리를 잡으면 두목`);
+}
 // v827 잇는 임무 — 받기 · 가기(칸 두목은 바로 도전 · 사냥은 임무 창)
 function loopTake() {
   const r = g.claimLoop();
@@ -3858,7 +3865,7 @@ function loopTake() {
 function loopTap(lp) {
   if (lp.done) { loopTake(); return; }
   play('click');
-  if (lp.id === 'stage' && g.canChallenge()) { if (g.challenge()) toast('칸 두목 도전!'); return; }
+  if (lp.id === 'stage' && (g.canChallenge() || g.farming())) { bossTap(); return; }
   openKey(lp.go ? goKey(lp.go) : 'mission:0');
 }
 function onGuide() {
@@ -5808,6 +5815,7 @@ function draw() {
   if (opt.shake && zp > 0) { const [zx, zy] = P(lx(F.hero), ly(F.hero) + 900), zz = 1 + zp; cx.translate(zx, zy); cx.scale(zz, zz); cx.translate(-zx, -zy); }
   poCam(cx, P, lx(F.hero), ly(F.hero), t);   // v628 무공 카메라 — 4 · 5차 모으며 당김 · 3차+ 내지를 때 툭(r13-pose)
   const ch = chapterOf(zLv); preloadChapter(ch); preloadMobs(ch);
+  if (g.farming()) { const c3 = chapterOf(g.stage().top); if (c3 !== ch) { preloadChapter(c3); preloadMobs(c3); } }   // v838 사냥 칸 → 최고 칸은 한 번에 여러 칸 — 장이 바뀌어도 그림이 먼저 와 있게
   if (held) { const c2 = chapterOf(g.zoneLv()); if (c2 !== ch) { preloadChapter(c2); preloadMobs(c2); } }   // 넘어갈 장 그림은 붙잡아 둔 동안 미리 불러 둔다
   drawPaintedBack(cx, W, Hh, ch, camX * s, z, camY * s);
   const scQ = scSt.q = sceneQ(fdt, t); if (scQ > 0) sceneBack(cx, W, Hh, P(0, 0)[1], ch, ts, camX * s, k, scQ);   // v791
@@ -6248,9 +6256,11 @@ function frameDo() {
     else if (f.k === 'boss') addLog('사냥터 두목 처치!');
     else if (f.k === 'bounty') { toast(f.all ? '현상수배 완료! — 셋 다 끝, 상자를 열어요' : '현상수배 완료!'); addLog('현상수배 하나 끝 — 임무 창 「현상수배」에서 받기'); navDots(); }
     else if (f.k === 'retreat') {   // v759 까닭대로 — 처치가 느려 옮긴 것은 벌이가 나은 자리로 간 것이다(칸마다 재 보면 경험치 1.5배) · 잇따라 물러나면 한 줄 · 알림 한 번
-      const at = `${Math.ceil(f.idx / 10)}장 ${((f.idx - 1) % 10) + 1}칸`, again = now() - (retreatAt || -1e9) < 600000; if (again && / 물러났어요 — |에서 사냥해요 — /.test(logLines[0] || '')) logLines.shift(); retreatAt = now();
-      addLog(f.slow ? `${at}에서 사냥해요 — 더 빨리 잡혀 벌이가 나아요` : `몹이 세서 ${at}으로 물러났어요 — 더 강해지면 다시 나아가요`);
-      if (!again) toast(f.slow ? '더 빨리 잡히는 앞 칸에서 사냥해요' : '앞 칸으로 물러났어요 — 강해지면 다시 나아가요'); }
+      const at = cellName(f.idx), again = now() - (retreatAt || -1e9) < 600000; if (/ 돌아왔어요 — |에서 사냥해요 — /.test(logLines[0] || '')) logLines.shift();
+      addLog(f.farm ? `${at}에서 사냥해요 — 더 잘 잡히는 칸이에요` : `${f.slow ? '몹이 더디게 잡혀' : '몹이 세서'} ${at}으로 돌아왔어요 — 더 강해지면 다시 도전해요`);
+      if (!f.farm) { retreatAt = now(); if (!again) toast('사냥하던 칸으로 돌아왔어요 — 강해지면 다시 도전해요'); } }   // v838 사냥 칸을 하나 내린 것은 기록만(알림 없음)
+    else if (f.k === 'push') { addLog(`${f.hand ? '' : '더 강해졌어요 — '}${cellName(f.idx)}에 ${f.hand ? '' : '다시 '}도전`); if (!f.hand) toast(`더 강해졌어요 — ${cellName(f.idx)}에 다시 도전!`); }   // v838
+    else if (f.k === 'hunt-pack') addLog(`사냥 꾸러미 — 뽑기권 +${f.tix} · 은자 +${unit(f.gold)}`);   // v838
     else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; toast(t); addLog(t); }   // v746
     else if (f.k === 'fate') { if (!opt.autoGrow) toast('기연이 찾아왔어요 — 왼쪽 위 「기연」을 눌러요'); addLog('기연이 찾아왔어요'); }
     else if (f.k === 'sudden') toast(`돌발 미션: 10분 안에 ${f.need}마리`);
@@ -6307,7 +6317,7 @@ const RES_MS = 3000;
 function showResult(f) {
   const ch = Math.ceil(f.idx / 10), st = ((f.idx - 1) % 10) + 1, win = f.k === 'stage-clear', auto = opt.autoNext;
   if (win && auto && !f.chb?.first && !f.chb?.manual) {   // v826 자동 진행이면 창 대신 지나가는 띠 — 싸움을 덮지도 어둡게 하지도 않는다(창은 장 두목 첫 처치 · 자동 피하기 없이 첫 처치 · 진 때 · 자동 진행을 끈 때만) · v638 창을 보는 중이면 한 줄 알림
-    if (document.body.classList.contains('winopen')) toast(`${ch}장 ${st}칸 클리어 — 은자 +${unit(f.gold)}`); else { play('clear'); bgm(chapterOf(g.zoneLv())); stageBand(f, ch, st); }
+    if (document.body.classList.contains('winopen')) toast(`${ch}장 ${st}칸 클리어${f.gold ? ` — 은자 +${unit(f.gold)}` : ''}`); else { play('clear'); bgm(chapterOf(g.zoneLv())); stageBand(f, ch, st); }
     addLog(`${ch}장 ${st}칸 클리어 · ${(f.ms / 1000).toFixed(1)}초`); return;
   }
   // v837 창을 보는 중에 진 것도 이긴 것처럼 한 줄 알림 — 진 뒤엔 전투력이 5% 오르면 저절로 다시 도전하는데, 그 5%는 거의 장비 · 무공 창에서 오른다. 전엔 지면 「도전 실패」 창이 강화하던 창을 3초 덮었다
@@ -6326,15 +6336,16 @@ function showResult(f) {
         <div class="rmeta"><span>걸린 시간 <b>${sec}초</b></span>${f.deaths ? `<span>쓰러짐 <b>${f.deaths}</b></span>` : ''}</div>
         ${f.clean ? `<div class="rnew rclean">무상처 — 두목 패턴 ${f.clean.pats}번을 직접 모두 피함 · 은자 +${unit(f.clean.gold)}${f.clean.stones ? ` · 강화석 +${f.clean.stones}` : ''}</div>` : ''}
         ${f.chb?.first ? `<div class="rnew cbfirst"><img src="art/s2/chb/chb${f.chb.ch}.webp" alt=""><div><small>첫 처치 · 칭호</small><b>「${esc(f.chb.name)} 격파」</b><span class="g${f.chb.gear?.g}t">확정 장비 — ${GRADES[f.chb.gear?.g] || ''}품${f.chb.gear?.up ? '上' : ''} ${SLOT_NAME[f.chb.gear?.slot] || ''}</span></div></div>` : ''}
-        <div class="rtiles">${tile('s', f.gold, '은자', 0)}${tile('t', f.tix + (f.chb?.tix2 || 0), '뽑기권', 1)}${f.chb?.stones || f.chb?.manual ? tile('st', (f.chb.stones || 0) + (f.chb.manual || 0), '강화석', 2) : ''}</div>${f.chb?.manual ? `<div class="rnew">자동 피하기 없이 첫 처치 — 강화석 +${f.chb.manual}</div>` : ''}
-        <div class="rnext">${newCh ? `<em>새 장</em> ${nch}장 ${esc(chapterName(f.next))}` : `다음 · Stage ${nst}/10`}</div>
-        <div class="racts"><button class="btn primary rgo" id="rout"><span>다음 스테이지 ▶</span><i class="rbar"></i></button></div>
+        ${f.again ? '<div class="rnew">이미 깬 칸 — 칸 보상은 처음 깰 때 한 번이에요</div>' : ''}
+        <div class="rtiles">${f.gold ? tile('s', f.gold, '은자', 0) : ''}${f.tix + (f.chb?.tix2 || 0) ? tile('t', f.tix + (f.chb?.tix2 || 0), '뽑기권', 1) : ''}${f.chb?.stones || f.chb?.manual ? tile('st', (f.chb.stones || 0) + (f.chb.manual || 0), '강화석', 2) : ''}</div>${f.chb?.manual ? `<div class="rnew">자동 피하기 없이 첫 처치 — 강화석 +${f.chb.manual}</div>` : ''}
+        <div class="rnext">${f.again && f.next !== f.idx + 1 ? `${cellName(f.next)}으로 돌아왔어요` : newCh ? `<em>새 장</em> ${nch}장 ${esc(chapterName(f.next))}` : `다음 · Stage ${nst}/10`}</div>
+        <div class="racts"><button class="btn primary rgo" id="rout"><span>${f.again && f.next !== f.idx + 1 ? '사냥 계속' : '다음 스테이지 ▶'}</span><i class="rbar"></i></button></div>
         <label class="rauto"><input type="checkbox" id="rautochk" ${auto ? 'checked' : ''}> 3초 뒤 자동 진행</label></div>`
     : `<div class="rp">
         <div class="rsub">${ch}장 ${esc(chapterName(f.idx))} · Stage ${st}/10</div>
         <div class="rtitle">도전 실패</div>
         <div class="rmeta"><span>시간 초과 <b>${Math.round((f.limitMs || 0) / 1000)}초</b></span><span>두목 남은 체력 <b>${f.bossLeft}%</b></span>${f.deaths ? `<span>쓰러짐 <b>${f.deaths}</b></span>` : ''}</div>
-        <div class="rtip">${ofTip() || pulseTip()}${g.stage().auto ? '<br>자동 도전은 더 강해지면(레벨업 · 전투력 +5%) 다시 해요 — 그동안은 이 칸에서 사냥' : ''}</div>
+        <div class="rtip">${ofTip() || pulseTip()}${g.stage().auto ? '<br>자동 도전은 더 강해지면(레벨업 · 전투력 +5%) 다시 해요 — 그동안은 ' + (f.next === f.idx ? '이 칸' : cellName(f.next)) + '에서 사냥' : ''}</div>
         <div class="racts"><button class="btn" id="rgrow">강해지기</button><button class="btn" id="ragain">다시 도전</button><button class="btn primary rgo" id="rout"><span>사냥 계속</span><i class="rbar"></i></button></div>
         <label class="rauto"><input type="checkbox" id="rautochk" ${auto ? 'checked' : ''}> 3초 뒤 자동 진행</label></div>`;
   // 보상 숫자가 0에서 차오른다
@@ -6345,7 +6356,7 @@ function showResult(f) {
   $('rautochk').onchange = (e) => { opt.autoNext = e.target.checked; saveOpt(); arm(opt.autoNext); };
   $('rout').onclick = () => { play('click'); closeResult(); };
   if (!win) {
-    $('ragain').onclick = () => { play('click'); closeResult(); g.stage().kills = STAGE_KILLS; g.challenge(); };
+    $('ragain').onclick = () => { play('click'); closeResult(); g.retryBoss(f.idx); };   // v838 사냥하던 칸으로 돌아와 있어도 진 칸으로
     $('rgrow').onclick = () => { play('click'); closeResult(); openWin('char', 0); };
     pulseTipWire(); ofTipWire();   // v634 가장 뒤처진 것 「가기」 · v821 낡은 두목 차림 「차림」
   }
@@ -6356,7 +6367,7 @@ function stageBand(f, ch, st) {
   for (const o of document.querySelectorAll('.sband')) o.remove();
   const nch = Math.ceil(f.next / 10), tix = f.tix + (f.chb?.tix2 || 0), stn = f.chb?.stones || 0;
   const d = document.createElement('div'); d.className = `sband${f.chb ? ' chb' : ''}`;
-  d.innerHTML = `<b>${f.chb ? `${ch}장 두목 격파` : `${ch}장 ${st}칸 클리어`}</b><span><em>${(f.ms / 1000).toFixed(1)}초</em><i class="coin s"></i>+${fmt(f.gold)}${tix ? `<i class="coin t"></i>+${tix}` : ''}${stn ? `<i class="coin st"></i>+${stn}` : ''}</span>${f.clean ? `<small>무상처 +${fmt(f.clean.gold)}${f.clean.stones ? ` · 강화석 +${f.clean.stones}` : ''}</small>` : nch !== ch && !f.chb ? `<small>새 장 — ${nch}장 ${esc(chapterName(f.next))}</small>` : ''}`;   // 은자는 짧게(fmt) — 띠가 길어지면 옆 칩을 덮는다 · 장 두목은 받는 것이 많아 「새 장」 줄을 뺀다(위 사냥터 이름이 바로 바뀐다)
+  d.innerHTML = `<b>${f.chb ? `${ch}장 두목 격파` : `${ch}장 ${st}칸 클리어`}</b><span><em>${(f.ms / 1000).toFixed(1)}초</em>${f.gold ? `<i class="coin s"></i>+${fmt(f.gold)}` : f.again && !tix && !stn ? '이미 깬 칸' : ''}${tix ? `<i class="coin t"></i>+${tix}` : ''}${stn ? `<i class="coin st"></i>+${stn}` : ''}</span>${f.clean ? `<small>무상처 +${fmt(f.clean.gold)}${f.clean.stones ? ` · 강화석 +${f.clean.stones}` : ''}</small>` : nch !== ch && !f.chb ? `<small>새 장 — ${nch}장 ${esc(chapterName(f.next))}</small>` : ''}`;   // 은자는 짧게(fmt) — 띠가 길어지면 옆 칩을 덮는다 · 장 두목은 받는 것이 많아 「새 장」 줄을 뺀다(위 사냥터 이름이 바로 바뀐다)
   $('tc').append(d); setTimeout(() => d.remove(), 2400);
 }
 // v534 전투력 오름 — 0.5초 안에 바뀐 만큼 모아 「전투력 ▲ +N」 · 위 전투력 숫자가 번쩍(내려가면 붉게)
