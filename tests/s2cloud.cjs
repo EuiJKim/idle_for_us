@@ -9,8 +9,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const RUN = Date.now();
 const TOKEN = JSON.stringify({ sub: 'g-s2-' + RUN, email: `s2t${RUN}@example.com`, email_verified: true });
-// v536 처음 들어오면 출석 창이 뜬다 — 「나중에」로 닫는다
-async function skipAttend(pg) { try { await pg.waitForSelector('#modal:not(.hidden) .attg', { timeout: 3000 }); await pg.click('#modal .btn:has-text("나중에")'); } catch { /* 안 뜸 */ } }
+// v536 다시 들어오면 출석 카드가 뜬다 — v839 「모두 받기」로 닫는다(「나중에」가 없다)
+async function skipAttend(pg) { try { await pg.waitForSelector('#modal:not(.hidden) .ret-at', { timeout: 3000 }); await pg.click('#modal .btn-row .btn.primary'); await pg.waitForSelector('#modal', { state: 'hidden', timeout: 4000 }); } catch { /* 안 뜸 */ } }
 async function device(b) {
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());

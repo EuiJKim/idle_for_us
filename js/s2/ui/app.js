@@ -545,11 +545,12 @@ function start(job) { g = new Game(newGame(job, now(), (now() & 0x7fffffff) || 1
 // v644 같은 머리(숫자 · 「—」 앞)의 알림은 쌓지 않고 바꿔 쓴다 — 레벨이 여러 번 오르면 「성장 봇짐이 생겼어요 — 받을 것 n개」가 겹겹이 쌓였다
 const toastKey = (t) => String(t).split(/[—·(\d]/)[0].trim();
 const TOAST_MAX = 3;   // v833 한꺼번에 떠 있는 알림 — 재 보니 셋까지는 모든 화면 크기 · 상태(들판 · 창 · 모달)에서 다 들어간다
-function toast(t) {
-  const k = toastKey(t), box = $('toast');
-  if (k.length >= 4) for (const o of box.children) if (o.dataset.k === k) { o.textContent = t; clearTimeout(o._t); o._t = setTimeout(() => o.remove(), 2700); return; }
-  while (box.children.length >= TOAST_MAX) { const o = box.firstElementChild; clearTimeout(o._t); o.remove(); }   // v833
-  const d = document.createElement('div'); d.className = 'toast'; d.dataset.k = k; d.textContent = t; box.append(d); d._t = setTimeout(() => d.remove(), 2700);
+function toast(t, go = null) {   // v839 go — 누르면 할 일(소식 보기). 그런 알림은 8초 · 뒤에 온 알림에 밀리지 않는다
+  const k = toastKey(t), box = $('toast'), ms = go ? 8000 : 2700;
+  if (k.length >= 4) for (const o of box.children) if (o.dataset.k === k) { o.textContent = t; clearTimeout(o._t); o._t = setTimeout(() => o.remove(), ms); return; }
+  while (box.children.length >= TOAST_MAX) { const o = [...box.children].find((x) => !x.classList.contains('act')) || box.firstElementChild; clearTimeout(o._t); o.remove(); }   // v833
+  const d = document.createElement('div'); d.className = 'toast'; d.dataset.k = k; d.textContent = t; box.append(d); d._t = setTimeout(() => d.remove(), ms);
+  if (go) { d.classList.add('act'); d.setAttribute('role', 'button'); d.onclick = () => { clearTimeout(d._t); d.remove(); go(); }; }
 }
 // v595 친구에게 알리기 — 손전화면 공유 창(카톡 · 문자 …), 없으면 주소 복사, 그것도 안 되면 주소를 보여 줌
 const shareUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
@@ -3347,17 +3348,15 @@ function egTick() {
   g.S.egSeen = 1; save();
   pop('만렙! 이제부터 이렇게 강해져요', `<div class="eg-l">${egRows().map(([, nm, d]) => `<div class="eg-r"><b>${nm}</b><span>${d}</span></div>`).join('')}</div><p class="note">임무 → 오늘 맨 위에 늘 있어요.</p>`, [['나중에', null], ['오늘 창에서 보기', () => openKey('today:0')]]);
 }
-// v647 오늘의 요약 — 날이 바뀐 뒤 처음 들어오면 어제와 견준 한 장(돌아오셨군요 · 다른 창이 다 닫힌 뒤)
+// v647 오늘의 요약 → v839 「지난번보다」 한 줄(sumLine)로 돌아온 날 카드에 들어갔다(전에는 창 하나 · 한 번 더 눌렀다). 자세한 것은 기록 → 요즘 걸음
 let sumAt = 0;
 const sumAllowed = () => !navigator.webdriver || !!window.__s2sum;
-function daySumTick() {
+// v839 켜 둔 채 날이 바뀌면 — 출석 · 받을 보상 · 지난번보다를 카드 한 장으로(전에는 요약 창만 뜨고 출석은 메뉴에서 찾아야 했다)
+//   자리를 비운 사이(1분 넘게 손이 안 닿음)에는 띄우지 않는다 — 열린 창이 절전을 막는다. 손이 닿으면 그때
+function dayTick() {
   const t = Date.now(); if (t - sumAt < 2000) return; sumAt = t;
-  if (!g || !last || !sumAllowed() || open || g.bossFight || g.dg || !$('modal').classList.contains('hidden') || $('res').classList.contains('open') || document.querySelector('.gx, .duel, #feat') || coachStep >= 0) return;   // v834 !last — 켜는 중(첫 틱 전)에는 띄우지 않는다
-  const D = g.daySumTake(); if (!D) return;
-  const a = D.from, b = D.to, pwP = a.pw ? Math.round(((b.pw - a.pw) / a.pw) * 1000) / 10 : 0, row = (n, x, y, z) => `<div class="ds-r"><span>${n}</span><b>${x}</b><u>→</u><b>${y}</b>${z ? `<em>${z}</em>` : ''}</div>`;
-  pop('오늘의 요약', `<p class="ds-h">지난 접속 날과 견줘 이만큼 강해졌어요</p><div class="ds-l">${row('레벨', `Lv ${a.lv}`, `Lv ${b.lv}`, b.lv > a.lv ? `+${b.lv - a.lv}` : '')}${row('전투력', pwN(a.pw), pwN(b.pw), pwP > 0 ? `+${pwP}%` : '')}${row('가장 먼 칸', `${Math.ceil(a.top / 10)}장 ${((a.top - 1) % 10) + 1}칸`, `${Math.ceil(b.top / 10)}장 ${((b.top - 1) % 10) + 1}칸`, b.top > a.top ? `+${b.top - a.top}칸` : '')}${row('처치', unit(a.kills), unit(b.kills), b.kills > a.kills ? `+${unit(b.kills - a.kills)}` : '')}</div>`, g.stepsSt().length > 2 ? [['요즘 걸음', () => { openKey('rec:0'); document.querySelector('.sp-w')?.scrollIntoView({ block: 'center' }); }], ['확인', null]] : undefined);
-  modalOne = () => $('modal').querySelector('.btn-row').lastChild.click();   // 단추가 둘이어도 바깥을 누르면 확인
-  save();
+  if (!g || !last || !sumAllowed() || !g.S.daySum || t - lastInput > 60000 || saverOn || open || g.bossFight || g.dg || popBusy() || document.querySelector('#feat') || coachStep >= 0) return;   // v834 !last — 켜는 중(첫 틱 전)에는 띄우지 않는다
+  if (g.canAttend()) retOpen(null); else { g.daySumTake(); save(); }   // 이미 출석했으면 창을 띄울 만한 것이 없다
 }
 // v647 함께 창 — 지금 함께 · 이번 주 함께한 시간 막대 · 이정표 받기(1 · 3 · 6시간)
 function togPop() {
@@ -3470,19 +3469,20 @@ function rcList() {
     ['요괴록 별', g.mxCan(), 'mx:0'],   // v636
     ['축제 임무', g.festCan(), 'fest:0'],   // v636
     ['상점 덤', g.shopFreeCan() ? 1 : 0, 'shop:0'],
-    ['방치 보상', g.S.offline.pending ? 1 : 0, 'ret'],   // v740 카드를 그냥 닫으면 다음에 돌아올 때까지 보이지 않았다
+    ['방치 보상', g.S.offline.pending ? 1 : 0, 'ret'],   // v740 카드가 뜨지 못한 채 남은 몫
     ['하루 상자', g.todayChest().can ? 1 : 0, 'today:0'],
     ['우편', g.mailCan(), 'mail:0'],
     ...rivalDue().map(([k, go]) => [k, 1, go]),   // v743
   ].filter((x) => x[1] > 0);
 }
+const rcText = (L) => L.map(([k, n]) => (n > 1 ? `${k} ${n}` : k)).join(' · ');
 let rcAt = 0;
 function paintRc(force) {
   const el = $('rc'), t = Date.now();
   if (!force && t - rcAt < 1000) return; rcAt = t;   // 1초에 한 번만 센다
-  const n = g.bossFight || g.dg ? 0 : rcList().reduce((a, x) => a + x[1], 0);
+  const L = g.bossFight || g.dg ? [] : rcList(), n = L.reduce((a, x) => a + x[1], 0);
   el.classList.toggle('hidden', n <= 0);
-  if (el.dataset.n !== String(n)) { el.dataset.n = String(n); $('rc-n').textContent = n > 99 ? '99+' : String(n); }
+  if (el.dataset.n !== String(n)) { el.dataset.n = String(n); $('rc-n').textContent = n > 99 ? '99+' : String(n); el.title = rcText(L); el.setAttribute('aria-label', `받을 보상 ${n}개 모두 받기 — ${el.title}`); }
 }
 // 받을 수 있는 것을 모두 받고 수를 돌려준다 — 「모두 받기」 · 「모두 하기」(v747)가 함께 쓴다
 function rcTake() {
@@ -3508,16 +3508,11 @@ function rcTake() {
   for (let i = 0; i < 30 && g.claimGuide(); i++) n++;   // 방금 받은 것으로 끝난 길잡이
   return n;
 }
+// v839 칩을 누르면 바로 모두 받는다(전에는 목록 창을 열고 「모두 받기」를 한 번 더) — 어디서 받았는지는 기록 줄에
 function rcClaimAll() {
-  const w0 = { ...g.S.wallet }, n = rcTake();
-  if (n) { play('coin'); const t = msGot(w0, g.S.wallet); toast(`보상 ${n}개 받음${t ? ` — ${t}` : ''}`); } else toast('받을 보상이 없어요');
+  const w0 = { ...g.S.wallet }, from = rcText(rcList()), n = rcTake();
+  if (n) { play('coin'); coinFly($('rc'), $('g-gold'), 8); const t = msGot(w0, g.S.wallet); toast(`보상 ${n}개 받음${t ? ` — ${t}` : ''}`); if (from) addLog(`받은 보상 — ${from}`); } else toast('받을 보상이 없어요');
   save(); paintHud(); paintRc(true); paintWin(); return n;
-}
-function rcPop() {
-  const L = rcList();
-  if (!L.length) { paintRc(true); toast('받을 보상이 없어요'); return; }
-  pop('받을 보상', `<div class="rc-l">${L.map(([k, n, key]) => `<div class="rc-r"><span>${esc(k)}</span><b>${n}</b><button class="btn" data-go="${key}">가기</button></div>`).join('')}</div>`, [['닫기', null], ['모두 받기', rcClaimAll]]);
-  for (const b of $('modal').querySelectorAll('.rc-r .btn')) b.onclick = () => { closeModal(); if (b.dataset.go === 'ret') retOpen(g.S.offline.pending); else openKey(b.dataset.go); };
 }
 // ── v634 단약(무료 시간 버프 셋) — 들판 칩: 링 셋(남은 시간만큼 · 꺼져 있으면 오늘 남은 수) · 누르면 먹기 창 ──
 const BF_PIC = { exp: 'pillx', gold: 'pillg', atk: 'pilla' };   // v804 글자 → 단약 그림
@@ -3654,7 +3649,7 @@ function festPane(card, R, note) {
 // 들판 축제 칩 — 1초에 한 번 · 두목전 · 던전엔 숨김(CSS body.bossing)
 let evAt = 0;
 function paintEv(force) {
-  togBeat(); paintTg(); daySumTick(); egTick();   // v646 함께(1초마다 그리기 · 3분마다 표시) · v647 오늘의 요약 · v653 만렙 뒤 할 일(한 번)
+  togBeat(); paintTg(); dayTick(); egTick();   // v646 함께(1초마다 그리기 · 3분마다 표시) · v839 날이 바뀐 카드 · v653 만렙 뒤 할 일(한 번)
   const el = $('ev'), t = Date.now();
   if (!force && t - evAt < 1000) return; evAt = t;
   if (!el.onclick) el.onclick = () => { play('click'); openKey('fest:0'); };
@@ -3692,7 +3687,7 @@ function paintHud() {
     $('qc').onclick = onGuide;
     $('fc').onclick = () => { if (g.fateState().ready > 0) fatePop(); else { const f = g.fateState(); toast(`기연 — 몹을 ${f.need - f.g}마리 더 잡으면 찾아와요`); } };
     $('nx').onclick = () => { if ($('nx').dataset.go) openKey($('nx').dataset.go); };
-    $('rc').onclick = () => { play('click'); rcPop(); };
+    $('rc').onclick = () => { play('click'); rcClaimAll(); };   // v839
     for (const id of ['tl', 'tc', 'panel-head']) { const go = (e) => { const t = e.target.closest?.('[data-key]'); if (!t || !g) return; e.preventDefault(); play('click'); openKey(t.dataset.key); }; $(id).addEventListener('click', go); $(id).addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') go(e); }); }   // v711 얼굴 → 캐릭터 · 뽑기권 → 뽑기 · 칸 진행 → 지도(은자는 data-gqmat이 재료 창을 연다)
     $('dg-leave').onclick = () => { play('click'); const R = g.bossFight?.def; if (R?.raid) { if (R.practice || confirm('토벌을 그만둘까요? 오늘 횟수는 돌려받지 못해요.')) g.leaveRaid(); return; }   // v712
       if (g.dg && confirm('던전에서 나갈까요? 입장권은 돌려받지 못해요.')) g.leaveDungeon(); };
@@ -7013,7 +7008,19 @@ function lvGain(exp) {   // 받으면 오를 레벨(경험치 덤까지 — 엔�
   while (lv < LEVEL_MAX && e >= expToNext(lv)) { e -= expToNext(lv); lv++; ups++; }
   return ups;
 }
-// rows: [[그림, 이름, 수, 앞글자]] — 0인 것은 빼고 보인다
+// v839 카드 속 출석 줄 — 오늘 보상은 글로 · 이번 주 일곱 칸(28칸 가운데 오늘이 든 줄)은 그림으로. 28칸 달력은 메뉴의 「출석」에 그대로
+const attendFull = (R) => [...Object.keys(R).filter((k) => k.includes(':')).map((k) => `${ATTEND_NAME[k] || k} ${R[k]}`), R.goldMin || R.gear ? attendLabel(R) : '', R.title ? '칭호' : ''].filter(Boolean).join(' · ');   // 칭호 이름은 받은 뒤 알림에
+function retAttend() {
+  const d = g.attendNext(), w0 = Math.floor((d - 1) / 7) * 7;
+  return `<div class="ret-at"><div class="ra-t"><b>출석 ${d}일째</b><small>${attendFull(ATTEND[d])}</small></div><div class="ra-g" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7].map((i) => { const k = w0 + i; return `<i class="${ATTEND[k].big ? 'big ' : ''}${k < d ? 'got' : k === d ? 'today' : ''}">${attendIcon(ATTEND[k])}</i>`; }).join('')}</div></div>`;
+}
+const retLn = (k, ic, b, t) => `<div class="ret-ln ln-${k}"><img alt="" src="art/s2/ui/${ic}.webp"><b>${b}</b><span>${t}</span></div>`;
+function sumLine(D) {   // 지난 접속 날의 첫 모습(engine daySnapTick)과 견줘 오른 것만
+  if (!D) return ''; const a = D.from, b = D.to, gap = b.day - a.day, pw = a.pw > 0 ? Math.round((b.pw / a.pw - 1) * 1000) / 10 : 0;
+  const L = [b.lv > a.lv && `레벨 +${b.lv - a.lv}`, pw > 0 && `전투력 +${pw}%`, b.top > a.top && `${b.top - a.top}칸 더 멀리`].filter(Boolean);
+  return L.length ? retLn('sum', 'meter', gap <= 1 ? '어제보다' : `${gap}일 전보다`, L.join(' · ')) : '';
+}
+// rows: [[그림, 이름, 수, 앞글자]] — 0인 것은 빼고 보인다 · v839 ms가 없으면(방치 보상 없이 출석만) 시간 · 보상 칸은 그리지 않는다 · at 출석 줄 · more 받을 보상 · 지난번보다 줄
 // v680 자동 성장이 꺼져 있으면 돌아왔을 때 카드에서 한 번에 켜게 — Lv 10부터 · 세 번까지만 묻는다
 const AG_ASK = 'ifu-s2-agAsk';
 function agAskNow() {
@@ -7026,7 +7033,7 @@ function agAskNow() {
 function retCard(title, o, acts) {
   const rows = o.rows.filter((r) => r[2] > 0);
   const tile = ([ic, name, n, pre = '+']) => `<div class="ret-i"><img alt="" src="art/s2/ui/${ic}.webp"><b class="ret-n" data-n="${n}" data-p="${pre}">${pre}${opt.gfx === 'low' ? unit(n) : 0}</b><small>${name}</small></div>`;
-  pop(title, `<div class="ret${o.small ? ' ret-s' : ''}"><canvas class="ret-hero" aria-hidden="true"></canvas><div class="ret-m"><div class="ret-t"><img alt="" src="art/s2/ui/time.webp"><b>${hmm(o.ms)}</b><span>${o.sub}</span></div>${o.bar != null ? `<div class="ret-bar"><i style="width:${o.bar}%"></i></div>` : ''}<div class="ret-g">${rows.map(tile).join('')}</div>${o.back ? `<div class="ret-back"><b>${o.back.d}일 만에 돌아온 선물</b> — 뽑기권 ${o.back.rew['ticket:gear']} · 시간 티켓 ${o.back.rew['ticket:time']} · 강화석 ${o.back.rew['item:stone']} (우편)</div>` : ''}${o.ag ? `<div class="ret-ag"><img alt="" src="art/s2/ui/auto.webp"><b>자동 성장</b><span>${o.ag}</span></div>` : ''}${o.agAsk ? '<div class="ret-ag ret-agask"><img alt="" src="art/s2/ui/auto.webp"><span>자동 성장을 켜면 비운 동안에도 알아서 강해져요</span><button class="ret-agbtn" id="ret-agon">켜기</button></div>' : ''}${o.note && !o.agAsk ? `<p class="ret-note">${o.note}</p>` : ''}</div></div>`, acts);
+  pop(title, `<div class="ret${o.small ? ' ret-s' : ''}"><canvas class="ret-hero" aria-hidden="true"></canvas><div class="ret-m">${o.ms != null ? `<div class="ret-t"><img alt="" src="art/s2/ui/time.webp"><b>${hmm(o.ms)}</b><span>${o.sub}</span></div>` : ''}${o.bar != null ? `<div class="ret-bar"><i style="width:${o.bar}%"></i></div>` : ''}${rows.length ? `<div class="ret-g">${rows.map(tile).join('')}</div>` : ''}${o.at || ''}${o.back ? `<div class="ret-back"><b>${o.back.d}일 만에 돌아온 선물</b> — 뽑기권 ${o.back.rew['ticket:gear']} · 시간 티켓 ${o.back.rew['ticket:time']} · 강화석 ${o.back.rew['item:stone']}</div>` : ''}${o.more || ''}${o.ag ? `<div class="ret-ag"><img alt="" src="art/s2/ui/auto.webp"><b>자동 성장</b><span>${o.ag}</span></div>` : ''}${o.agAsk ? '<div class="ret-ag ret-agask"><img alt="" src="art/s2/ui/auto.webp"><span>자동 성장을 켜면 비운 동안에도 알아서 강해져요</span><button class="ret-agbtn" id="ret-agon">켜기</button></div>' : ''}${o.note && !o.agAsk ? `<p class="ret-note">${o.note}</p>` : ''}</div></div>`, acts);
   const sh = $('modal').querySelector('.sheet'), box = sh.querySelector('.ret');
   sh.classList.add('rets'); sh.classList.toggle('retsm', !!o.small); box.classList.toggle('ret-still', opt.gfx === 'low');
   retHero(box.querySelector('.ret-hero'), o.small);
@@ -7075,21 +7082,43 @@ function retXNote() {
   try { localStorage.setItem(RET_X, String(n + 1)); } catch { /* 못 씀 */ }
   return '「두 배로 받기」는 받기에 합쳤어요 · 이제 늘 두 배';
 }
-// 방치 보상 카드 — 돌아왔을 때 · v740 닫았으면 「받을 보상」에서 다시
+// 돌아온 날 카드 — v839 방치 보상 · 출석 · 받을 보상 · 지난번보다를 한 장에 모아 「모두 받기」 한 번에.
+//   전에는 창 넷(방치 보상 → 출석 → 도장 찍힌 달력 → 오늘의 요약)에 「받을 보상 → 모두 받기」까지 일곱 번 눌렀다.
+//   p2(방치 몫)가 없으면 출석만 — 잠깐 비웠다 온 첫 접속 · 켜 둔 채 날이 바뀐 때. 같은 날 다시 오면 출석 줄 없이 방치 보상(과 받을 보상)만
 function retOpen(p2, ag = '') {
-    if (!p2 || g.S.offline.pending !== p2) return; retShown = p2;
-    const ask = agAskNow();   // v829 받기는 하나 — 「두 배로 받기」(하루 3번)는 방치 몫에 넣었다. 카드의 수가 받는 수다
-    retCard('돌아오셨군요', { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100),
-      rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]],
-      back: p2.back, ag, agAsk: ask, note: ask ? '' : retXNote() },
-    [['받기', () => { g.claimOffline(); save(); if (g.canAttend()) whenFree('attend', attendPop, 350); }]]);
+  const at = g.canAttend(); if (p2 ? g.S.offline.pending !== p2 : !at) return;
+  retShown = p2 || null; g.daySnapTick();   // 켜자마자 뜨는 카드에도 「지난번보다」가 있게(첫 틱보다 먼저일 수 있다)
+  const L = rcList().filter((x) => x[2] !== 'ret'), n = L.reduce((a, x) => a + x[1], 0), ask = !!p2 && agAskNow();
+  const todo = at && g.S.hero.lv >= 32 && g.todayChest().left > 0;   // v739 출석한 김에 — 오늘 할 일도
+  retCard(p2 ? '돌아오셨군요' : '오늘의 출석', { ...(p2 ? { ms: p2.ms, sub: `동안 홀로 사냥했어요${p2.capped ? ' · 최대 12시간' : ''}`, bar: Math.min(100, (p2.ms / (12 * 3600000)) * 100), back: p2.back,
+    rows: [['silver', '은자', p2.gold], ['mastery', '경험치', p2.exp], ['realm', '레벨', lvGain(p2.exp)], ['atk', '처치', p2.kills]] } : { rows: [] }),
+    ag, agAsk: ask, note: ask || !p2 ? '' : retXNote(), at: at ? retAttend() : '', more: (n ? retLn('rc', 'chest', `받을 보상 ${n}개`, rcText(L)) : '') + (p2?.back && n && (ask || ag) ? '' : sumLine(g.S.daySum)) },   // 줄이 넷을 넘으면 「지난번보다」는 뺀다(낮은 화면에서 단추를 밀어낸다)
+  [...(todo ? [['받고 오늘 할 일까지', null]] : []), [at || n ? '모두 받기' : '받기', null]]);
+  const box = $('modal').querySelector('.ret'), bs = [...$('modal').querySelectorAll('.btn-row .btn')], main = bs.at(-1);
+  let took = false, timer = 0, say = '', want = false;   // want: 「받고 오늘 할 일까지」를 누른 뒤 급히 한 번 더(어디든) 눌러도 할 일은 그대로 한다
+  const shut = () => {
+    clearTimeout(timer); if (!box.isConnected || $('modal').classList.contains('hidden')) return;
+    coinFly(box.querySelector('.ret-i img, .ra-g .stamp') || main, $('g-gold'), 8); closeModal(); if (say) toast(say); paintHud(); paintRc(true); paintWin();
+    if (want) { todayDo(); save(); paintHud(); }
+  };
+  const take = (go) => {   // 받기는 누르는 순간 한 번 — 도장이 찍히는 0.7초 뒤 저절로 닫힌다(한 번 더 누르면 바로)
+    want ||= go; if (took) { shut(); return; } took = true;
+    const w0 = { ...g.S.wallet }, from = rcText(L); if (p2 && g.S.offline.pending === p2) g.claimOffline();
+    const r = g.attend(); if (at || n) rcTake(); g.daySumTake(); save();
+    if (at || n) { const t = [msGot(w0, g.S.wallet), r?.gear && `${GRADES[r.gear.g]}품${r.gear.up ? '上' : ''} ${SLOT_NAME[r.gear.slot]}`, r?.title && `칭호 「${r.title}」`].filter(Boolean).join(' · '); say = `모두 받았어요${t ? ` — ${t}` : ''}`; addLog(`받은 보상 — ${[r && `출석 ${r.day}일째`, from].filter(Boolean).join(' · ')}`); }
+    play(r && ATTEND[r.day].big ? 'rare' : 'coin', 5);
+    const c = r && box.querySelector('.ra-g .today'); if (c) { c.classList.remove('today'); c.classList.add('stamp'); c.insertAdjacentHTML('beforeend', '<span class="seal">받음</span>'); buzz(60); }
+    if (c && opt.gfx !== 'low') { main.textContent = '받았어요'; timer = setTimeout(shut, 700); } else shut();
+  };
+  main.onclick = () => take(false); if (todo) bs[0].onclick = () => take(true);
+  modalOne = () => main.click();   // 단추가 둘이어도 바깥 누름 · Esc는 받기
 }
 let retShown = null;   // 지금 카드가 보여 주는 방치 몫
 function returnQueue() {
   if (tabLost) return;
   const p = g.returnCheck(now());
   const q = buildQueue([...(p ? [{ kind: 'offline', p }] : [])]);
-  if (!q.length && g.canAttend() && !firstRun) whenFree('attend', attendPop, 600);   // v536 방치 보상이 없으면 바로 출석 · v616 무인을 막 고른 판은 띄우지 않음(임무 → 출석 · 빨간 점으로)
+  if (!q.length && g.canAttend() && !firstRun) whenFree('attend', () => retOpen(null), 600);   // v536 방치 보상이 없으면 바로 출석(v839 같은 카드) · v616 무인을 막 고른 판은 띄우지 않음(임무 → 출석 · 빨간 점으로)
   if (p && opt.autoGrow && !g.bossFight && !g.dg && !open && now() - (frame.ag || 0) > 60000) agRun(now());   // 돌아오자마자 자동 성장 한 번 — 카드에 함께 보인다
   for (const it of q) if (it.kind === 'offline') {
     const p2 = it.p, ag = agLine(retAg), openRet = (() => { const sh = $('modal').querySelector('.sheet'); return !$('modal').classList.contains('hidden') && sh.classList.contains('rets') && !sh.classList.contains('retsm'); })();
@@ -7135,10 +7164,12 @@ function newsCheck() {
   const list = newsSince(g.S.newsV ?? 0);
   if (!list.length) { g.S.newsV = NEWS_V; return; }
   const t0 = now(), iv = setInterval(() => {
-    const busy = !$('modal').classList.contains('hidden') || document.querySelector('.gx, .duel') || $('res').classList.contains('open');
+    const busy = popBusy() || open || saverOn;
     if (busy && now() - t0 < 120000) return;
     clearInterval(iv); if (busy) return;
-    g.S.newsV = NEWS_V; save(); newsPop(list.slice(0, 8)); if (list.slice(0, 8).some((n) => STAT_NEWS.includes(n.v))) statKnown();   // v822 익명 기록 소식을 봤다
+    // v839 새 판마다 글로 가득한 창이 떠서 돌아온 사람이 한 번 더 눌러야 했다 → 알림 한 줄(8초 · 누르면 그 창). 설정 「업데이트 소식」에서도 볼 수 있다
+    g.S.newsV = NEWS_V; save(); const top = list.slice(0, 8);
+    toast(`새로 생긴 것 ${list.length}가지 — 눌러서 보기`, () => { newsPop(top); if (top.some((n) => STAT_NEWS.includes(n.v))) statKnown(); });   // v822 익명 기록 소식을 봤다
   }, 800);
 }
 // v810 버그 신고 — 최근 오류 열 개를 이 화면이 열린 동안만 적어 두었다가, 신고를 보낼 때 함께 보낸다(저절로 보내지 않는다)
@@ -7274,7 +7305,7 @@ Object.assign(window.__s2, { repCheck });   // v813
 Object.assign(window.__s2, { rl2Open, openKey, frErr, updCheck, sleepTest: (ms) => { last -= ms; const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; } });
 Object.assign(window.__s2, { winPressState: () => ({ press: winPress, pend: winPend }), paintWinNow: () => paintWin() });
 Object.assign(window.__s2, { cheerRead, cheerNew });
-Object.assign(window.__s2, { togBeat, paintTg, weekGoal, togPop, daySumTick: () => { sumAt = 0; daySumTick(); }, egTick: () => { egAt = 0; egTick(); } });   // v646 시험 손잡이 · v653
+Object.assign(window.__s2, { togBeat, paintTg, weekGoal, togPop, dayTick: () => { sumAt = 0; dayTick(); }, rcNames: () => rcList().map((x) => x[0]), dayKeyT: () => dayKey(now()), egTick: () => { egAt = 0; egTick(); } });   // v646 시험 손잡이 · v653
 Object.assign(window.__s2, { showResult, skPaint: () => sk2PaintLast, skPaintTest: (n, R, sh) => { const c = document.createElement('canvas'); c.width = 844; c.height = 390; Object.defineProperty(c, 'clientWidth', { value: 844 }); sk2Paint(c.getContext('2d'), { id: 'sword_9', shape: sh, face: 1, at: 0 }, { ms: SK2_PRE[n] + 10, pre: SK2_PRE[n], rel: SK2_REL[n], post: SK2_POST[n] }, 400, 300, R, 1, n, 1, advPal('sword', n)); return sk2PaintLast; } });   // v638 시험 손잡이   // v634 시험용 — 뜻대로 굴리기 창 · 창 바로 열기
 Object.assign(window.__s2, { baTier: () => baLast, baLive: () => baFx.length, baCap: () => BA_CAP, baAt: () => baLastAt, baShots: () => shots.filter((q) => q.ba).length, baWaves: () => baFx.filter((f) => f.k === 'wv').length });   // v628 평타 진화 시험 손잡이(r13-basic)
 // v628 처치 손맛 시험 손잡이 — 살아 있는 주검 수 · 마지막 외침 글 · 마지막 처치(몫 · 넘친 피해 · 전직 차수) · 날고 있는 주검 · 큰 처치 수 · 경험치 구슬 수 · 셈(최고 주검 수 · 날기 시작 · 구슬 — true면 0으로)
