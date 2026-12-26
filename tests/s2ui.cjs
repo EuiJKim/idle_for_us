@@ -4128,11 +4128,11 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p755')) {
     console.log('— v755 불러오는 화면');
     for (const [VW, VH] of [[740, 360], [390, 844]]) {
-      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); let mode = 'slow';
-      await ctx.route(/js\/s2\/game\.js/, async (r) => { if (mode === 'fail') return r.abort(); if (mode === 'slow') await new Promise((f) => setTimeout(f, 1500)); return r.continue(); });
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); let mode = 'slow', letGo; const held = new Promise((f) => { letGo = f; });
+      await ctx.route(/js\/s2\/game\.js/, async (r) => { if (mode === 'fail') return r.abort(); if (mode === 'slow') await held; return r.continue(); });
       const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'commit' }); await page.waitForSelector('#boot'); await page.waitForTimeout(900);
       const look = () => page.evaluate(() => { const B = document.getElementById('boot'); if (!B) return null; const r = B.getBoundingClientRect(), q = B.querySelector('button').getBoundingClientRect(); return { full: r.width >= innerWidth && r.height >= innerHeight, top: document.elementFromPoint(innerWidth / 2, innerHeight - 20)?.closest('#boot') === B, bar: parseFloat(B.querySelector('em').style.width) || 0, bt: q.width > 0 && q.bottom <= innerHeight && q.height >= 44, t: B.querySelector('small').textContent }; });
-      const a = await look(); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(500); const gone = await page.evaluate(() => !document.getElementById('boot'));
+      const a = await look(); letGo(); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(500); const gone = await page.evaluate(() => !document.getElementById('boot'));
       mode = 'fail'; await page.goto(BASE, { waitUntil: 'commit' }); await page.waitForSelector('#boot button:not([hidden])', { timeout: 6000 }).catch(() => {}); const f = await look(); mode = 'ok'; if (f?.bt) await page.click('#boot button'); const back = await page.waitForSelector('#modal:not(.hidden) .jobcard', { timeout: 9000 }).then(() => true, () => false);
       ok(a?.full && a.top && a.bar > 20 && !a.bt && gone, `v755 ${VW} 받는 동안 빈 화면 대신 막대 · 다 받으면 걷힌다`, JSON.stringify([a, gone])); ok(f?.bt && /불러오지 못했어요/.test(f.t) && back && !errs.length, `v755 ${VW} 못 받으면 「다시 열기」 → 이어진다`, JSON.stringify([f, back, errs])); await ctx.close();
     }
@@ -6085,8 +6085,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(t1.go, `${tag} 누르면 최고 칸으로 — 「9장 7칸 도전 — 몹 n마리를 잡으면 두목」`, JSON.stringify(t1));
       // 지면 결과 창 — 어디서 사냥하는지 · 「다시 도전」은 진 칸으로
       await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); T.kills = 20; T.failIdx = 0; g.challenge(); g.endChallenge(false); });
-      const l1 = await until(() => { const r = document.getElementById('res'), t = r && !r.classList.contains('hidden') ? r.textContent : ''; return { go: /그동안은 8장 4칸에서 사냥/.test(t), t: t.slice(0, 260), idx: window.__s2.g.stage().idx }; });
-      ok(l1.go && l1.idx === 74, `${tag} 진 창 — 「그동안은 8장 4칸에서 사냥」`, JSON.stringify(l1)); await page.screenshot({ path: path.join(OUT, `s2-lose838-${VW}.png`) });
+      const l1 = await until(() => { const r = document.getElementById('res'), t = r && !r.classList.contains('hidden') ? r.textContent : '', T = window.__s2.g.stage(); return { go: t.includes(`그동안은 ${Math.ceil(T.idx / 10)}장 ${(T.idx - 1) % 10 + 1}칸에서 사냥`), t: t.slice(0, 260), idx: T.idx, home: T.home }; });
+      ok(l1.go && l1.idx < 87 && l1.idx === l1.home, `${tag} 진 창 — 「그동안은 n장 n칸에서 사냥」(v841 그때 고른 사냥 칸)`, JSON.stringify(l1)); await page.screenshot({ path: path.join(OUT, `s2-lose838-${VW}.png`) });
       await page.click('#ragain'); const r1 = await until(() => { const g = window.__s2.g; return { go: !!g.bossFight && g.bossFight.def.lv === 87, idx: g.stage().idx, lv: g.bossFight?.def.lv }; }); ok(r1.go && r1.idx === 87, `${tag} 「다시 도전」 — 진 칸 두목(사냥하던 칸이 아니라)`, JSON.stringify(r1));
       // 더 강해지면 저절로 — 알림 · 기록
       await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); g.endChallenge(false); g.feed.length = 0; T.tk = 2; g.power = () => 21500; });
@@ -6102,7 +6102,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => { document.getElementById('rout')?.click(); window.__s2.opt.autoNext = true; });
       // 뽑기 창 — 뽑기권이 어디서 오는지
       await page.evaluate(() => window.__s2.openKey('gear:1')); await page.waitForSelector('#wb .gch .note');
-      const g1 = await page.evaluate(() => { const n = document.querySelector('#wb .gch .note'); return { t: n.textContent, fit: n.scrollWidth <= n.clientWidth + 1 }; }); ok(/새 칸을 깰 때 · 사냥 60마리마다\(지금 \d+\)/.test(g1.t) && g1.fit && !errs.length, `${tag} 뽑기 창 — 뽑기권이 들어오는 곳`, JSON.stringify([g1, errs]));
+      const g1 = await page.evaluate(() => { const n = document.querySelector('#wb .gch .note'); return { t: n.textContent, fit: n.scrollWidth <= n.clientWidth + 1 }; }); ok(/새 칸을 깰 때 · 사냥 80마리마다\(지금 \d+\)/.test(g1.t) && g1.fit && !errs.length, `${tag} 뽑기 창 — 뽑기권이 들어오는 곳`, JSON.stringify([g1, errs]));
       await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
     }
   }
@@ -6186,7 +6186,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       // 다) 쓰러져 물러남 — 알림 · 위 줄에 남은 시간 · 지도 줄 · 때가 되면 「숨을 골랐어요」
       await page.evaluate(() => { const S = window.__s2, g = S.g, T = g.stage(); if (g.bossFight) g.endChallenge(false); g.feed.length = 0; document.getElementById('toast').textContent = ''; g.S.hero.lv = 65; g.dirtyStats = true; g.power = () => 20000; Object.assign(T, { idx: 74, top: 87, kills: 5, tk: 13, home: 74, pin: 0, push: 0, cap: 75, failIdx: 74, failLv: 65, failPw: 19900, auto: true, failTo: g.now + 250000 }); g.feed.push({ k: 'retreat', from: 87, idx: 74, slow: false, farm: false }); });
       const w1 = await until(() => { const $ = (i) => document.getElementById(i), r = document.createRange(); r.selectNodeContents($('sp-txt')); const t = r.getBoundingClientRect(), s = $('sp').getBoundingClientRect(), rot = document.documentElement.classList.contains('rot'), w = (q) => (rot ? q.height : q.width); return { go: /뒤 다시 도전$/.test($('sp-txt').textContent), sp: $('sp-txt').textContent, fit: w(t) <= w(s) + 1, wait: $('sp').classList.contains('wait'), bar: parseFloat($('sp-fill').style.width), toast: $('toast').textContent, log: $('loglines').textContent }; });
-      ok(w1.go && /^(Stage 4\/10 · )?4:\d\d 뒤 다시 도전$/.test(w1.sp) && w1.fit && w1.wait && w1.bar > 12 && w1.bar < 40 && /사냥하던 칸으로 돌아왔어요 — 5분 뒤 다시 도전해요/.test(w1.toast), `${tag} 쓰러져 물러나면 — 위 줄에 남은 시간 · 알림`, JSON.stringify(w1));
+      ok(w1.go && /^(Stage 4\/10 · )?4:\d\d 뒤 다시 도전$/.test(w1.sp) && w1.fit && w1.wait && w1.bar > 12 && w1.bar < 40 && /잘 잡히는 칸으로 돌아왔어요 — 5분 뒤 다시 도전해요/.test(w1.toast), `${tag} 쓰러져 물러나면 — 위 줄에 남은 시간 · 알림`, JSON.stringify(w1));
       await page.screenshot({ path: path.join(OUT, `s2-back840-${VW}.png`) });
       await page.evaluate(() => window.__s2.openKey('content:3')); await page.waitForSelector('#wb .row');
       const m1 = await page.evaluate(() => { const d = [...document.querySelectorAll('#wb .row')].find((r) => /두목 자동 도전/.test(r.textContent)), q = d?.querySelector('.desc'); return { t: q?.textContent || '', fit: !!q && q.scrollWidth <= q.clientWidth + 1 && q.scrollHeight <= q.clientHeight + 1 }; });
@@ -6194,6 +6194,23 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => { document.getElementById('panel-close').click(); document.getElementById('toast').textContent = ''; const g = window.__s2.g; g.stage().failTo = g.now + 400; });
       const u1 = await until(() => { const g = window.__s2.g, T = g.stage(), L = [...document.querySelectorAll('#toast > *')].map((x) => x.textContent); return { go: T.idx === 87 && L.includes('숨을 골랐어요 — 9장 7칸에 다시 도전!'), idx: T.idx, kills: T.kills, L }; });
       ok(u1.go && u1.kills >= 13 && !errs.length, `${tag} 때가 되면 저절로 — 「숨을 골랐어요 — 9장 7칸에 다시 도전!」 · 잡아 둔 13마리부터`, JSON.stringify([u1, errs]));
+      await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p841')) {
+    console.log('— v841 사냥 칸을 다시 고르면');
+    for (const [VW, VH] of [[844, 390], [390, 844]]) {
+      const tag = `v841 ${VW}×${VH}`, ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: true }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const Z = (n) => new Promise((r) => setTimeout(r, n)), g = window.__s2.g, T = g.stage(), L = () => [...document.querySelectorAll('#loglines div')].map((d) => d.textContent), sp = () => document.getElementById('sp-txt').textContent, name = () => document.getElementById('tc').textContent;
+        g.S.hero.lv = 65; g.dirtyStats = true; Object.assign(T, { idx: 62, top: 90, home: 62, kills: 5, pin: 0, push: 0, cap: 0, auto: true, failIdx: 62, failLv: 99, failPw: 9e12, failTo: 0 }); await Z(400); const n0 = document.querySelectorAll('#toast > *').length;
+        g.farmPick = () => 75; g.farmMove(); await Z(500); const a = { idx: T.idx, home: T.home, log: L(), sp: sp(), name: name() }; g.farmPick = () => 58; g.farmMove(); await Z(500); const b2 = { idx: T.idx, log: L(), sp: sp(), name: name() }; g.farmPick = () => 58; const mv = g.farmMove(); T.pin = 58; g.farmPick = () => 70; const pin = g.farmMove(); await Z(200);
+        return { a, b2, mv, pin, idx: T.idx, toast: [...document.querySelectorAll('#toast > *')].map((x) => x.textContent), n0 }; });
+      const n1 = (r.a.log || []).filter((x) => /에서 사냥해요/.test(x)).length, n2 = (r.b2.log || []).filter((x) => /에서 사냥해요/.test(x)).length;
+      ok(r.a.idx === 75 && r.a.home === 75 && r.a.log[0] === '더 강해져서 8장 5칸에서 사냥해요' && n1 === 1 && /Stage 5\/10/.test(r.a.sp), `${tag} 더 앞선 칸으로 — 기록 한 줄 · 위 줄의 칸`, JSON.stringify(r.a));
+      ok(r.b2.idx === 58 && r.b2.log[0] === '6장 8칸에서 사냥해요 — 더 잘 잡히는 칸이에요' && n2 === 1 && !r.toast.some((x) => /사냥해요/.test(x)), `${tag} 더 잘 잡히는 칸으로 — 줄이 쌓이지 않고 알림도 안 뜬다`, JSON.stringify([r.b2, r.toast]));
+      ok(r.mv === false && r.pin === false && r.idx === 58 && !errs.length, `${tag} 같은 칸 · 직접 고른 칸이면 옮기지 않는다`, JSON.stringify([r.mv, r.pin, r.idx, errs]));
       await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
     }
   }

@@ -4002,31 +4002,33 @@ console.log('\n=== v838 이미 깬 칸 — 사냥 칸 ↔ 도전 칸 ===');
     ok(mid[0] && mid[1] === STAGE_KILLS && mid[2] === 0, '기다리는 동안 — 처치가 차도 이미 깬 칸 두목을 부르지 않는다', JSON.stringify(mid));
     T.tk = 14; g.S.hero.lv++; const at = T.idx, M = run(g, 1); ok(M.some((e) => e.k === 'push' && e.from === at && e.idx === 30 && e.kills === 14 && !e.hand) && T.idx === 30 && T.home === at && T.kills >= 14 && !g.bossFight, '레벨이 오르면 최고 칸으로 한 번에 — 잡아 둔 14마리부터', JSON.stringify([T.idx, T.home, T.kills]));
     const M2 = run(g, 60, () => !!g.bossFight); ok(!!g.bossFight && g.bossFight.def.lv === 30 && M2.some((e) => e.k === 'challenge' && e.idx === 30), '스무 마리를 채우면 최고 칸 두목');
-    g.endChallenge(false); const f = g.feed.splice(0).find((e) => e.k === 'stage-fail'); ok(T.idx === at && f.next === at && T.top === 30 && T.tk === STAGE_KILLS && !g.autoReady(), '도전하러 갔다 지면 사냥하던 칸으로 한 번에', JSON.stringify([T.idx, f.next, T.tk]));
+    g.endChallenge(false); const f = g.feed.splice(0).find((e) => e.k === 'stage-fail'); ok(T.idx === g.farmPick() && T.home === T.idx && T.idx < 30 && f.next === T.idx && T.top === 30 && T.tk === STAGE_KILLS && !g.autoReady(), '도전하러 갔다 지면 사냥 칸으로 한 번에(v841 그때그때 다시 고른다)', JSON.stringify([T.idx, f.next, T.tk]));
     g.S.hero.lv++; run(g, 1); ok(!!g.bossFight && g.bossFight.def.lv === 30, '다음 도전은 곧바로 두목부터(몹 스무 마리를 다시 안 잡는다)'); }
   // 3) 하던 대로 나아가다 지면 — 그 칸 몹은 버틸 만하니 그 자리에서
   { const g = mk(60, 30), T = g.stage(); boss(g, true); const f = boss(g, false); ok(T.idx === 31 && f.next === 31 && T.kills === STAGE_KILLS && T.home === 30 && !g.autoReady() && g.canChallenge(), '쓰러지지 않고 나아간 칸 두목에게 지면 그 칸에 남는다 · 처치도 그대로', JSON.stringify([T.idx, T.kills, T.home])); }
   // 4) 최고 칸 몹에게 세 번 쓰러지면 사냥하던 칸으로 한 번에 · 사냥 칸에서 또 그러면 하나씩(잣대는 그대로)
-  { const g = mk(1, 60, 60, 'sword', { home: 55 }), T = g.stage(), L = run(g, 400, (x) => x.some((e) => e.k === 'retreat')), r = L.find((e) => e.k === 'retreat'); ok(r && r.from === 60 && r.idx === 55 && !r.farm && T.idx === 55 && T.failLv === g.S.hero.lv, '최고 칸 몹에게 쓰러지면 사냥하던 칸으로 한 번에', JSON.stringify(r));
+  { const g = mk(1, 60, 60, 'sword', { home: 55 }), T = g.stage(), L = run(g, 400, (x) => x.some((e) => e.k === 'retreat')), r = L.find((e) => e.k === 'retreat'); ok(r && r.from === 60 && r.idx < 30 && r.idx === T.home && !r.farm && T.idx === r.idx && T.failLv === g.S.hero.lv, '최고 칸 몹에게 쓰러지면 사냥 칸으로 한 번에(v841 버거운 옛 사냥 칸이 아니라 지금 몸에 맞는 칸)', JSON.stringify(r));
+    Object.assign(T, { idx: 55, home: 55, failIdx: 55, kills: 0, calm: 0, dn: 0 });   // 사냥 칸이 버거운 때 — 손으로 만든다
     const n0 = T.failPw, lv0 = T.failLv, M = run(g, 400, (x) => x.some((e) => e.k === 'retreat')), r2 = M.find((e) => e.k === 'retreat'); ok(r2 && r2.farm && r2.from === 55 && r2.idx === 54 && T.failPw === n0 && T.failLv === lv0 && T.failIdx === 54 && T.cap === 55 && T.top === 60, '사냥 칸도 버거우면 하나 아래 — 다음 도전의 잣대는 그대로', JSON.stringify([r2, T.failPw, n0, T.cap])); }
-  // 5) 사냥 칸은 안 쓰러지고 잡은 만큼 하나씩 위로
-  { const g = mk(60, 20, 30), T = g.stage(); g.waitHere(); const need = g.autoNeed(); run(g, 600, () => T.idx > 20); ok(T.idx === 21 && T.home === 21 && T.failIdx === 21 && g.autoNeed() === need && FARM.creep === 60, '안 쓰러지고 60마리면 사냥 칸이 하나 위로 — 도전 잣대는 그대로', JSON.stringify([T.idx, need, g.autoNeed()]));
-    T.cap = 22; T.calm = 999; run(g, 3); const capped = T.idx; T.cap = 0; T.idx = T.failIdx = T.dnIdx = 29; T.calm = 999; run(g, 3); ok(capped === 21 && T.idx === 29, '버거워 내려온 칸 · 최고 칸으로는 저절로 안 오른다', JSON.stringify([capped, T.idx])); }
+  // 5) 사냥 칸은 안 쓰러지고 every마리를 잡을 때마다 다시 고른다(v841 — 전엔 하나씩 위로)
+  { const g = mk(60, 20, 70), T = g.stage(); g.waitHere(); const need = g.autoNeed(), k0 = g.S.kills, L = run(g, 600, () => T.idx !== 20), f = L.find((e) => e.k === 'farm'), n = g.S.kills - k0; ok(n >= FARM.every && n < FARM.every + 8 && f && f.from === 20 && f.idx === T.idx && T.idx > 20 && T.idx < 70 && T.home === T.idx && T.failIdx === T.idx && g.autoNeed() === need && FARM.every === 60, '안 쓰러지고 60마리면 사냥 칸을 다시 고른다 — 도전 잣대는 그대로', JSON.stringify([n, f, T.home, need, g.autoNeed()]));
+    const best = T.idx; T.cap = best - 3; g.toStage(best - 6); T.home = T.failIdx = T.idx; g.waitHere(); T.dnIdx = T.idx; T.calm = 999; run(g, 3); const capped = T.idx; T.cap = 0; g.toStage(best + 1); T.home = T.failIdx = T.dnIdx = T.idx; T.calm = 999; run(g, 3); ok(capped < best - 3 && T.idx === best + 1, '버거워 내려온 칸보다 아래에서 고른다 · 바로 옆 칸이면 옮기지 않는다', JSON.stringify([best, capped, T.idx])); }
   // 6) 손으로 고른 칸 — 머물다가, 오늘 보상이 남은 장 두목이면 한 번 싸우고 떠나기 전 칸으로(처치 수 · 잣대 그대로)
   { const g = mk(60, 27, 30), T = g.stage(); g.S.chb = { 1: 1, 2: 1 }; g.waitHere(); T.failLv = 60; T.failPw = Math.round(g.power() * 0.97); T.kills = 7; const need = g.autoNeed();
-    ok(g.goStage(15) && T.idx === 15 && T.pin === 15 && !g.autoReady(), '지도에서 고른 칸으로'); const L = run(g, 90); ok(T.idx === 15 && !L.some((e) => /challenge|push|stage-/.test(e.k)) && T.calm >= 60, '장 두목 칸이 아니면 그대로 머문다(위로 안 오르고 두목도 안 부른다)', JSON.stringify([T.idx, T.calm]));
+    ok(g.goStage(15) && T.idx === 15 && T.pin === 15 && !g.autoReady(), '지도에서 고른 칸으로'); const kp = g.S.kills, L = run(g, 120); ok(T.idx === 15 && !L.some((e) => /challenge|push|farm|stage-/.test(e.k)) && g.S.kills - kp >= 60, '장 두목 칸이 아니면 그대로 머문다(사냥 칸으로 안 옮기고 두목도 안 부른다)', JSON.stringify([T.idx, g.S.kills - kp]));
     g.goStage(20); const M = run(g, 90, () => !!g.bossFight), on = g.bossFight?.def.chb; g.endChallenge(true); const f = g.feed.splice(0).find((e) => e.k === 'stage-clear');
     ok(on === 2 && f.again && f.chb.stones === 60 && f.chb.tix2 === 5 && T.idx === 27 && T.kills === 7 && !T.pin && g.autoNeed() === need, '오늘 보상이 남은 장 두목은 한 번 — 강화석 60 · 뽑기권 5를 받고 떠나기 전 칸 · 처치 · 잣대로', JSON.stringify([on, f.chb, T.idx, T.kills, need, g.autoNeed()]));
     g.goStage(20); const N = run(g, 90); ok(!N.some((e) => e.k === 'challenge') && T.idx === 20, '같은 날 두 번째는 싸우지 않는다'); g.S.hero.lv++; run(g, 1); ok(T.idx === 30 && T.home === 27 && !T.pin, '더 강해지면 고른 칸에서도 최고 칸으로 — 돌아올 칸은 전 사냥 칸', JSON.stringify([T.idx, T.home])); }
   { const g = mk(60, 30, 30, 'sword', { kills: 9 }), T = g.stage(); g.S.chb = { 1: 1 }; g.goStage(10); run(g, 90, () => !!g.bossFight); g.endChallenge(true); g.feed.length = 0; ok(T.idx === 30 && T.kills === 9 && g.autoReady(), '도전 중에 다녀오면 하던 도전을 그대로 잇는다(기다림이 생기지 않음)', JSON.stringify([T.idx, T.kills])); }
   // 7) 단추 — 「최고 칸 도전」 · 「다시 도전」
   { const g = mk(60, 20, 30), T = g.stage(); g.waitHere(); T.tk = STAGE_KILLS; ok(g.farming() && g.pushNow() === true && T.idx === 30 && !!g.bossFight && g.feed.some((e) => e.k === 'push' && e.hand), '손으로 누르면 기다리지 않고 최고 칸 두목으로');
-    g.endChallenge(false); ok(T.idx === 20 && g.retryBoss(30) === true && T.idx === 30 && !!g.bossFight, '진 뒤 「다시 도전」은 진 칸 두목으로(사냥하던 칸 두목이 아니라)'); g.endChallenge(false); T.tk = 3; ok(g.pushNow() === true && !g.bossFight && T.idx === 30 && T.kills === 3, '처치가 모자라면 최고 칸으로만 — 몹부터');
+    g.endChallenge(false); ok(T.idx === T.home && T.idx < 30 && g.retryBoss(30) === true && T.idx === 30 && !!g.bossFight, '진 뒤 「다시 도전」은 진 칸 두목으로(사냥하던 칸 두목이 아니라)'); g.endChallenge(false); T.tk = 3; ok(g.pushNow() === true && !g.bossFight && T.idx === 30 && T.kills === 3, '처치가 모자라면 최고 칸으로만 — 몹부터');
     g.goStage(25); T.kills = STAGE_KILLS; ok(g.pushNow() === true && g.bossFight.def.lv === 25, '직접 고른 칸이면 그 칸 두목'); }
-  // 8) 사냥 꾸러미 — 60마리마다 · 내 레벨보다 10칸 넘게 낮은 칸은 안 센다
-  { const g = mk(12, 5, 8), T = g.stage(); g.waitHere(); T.failLv = 99; T.failPw = 9e9; T.cap = 6; g.S.htx = 0; const k0 = g.S.kills, t0 = tix(g), L = run(g, 400, () => g.S.kills - k0 >= 130), P = L.filter((e) => e.k === 'hunt-pack'), n = g.S.kills - k0;
-    ok(HUNT_PACK.every === 60 && P.length === Math.floor(n / 60) && P.length >= 2 && P[0].gold > 0 && tix(g) - t0 === P.length && g.S.htx === n % 60, '들판 60마리마다 뽑기권 1장 · 은자', JSON.stringify([n, P.length, P[0], g.S.htx]));
+  // 8) 사냥 꾸러미 — 60마리마다(v841 Lv 25부터 80마리) · 내 레벨보다 10칸 넘게 낮은 칸은 안 센다
+  { const g = mk(12, 5, 8), T = g.stage(), E = g.huntEvery(); g.waitHere(); T.failLv = 99; T.failPw = 9e9; T.cap = 6; g.S.htx = 0; const k0 = g.S.kills, t0 = tix(g), L = run(g, 600, () => g.S.kills - k0 >= E * 2 + 10), P = L.filter((e) => e.k === 'hunt-pack'), n = g.S.kills - k0;
+    ok(E === 60 && P.length === Math.floor(n / E) && P.length >= 2 && P[0].gold > 0 && tix(g) - t0 === P.length && g.S.htx === n % E, '들판 60마리마다 뽑기권 1장 · 은자(Lv 25 전)', JSON.stringify([n, P.length, P[0], g.S.htx]));
     const h = mk(60, 20, 30), H = h.stage(); h.waitHere(); h.goStage(10); const t1 = tix(h), M = run(h, 200); ok(H.idx === 10 && !M.some((e) => e.k === 'hunt-pack') && tix(h) === t1 && !(h.S.htx > 0), '낮은 칸에서 빨리 잡아 모을 수는 없다', JSON.stringify([H.idx, h.S.htx, tix(h) - t1])); }
+  { const g = mk(24, 15, 20), T = g.stage(), a = g.huntEvery(); g.S.hero.lv = 25; const b = g.huntEvery(); g.waitHere(); T.failLv = 99; T.failPw = 9e9; T.cap = 16; g.S.htx = 70; const t0 = tix(g), k0 = g.S.kills, L = run(g, 200, (e) => e.some((x) => x.k === 'hunt-pack')); ok(a === 60 && b === 80 && tix(g) - t0 === 1 && g.S.kills - k0 >= 10 && g.S.kills - k0 < 16 && g.S.htx < 10, 'v841 Lv 25부터는 80마리마다 — 세던 수는 이어진다', JSON.stringify([a, b, g.S.kills - k0, g.S.htx])); }
   // 9) 구멍 막기 — 1칸으로 돌아가 다시 오르면 한 시간에 뽑기권이 수백 장이던 것
   { const g = mk(70, 1, 70), T = g.stage(), t0 = tix(g), L = run(g, 600); ok(tix(g) - t0 <= 12 + L.filter((e) => e.k === 'stage-clear' && !e.again).length * 10, '낮은 칸에서 다시 올라도 뽑기권이 쏟아지지 않는다(10분)', JSON.stringify([tix(g) - t0, T.idx])); }
   // 10) 옛 세이브(새 칸 없음) · 저장했다 불러와도 그대로
@@ -4057,14 +4059,35 @@ console.log('\n=== v840 첫 접속의 벽 — 연장전 · 쓰러져 물러나�
   { const g = mk(5, 48); near(g, 399); const a = run(g, 1).find((e) => e.k === 'stage-fail'); near(g, 249); const c = run(g, 1).find((e) => e.k === 'stage-fail'); ok(a.prevLeft === 0 && a.bossLeft === 40 && c.prevLeft === 40 && c.bossLeft === 25 && Game.load(g.save(), g.now).stage().lost?.[1] === 25, '진 창에 지난번 도전에서 남긴 체력(저장에도)', JSON.stringify([a.prevLeft, c.prevLeft, c.bossLeft]));
     g.stage().kills = STAGE_KILLS; g.challenge(); g.endChallenge(true); ok(!g.stage().lost, '이기면 지운다'); }
   // 6) 최고 칸 몹에게 쓰러져 물러났으면 5분 뒤 다시 — 잡아 둔 처치부터 · 두목에게 진 것이면 더 강해질 때까지
-  { const g = mk(1, 60, { home: 55 }), T = g.stage(), L = run(g, 400, (x) => x.some((e) => e.k === 'retreat')), tk = T.tk; ok(L.some((e) => e.k === 'retreat' && !e.farm) && T.idx === 55 && T.failTo === g.now + RETREAT_BACK_MS && !g.autoReady(), '물러난 때부터 5분을 잰다', JSON.stringify([T.idx, T.failTo - g.now]));
+  { const g = mk(1, 60, { home: 55 }), T = g.stage(), L = run(g, 400, (x) => x.some((e) => e.k === 'retreat')), tk = T.tk; ok(L.some((e) => e.k === 'retreat' && !e.farm) && T.idx === T.home && T.idx < 60 && T.failTo === g.now + RETREAT_BACK_MS && !g.autoReady(), '물러난 때부터 5분을 잰다', JSON.stringify([T.idx, T.failTo - g.now]));
     T.cap = 55; const q = Game.load(g.save(), g.now); ok(q.stage().failTo === T.failTo, '5분은 저장했다 불러와도 이어진다');
     g.now = T.failTo - 2000; T.failLv = 99; const M = run(g, 1), at = T.idx; const N = run(g, 2), p = N.find((e) => e.k === 'push'); ok(!M.some((e) => e.k === 'push') && at < 60 && p && p.rest === 1 && p.kills === tk && T.idx === 60 && !T.failTo, '5분이 지나면 최고 칸으로 — 강해져서가 아니라는 표시(rest) · 잡아 둔 처치부터', JSON.stringify([at, p]));
     { const c = mk(60, 30, { idx: 25, top: 30, home: 25 }), C = c.stage(); c.waitHere(); C.failTo = c.now + 86400000; ok(c.restMs() === 0 && c.autoReady(), '기기 시계를 되돌려 남은 시간이 5분을 넘으면 기다리지 않는다'); C.failTo = c.now + 60000; ok(c.restMs() === 60000 && !c.autoReady(), '1분 남았으면 1분'); }
-    const h = mk(60, 30, { idx: 25, top: 30, home: 25 }), H = h.stage(); h.climb(); H.kills = STAGE_KILLS; h.challenge(); h.endChallenge(false); ok(H.idx === 25 && !H.failTo && !h.autoReady(), '두목에게 진 것은 시간으로 풀리지 않는다', JSON.stringify([H.idx, H.failTo]));
+    const h = mk(60, 30, { idx: 25, top: 30, home: 25 }), H = h.stage(); h.climb(); H.kills = STAGE_KILLS; h.challenge(); h.endChallenge(false); ok(H.idx === H.home && H.idx < 30 && !H.failTo && !h.autoReady(), '두목에게 진 것은 시간으로 풀리지 않는다', JSON.stringify([H.idx, H.failTo]));
     h.S.hero.lv++; h.feed.length = 0; const P = run(h, 1).find((e) => e.k === 'push'); ok(P && !P.rest, '강해져서 다시 가는 것은 rest가 아니다', JSON.stringify(P)); }
   // 7) 지도에서 다른 칸에 다녀와도 5분은 그대로
   { const g = mk(60, 30, { idx: 25, top: 30, home: 25 }), T = g.stage(); g.waitHere(); T.failTo = g.now + 200000; const to = T.failTo; T.failLv = 60; g.goStage(12); const mid = T.failTo; g.backHome(); ok(!mid && T.idx === 25 && T.failTo === to, '고른 칸에 다녀와도 남은 시간은 그대로', JSON.stringify([mid, T.failTo - g.now])); }
+}
+
+console.log('\n=== v841 켜 두면 꺼 둔 것보다 더 번다 — 사냥 칸 고르기 ===');
+{
+  const { FARM, HUNT_PACK } = await import('../js/s2/game.js'), { OFF_RATE } = await import('../js/s2/content/offline.js'), { OFFLINE_X } = await import('../js/s2/tables/economy.js'), { refPlayer } = await import('../js/s2/battle/ref.js'), { mobExp, KILLS_PER_MIN } = await import('../js/s2/tables/exp.js'), T0 = 1.8e12;
+  // 그 레벨 기준 몸에 공격력 x배(×3이면 제 레벨 몹 하나에 0.5초 — 실제 세이브 열 개가 0.37~0.86초) · 체력 방어력 1.2배 · 칸은 레벨보다 앞서 있다
+  const mk = (job, lv, top, x = 1) => { const g = new Game(newGame(job, T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); const T = g.stage(), P = refPlayer(lv, job); P.st = { ...P.st, atk: Math.round(P.st.atk * x), hp: Math.round(P.st.hp * 1.2), def: Math.round(P.st.def * 1.2) }; g.fighter = () => ({ ...P, st: { ...P.st }, kit: P.kit, pals: P.pals }); g.rgSlow = () => 0; Object.assign(T, { top, idx: top - 1, home: top - 1, auto: true, kills: 0 }); g.canChallenge = () => false; g.waitHere(); g.feed.length = 0; return g; };
+  const off = (lv) => KILLS_PER_MIN * OFF_RATE * OFFLINE_X * mobExp(lv, 'mob', lv);
+  // 자동 성장으로 장비를 갖춘 무인(뽑기권 레벨 × 12 · 은자 · 강화석을 주고 여섯 번) — 같은 세이브에서 고른 칸 · 맨 앞 칸에 3분씩
+  const geared = (job, lv, top) => { const g = new Game(newGame(job, T0, 7), T0); g.addExp(EX.cumExp(lv)); g.tick(T0); Object.assign(g.S.wallet, { 'ticket:gear': lv * 12, gold: lv * lv * 600, 'item:stone': lv * 80 }); for (let i = 0; i < 6; i++) { g.tick(g.now + 1000); g.autoGrow(); } Object.assign(g.stage(), { top, idx: top - 1, home: top - 1, auto: true, kills: 0 }); g.waitHere(); return g; };
+  const earn = (sv, now, idx, min) => { const g = Game.load(sv, now), T = g.stage(); g.canChallenge = () => false; g.autoReady = () => false; g.toStage(idx); T.pin = idx; let e = 0; g.addExp = (n) => { e += n; }; for (let i = 0; i < min * 60; i++) { g.tick(g.now + 1000); g.hunt(1000); g.feed.length = 0; } return e / min; };
+  // 1) 고른 칸의 진짜 벌이 — 꺼 둔 것보다 많고, 맨 앞 칸보다 많다
+  { const out = []; let good = 0, front = 0; for (const [job, lv, top] of [['sword', 50, 70], ['fist', 49, 70], ['spear', 60, 82], ['bow', 45, 66]]) { const g = geared(job, lv, top), L = g.S.hero.lv, sv = g.save(), n = g.farmPick(), a = earn(sv, g.now, n, 3) / off(L), b = earn(sv, g.now, top - 1, 3) / off(L); out.push([job, L, `${n}/${top}`, +a.toFixed(2), +b.toFixed(2)]); if (a >= 1.02) good++; if (a > b) front++; }
+    ok(good === 4 && front === 4, '고른 칸의 진짜 벌이(3분) — 꺼 둔 것보다 많고 맨 앞 칸보다 많다(직업 넷)', JSON.stringify(out)); }
+  // 2) 고르는 범위 — 최고 칸 아래 · 버거워 내려온 칸 아래 · 레벨보다 10칸 넘게 낮지 않게 · 셀수록 앞으로
+  { const g = mk('sword', 60, 90, 3), T = g.stage(), n1 = g.farmPick(); T.cap = Math.max(3, n1 - 2); const n2 = g.farmPick(); T.cap = 0; const g2 = mk('sword', 60, 90, 5), n3 = g2.farmPick(), g3 = mk('sword', 60, 90, 0.2), n4 = g3.farmPick(), g4 = mk('sword', 60, 90, 30), n5 = g4.farmPick(), g5 = mk('sword', 60, 40, 3), n6 = g5.farmPick(), g6 = mk('sword', 1, 2, 1), n7 = g6.farmPick(), g7 = mk('sword', 1, 1, 1), n8 = g7.farmPick();
+    ok(n1 < 89 && n2 < n1 - 2 + 0 && n3 > n1 && n4 >= 60 - HUNT_PACK.gap && n4 <= n1 && n5 === 89 && n6 === 39 && n7 === 1 && n8 === 1, '고르는 범위 — 셀수록 앞 칸 · 버거운 칸 아래 · 최고 칸 바로 아래까지 · 1칸에서도', JSON.stringify([n1, n2, n3, n4, n5, n6, n7, n8])); }
+  // 3) 바로 옆 칸이면 그대로(왔다 갔다 하지 않게) · 두 칸 넘게 다르면 옮긴다
+  { const g = mk('sword', 60, 90, 3), n = g.farmPick(); ok(g.farmPick(n) === n && g.farmPick(n - 1) === n - 1 && g.farmPick(n - 3) === n && g.farmPick(n + 5) === n && FARM.stay < 1, '바로 옆 칸이면 그대로 · 멀면 옮긴다', JSON.stringify([n, g.farmPick(n - 1), g.farmPick(n - 3), g.farmPick(n + 5)])); }
+  // 4) 초심자 ×3(Lv 12~19) 때문에 맨 앞 칸에 서지 않는다
+  { const g = mk('sword', 17, 34, 3), n = g.farmPick(); ok(n < 33 && n >= 12, '초심자 경험치 ×3 구간에서도 잘 잡히는 칸', JSON.stringify([n, 34])); }
 }
 
 console.log(`\n${fail === 0 ? '전부 통과' : `문제 ${fail}건`}\n`);

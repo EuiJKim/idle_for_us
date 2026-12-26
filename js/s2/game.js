@@ -6,7 +6,7 @@ import { pay, gain, canPay } from './core/cost.js';
 import { QuestBook } from './core/quest.js';
 import { Hero, newHero, trNeed, TR_EACH } from './hero/hero.js';
 import { SideFight, makeSideMap } from './battle/side.js';
-import { makeMob } from './battle/ref.js';
+import { makeMob, refDps, FARM_AOE } from './battle/ref.js';
 import { youngX, mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET, enhCost } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV, STAGE_MAX, STAGE_END } from './tables/progress.js';
@@ -118,10 +118,13 @@ export const passEndMs = (season) => ((season + 1) * PASS.weeks * 7 - 3) * DAY -
 export const BOSS_EVERY = 300;
 // 스테이지: 칸마다 잡을 수 · 칸 두목 제한 시간 · 옆보기 사냥터 몹 수
 export const STAGE_KILLS = 20, STAGE_BOSS_MS = 60000;
-// v838 사냥 칸 ↔ 도전 칸 — 안 쓰러지고 creep마리를 잡으면 사냥 칸이 하나 위로 · calm마리 동안 안 쓰러지면 그 칸에서 쓰러진 수를 잊는다
-export const FARM = { creep: 60, calm: 20 };
+// v838 사냥 칸 ↔ 도전 칸 — calm마리 동안 안 쓰러지면 그 칸에서 쓰러진 수를 잊는다
+// v841 사냥 칸은 「버틸 수 있는 가장 높은 칸」이 아니라 「꺼 둔 것보다 over배 이상 버는 칸 가운데 가장 앞선 칸」(그런 칸이 없으면 가장 많이 버는 칸) — 전엔 높은 칸에서 더디게 잡느라, 켜 두고 보고 있으면 꺼 둔 것보다 덜 벌 때가 많았다(세이브 여덟에서 0.71~1.22배)
+//   한 마리에 걸리는 시간 = 다가가는 goMs + 몹 체력 ÷ 초당 피해 · 아무리 약한 몹도 minMs(세이브 아홉 × 칸마다 3분씩 잰 것에 맞춤)
+//   every마리마다 다시 고르되 바로 옆 칸이면 지금 칸에 그대로(왔다 갔다 하지 않게)
+export const FARM = { calm: 20, every: 60, goMs: 800, minMs: 950, over: 1.15, stay: 0.95 };
 // v838 사냥 꾸러미 — 들판에서 every마리마다 장비 뽑기권 tix장 · 은자 사냥 goldMin분 몫(되풀이하던 두목전이 주던 몫). 내 레벨보다 gap칸 넘게 낮은 칸은 세지 않는다(낮은 칸에서 빨리 모으지 못하게)
-export const HUNT_PACK = { every: 60, tix: 1, goldMin: 1, gap: 10 };
+export const HUNT_PACK = { every: 80, young: 60, youngLv: 25, tix: 1, goldMin: 1, gap: 10 };   // v841 Lv 25부터 60 → 80마리: 사냥 칸이 잘 잡히는 칸이 되어 한 시간에 1.7배쯤 잡는다 — 한 시간에 들어오는 꾸러미는 전과 비슷하게. Lv 25 전에는 잡는 속도가 비슷해서 60마리 그대로
 export const SIDE_ROOM = { n: 18, coolMs: 1000 };
 export const STAGE_BOSS_HP_X = 0.5;
 // v531 수련동을 옆보기로 — 던전마다 몹 수 · 다시 나오는 빠르기 · 목표(tools/s2sim/play.mjs 봇이 그 레벨에 대부분 깨게)
@@ -684,8 +687,8 @@ export class Game {
   canChallenge() { const T = this.stage(); return !this.bossFight && !this.dg && T.kills >= STAGE_KILLS && T.idx < STAGE_END; }
   // v838 사냥 칸 ↔ 도전 칸 — 최고 칸(top · 아직 안 깬 칸)이 도전 칸, 그 아래가 사냥 칸. 자동이면
   //   · 이미 깬 칸의 두목과는 다시 싸우지 않는다. 더 강해지면(autoReady) 최고 칸으로 바로 가서, 잡아 둔 처치(tk)부터 잇는다
-  //   · 도전 칸 몹이 세거나(쓰러짐 RETREAT_DEATHS번) 두목에게 지면 사냥하던 칸(home)으로 한 번에 돌아온다
-  //   · 사냥 칸은 안 쓰러지고 잡은 수(calm)로 하나씩 오르고, 버거우면 하나 내려간다 — 내려온 칸(cap)은 더 강해질 때까지 다시 안 오른다
+  //   · 도전 칸 몹이 세거나(쓰러짐 RETREAT_DEATHS번) 두목에게 지면 사냥 칸(home — v841 그때 farmPick으로 다시 고른다)으로 한 번에 돌아온다
+  //   · 사냥 칸은 안 쓰러지고 every마리를 잡을 때마다 다시 고르고(v841 farmMove), 버거우면 하나 내려간다 — 내려온 칸(cap)은 더 강해질 때까지 다시 안 오른다
   //   · 지도 · 요괴록 · 현상수배에서 고른 칸(pin)에는 더 강해질 때까지 머문다. 오늘 보상이 남은 장 두목 칸이면 한 번 싸우고 사냥하던 칸으로
   toStage(n, kills = 0) { const T = this.stage(); T.idx = n; T.kills = kills; T.dn = 0; T.dnIdx = n; T.calm = 0; }
   waitHere() { const T = this.stage(); T.failIdx = T.idx; T.failLv = this.S.hero.lv; T.failPw = this.power(); T.failTo = 0; this.loopSync(); }   // 다시 나아갈 잣대를 지금 힘으로 · v827 「칸 두목 잡기」 임무는 다른 것으로
@@ -697,9 +700,18 @@ export class Game {
     this.climb(); this.feed.push({ k: 'push', from, idx: T.idx, kills: T.kills, hand, rest });
     return true;
   }
-  homeOf(from) { const h = this.stage().home; return h > 0 && h < from ? h : Math.max(1, from - 1); }
+  huntEvery() { return this.S.hero.lv < HUNT_PACK.youngLv ? HUNT_PACK.young : HUNT_PACK.every; }   // v841 사냥 꾸러미 하나에 몇 마리
+  // v841 사냥 칸 고르기 — 최고 칸보다 아래(버거워 내려온 칸 cap보다도 아래) · 내 레벨보다 gap칸 넘게 낮지 않은 데서. at: 지금 사냥 칸
+  farmPick(at = 0) {
+    const T = this.stage(), lv = this.S.hero.lv, job = this.S.hero.job, p = this.fighter(), hi = Math.max(1, Math.min(T.top, T.cap || T.top) - 1), lo = Math.max(1, Math.min(hi, lv - HUNT_PACK.gap));
+    const rate = (n) => { const m = makeMob(n, 'mob', 0, job); return mobExp(n, 'mob', lv) / Math.max(FARM.minMs, FARM.goMs + (1000 * m.st.hp) / Math.max(1, refDps(p, m, FARM_AOE))); };
+    const R = []; let best = 0; for (let n = lo; n <= hi; n++) { const v = rate(n); R.push(v); if (v > best) best = v; else if (v * 2.5 < best) break; }
+    const off = (KILLS_PER_MIN * OF.OFF_RATE * OFFLINE_X * mobExp(lv, 'mob', lv)) / 60000 / Math.min(1, youngX(lv)), need = Math.min(best, off * FARM.over);   // 초심자 ×3(Lv 12~19)은 빼고 견준다 — 넣으면 어느 칸이나 넉넉해져 맨 앞 칸에 섰다
+    let n = lo; R.forEach((v, k) => { if (v >= need) n = lo + k; });
+    return Math.abs(n - at) < 2 && R[at - lo] >= need * FARM.stay ? at : n;
+  }
   fallBack(tk) {
-    const T = this.stage(), from = T.idx, home = this.homeOf(from);
+    const T = this.stage(), from = T.idx; T.cap = 0; const home = Math.min(this.farmPick(), Math.max(1, from - 1));
     T.tk = Math.min(STAGE_KILLS, tk); this.toStage(home); T.home = home; T.push = 0; T.cap = 0; T.pin = 0; T.back = 0;
     this.waitHere(); return from;
   }
@@ -710,10 +722,10 @@ export class Game {
     if (keep) { T.failIdx = T.idx; this.loopSync(); } else this.waitHere();
     return from;
   }
-  creepUp() {
-    const T = this.stage(), n = T.idx + 1;
-    if (T.pin || n >= T.top || (T.cap && n >= T.cap)) return false;
-    const keep = T.failIdx === T.idx;
+  farmMove() {   // 사냥 칸에서 every마리를 잡을 때마다 다시 고른다(그새 강해졌으면 더 앞선 칸으로)
+    const T = this.stage(), n = T.pin || T.idx >= T.top ? T.idx : this.farmPick(T.idx); T.calm = 0;
+    if (n === T.idx) return false;
+    const keep = T.failIdx === T.idx; this.feed.push({ k: 'farm', from: T.idx, idx: n });
     this.toStage(n); T.home = n; if (keep) T.failIdx = n;
     return true;
   }
@@ -930,8 +942,8 @@ export class Game {
     }
     // v838 사냥 꾸러미
     if (!F.def.boss && n && F.def.lv >= S.hero.lv - HUNT_PACK.gap) {
-      S.htx = (S.htx || 0) + n; const k = Math.floor(S.htx / HUNT_PACK.every);
-      if (k) { S.htx -= k * HUNT_PACK.every; const gold = k * Math.round(HUNT_PACK.goldMin * KILLS_PER_MIN * goldPerMob(F.def.lv)), tix = k * HUNT_PACK.tix; S.wallet.gold += gold; S.wallet['ticket:gear'] = (S.wallet['ticket:gear'] || 0) + tix; this.passAdd(PASS_PTS.hunt * k); this.feed.push({ k: 'hunt-pack', tix, gold }); }
+      S.htx = (S.htx || 0) + n; const E = this.huntEvery(), k = Math.floor(S.htx / E);
+      if (k) { S.htx -= k * E; const gold = k * Math.round(HUNT_PACK.goldMin * KILLS_PER_MIN * goldPerMob(F.def.lv)), tix = k * HUNT_PACK.tix; S.wallet.gold += gold; S.wallet['ticket:gear'] = (S.wallet['ticket:gear'] || 0) + tix; this.passAdd(PASS_PTS.hunt * k); this.feed.push({ k: 'hunt-pack', tix, gold }); }
     }
     // v527 물러나기 — 칸이 레벨보다 앞서 몹에게 계속 쓰러지면 앞 칸에서 사냥. 다시 그 칸으로는 더 강해진 뒤 · v838 도전 칸이면 사냥하던 칸으로 한 번에, 사냥 칸이면 하나 아래로
     if (!F.def.boss) {
@@ -946,7 +958,7 @@ export class Game {
             if (!farm) T.failTo = this.now + RETREAT_BACK_MS;
             this.feed.push({ k: 'retreat', from, idx: T.idx, slow: !F.deaths, farm });   // slow: 쓰러지진 않았고 처치가 느렸을 뿐(v759) · farm: 사냥 칸을 하나 내린 것(도전에서 물러난 것이 아님)
           }
-        } else if (n) { T.calm = (T.calm || 0) + n; if (T.calm >= FARM.calm) T.dn = 0; if (T.calm >= FARM.creep) this.creepUp(); }
+        } else if (n) { T.calm = (T.calm || 0) + n; if (T.calm >= FARM.calm) T.dn = 0; if (T.calm >= FARM.every && T.idx < T.top) this.farmMove(); }
       }
     }
     this.lastEvents = F.events;

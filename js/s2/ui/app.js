@@ -1,6 +1,6 @@
 // 새 시즌 화면 — v524부터 첫 화면(index.html). 옛 게임은 classic.html(세이브는 따로 · ifu.s2.*가 새 시즌).
 // 화면은 엔진(js/s2/game.js)만 본다. 시계는 화면 쪽에서만 읽어 엔진에 넘긴다(엔진은 결정론).
-import { Game, newGame, BAG, COLLECTS, dayKey, weekKey, STAGE_KILLS, RETREAT_BACK_MS, HUNT_PACK, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
+import { Game, newGame, BAG, COLLECTS, dayKey, weekKey, STAGE_KILLS, RETREAT_BACK_MS, GRAID, graidHp0, GTRAIN, WEEK_REW, WB_COMMUNITY, PARTY, partyLv } from '../game.js';
 import { raidPhase } from '../online/guild.js';
 import { GRES, GRES_DAY, gresNeed, resTarget, resCan, resStats, helpCut, GWAR, rival, rivalNow, GLEAGUE, leagueTable } from '../online/guild.js';   // v635 연공실 · 품앗이 · 겨루기
 import { GUILD, TOGETHER } from '../tables/online.js';
@@ -1805,7 +1805,7 @@ function paintWin() {
       r.onclick = (e) => { if (!e.target.closest('.btn')) btn.click(); };   // 칸 어디를 눌러도 뽑기
       tiles.append(r);
     }
-    body.append(tiles, note(`뽑기권은 새 칸을 깰 때 · 사냥 ${HUNT_PACK.every}마리마다(지금 ${g.S.htx || 0}) 들어와요 · 10번 뽑으면 사냥터에 정예 한 마리`));
+    body.append(tiles, note(`뽑기권은 새 칸을 깰 때 · 사냥 ${g.huntEvery()}마리마다(지금 ${g.S.htx || 0}) 들어와요 · 10번 뽑으면 사냥터에 정예 한 마리`));
     c.append(hero, body); fitNums(tiles, '.desc', 9);   // v832 「은자 45만 2760」이 좁은 칸에서 두 줄로 꺾이지 않게
   } else if (key === 'gear:2') {
     // v528 가진 재료를 맨 위에 · 칸마다 다음 강화로 무엇이 얼마나 오르는지 · 누르면 강화 창
@@ -2793,7 +2793,7 @@ function paintWin() {
     c(note('시즌이 끝나면 처음부터 다시 — 안 받은 보상은 우편으로 가요(14일).'));
     const c2 = card('점수 모으기', `하루 ${P.dayCap}점까지 · ${P.need}점마다 한 단`);
     const pl = document.createElement('div'); pl.className = 'pass-pts';
-    pl.innerHTML = [['일일 임무 받기', PASS_PTS.daily], ['주간 임무 받기', PASS_PTS.weekly], ['출석', PASS_PTS.attend], ['수련동 깨기', PASS_PTS.dungeon], ['스테이지 두목', PASS_PTS.stage], [`사냥 ${HUNT_PACK.every}마리`, PASS_PTS.hunt], ['월드보스', PASS_PTS.wboss], ['대결', PASS_PTS.duel], ['동행 토벌', PASS_PTS.party]].map(([n, v]) => `<div>${n}<b>+${v}</b></div>`).join('');
+    pl.innerHTML = [['일일 임무 받기', PASS_PTS.daily], ['주간 임무 받기', PASS_PTS.weekly], ['출석', PASS_PTS.attend], ['수련동 깨기', PASS_PTS.dungeon], ['스테이지 두목', PASS_PTS.stage], [`사냥 ${g.huntEvery()}마리`, PASS_PTS.hunt], ['월드보스', PASS_PTS.wboss], ['대결', PASS_PTS.duel], ['동행 토벌', PASS_PTS.party]].map(([n, v]) => `<div>${n}<b>+${v}</b></div>`).join('');
     c2(pl);
   } else if (key === 'fest:0') { festPane(card, R, note);   // v636 강호 축제
   } else if (key === 'attend:0') {
@@ -6253,9 +6253,10 @@ function frameDo() {
     else if (f.k === 'boss') addLog('사냥터 두목 처치!');
     else if (f.k === 'bounty') { toast(f.all ? '현상수배 완료! — 셋 다 끝, 상자를 열어요' : '현상수배 완료!'); addLog('현상수배 하나 끝 — 임무 창 「현상수배」에서 받기'); navDots(); }
     else if (f.k === 'retreat') {   // v759 까닭대로 — 처치가 느려 옮긴 것은 벌이가 나은 자리로 간 것이다(칸마다 재 보면 경험치 1.5배) · 잇따라 물러나면 한 줄 · 알림 한 번
-      const at = cellName(f.idx), again = now() - (retreatAt || -1e9) < 600000; if (/ 돌아왔어요 — |에서 사냥해요 — /.test(logLines[0] || '')) logLines.shift();
+      const at = cellName(f.idx), again = now() - (retreatAt || -1e9) < 600000; if (/ 돌아왔어요 — |에서 사냥해요(?: — |$)/.test(logLines[0] || '')) logLines.shift();
       addLog(f.farm ? `${at}에서 사냥해요 — 더 잘 잡히는 칸이에요` : `${f.slow ? '몹이 더디게 잡혀' : '몹이 세서'} ${at}으로 돌아왔어요 — 5분 뒤나 더 강해지면 다시 도전해요`);
-      if (!f.farm) { retreatAt = now(); if (!again) toast('사냥하던 칸으로 돌아왔어요 — 5분 뒤 다시 도전해요'); } }   // v838 사냥 칸을 하나 내린 것은 기록만(알림 없음)
+      if (!f.farm) { retreatAt = now(); if (!again) toast('잘 잡히는 칸으로 돌아왔어요 — 5분 뒤 다시 도전해요'); } }   // v838 사냥 칸을 하나 내린 것은 기록만(알림 없음)
+    else if (f.k === 'farm') { const at = cellName(f.idx); if (/에서 사냥해요(?: — |$)/.test(logLines[0] || '')) logLines.shift(); addLog(f.idx > f.from ? `더 강해져서 ${at}에서 사냥해요` : `${at}에서 사냥해요 — 더 잘 잡히는 칸이에요`); }   // v841 사냥 칸을 다시 고름 — 기록만
     else if (f.k === 'push') { const why = f.rest ? '숨을 골랐어요' : '더 강해졌어요'; addLog(`${f.hand ? '' : `${why} — `}${cellName(f.idx)}에 ${f.hand ? '' : '다시 '}도전`); if (!f.hand) toast(`${why} — ${cellName(f.idx)}에 다시 도전!`); }   // v838
     else if (f.k === 'hunt-pack') addLog(`사냥 꾸러미 — 뽑기권 +${f.tix} · 은자 +${unit(f.gold)}`);   // v838
     else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; toast(t); addLog(t); }   // v746
