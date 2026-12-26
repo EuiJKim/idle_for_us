@@ -226,13 +226,16 @@
     .gq-sr > span { flex: 1; min-width: 0; } .gq-sr b { display: block; font-size: 13px; } .gq-sr small { display: block; font-size: 11px; color: rgba(255,255,255,.6); }
     .gq-sr .btn { min-height: 36px; min-width: 56px; padding: 0 10px; }
     .gq-eqn small em, .loot small em { font-style: normal; color: #4ade80; font-weight: 800; }
-    .gr-sort { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding-left: 6px; border-left: 1px solid rgba(255,255,255,.1); } .gr-sort .gr-so.on { background: rgba(212,166,74,.25); border-color: var(--gold); color: #fff; }
+    .bagf.bag1 { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; align-items: center; } .bag1::-webkit-scrollbar { display: none; } .bag1 > *, .gr-sort > * { flex: none; white-space: nowrap; }   /* v852 고르는 줄은 한 줄 — 넘치면 옆으로 민다 */
+    html.w600 .bag-lg { display: none; } .gr-rows { margin-top: 8px; }
+    .gr-sort { display: inline-flex; align-items: center; gap: 5px; margin-right: 4px; padding-right: 9px; border-right: 1px solid rgba(255,255,255,.14); } .gr-sort .gr-so.on { background: rgba(212,166,74,.25); border-color: var(--gold); color: #fff; }
     .gr-rows { display: grid; gap: 0 8px; } html.w640up:not(.w800) .gr-rows { grid-template-columns: 1fr 1fr; align-items: start; } .gr-sortl { font-size: 11px; color: rgba(255,255,255,.5); margin-right: 2px; }
     /* 일괄 분해 띠 — 창 아래에 붙어 있다 */
     .gr-dis { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 7px 10px; border-radius: 12px; background: rgba(24,19,14,.96); box-shadow: 0 -6px 14px rgba(0,0,0,.45), inset 0 0 0 1px rgba(232,194,106,.28); column-span: all; break-inside: avoid; }
     .gr-dis.ask { box-shadow: 0 -6px 14px rgba(0,0,0,.45), inset 0 0 0 1.5px #f87171aa; }
     .gr-dis-t { flex: 1; min-width: 0; line-height: 1.25; } .gr-dis-t b { display: block; font-size: 13px; } .gr-dis-t small { display: block; font-size: 11px; color: rgba(255,255,255,.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gr-dis .btn { min-height: 44px; padding: 0 12px; flex: none; }
+    #panel-body .gr-dis { bottom: -12px; } html.h420 #panel-body .gr-dis { padding: 3px 8px; margin-top: 6px; } html.h420 #panel-body .gr-dis .btn { min-height: 36px; } html.h340 #panel-body .gr-dis-t b { display: none; } html.h340 #panel-body .gr-dis:not(.ask) .gr-dis-t small { white-space: normal; max-height: 28px; } html.h340 #panel-body .gr-dis.ask .gr-dis-t b { display: block; font-size: 12px; }   /* v852 */
     #battle canvas#cv { width: 100%; height: 100%; display: block; touch-action: none; }
     /* ── v510 들판 HUD — 옆보기 방치 RPG 배치: 위 왼쪽 나 · 위 가운데 사냥터 · 위 오른쪽 작은 아이콘 · 아래 가운데 메뉴 다섯 · 왼쪽 아래 Lv/HP · 오른쪽 아래 무공 · 맨 아래 EXP ── */
     body { --sl: max(10px, env(safe-area-inset-left)); --sr: max(10px, env(safe-area-inset-right)); --st: max(8px, env(safe-area-inset-top)); --sb: max(8px, env(safe-area-inset-bottom)); }
@@ -848,7 +851,8 @@
     .pill.duel-tier { background: rgba(120,53,15,.7); border-color: #fbbf24; color: #fde68a; margin-left: 4px; vertical-align: 2px; }
     .duel-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; font-size: 11.5px; color: var(--muted); margin: 0 2px 8px; }
     .duel-tries { display: flex; gap: 3px; } .duel-tries i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); } .duel-tries i.on { background: var(--gold); box-shadow: 0 0 6px #e8c26a88; }
-    .duel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .duel-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    html.w640up:not(.w800) body.land #wb > .card:has(.duel-list) { column-span: all; display: block; }   /* v852 상대 셋이 한 줄에 — 전엔 왼쪽 단에 둘 · 아래로 밀려 하나가 안 보였다 */
     .duel-opp { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 2px 8px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); }
     .duel-opp.easy { border-color: rgba(124,196,122,.35); } .duel-opp.hard { border-color: rgba(224,106,90,.45); }
     .duel-cv { grid-row: 1 / span 2; width: 72px; height: 80px; margin: 0 -8px; align-self: center; border-radius: 10px; background: radial-gradient(ellipse at 50% 85%, rgba(253,230,138,.16), rgba(0,0,0,0) 70%); }
@@ -934,7 +938,8 @@
     .jb-me { text-align: center; line-height: 1.25; } .jb-me small { display: block; font-size: 11px; color: rgba(255,255,255,.6); } .jb-me b { display: block; font-size: 16px; font-weight: 900; color: var(--gold); } .jb-me span { font-size: 11px; color: rgba(255,255,255,.75); }
     .jb-lad { position: relative; display: flex; flex-direction: column; gap: 6px; }
     /* v773 두 단일 때 첫 칸이 150px 아래로 안 줄고 목록은 글자만큼 버텨 옆 카드(전직 갈래)를 62px 덮었다 */
-    body.land #wb > .jb { grid-template-columns: minmax(104px, 30%) minmax(0, 1fr); } .jb-lad, .jb-t, .jb-tx { min-width: 0; } body.land .jb-tx h4 { white-space: normal; overflow: visible; } .jb-tx h4 small { display: inline-block; white-space: nowrap; }
+    html.w640up:not(.w800) body.land #wb > .jb, html.w640up:not(.w800) body.land #wb > .card:has(.pt-grid) { column-span: all; }   /* v852 차수 줄이 두세 낱말마다 꺾이지 않게 한 줄 전체 */
+    body.land #wb > .jb { grid-template-columns: minmax(104px, 30%) minmax(0, 1fr); } html.w640up:not(.w800) body.land #wb > .jb { grid-template-columns: minmax(150px, 24%) minmax(0, 1fr); } .jb-lad, .jb-t, .jb-tx { min-width: 0; } body.land .jb-tx h4 { white-space: normal; overflow: visible; } .jb-tx h4 small { display: inline-block; white-space: nowrap; }
     .jb-lad::before { content: ''; position: absolute; left: 24px; top: 18px; bottom: 18px; width: 2px; background: linear-gradient(#e8c26a88, #ffffff18); }
     .jb-t { position: relative; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 6px 8px; border-radius: 10px; background: #1a1611; border: 1px solid #ffffff14; }
     .jb-t:not(.jb-done):not(.jb-next) .jb-tx, .jb-t:not(.jb-done):not(.jb-next) .jb-no { opacity: .6; }
@@ -1281,7 +1286,6 @@
     html.w800 #qc { width: 196px; }
     html.w800 .ib { width: 38px; } html.w720 .ib { width: 37px; } html.w800 #tr { gap: 3px; } html.w720 .ib span { font-size: 9.5px; }   /* v587 위 아이콘 여섯(절전) — 진행 줄과 겹치지 않게 */
     /* 창: 가로면 가운데에 크게 뜬다 · 카드 두 줄 */
-    .bfw-note:has(.bfw-off) { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 4px 3px 12px; } .bfw-note .bfw-off { flex: none; min-height: 40px; padding: 0 14px; font-size: 12px; }
     body.land #wb > .bfw-note { column-span: all; grid-column: 1 / -1; }   /* v738 띠는 늘 한 줄 전체 */
     html.w640up:not(.w800) body.land #wb:has(> .card:nth-of-type(2)) { column-count: 2; column-gap: 10px; }   /* v522 카드가 하나뿐이면 한 줄 전체 · v570 실제 가로 640 넘을 때만(좁은 세로 폰에서 두 줄이면 글이 한 자씩 꺾였다) · 두 줄은 가로 800 넘을 때만(그 아래에선 줄 글이 단추 옆에서 꺾였다) */
     body.land #wb > * { break-inside: avoid; }
@@ -1699,7 +1703,7 @@
     #panel .row.dg-tile .dg-chips { flex-direction: column; align-items: flex-start; }
     #panel-body .row.dg-tile .btn { margin: 4px 0 0; min-height: 36px; width: 100%; }
     .dg-tt { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; } .dg-tt img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
-    .dg-tt b { font-size: 34px; font-weight: 900; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; } .dg-tt small { font-size: 13px; color: rgba(255,255,255,.6); font-weight: 700; }
+    .dg-tt b { font-size: 34px; font-weight: 900; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; } html.w720 .dg-tt { gap: 6px; } html.w720 .dg-tt img { width: 36px; height: 36px; } html.w720 .dg-tt b { font-size: 28px; } html.w720 .dg-tt b.l { font-size: 23px; }   /* v852 「163」이 두 줄로 꺾였다 */ .dg-tt small { font-size: 13px; color: rgba(255,255,255,.6); font-weight: 700; }
     #panel .dg-ttcard .row { flex-wrap: wrap; } #panel .dg-ttcard .row .info { flex: 1 1 calc(100% - 50px); } #panel .dg-ttcard .row .btn { flex: 1 1 0; } #panel .dg-ttcard .row.dg-xt .btn { flex: 1 1 100%; white-space: nowrap; }
     #panel .dg-ttcard .row .btn:first-of-type { margin-left: 0; } #panel-body .dg-ttcard .row .btn { min-width: 0; padding: 8px 6px; } #panel-body .dg-ttcard .row .btn + .btn { margin-left: 0; } .dg-excard .row .desc .nw { display: inline-block; white-space: nowrap; } html.w720 #panel .dg-ttcard h3 small { display: block; margin-top: 2px; }
     html.h420 .dg-pic { height: 74px; } html.h420 .dg-top { margin-bottom: 6px; } html.h420 .dg-tix { padding: 4px 10px 4px 6px; } html.h420 .dg-tix > img { width: 32px; height: 32px; } html.h420 #panel .row.dg-card .info { margin-top: -14px; } html.h420 .dg-runs { margin-top: 4px; } html.h420 .dg-scene { height: 116px; } html.h420 .dg-tix > div > b { font-size: 26px; }
@@ -1884,7 +1888,7 @@
     .sk-slot .sk-ic { width: 48px; height: 48px; }
     .sk-slot b { font-family: var(--serif); font-size: 12.5px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c, #fff); }
     .sk-slot .sk-lv { font-size: 11px; font-weight: 800; color: #fff; line-height: 1.1; }
-    .sk-slot small { font-size: 10px; color: rgba(255,255,255,.62); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .sk-slot small { font-size: 10px; color: rgba(255,255,255,.62); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .sk-d { font-style: normal; white-space: pre; } html.w600 .sk-d { display: block; height: 0; overflow: hidden; }   /* v852 좁으면 「쿨 13.6초」 / 「자동」 두 줄(전엔 「쿨 13.6초 · …」) */
     .sk-slot .sk-n { position: absolute; top: 4px; left: 6px; font-style: normal; font-size: 10px; font-weight: 800; color: rgba(255,255,255,.5); }
     .sk-slot.lock, .sk-slot.empty { --c: #77706a; background: repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 6px, transparent 6px 12px), rgba(0,0,0,.3); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.12); }
     .sk-slot.lock b, .sk-slot.empty b { color: rgba(255,255,255,.75); } .sk-slot.lock small { color: var(--gold); }
@@ -2264,7 +2268,7 @@
     .pt-s { display: flex; flex-wrap: wrap; gap: 4px 6px; } .pt-s span { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.06); white-space: nowrap; } .pt-s b { color: #4ade80; }
     #panel-body .pt-card .btn { margin-top: auto; min-height: 36px; }
     /* v641 가방 옵션 칩 · 칠파 회전 표 */
-    .bago .chip.keep::after { content: ' 🔒'; font-size: 10px; } .bago .bago-keep { margin-left: auto; border-style: dashed; } .bago .bago-keep.on { border-style: solid; border-color: #4ade80; color: #bbf7d0; background: rgba(20,83,45,.5); }
+    .bago .chip.keep::after { content: ' 🔒'; font-size: 10px; } .bago .bago-keep { border-style: dashed; } .bago .bago-keep.on { border-style: solid; border-color: #4ade80; color: #bbf7d0; background: rgba(20,83,45,.5); }
     .gd-lgt { display: flex; flex-direction: column; gap: 4px; }
     .gd-lgt > div { display: grid; grid-template-columns: 22px minmax(70px, 110px) 1fr auto; gap: 2px 8px; align-items: center; padding: 5px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); }
     .gd-lgt > div.me { border-color: rgba(232,200,122,.7); background: rgba(232,200,122,.1); }

@@ -1172,7 +1172,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         const sc = await scan();   // v610 이상한 글자([object Object]도) · 줄 그림 아이콘
         if (sc.txt) empty.push(`${name}:글자(${sc.txt})`);
         picN += sc.n; picUp += sc.up; if (sc.up) picTabs.push(name); for (const x of sc.bad) picBad.push(`${name}:${x}`);
-        for (const bt of await page.$$('#wb button:not(#pass-track button):not(.mp-ch):not(.mx-ch)')) {   /* v611 패스 줄 · v6xx 지도 장 카드 띠 · v636 요괴록 장 띠는 옆으로 넘기는 줄이라 화면 밖 칸이 있다 */  const r = await bt.boundingBox(); if (r && (W < H ? r.y < 0 || r.y + r.height > H + 1 : r.x < 0 || r.x + r.width > W + 1)) outside.push(name); /* 돌린 화면이면 게임의 가로 = 기기의 세로 */ }
+        for (const bt of await page.$$('#wb button:not(#pass-track button):not(.mp-ch):not(.mx-ch):not(.bag1 .chip)')) {   /* v852 가방 고르는 줄 · v611 패스 줄 · v6xx 지도 장 카드 띠 · v636 요괴록 장 띠는 옆으로 넘기는 줄이라 화면 밖 칸이 있다 */  const r = await bt.boundingBox(); if (r && (W < H ? r.y < 0 || r.y + r.height > H + 1 : r.x < 0 || r.x + r.width > W + 1)) outside.push(name); /* 돌린 화면이면 게임의 가로 = 기기의 세로 */ }
       }
     }
     ok(tabsSeen >= 24, '창 탭 전부 열어 봄', tabsSeen);
@@ -3523,7 +3523,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     await ctx.close();
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p701')) {
-    console.log('— v701 두목전 중 도전 단추 — 까닭 · 끝나면 켜짐');
+    console.log('— v701 싸우는 중 도전 단추 — 들판 두목은 막지 않고(v852) · 토벌은 까닭 · 끝나면 켜짐');
     const ctx = await b.newContext({ viewport: { width: 740, height: 360 }, serviceWorkers: 'block' });
     await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
     const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
@@ -3532,13 +3532,13 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     const r = await page.evaluate(async () => {
       const S = window.__s2, g = S.g, T = g.stage(), Z = (m) => new Promise((f) => setTimeout(f, m)), out = {}; T.auto = false; if (g.bossFight) g.bossFight = null; g.S.hero.lv = 60;
       const on = () => [...document.querySelectorAll('#wb button')].filter((x) => /^(도전|입장|출발|오르기)$/.test(x.textContent.trim()) && !x.disabled).length;
-      { (g.S.dungeons.best ??= {}).gold = 1; T.kills = 999; g.challenge(); S.openKey('content:0'); await Z(120); const x = document.getElementById('wb').textContent; out.sweep = /싸움이 끝나면 할 수 있어요/.test(x) && !/다 썼어요/.test(x) ? '10101111' : x.slice(0, 80); g.bossFight = null; await Z(600); }
+      { (g.S.dungeons.best ??= {}).gold = 1; T.kills = 999; g.challenge(); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15; const tx = async () => { S.openKey('content:0'); await Z(120); return document.getElementById('wb').textContent; }, fx = await tx(); Object.assign(g.bossFight.def, { raid: 1, chb: 1 }); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15; const x = await tx(); out.sweep = /입장권만큼 바로/.test(fx) && !/싸움이 끝나면/.test(fx) && /싸움이 끝나면 할 수 있어요/.test(x) && !/다 썼어요/.test(x) ? '111111111' : [fx.slice(0, 80), x.slice(0, 80)].join('|'); g.bossFight = null; await Z(600); }
       for (const k of ['content:0', 'content:1', 'party:0', 'rival:0']) {
-        S.openKey(k); await Z(120); const a = on(), n0 = !!document.querySelector('.bfw-note'); T.kills = 999; const ch = !!g.challenge(); S.openKey(k); await Z(120); const N = document.querySelector('.bfw-note'), b = on(), t = N?.textContent || '', w = N ? N.scrollWidth <= N.clientWidth + 1 : false; g.endBoss ? g.endBoss(false) : (g.bossFight = null); g.bossFight = null; await Z(900); out[k] = [a > 0, n0, ch, b, /들판 두목/.test(t), w, on() === a, !document.querySelector('.bfw-note')].map(Number).join('');
+        S.openKey(k); await Z(120); const a = on(); T.kills = 999; const ch = !!g.challenge(); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15; S.openKey(k); await Z(120); const f = on(), n0 = !!document.querySelector('.bfw-note'); Object.assign(g.bossFight.def, { raid: 1, chb: 1 }); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15; S.openKey(k); await Z(120); const N = document.querySelector('.bfw-note'), b = on(), t = N?.textContent || '', w = N ? N.scrollWidth <= N.clientWidth + 1 : false; g.bossFight = null; await Z(900); out[k] = [a > 0, ch, f === a, !n0, b === 0, /장 두목 토벌 — 싸우는 중이에요 · 길어도 \d+초 뒤/.test(t), w, on() === a, !document.querySelector('.bfw-note')].map(Number).join('');
       }
       return out;
     });
-    ok(Object.values(r).every((x) => x === '10101111'), 'v701 두목전 중엔 까닭을 적고 · 끝나면 도전이 바로 켜진다', JSON.stringify(r)); ok(!errs.length, 'v701 오류 없음', errs.join('|').slice(0, 200));
+    ok(Object.values(r).every((x) => x === '111111111'), 'v701 들판 두목은 도전을 막지 않고 · 토벌 중엔 까닭을 적고 · 끝나면 바로 켜진다', JSON.stringify(r)); ok(!errs.length, 'v701 오류 없음', errs.join('|').slice(0, 200));
     await ctx.close();
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p702')) {
@@ -3616,7 +3616,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     ok(Array.isArray(j) && j[0] > -120 && j[0] < j[1] / 2, 'v706 진맥 「스탯 배분 — 가기」는 배분 칸으로 내려간다', JSON.stringify(j));
     await page.click('#wb .st-quick .btn'); await page.waitForTimeout(400);
     const c = await q(); ok(!c.on && c.n1 === 0 && c.n2 === 0, 'v706 한 번에 스탯 · 특수점을 다 찍고 줄이 사라진다', JSON.stringify(c));
-    const f = await page.evaluate(async () => { const g = window.__s2.g, o = {}; const real = g.festBossWhy; g.stage().auto = false; g.stage().kills = 999; g.bossFight = null; g.challenge();
+    const f = await page.evaluate(async () => { const g = window.__s2.g, o = {}; const real = g.festBossWhy; g.stage().auto = false; g.stage().kills = 999; g.bossFight = null; g.challenge(); Object.assign(g.bossFight.def, { raid: 1, chb: 1 }); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15;
       for (const [k, why] of [['off', '축제 때만 나와요'], ['on', null]]) { g.festBossWhy = () => why; window.__s2.openKey('fest:0'); await new Promise((r) => setTimeout(r, 60)); o[k] = !!document.querySelector('#wb .bfw-note'); } g.festBossWhy = real; g.bossFight = null; return o; });
     ok(!f.off && f.on, 'v706 두목 띠는 축제 두목에 도전할 수 있을 때만', JSON.stringify(f)); ok(!errs.length, 'v706 오류 없음', errs.join('|').slice(0, 200));
     await ctx.close();
@@ -3754,8 +3754,8 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const chip = [...W().querySelectorAll('.bagf .chip')].find((x) => /1$/.test(x.textContent)); o.chip = chip?.textContent; chip?.click(); await Z(120); g.S.gear.bag.splice(0, 1); S.openKey('hero:0'); await Z(60); S.openKey('gear:3'); await Z(120);
       o.lie = /가방이 비었어요/.test(W().textContent); o.on = W().querySelector('.bagf .chip.on')?.textContent;
      
-      const T = g.stage(); T.top = 60; T.idx = 1; g.bountySt().list.find((y) => y.kind === 'stage').target = 43; T.kills = 999; g.challenge(); g.bossFight.def.raid = 1; o.fight = !!g.bossFight; S.openKey('bounty:0'); await Z(120); const tb = [...W().querySelectorAll('.bty-card .btn')].find((y) => y.textContent === '이 칸으로'); o.dis = tb?.disabled; tb?.click(); await Z(60); o.toast = document.getElementById('toast').textContent; o.idx = T.idx;
-      document.getElementById('toast').innerHTML = ''; S.openKey('content:3'); await Z(120); [...W().querySelectorAll('button')].find((y) => /다음 칸/.test(y.textContent)).click(); await Z(60); o.t2 = document.getElementById('toast').textContent; o.i2 = T.idx; delete g.bossFight.def.raid; [...W().querySelectorAll('button')].find((y) => /다음 칸/.test(y.textContent)).click(); await Z(60); o.i3 = [T.idx, !!g.bossFight]; T.kills = 999; g.challenge();
+      const T = g.stage(); T.top = 60; T.idx = 1; g.bountySt().list.find((y) => y.kind === 'stage').target = 43; T.kills = 999; g.challenge(); Object.assign(g.bossFight.def, { raid: 1, chb: 1 }); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15; o.fight = !!g.bossFight; S.openKey('bounty:0'); await Z(120); const tb = [...W().querySelectorAll('.bty-card .btn')].find((y) => y.textContent === '이 칸으로'); o.dis = tb?.disabled; tb?.click(); await Z(60); o.toast = document.getElementById('toast').textContent; o.idx = T.idx;
+      document.getElementById('toast').innerHTML = ''; S.openKey('content:3'); await Z(120); [...W().querySelectorAll('button')].find((y) => /다음 칸/.test(y.textContent)).click(); await Z(60); o.t2 = document.getElementById('toast').textContent; o.i2 = T.idx; delete g.bossFight.def.raid; [...W().querySelectorAll('button')].find((y) => /다음 칸/.test(y.textContent)).click(); await Z(60); o.i3 = [T.idx, !!g.bossFight]; T.kills = 999; g.challenge(); Object.assign(g.bossFight.def, { raid: 1, chb: 1 }); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15;
       S.openKey('rival:0'); await Z(120); const wb = W().querySelector('.wb-go .btn:disabled'); o.wb = wb ? getComputedStyle(wb).color + getComputedStyle(wb).opacity : ''; return o; });
     ok(r.fight && r.dis === false && /끝나면 옮길 수 있어요/.test(r.toast) && !/재료/.test(r.toast) && r.idx === 1 && /끝나면 옮길/.test(r.t2) && r.i2 === 1 && r.i3.join() === '2,false', 'v717 토벌 중 칸 옮기기는 까닭을 알리고 · 들판 두목은 그만두고 옮긴다(v765)', JSON.stringify([r.toast, r.idx, r.i3])); ok(/0\.72\)1$/.test(r.wb), 'v717 월드보스의 막힌 「도전」이 읽힌다', r.wb);
     ok(r.empty === 0 && r.chip && !r.lie && r.on === '전부 2' && !errs.length, 'v717 고른 부위가 비면 전부로 돌아간다 · 빈 가방엔 거르기 줄 없음', JSON.stringify(r));
@@ -3970,7 +3970,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
       const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), o = {}; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; g.S.chb = { 1: 1, 2: 1 };
         const box = () => { const w = document.querySelector('#wb'), W = w.getBoundingClientRect(); return [...w.children].filter((x) => !x.classList.contains('bfw-note')).slice(0, 5).map((x) => { const R = x.getBoundingClientRect(); return [Math.round((R.left - W.left) / W.width * 20), Math.round((R.right - W.left) / W.width * 20)].join('-'); }).join(); };
-        for (const k of ['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0']) { g.bossFight = null; S.openKey('hero:0'); S.openKey(k); await Z(150); const a = box(); g.stage().kills = 999; g.challenge(); S.openKey('hero:0'); S.openKey(k); await Z(150); const c = box(), n = document.querySelector('.bfw-note'), W = document.querySelector('#wb').getBoundingClientRect(); const full = !!n && n.getBoundingClientRect().width > W.width * 0.94; g.bossFight = null; g.feed.length = 0; await Z(500); o[k] = a === c && full ? 1 : `${a}|${c}|${n ? Math.round(n.getBoundingClientRect().width) : 'x'}/${Math.round(W.width)}|${document.querySelector('#wb').firstElementChild.className}`; } return o; });
+        for (const k of ['content:0', 'raid:0', 'content:1', 'party:0', 'rival:0']) { g.bossFight = null; S.openKey('hero:0'); S.openKey(k); await Z(150); const a = box(); g.stage().kills = 999; g.challenge(); Object.assign(g.bossFight.def, { raid: 1, chb: 1 }); for (const m of g.bossFight.mobs) m.hp = m.st.hp = 1e15; S.openKey('hero:0'); S.openKey(k); await Z(150); const c = box(), n = document.querySelector('.bfw-note'), W = document.querySelector('#wb').getBoundingClientRect(); const full = !!n && n.getBoundingClientRect().width > W.width * 0.94; g.bossFight = null; g.feed.length = 0; await Z(500); o[k] = a === c && full ? 1 : `${a}|${c}|${n ? Math.round(n.getBoundingClientRect().width) : 'x'}/${Math.round(W.width)}|${document.querySelector('#wb').firstElementChild.className}`; } return o; });
       ok(Object.values(r).every((x) => x === 1), `v738 ${VW} 띠가 떠도 아래 짜임은 그대로 · 띠는 한 줄 전체`, JSON.stringify([r, errs])); await ctx.close();
     }
   }
@@ -3983,10 +3983,10 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 60; g.dirtyStats = true; S.openKey('attend:0'); }); await page.waitForTimeout(200);
       await page.click('#wb .btn:text-is("출석")'); await page.click('#modal .btn:text-is("출석")'); await page.waitForSelector('#att-all'); await page.waitForTimeout(400);
       const f = await page.evaluate(() => { const a = document.getElementById('att-all').getBoundingClientRect(), k = document.getElementById('att-ok').getBoundingClientRect(); return a.right <= k.left + 1 && Math.abs(a.top - k.top) < 2 && a.height >= 38 && k.bottom <= innerHeight; });
-      await page.evaluate(() => { const g = window.__s2.g; g.stage().kills = 999; g.challenge(); for (const m of g.bossFight.mobs) m.hp = 1e15; window.__tn = 0; new MutationObserver((L) => { for (const m of L) for (const n of m.addedNodes) if (/싸움이 끝나면 바로/.test(n.textContent || '')) window.__tn++; }).observe(document.body, { childList: true, subtree: true, characterData: true }); document.getElementById('att-all').click(); }); await page.waitForTimeout(2600);
+      await page.evaluate(() => { const g = window.__s2.g; g.stage().kills = 999; g.challenge(); Object.assign(g.bossFight.def, { raid: 1, chb: 1 }); for (const m of g.bossFight.mobs) m.hp = 1e15; window.__tn = 0; new MutationObserver((L) => { for (const m of L) for (const n of m.addedNodes) if (/싸움이 끝나면 바로/.test(n.textContent || '')) window.__tn++; }).observe(document.body, { childList: true, subtree: true, characterData: true }); document.getElementById('att-all').click(); }); await page.waitForTimeout(2600);
       const w = await page.evaluate(() => [!!window.__s2.g.bossFight, !document.querySelector('.td-sum'), window.__s2.g.S.pvp?.used || 0, window.__tn]);
-      await page.evaluate(() => { const g = window.__s2.g; document.querySelector('#panel-close')?.click(); g.endChallenge(false); }); const s = await page.waitForSelector('#modal:not(.hidden) .td-sum', { timeout: 15000 }).then(() => true, () => false);
-      ok(f && w[0] && w[1] && w[2] === 0 && w[3] === 1 && s && await page.evaluate(() => window.__s2.g.S.pvp.used === 5) && !errs.length, `v739 ${VW} 출석 뒤 「오늘 할 일 모두 하기」 · 싸우는 중이면 끝나고`, JSON.stringify([f, w, s, errs])); await ctx.close();
+      await page.evaluate(() => { const g = window.__s2.g; document.querySelector('#panel-close')?.click(); g.bossFight = null; }); const s = await page.waitForSelector('#modal:not(.hidden) .td-sum', { timeout: 15000 }).then(() => true, () => false);
+      ok(f && w[0] && w[1] && w[2] === 0 && w[3] === 1 && s && await page.evaluate(() => window.__s2.g.S.pvp.used === 5) && !errs.length, `v739 ${VW} 출석 뒤 「오늘 할 일 모두 하기」 · 토벌 중이면 끝나고`, JSON.stringify([f, w, s, errs])); await ctx.close();
     }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p740')) {
@@ -4231,16 +4231,15 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
     }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p765')) {
-    console.log('— v765 두목은 나중에');
+    console.log('— v765 → v852 들판 두목은 「도전」을 누르면 알아서 미룬다');
     for (const [VW, VH] of [[568, 320], [844, 390]]) {
       const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
       const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
       await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = true; g.stage().kills = 999; if (!g.bossFight) g.challenge(); S.openKey('content:1'); }); await page.waitForTimeout(150);
-      const go = () => page.evaluate(() => { const b = [...document.querySelectorAll('#panel-body .btn')].find((e) => e.textContent.trim() === '도전'); return b ? !b.disabled : null; });
-      const a = await go(), box = await page.evaluate(() => { const n = document.querySelector('.bfw-note'), e = n.querySelector('.bfw-off'), q = e.getBoundingClientRect(), t = n.querySelector('span').getBoundingClientRect(); return { h: e.offsetHeight, apart: t.right <= q.left, in: q.right <= innerWidth }; });
-      await page.click('.bfw-off'); await page.waitForTimeout(700); const v = await page.evaluate(() => ({ bf: !!window.__s2.g.bossFight, note: !!document.querySelector('.bfw-note') }));
-      ok(a === false && box.h >= 40 && box.apart && box.in && !v.bf && !v.note && (await go()) === true && !errs.length, `v765 ${VW} 두목을 미루면 도전이 바로 열린다`, JSON.stringify([a, box, v, errs])); await ctx.close();
+      const a = await page.evaluate(() => ({ bf: !!window.__s2.g.bossFight, note: !!document.querySelector('.bfw-note') })); await page.click('#panel-body .btn:text-is("도전")'); await page.waitForTimeout(500);
+      const v = await page.evaluate(() => { const g = window.__s2.g, T = g.stage(); return { bf: !!g.bossFight, dg: g.dg?.type, open: document.getElementById('panel').classList.contains('open'), k: T.kills, f: T.failIdx || 0, tx: /들판 두목은 미뤄 뒀어요/.test(document.body.textContent) }; });
+      ok(a.bf && !a.note && !v.bf && v.dg === 'tower' && !v.open && v.k >= 20 && !v.f && v.tx && !errs.length, `v765 ${VW} 두목과 싸우는 중에도 「도전」 한 번에 탑으로 — 두목은 미뤄 둔다`, JSON.stringify([a, v, errs])); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
     }
   }
   if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p768')) {
@@ -5757,7 +5756,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const rc = await page.evaluate(() => [...document.querySelectorAll('#modal .ret-i b')].map((e) => ({ t: e.textContent, fs: parseFloat(getComputedStyle(e).fontSize), fit: e.scrollWidth <= e.clientWidth })));
       ok(rc.length === 4 && rc[0].t === '+87만 6543' && rc[1].t === '+12만 3456' && rc[2].t === '+12' && rc.every((x) => x.fit && x.fs >= 11) && rc[0].fs < 16 && rc[2].fs === 16, `v834 ${VW}x${VH} 돌아옴 카드 네 칸 — 「+87만 6543」이 잘리지 않는다(글자 ${rc[0]?.fs}px)`, JSON.stringify(rc));
       ok(errs.length === 0, `v834 ${VW}x${VH} 긴 수 — 오류 없음`, errs.slice(0, 3).join(' | ')); await ctx.close(); }
-    // 5) 글 다듬기 — 자동 성장 안내(같은 수 셋) · 「전투력 3.5배」(전엔 3배) · 대결 전투력(백만 대도 끝자리까지 · 진짜 상대의 점수는 칸 안에서 다음 줄)
+    // 5) 글 다듬기 — 자동 성장 안내(같은 수 셋) · 「전투력 3.5배」(전엔 3배) · 대결 전투력(백만 대도 끝자리까지 · 진짜 상대의 점수도 칸 안에)
     { const { ctx, page, errs } = await boot834(844, 390);
       const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((f) => setTimeout(f, m)), { cumExp } = await import(new URL('js/s2/tables/exp.js', location.href).href);
         g.addExp(cumExp(120) - cumExp(g.S.hero.lv) - g.S.hero.exp + 1); g.tick(Date.now()); const m = document.getElementById('modal'); if (!m.classList.contains('hidden')) m.classList.add('hidden'); document.getElementById('res').className = ''; document.querySelector('#feat')?.remove();
@@ -5771,7 +5770,7 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         g.pvpOpponents = o0; g.power = p0; return { hint, sp, duel }; });
       ok(/졌을 때 전투력 2만 6935 — 2만 7205 넘으면 다시 도전\(지금 2만 6990\)/.test(r.hint), 'v834 자동 성장 안내 — 끝자리까지(전엔 「2.7만 — 2.7만 넘으면(지금 2.7만)」)', r.hint);
       ok(/전투력 3\.5배/.test(r.sp), 'v834 요즘 걸음 — 「전투력 3.5배」(전엔 버림으로 3배)', r.sp);
-      ok(r.duel.me.includes('135만 4321') && r.duel.n === 3 && r.duel.txt === '⚔ 135,432 1234점' && !r.duel.over && r.duel.two && r.duel.one, 'v834 대결 — 내 전투력 「135만 4321」 · 진짜 상대의 점수는 칸 안에서 다음 줄(연습 상대는 한 줄 그대로)', JSON.stringify(r.duel));
+      ok(r.duel.me.includes('135만 4321') && r.duel.n === 3 && r.duel.txt === '⚔ 135,432 1234점' && !r.duel.over && !r.duel.two && r.duel.one, 'v834 대결 — 내 전투력 「135만 4321」 · 진짜 상대의 점수까지 한 줄에(v852 카드가 넓어졌다)', JSON.stringify(r.duel));
       ok(errs.length === 0, 'v834 글 다듬기 — 오류 없음', errs.slice(0, 3).join(' | ')); await ctx.close(); }
   }
   // v835 처음 5분 — 절전이 저절로 켜지는 때(새 무인 5분 · 두목 뒤 8초 · 길 안내 중엔 기다림) · 새 기능 띠 접기 · 길 안내 놓치지 않기 · 마지막 걸음은 뽑기 화면
@@ -6462,6 +6461,53 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(L.n > 40 && L.bad.length === 0 && L.first.length === 2 && L.ult.includes('art/jfx/cut-sword.jpg') && L.ult.includes('art/bfx/sword-rain.jpg'), 'v851 미리 받을 그림 — 처음엔 둘뿐 · 궁극기는 장면 그림까지 · 목록의 파일이 모두 있다', JSON.stringify(L).slice(0, 400));
       await page.waitForFunction(() => performance.now() > 7000); const got = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.initiatorType === 'img' && /bow_(line|hit)\.webp/.test(r.name)).length); ok(got === 2, 'v851 들어와 5초 뒤 — 지금 무공의 그림이 와 있다', String(got));
       await page.evaluate(() => window.__s2.freeze?.()); await ctx.close(); }
+  }
+  // v852 들판 두목과 싸우는 중에도 소탕 · 오늘 할 일 · 입장 — 막는 것은 사람이 고른 싸움(던전 · 토벌 · 연습)뿐
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '852' || x === 'p852' || x === '844')) {
+    console.log('— v852 두목전 중에도 소탕 · 바로 입장');
+    for (const [VW, VH] of [[844, 390], [390, 844]]) {
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); const page = await ctx.newPage(); page.setDefaultTimeout(15000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal .jobcard[data-job="sword"]'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.evaluate(() => { const S = window.__s2, g = S.g; g.stage().auto = false; g.S.hero.lv = 60; g.S.hero.adv = 2; g.dirtyStats = true; g.S.dungeons.best = { gold: 1, gear: 1, stone: 1, growth: 1, surge: 1 }; const real = g.sources.bind(g); g.sources = () => [...real(), { src: 'x', stats: { atkP: 60000, hpP: 60000 } }]; g.dirtyStats = true; g.stage().kills = 999; g.challenge(); for (const m of g.bossFight.mobs) m.hp = 1e15; window.__B = g.bossFight; S.openKey('content:0'); }); await page.waitForTimeout(300);
+      const st = () => page.evaluate(() => { const Q = [...document.querySelectorAll('#panel-body .btn')], on = (t) => Q.filter((x) => x.textContent.trim() === t && !x.disabled).length; return { all: on('모두 소탕'), inn: on('입장'), sw: on('소탕'), note: document.querySelector('.bfw-note')?.textContent || '', same: window.__s2.g.bossFight === window.__B, dg: window.__s2.g.dg?.kind || '' }; });
+      const a = await st(); await page.click('#panel-body .btn:text-is("모두 소탕")'); await page.waitForSelector('#modal:not(.hidden) .ea-sum'); const n1 = await page.evaluate(() => [Object.values(window.__s2.g.S.dungeons.runs).reduce((x, y) => x + y, 0), window.__s2.g.bossFight === window.__B]);
+      ok(a.all === 1 && a.inn >= 5 && a.sw >= 5 && !a.note && a.same && n1[0] > 0 && n1[1], `v852 ${VW} 들판 두목과 싸우는 중 — 띠 없이 단추가 모두 켜져 있고 「모두 소탕」이 바로 된다(두목전은 이어진다)`, JSON.stringify([a, n1]));
+      await page.evaluate(() => { document.querySelector('#modal .btn')?.click(); const g = window.__s2.g; g.S.dungeons.runs = {}; g.S.stamina.daily.n = 5; window.__s2.openKey('content:0'); }); await page.waitForTimeout(300);
+      await page.click('#panel-body .dg-card[data-k="gold"] .btn:text-is("입장")'); await page.waitForTimeout(500); const c = await st(), tx = await page.evaluate(() => /들판 두목은 미뤄 뒀어요/.test(document.body.textContent));
+      ok(c.dg === 'gold' && !c.same && tx, `v852 ${VW} 「입장」 한 번에 들어간다 · 두목은 미뤘다고 알린다`, JSON.stringify([c, tx]));
+      await page.evaluate(() => { const g = window.__s2.g; g.dg.need = 1e9; for (const m of g.dg.F.mobs) m.hp = 1e15; window.__s2.openKey('content:0'); }); await page.waitForTimeout(300); const d = await st(); await page.evaluate(() => { window.__s2.g.dg = null; }); await page.waitForTimeout(900); const e = await st();
+      ok(!d.all && !d.inn && !d.sw && /은자굴 — 싸우는 중이에요 · 길어도 \d+초 뒤 도전이 열려요/.test(d.note) && e.inn >= 5 && !e.note, `v852 ${VW} 던전 안에서는 까닭과 남은 시간 · 끝나면 저절로 켜진다`, JSON.stringify([d, e]));
+      const f = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)); g.stage().kills = 999; g.challenge(); for (const m of g.bossFight.mobs) m.hp = 1e15; const B = g.bossFight; S.openKey('today:0'); await Z(250); const q = [...document.querySelectorAll('#panel-body .btn')].find((x) => /모두 하기/.test(x.textContent)); if (!q) return 'no'; q.click(); await Z(500); return { sum: !!document.querySelector('#modal:not(.hidden) .td-sum'), same: g.bossFight === B, toast: /싸움이 끝나면 바로/.test(document.body.textContent) }; });
+      ok(f.sum && f.same && !f.toast, `v852 ${VW} 「오늘 할 일 모두 하기」도 기다리지 않는다`, JSON.stringify(f)); ok(!errs.length, `v852 ${VW} 오류 없음`, errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
+    for (const [VW, VH] of [[844, 390], [932, 430], [1280, 720]]) {   // 대결 상대 셋이 한 줄에 · 전직 차수 줄이 꺾이지 않는다
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block' }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); const page = await ctx.newPage(); page.setDefaultTimeout(15000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal .jobcard[data-job="fist"]'); await page.click('#modal .jobcard[data-job="fist"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, Z = (m) => new Promise((r) => setTimeout(r, m)), box = document.getElementById('panel-body'), o = {}; g.stage().auto = false; g.S.hero.lv = 60; g.S.hero.adv = 2; g.dirtyStats = true; g.pvpFight(0);
+        S.openKey('rival:1'); await Z(300); const P = box.getBoundingClientRect(), C = [...document.querySelectorAll('#wb .duel-opp')].map((e) => e.getBoundingClientRect()); o.duel = C.length === 3 && C.every((r) => Math.abs(r.top - C[0].top) < 2 && r.bottom <= P.bottom && r.right <= P.right);
+        const jb = async (lv, adv, path) => { g.S.hero.lv = lv; g.S.hero.adv = adv; g.S.hero.path = path; g.dirtyStats = true; S.openKey('hero:0'); await Z(60); S.openKey('hero:3'); await Z(300); const J = document.querySelector('#wb > .jb'), K = document.querySelector('#wb .pt-grid').closest('.card'); return { top: K.getBoundingClientRect().top < J.getBoundingClientRect().top, one: [...J.querySelectorAll('.jb-tx p')].filter((e) => e.offsetHeight < 20).length, wide: J.offsetWidth > box.clientWidth * 0.8 }; };
+        o.lock = await jb(60, 2, null); o.open = await jb(90, 3, null); o.done = await jb(90, 3, g.pathState().list[0].id); return o; });
+      ok(v.duel, `v852 ${VW} 대결 — 상대 셋이 밀지 않아도 한 줄에 다 보인다`, JSON.stringify(v.duel)); ok(!v.lock.top && v.open.top && !v.done.top && [v.lock, v.open, v.done].every((x) => x.one === 5 && x.wide), `v852 ${VW} 전직 — 차수 줄이 한 줄씩 · 갈래는 고를 수 있을 때만 위로`, JSON.stringify(v)); ok(!errs.length, `v852 ${VW} 대결 · 전직 — 오류 없음`, errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
+    for (const [VW, VH, tag] of [[844, 390, '844'], [568, 320, '568'], [390, 844, '세워 든 390']]) {   // 가방 — 첫 화면에 물건이 보인다 · 고르는 줄은 한 줄씩 · 하나뿐이면 고르는 줄 없음 / 시간 티켓 수 · 무공 칸 글 / 모두 받기 알림은 짧게
+      const ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', ...(VH > VW ? { hasTouch: true, isMobile: true } : {}) }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); const page = await ctx.newPage(); page.setDefaultTimeout(15000); const errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal .jobcard[data-job="sword"]'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const v = await page.evaluate(async () => { const S = window.__s2, g = S.g, G = g.S.gear, Z = (m) => new Promise((r) => setTimeout(r, m)), $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)], o = {}, rot = document.documentElement.classList.contains('rot'); g.stage().auto = false; G.autoDis = -1;
+        const box = (e) => { const r = e.getBoundingClientRect(), W = innerWidth; return rot ? { t: W - r.right, b: W - r.left, l: r.top, r: r.bottom } : { t: r.top, b: r.bottom, l: r.left, r: r.right }; }, inn = (e, q) => box(e).l >= box(q).l - 1 && box(e).r <= box(q).r + 1; let u = 7e6; const mk = (slot, k) => ({ uid: ++u, slot, g: 1, up: 0, subs: k ? [{ k, v: 10 }] : [], rr: 0, lock: false });
+        G.bag.length = 0; G.bag.push(mk('hat', 'crit')); S.openKey('gear:3'); await Z(250); o.one = [$$('#wb .bagf').length, $$('#wb .inv-tile').length];
+        const { SLOTS } = await import(new URL('js/s2/tables/gear.js', location.href).href), SK = ['goldP', 'hpP', 'crit', 'atkL1', 'defP', 'expP']; for (let i = 0; i < 59; i++) G.bag.push(mk(SLOTS[i % SLOTS.length], SK[i % 6])); S.openKey('hero:0'); await Z(60); S.openKey('gear:3'); await Z(350);
+        const bar = $('#wb .gr-dis') || $('#panel .gr-dis'), tl = $('#wb .inv-tile'); o.tile = Math.round(Math.min(box(bar).t, box(tl).b) - box(tl).t); o.lines = $$('#wb .bagf').map((e) => e.offsetHeight); o.below = $('#wb .gr-rows').offsetTop > $('#wb .inv-grid').offsetTop; o.so = $$('#wb .bago .gr-so').length;
+        const c = $$('#wb .bago .chip[data-opt]').at(-1); o.pick = c.dataset.opt; c.click(); await Z(300); const on = $('#wb .bago .chip.on[data-opt]'); o.on = [on?.dataset.opt, inn(on, $('#wb .bago')), on.nextElementSibling?.classList.contains('bago-keep')];
+        $$('#wb .bago .chip[data-opt=""]')[0].click(); await Z(150); const p = $$('#wb .bagf:not(.bago) .chip').at(-1), pt = p.textContent; p.click(); await Z(300); const q = $('#wb .bagf:not(.bago) .chip.on'); o.part = [q.textContent === pt, inn(q, $('#wb .bagf:not(.bago)'))]; $$('#wb .bagf:not(.bago) .chip')[0].click(); await Z(100);
+        g.S.wallet['ticket:time'] = 163; g.S.hero.lv = 40; g.dirtyStats = true; S.openKey('content:2'); await Z(300); o.tt = $('#wb .dg-tt b').offsetHeight; o.ttx = $('#wb .dg-tt').scrollWidth <= $('#wb .dg-tt').clientWidth + 1;
+        S.openKey('hero:1'); await Z(300); const sm = $$('#wb .sk-slot[data-id] small'); o.sk = [sm.length, sm.filter((e) => e.scrollWidth > e.clientWidth + 1).length];
+        g.S.mail = undefined; g.mailPush('gift', '선물', { gold: 5000, 'ticket:gear': 145, 'ticket:weapon': 6, 'ticket:pal': 3, 'ticket:relic': 3, 'ticket:time': 30, 'item:stone': 600 }); S.openKey('mail:0'); await Z(250); $$('#wb .row.ml-row').find((r) => /선물/.test(r.textContent)).querySelector('.btn').click(); await Z(200); o.say = [...document.querySelectorAll('#toast > *')].map((e) => e.textContent).find((t) => /선물|우편 받음/.test(t)) || ''; return o; });
+      ok(v.one[0] === 0 && v.one[1] === 1, `v852 ${tag} 가방 — 하나뿐이면 고르는 줄 없이 물건만`, JSON.stringify(v.one));
+      ok(v.tile >= 46 && v.lines.length === 2 && v.lines.every((h) => h < 46) && v.below && v.so === 4, `v852 ${tag} 가방 60개 — 첫 화면에 물건 줄이 보인다(${v.tile}px) · 고르는 줄은 한 줄씩 · 자동 분해 · 뽑기 조각은 아래`, JSON.stringify(v));
+      ok(v.on[0] === v.pick && v.on[1] && v.on[2] && v.part.every(Boolean), `v852 ${tag} 옆으로 밀어 고른 칩 — 다시 그려도 줄 안에 보인다 · 「분해 안 함」은 바로 옆`, JSON.stringify([v.pick, v.on, v.part]));
+      ok(v.tt < 40 && v.ttx && v.sk[0] > 0 && v.sk[1] === 0, `v852 ${tag} 시간 티켓 163이 한 줄 · 무공 칸의 쿨 · 자동이 안 잘린다`, JSON.stringify([v.tt, v.ttx, v.sk]));
+      ok(/은자 \+5000 · 뽑기권 \+157 · /.test(v.say) && /시간 티켓 \+30/.test(v.say) && /강화석 \+600/.test(v.say) && !/병기 뽑기권/.test(v.say), `v852 ${tag} 받은 것이 다섯 가지가 넘으면 뽑기권끼리 더해 짧게`, v.say); ok(!errs.length, `v852 ${tag} 가방 — 오류 없음`, errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
   }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');

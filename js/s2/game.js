@@ -777,10 +777,10 @@ export class Game {
   }
   raidLeft() { return Math.max(0, CB_RAID.perDay - this.raidState().n); }
   raidLv(ch) { return Math.max(ch * 10, Math.min(LEVEL_MAX, this.zoneLv())); }   // v655 16장부터는 그 장 칸(151칸 위 배수 그대로)
-  canRaid(ch) { return !!this.S.chb?.[ch] && this.raidLeft() > 0 && !this.bossFight && !this.dg; }
+  canRaid(ch) { return !!this.S.chb?.[ch] && this.raidLeft() > 0 && !this.busy(); }
   raid(ch) {
     if (!this.canRaid(ch)) return false;
-    this.raidState().n++;
+    this.shelveFor(); this.raidState().n++;   // v852
     const L = this.raidLv(ch);
     this.bossFight = this.makeBoss(L, true, ch, { raid: 1 });
     this.feed.push({ k: 'challenge', idx: L, chb: ch, raid: 1 });
@@ -790,6 +790,7 @@ export class Game {
   canRaidSweep(ch) { return this.canRaid(ch) && (this.S.raid?.star?.[ch] || 0) >= 3; }
   raidSweep(ch) {
     if (!this.canRaidSweep(ch)) return null;
+    if (this.onField()) return this.aside(() => this.raidSweep(ch));   // v852
     const S = this.S, W = S.wallet, L = this.raidLv(ch); this.raidState().n++;
     const exp = mobExp(L, 'boss', S.hero.lv), gold = Math.round(goldPerMob(L) * 20 * (1000 + (this.fighter().st.goldP || 0) + this.festGoldP()) / 1000);
     this.addExp(exp); W.gold += gold; S.kills++; this.emit('kill', { n: 1, boss: 1 });
@@ -805,8 +806,8 @@ export class Game {
   }
   // v583 두목 연습 — 깬 장 두목을 횟수 · 보상 없이(손으로 피하기 연습). 그 장 레벨로
   practice(ch) {
-    if (!this.S.chb?.[ch] || this.bossFight || this.dg) return false;
-    const L = ch * 10;
+    if (!this.S.chb?.[ch] || this.busy()) return false;
+    this.shelveFor(); const L = ch * 10;   // v852
     this.bossFight = this.makeBoss(L, true, ch, { raid: 1, practice: 1 });
     this.feed.push({ k: 'challenge', idx: L, chb: ch, raid: 1, practice: 1 });
     return true;
@@ -836,6 +837,12 @@ export class Game {
   }
   // v765 들판 두목 미루기 — 던전 · 탑에 들어가려고 물러난다. 진 것이 아니라서 처치 칸 · 재도전 조건은 그대로, 자동 도전만 BOSS_HOLD 동안 쉰다(안 그러면 들어가기 전에 다시 시작한다)
   shelveBoss() { if (!this.bossFight || this.bossFight.def.raid) return false; this.bossFight = null; this.outfitBack(); this.bossHold = this.now + BOSS_HOLD; return true; }
+  // v852 다른 싸움을 막는 것은 사람이 고른 싸움(던전 · 토벌 · 연습)뿐 — 들판 두목은 자동 도전이 건 것이라, 직접 들어가면(enterDungeon · raid · practice) 알아서 미뤄 두고
+  //   화면 없이 바로 셈하는 것(소탕 · 탑 연속 · 동행 · 오늘 할 일 · 한 번에 키우기)은 그 싸움을 옆에 둔 채로 한다(두목전의 능력치는 시작할 때 정해졌다 — 차림은 사냥 것으로 돌려놓고 셈한다)
+  busy() { return !!this.dg || !!this.bossFight?.def.raid; }
+  onField() { return !!this.bossFight && !this.bossFight.def.raid; }
+  aside(fn) { const B = this.bossFight; this.bossFight = null; this.outfitBack(); try { return fn(); } finally { this.bossFight = B; } }
+  shelveFor() { if (this.shelveBoss()) this.feed.push({ k: 'shelve' }); }   // 다른 싸움에 들어가느라 미뤘다 — 화면이 한 줄로 알린다
   leaveRaid() { if (!this.bossFight?.def.raid) return false; this.endChallenge(false); return true; }   // v712 토벌 · 연습 그만두기(횟수는 이미 썼다)
   endRaid(win) {
     if (this.bossFight?.def.practice) {   // v583 연습 — 결과만(보상 · 기록 없음)
@@ -1302,7 +1309,7 @@ export class Game {
   // 지금 올릴 것의 이름(지갑은 건드리지 않는다) — 탑 · 강호행 · 받을 보상은 함께 되지만 이것만으로는 「올릴 것」이라 하지 않는다
   growCan(o = {}) {
     const S = this.S, W = S.wallet, H = this.hero, G = S.gear.slots, K = H.kitState(), L = S.hero.lv, out = [], has = (k, n = 1) => (W[k] || 0) >= n;
-    if (!this.dg && !this.bossFight && !this.canDungeon('job') && this.power() > (S.jobFail || 0) * 1.01) out.push('전직');
+    if (!this.canDungeon('job') && this.power() > (S.jobFail || 0) * 1.01) out.push('전직');
     if (has('ticket:gear') || has('item:shard', SHARD_PER_TICKET) || COLLECTS.some((s) => has(`ticket:${s}`))) out.push('뽑기');
     if (o.kit !== false && Object.keys(K.lv).some((id) => H.canKitUp(id) && canPay(W, kitCost(K.lv[id], kitById(id).tier)))) out.push('무공');
     if (o.enh !== false && SLOTS.some((s) => !G[s].broken && G[s].enh < enhMax(L) && canPay(W, enhCost(G[s].enh, L)))) out.push('강화');
@@ -1315,6 +1322,7 @@ export class Game {
   }
   // 받은 보상으로 또 할 것이 생기므로 더 할 것이 없을 때까지(여섯 번까지) → 무엇이 얼마나 올랐는지(없으면 null)
   growAll(o = {}) {
+    if (this.onField()) return this.aside(() => this.growAll(o));   // v852
     const S = this.S, H = this.hero, G = S.gear, pw0 = this.power(), eq0 = SLOTS.map((s) => G.eq[s]), sp0 = H.spUsed() + H.sp2Used(), ms0 = S.hero.mastery.done.length, rl0 = S.realm.lv, sum = {};
     let any = false;
     for (let i = 0; i < 6; i++) {
@@ -1561,7 +1569,8 @@ export class Game {
   // v735 오늘 할 일 한 번에 — 지켜볼 싸움이 없는 것만: 출석 · 소탕 · 원정 · 동행 · 대결 · 임무 받기 · 하루 상자. 직접 싸워야 하는 것(처음 치는 월드보스 · ★3이 아닌 두목)은 left에 남긴다
   //   o.pvp:false면 대결은 두고 간다 → { done: [[이름, 값]], duel, wb(서버에 올릴 것), left: [이름] } · 한 것이 없으면 null
   todayAll(o = {}) {
-    if (this.dg || this.bossFight) return null;
+    if (this.busy()) return null;
+    if (this.onField()) return this.aside(() => this.todayAll(o));   // v852
     const S = this.S, out = { done: [], duel: null, wb: null, left: [] }, add = (n, v) => out.done.push([n, v]);
     if (this.canAttend() && this.attend()) add('출석', '받음');
     if (o.guildLv) { out.guild = this.guildCheckin(o.guildLv); if (out.guild) add('문파 출석', `뽑기권 ${out.guild.tix}`); }   // v742 문파 레벨은 서버가 안다 — 화면이 건넬 때만
@@ -1726,7 +1735,7 @@ export class Game {
   }
   canDungeon(type, kind) {
     const S = this.S;
-    if (this.dg || this.bossFight) return '다른 싸움 중이에요';
+    if (this.busy()) return '다른 싸움 중이에요';
     if (type === 'daily') {
       const D = DAILY_DUNGEONS[kind];
       if (!D) return '없는 던전이에요';
@@ -1753,6 +1762,7 @@ export class Game {
   }
   enterDungeon(type, kind) {
     if (this.canDungeon(type, kind)) return false;
+    this.shelveFor();   // v852
     if (type !== 'daily' && type !== 'field') this.outfitGo();   // v634 탑 · 월드보스 · 문파 토벌 · 전직은 두목 차림(v653 성혼 필드는 사냥 차림)
     const S = this.S, L = S.hero.lv, D = type === 'daily' ? DAILY_DUNGEONS[kind] : null;
     if (type === 'daily') { ID.useStamina(S.stamina.daily, this.now); S.dungeons.runs[kind] = (S.dungeons.runs[kind] || 0) + 1; }
@@ -1902,6 +1912,7 @@ export class Game {
   }
   // 같은 던전을 화면 없이 끝까지(소탕 · 봇)
   runNow(type, kind) {
+    if (this.onField()) return this.aside(() => this.runNow(type, kind));   // v852
     if (!this.enterDungeon(type, kind)) return null;
     for (let i = 0; i < 4000 && this.dg; i++) this.huntDungeon(1000);
     if (this.dg) this.endDungeon(false);
@@ -1928,7 +1939,7 @@ export class Game {
     return { dmg: R.td, merit, left: GRAID.weekTries - R.used };
   }
   // v733 월드보스 소탕 — 오늘 한 번 직접 쳤으면 남은 번은 싸움 없이 오늘 가장 좋은 점수로(혈전패 · 패스 · 임무는 번마다 그대로)
-  wbSweepCan() { const W = this.S.wb, dk = String(dayKey(this.now)); return !this.dg && !this.bossFight && W && W.day === dk && W.week === this.S.qWeek && W.td?.day === dk && W.td.score > 0 ? Math.max(0, WBOSS.tries - W.used) : 0; }
+  wbSweepCan() { const W = this.S.wb, dk = String(dayKey(this.now)); return !this.busy() && W && W.day === dk && W.week === this.S.qWeek && W.td?.day === dk && W.td.score > 0 ? Math.max(0, WBOSS.tries - W.used) : 0; }
   wbSweep() {
     const n = this.wbSweepCan(); if (!n) return null;
     const W = this.S.wb, out = { n, score: W.td.score, blood: 0 };
@@ -1966,7 +1977,8 @@ export class Game {
   }
   // v732 동행 토벌 알아서 — 가장 센 동행 둘과 남은 횟수만큼. 지면 횟수가 그냥 사라지므로 먼저 다른 씨앗으로 세 번 가늠해 다 깨는 단계로만(새 단계 → 안 되면 깬 단계 · 둘 다 안 되면 남겨 둔다)
   partyAuto() {
-    if (this.S.hero.lv < PARTY.openLv || this.dg || this.bossFight || !this.partyState().left) return null;
+    if (this.S.hero.lv < PARTY.openLv || this.busy() || !this.partyState().left) return null;
+    if (this.onField()) return this.aside(() => this.partyAuto());   // v852
     const team = [...(this.pvpReal || []), ...this.partyBots()].map((x) => this.deckClean(x)).filter(Boolean).sort((a, b) => this.deckPower(b) - this.deckPower(a)).slice(0, PARTY.allies);
     const me = this.fighter(), fs = team.map((a) => ({ ...refPlayer(a.f.lv, a.f.job), st: a.f.st })), out = { n: 0, up: 0 };
     const sure = (t) => [1, 2, 3].every((s) => runParty({ mobLv: partyLv(t), hpX: partyHpX(t), timeMs: PARTY.timeMs }, me, fs, s * 7919 + t).cleared);
@@ -1981,7 +1993,8 @@ export class Game {
   //   → { cleared, timeMs, share: [나 %, 동행1 %, 동행2 %], rewards: { tix, stones, pal, first } | null, ... }
   partyFight(tier, allies = []) {
     const P = this.partyRec(); tier = tier | 0;
-    if (P.runs >= PARTY.runsPerDay || tier < 1 || tier > this.partyTop() || this.dg || this.bossFight) return null;
+    if (P.runs >= PARTY.runsPerDay || tier < 1 || tier > this.partyTop() || this.busy()) return null;
+    if (this.onField()) return this.aside(() => this.partyFight(tier, allies));   // v852
     const team = (Array.isArray(allies) ? allies : []).slice(0, PARTY.allies).map((x) => this.deckClean(x)).filter(Boolean)
       .filter((a, i, T) => T.findIndex((b) => b.uid === a.uid) === i);   // 같은 무인을 두 번 데려갈 수는 없다
     // 동행은 그 레벨 표준 무공 세트로 친다(덱에는 능력치만 있다)
