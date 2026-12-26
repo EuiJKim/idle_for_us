@@ -2217,7 +2217,7 @@ function paintWin() {
       const tiles = document.createElement('div'); tiles.className = 'dg-tiles'; ce.append(tiles);
       for (const h of EXPEDITION.hours) {
         const G = gain(h), t = document.createElement('div'); t.className = 'row dg-tile'; t.dataset.h = h;
-        t.innerHTML = `<div class="dg-h"><b>${h}</b><em>시간</em></div><div class="info"><div class="name">${h}시간 원정</div><div class="desc">사냥 ${G.min}분 몫</div><div class="dg-chips"><span><i class="coin s"></i>${unitS(G.gold)}</span><span><img src="art/s2/ui/training.webp" alt="">경험치 ${unitS(G.exp)}</span></div></div>`;
+        t.innerHTML = `<div class="dg-h"><b>${h}</b><em>시간</em></div><div class="info"><div class="name">${h}시간 원정</div><div class="desc">사냥 ${G.min}분 몫</div><div class="dg-chips"><span><i class="coin s"></i>${unitS(G.gold)}</span><span title="경험치"><img src="art/s2/ui/training.webp" alt="경험치"><em class="dg-xl">경험치&nbsp;</em>${unitS(G.exp)}</span></div></div>`;
         const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = '출발'; b.onclick = act(() => g.startExped(h)); t.append(b);
         tiles.append(t);
       }

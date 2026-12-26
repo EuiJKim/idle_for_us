@@ -6272,6 +6272,24 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(r.one && r.res[0] && r.res[1] === '닫기,다시 도전' && r.go[0] && r.go[1] === 50 && r.go[2], 'v843 진 창 「강해지기」 — 그 자리에서 키우고 「다시 도전」까지', JSON.stringify(r));
       ok(r.none === '' && r.win[0] && r.win[1] && !errs.length, 'v843 올릴 것이 없으면 전처럼 캐릭터 창', JSON.stringify([r.none, r.win, errs])); await ctx.close(); }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '845' || x === 'p845')) {
+    console.log('\n— v845 작은 화면 — 원정 카드 · 무공 변형 카드의 글이 칸 안에');
+    for (const [VW, VH] of [[568, 320], [667, 375], [390, 844]]) {
+      const tag = `v845 ${VW}×${VH}`, rot = VH > VW, ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: true, isMobile: rot }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async (rot) => { const Z = (n) => new Promise((r) => setTimeout(r, n)), S = window.__s2, g = S.g, T = g.stage(), o = {}, { cumExp } = await import(new URL('js/s2/tables/exp.js', location.href).href);
+        document.querySelector('#coach .co-skip')?.click(); localStorage.setItem('ifu.s2.coach', 'done'); S.freeze?.(); T.auto = false; g.bossFight = null; g.S.newsV = 99999; g.S.att = { n: 3, last: S.dayKeyT(), cycle: 0 };
+        g.addExp(cumExp(130) - cumExp(g.S.hero.lv) - g.S.hero.exp + 1); T.idx = T.top = 128; g.S.wallet['ticket:exped'] = 3; g.dirtyStats = true; g.feed.length = 0;
+        // 글이 있는 자손이 제 칸(가장 가까운 카드) 밖으로 나간 폭
+        const ax = (q) => (rot ? [q.top, q.bottom] : [q.left, q.right]), out = (card) => { const [a0, a1] = ax(card.getBoundingClientRect()); let w = 0, t = ''; for (const d of card.querySelectorAll('*')) { if (!d.getClientRects().length || !(d.textContent || '').trim()) continue; const [d0, d1] = ax(d.getBoundingClientRect()), px = Math.max(d1 - a1, a0 - d0); if (px > w) { w = px; t = d.textContent.trim().slice(0, 16); } } return [Math.round(w), t]; };
+        S.openKey('content:2'); await Z(500); { const C = [...document.querySelectorAll('#panel-body .dg-tile')]; o.ex = [C.length, C.map((c) => out(c)[0]), C.map((c) => c.querySelector('.btn')?.offsetHeight >= 32), C[2]?.querySelector('.dg-chips')?.innerText.replace(/\s+/g, ' ').trim()]; }
+        S.openKey('hero:4'); await Z(500); { const C = [...document.querySelectorAll('#panel-body .tv-card')]; o.tv = [C.length, C.map((c) => out(c)), C.map((c) => { const p = c.querySelector('.tv-tx p'), h = p.offsetHeight / parseFloat(getComputedStyle(p).lineHeight); return Math.round(h); })]; }
+        return o; }, rot);
+      ok(r.ex[0] === 3 && r.ex[1].every((x) => x <= 0) && r.ex[2].every(Boolean) && /\d/.test(r.ex[3]), `${tag} 원정 카드 셋 — 은자 · 경험치 칩이 옆 카드를 덮지 않는다`, JSON.stringify(r.ex));
+      ok(r.tv[0] >= 2 && r.tv[1].every((x) => x[0] <= 0) && r.tv[2].every((n) => n <= 4) && !errs.length, `${tag} 무공 변형 카드 — 「두목 쪽」이 카드 안 · 설명은 네 줄 안`, JSON.stringify([r.tv, errs])); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);
