@@ -4714,13 +4714,13 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
           rcTop: chips.includes('rc') ? Math.round(R('rc').top - R('qc').top) : null, bfTop: chips.includes('bf') ? Math.round(R('bf').top - R('qc').top) : null }; });
       const set = async (fn) => { await page.evaluate(fn); await page.waitForTimeout(1300); return hud(); };
       const h1 = await hud();
-      ok(h1.n <= 21 && h1.chips === 'qc,rc' && h1.lock === 1 && h1.lockAll === 5 && h1.rcTop === 0 && !h1.hit.length, `v817 ${VW} Lv 1 — 칩은 길잡이 · 받을 보상뿐(단추 21개 아래) · 잠긴 무공 칸은 하나 · 보상 칩이 기연 자리로`, JSON.stringify(h1));
+      ok(h1.n <= 21 && h1.chips === 'qc,rc' && h1.lock === 1 && h1.lockAll === 5 && h1.rcTop === (VW <= 760 ? -22 : 0) && !h1.hit.length, `v817 ${VW} Lv 1 — 칩은 길잡이 · 받을 보상뿐(단추 21개 아래) · 잠긴 무공 칸은 하나 · 보상 칩이 기연 자리로`, JSON.stringify(h1));
       const h5 = await set(() => { const g = window.__s2.g; g.S.hero.lv = 5; g.dirtyStats = true; });
-      ok(h5.chips === 'qc,nx,rc,bf' && h5.rcTop === 0 && h5.bfTop >= 36 && !h5.hit.length, `v817 ${VW} Lv 5 — 다음 열림 · 단약이 나온다(원정 · 기연 · 먼 축제는 아직)`, JSON.stringify(h5));
+      ok(h5.chips === 'qc,nx,rc,bf' && (VW <= 760 ? h5.rcTop === -22 && h5.bfTop === -22 : h5.rcTop === 0 && h5.bfTop >= 36) && !h5.hit.length, `v817 ${VW} Lv 5 — 다음 열림 · 단약이 나온다(원정 · 기연 · 먼 축제는 아직)`, JSON.stringify(h5));
       const h8 = await set(() => { const g = window.__s2.g; g.S.hero.lv = 8; g.dirtyStats = true; });
       ok(h8.chips === 'qc,nx,rc,bf,idl' && !h8.hit.length, `v817 ${VW} Lv 8 — 원정(방치) 칩이 나온다`, JSON.stringify(h8));
       const hf = await set(() => { window.__s2.g.fateKill(300); });
-      ok(hf.chips === 'qc,nx,fc,rc,bf,idl' && hf.rcTop >= 36 && !hf.hit.length, `v817 ${VW} 기연이 처음 찾아오면 기연 칩 · 보상 칩은 제자리로`, JSON.stringify(hf));
+      ok(hf.chips === 'qc,nx,fc,rc,bf,idl' && (VW <= 760 ? hf.rcTop === -22 : hf.rcTop >= 36) && !hf.hit.length, `v817 ${VW} 기연이 처음 찾아오면 기연 칩 · 보상 칩은 제자리로`, JSON.stringify(hf));
       const hp = await set(() => { const f = window.__s2.g.fate(); f.ready = 0; f.g = 0; f.n = 1; });
       ok(/fc/.test(hp.chips), `v817 ${VW} 한 번 고른 뒤로는 0%여도 기연 칩이 남는다`, hp.chips);
       const e1 = await set(() => { window.__fm = 20 * 3600e3; }), e2 = await set(() => { window.__fm = 'on'; }), e3 = await set(() => { window.__fm = 3 * 864e5; });
@@ -6507,6 +6507,27 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(v.on[0] === v.pick && v.on[1] && v.on[2] && v.part.every(Boolean), `v852 ${tag} 옆으로 밀어 고른 칩 — 다시 그려도 줄 안에 보인다 · 「분해 안 함」은 바로 옆`, JSON.stringify([v.pick, v.on, v.part]));
       ok(v.tt < 40 && v.ttx && v.sk[0] > 0 && v.sk[1] === 0, `v852 ${tag} 시간 티켓 163이 한 줄 · 무공 칸의 쿨 · 자동이 안 잘린다`, JSON.stringify([v.tt, v.ttx, v.sk]));
       ok(/은자 \+5000 · 뽑기권 \+157 · /.test(v.say) && /시간 티켓 \+30/.test(v.say) && /강화석 \+600/.test(v.say) && !/병기 뽑기권/.test(v.say), `v852 ${tag} 받은 것이 다섯 가지가 넘으면 뽑기권끼리 더해 짧게`, v.say); ok(!errs.length, `v852 ${tag} 가방 — 오류 없음`, errs.slice(0, 3).join(' | ')); await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '853' || x === 'p853' || x === '844')) {   // v853 작은 화면에서도 무인이 보인다
+    console.log('— v853 칩 한 줄 · 두목 도전 자리 · 뛰어내릴 때도 따라간다');
+    for (const [w, h, row, low] of [[568, 320, 1, 1], [390, 664, 1, 0], [740, 360, 1, 0], [800, 304, 0, 1], [844, 340, 0, 1], [844, 390, 0, 0]]) {
+      const VW = `${w}×${h}`, rotd = h > w, ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: true, isMobile: rotd }), page = await ctx.newPage(), errs = []; await ctx.route(/gstatic\.com/, (r) => r.abort()); page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const S = window.__s2, g = S.g, T = g.stage(), Z = (m) => new Promise((f) => setTimeout(f, m)), raf = () => new Promise((q) => requestAnimationFrame(q)), rot = document.documentElement.classList.contains('rot'), W = rot ? innerHeight : innerWidth, H = rot ? innerWidth : innerHeight;
+        T.auto = false; T.kills = 999; g.S.hero.lv = 60; g.dirtyStats = true; g.bfState && (g.S.wallet['item:danyak'] = 9); g.mailPush('gift', '시험', { gold: 1 }); await Z(1300);
+        const box = (e) => { const q = e.getBoundingClientRect(); return rot ? { l: q.top, r: q.bottom, t: innerWidth - q.right, b: innerWidth - q.left } : { l: q.left, r: q.right, t: q.top, b: q.bottom }; }, see = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? box(e) : null; };
+        for (const id of ['fc', 'rc', 'bf', 'idl', 'btn-boss']) document.getElementById(id).classList.remove('hidden'); const ids = ['fc', 'rc', 'bf', 'idl', 'btn-boss', 'tl', 'sp', 'tr', 'qc', 'nx', 'me', 'mb', 'jp', 'au', 'ev', 'lvb'], B = {}; for (const id of ids) { const q = see(id); if (q) B[id] = q; } for (const [i, e] of [...document.querySelectorAll('#slots .sk')].entries()) B[`무공${i}`] = box(e);
+        const hit = [], K = Object.keys(B); for (const a of ['fc', 'rc', 'bf', 'idl', 'btn-boss']) for (const c of K) if (a !== c && B[a] && Math.min(B[a].r, B[c].r) - Math.max(B[a].l, B[c].l) > 1 && Math.min(B[a].b, B[c].b) - Math.max(B[a].t, B[c].t) > 1) hit.push(`${a}×${c}`);
+        const out = Object.entries(B).filter(([, q]) => q.l < 0 || q.r > W + 0.5 || q.t < 0 || q.b > H + 0.5).map(([k]) => k), four = ['fc', 'rc', 'bf', 'idl'], tops = four.map((k) => Math.round(B[k]?.t ?? -1)), tx = four.map((k) => { const e = document.getElementById(k), q = e.querySelector('#fc-n, #idl-t'); return q ? `${q.dataset.s || ''}|${q.textContent}` : ''; });
+        // 뛰어내리기 — 맨 위 발판에서 바닥까지 0.8초(실제 떨어지는 빠르기쯤)
+        const F0 = g.ensureFight(), top = Math.max(...F0.def.map.plats.map((p) => p.y)), pi = F0.def.map.plats.findIndex((p) => p.y === top), cv = box(document.getElementById('cv')), ch = cv.b - cv.t, put = (y, plat) => { const h = g.ensureFight().hero; h.py = h.y = y; h.vy = 0; h.plat = plat; }; let t0 = performance.now(); while (performance.now() - t0 < 1800) { put(top, pi); await raf(); }
+        const stand = window.__cam[3], ys = []; t0 = performance.now(); while (performance.now() - t0 < 1500) { const q = Math.min(1, (performance.now() - t0) / 800); put(top * (1 - q), q < 1 ? -1 : 0); await raf(); ys.push(window.__cam[3]); }
+        return { hit, out, tops, tx, par: document.getElementById('idl').parentNode.id, boss: [B['btn-boss'].l > W * 0.55, Math.round(B['무공0'].t - B['btn-boss'].b)], n: ys.length, stand: +(stand / ch).toFixed(2), max: +(Math.max(...ys) / ch).toFixed(3), end: +(ys.at(-1) / ch).toFixed(2) }; });
+      ok(!r.hit.length && !r.out.length, `v853 ${VW} 칩 · 두목 도전이 서로도 다른 칸과도 안 겹치고 화면 안에 있다`, JSON.stringify([r.hit, r.out, r.tops]));
+      ok(row ? r.par === 'hchips' && new Set(r.tops).size === 1 && r.tx[0].split('|')[0].length > 0 && r.tx[3].split('|')[0].length > 0 : r.par === 'tc' && r.tops[0] < r.tops[1] && r.tops[1] < r.tops[2], `v853 ${VW} ${row ? '기연 · 받을 보상 · 단약 · 원정이 한 줄' : '칩은 전처럼 세로로'}`, JSON.stringify([r.par, r.tops, r.tx]));
+      if (row || low) ok(r.boss[0] && r.boss[1] >= 4 && r.boss[1] < 30, `v853 ${VW} 「두목 도전」은 무공 칸 바로 위`, JSON.stringify(r.boss));
+      ok(r.n > 10 && r.stand < 0.56 && r.max < 0.87 && Math.abs(r.end - 0.8) < 0.02 && !errs.length, `v853 ${VW} 맨 위에서 뛰어내려도 무인이 아래 메뉴 뒤로 빠지지 않는다(발이 화면 87% 안)`, JSON.stringify([r.n, r.stand, r.max, r.end, errs])); await ctx.close();
     }
   }
   await b.close();

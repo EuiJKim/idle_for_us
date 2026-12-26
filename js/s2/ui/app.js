@@ -3581,7 +3581,7 @@ function paintIdl(force) {
   const tx = st === 'red' ? '원정 도착 · 받기' : st === 'run' ? `원정 ${idlHm(R.leftMs)}` : st === 'can' ? '원정 보내기' : `방치 최대 ${I.capH}시간`;
   const p = st === 'red' ? 1 : st === 'run' ? R.p : st === 'can' ? 0 : 1;
   if (el.dataset.st !== st) { el.dataset.st = st; el.classList.toggle('red', st === 'red'); el.classList.toggle('can', st === 'can'); $('idl-i').firstElementChild.src = `art/s2/ui/${st === 'off' ? 'rest' : 'exped'}.webp`; }
-  if ($('idl-t').textContent !== tx) $('idl-t').textContent = tx;
+  if ($('idl-t').textContent !== tx) { $('idl-t').textContent = tx; $('idl-t').dataset.s = st === 'red' ? '받기' : st === 'run' ? idlHm(R.leftMs) : st === 'can' ? '보내기' : `${I.capH}시간`; }   // v853 data-s: 좁은 화면 한 줄용
   $('idl-f').style.width = `${(p * 100).toFixed(1)}%`;
   el.setAttribute('aria-label', st === 'red' ? '원정 도착 — 눌러서 받기' : st === 'run' ? `원정 ${R.hours}시간 — ${idlHm(R.leftMs)} 남음` : st === 'can' ? '원정을 보낼 수 있어요' : `방치 — 자리를 비우면 최대 ${I.capH}시간까지 쌓여요`);
 }
@@ -3770,7 +3770,7 @@ function paintHud() {
   else if (cur) { qb.classList.toggle('ready', !!cs?.done); const qk = `${cur.id}:${cs?.p || 0}:${cs?.done ? 1 : 0}`; if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = `<div class="qh"><em>${cs?.done ? '완료' : '진행'}</em>길잡이 ${gdNo(cur.id)}</div><div class="qb">${esc(guideLabel(cur))}<small>${cs?.done ? '받기 ▶' : `${cs?.p || 0}/${cur.need}`}</small></div>`; } }   // 왼쪽 길잡이 카드: 상태 · 할 일 · 진행
   { const f = g.fateState(), fb = $('fc'), fk = f.ready > 0 ? `r${f.ready}` : `${Math.floor((f.g / f.need) * 100)}`;   // 기연 칸
     fb.classList.toggle('hidden', hudGated() && !(f.ready > 0 || g.fate().n > 0)); fb.classList.toggle('ready', f.ready > 0); fb.classList.toggle('fate-solo', !cur && !td && !lq);
-    if (fb.dataset.k !== fk) { fb.dataset.k = fk; $('fc-n').textContent = f.ready > 0 ? (f.ready > 1 ? `고르기 ${f.ready}` : '고르기') : `${fk}%`; $('fc-fill').style.width = `${f.ready > 0 ? 100 : fk}%`; } }
+    if (fb.dataset.k !== fk) { fb.dataset.k = fk; $('fc-n').textContent = f.ready > 0 ? (f.ready > 1 ? `고르기 ${f.ready}` : '고르기') : `${fk}%`; $('fc-n').dataset.s = f.ready > 0 ? f.ready : `${fk}%`; $('fc-fill').style.width = `${f.ready > 0 ? 100 : fk}%`; } }
   paintRc();
   paintEv();   // v636 축제 칩
   paintBf(); paintLvb();   // v634 단약 · 성장 봇짐
@@ -5854,7 +5854,7 @@ function draw() {
   const s0 = port ? Math.max(W / 8500, (Hh - dock) / 13000) : Math.max(W / 15000, Hh / 9000);
   // 낮은 가로 화면(폰)에서는 사냥터를 더 당겨 본다 — 무인 · 몹 · 발판이 같은 비율로 커진다(거리는 그대로, 보이는 폭만 줄어듦).
   // 두목 · 던전은 예고 범위가 넓어 그대로 두고, 오갈 때는 0.3초쯤 걸쳐 부드럽게 바뀐다
-  const zWant = !port && Hh < 450 && !g.bossFight && !g.dg ? FIELD_ZOOM : 1;
+  const zWant = !port && Hh < 450 && !g.bossFight && !g.dg ? Math.max(0.85, Math.min(FIELD_ZOOM, Hh / 5400 / s0)) : 1;   // v853 아주 납작한 화면(주소창이 뜬 가로 손전화)은 높이에 맞춰 덜 당긴다 — 무인 키가 화면의 4분의 1을 넘어 머리가 위쪽 줄 뒤로 갔다
   if (fieldZoom === null) fieldZoom = zWant; else fieldZoom += (zWant - fieldZoom) * (1 - Math.exp(-fdt / 90));
   if (Math.abs(zWant - fieldZoom) < 0.002) fieldZoom = zWant;
   const s = s0 * fieldZoom, k = Math.min(1.25, Math.max(0.7, s0 / 0.05)) * fieldZoom;
@@ -5866,20 +5866,23 @@ function draw() {
   const hvx = F.hero.px === undefined ? 0 : F.hero.x - F.hero.px;
   if (Math.abs(hvx) > 20) lookDir = Math.sign(hvx);
   lookDir = rgLookDir(F, lookDir);   // v628 원거리는 표적 쪽을 내다본다
-  lookAhead += (lookDir * viewW * 0.1 - lookAhead) * (1 - Math.exp(-fdt / 1000));
+  const lowH = !port && Hh < 450;   // v853 낮은 가로 화면(손전화)
+  lookAhead += (lookDir * viewW * (lowH ? 0.05 : 0.1) - lookAhead) * (1 - Math.exp(-fdt / 1000));
   const camLo = -viewW * CAM_PAD.l, camHi = Math.max(camLo, map.w - viewW + viewW * CAM_PAD.r);   // v668 끝에서도 무인이 왼쪽 아래 카드 · 오른쪽 아래 무공 단추 뒤로 숨지 않게 조금 넘어 본다
   const wantX = Math.max(camLo, Math.min(camHi, lx(F.hero) - viewW / 2 + lookAhead));
   const baseY = port ? Hh - dock - 36 : Hh * 0.8;   // 가로: 아래 20%는 무공 덩어리 · 조작 자리   // 바닥(높이 0)이 그려질 화면 높이 — 아래 패널 위
   // v512 위아래는 「서 있는 발판」만 따라간다 — 뛰는 동안엔 그대로, 내려선 뒤 천천히(0.35초). 무인이 화면 위 15% 밖으로 나가면 그때만 바로 따라감
   if (F.hero.plat >= 0) footY = map.plats[F.hero.plat]?.y ?? F.hero.y;
   // v805 무인의 머리가 위쪽 줄(칸 · 두목 띠) 뒤로 숨기 전에 따라 올라간다 — 그 선을 넘은 만큼만(뛸 때마다 출렁이지 않게)
-  const topY = port ? Hh * 0.15 : Math.min(Hh * 0.36, 60 + 84 * k), hold = ly(F.hero) - (baseY - topY) / s, outTop = (camSy ?? 0) < hold;
-  const wantY = Math.max(0, Math.min(Math.max(0, map.h - baseY / s), Math.max(footY - viewH * 0.3, hold)));
+  const topY = port ? Hh * 0.15 : (lowH ? Math.min(Hh * 0.47, 72 + 84 * k) : Math.min(Hh * 0.36, 60 + 84 * k)), hold = ly(F.hero) - (baseY - topY) / s, outTop = (camSy ?? 0) < hold;
+  // v853 뛰어내릴 때도 — 발이 화면 68% 선 아래로 가면 바로 따라 내려간다(전엔 내려선 뒤에야 움직여서 무인이 아래 메뉴 뒤 · 화면 밖으로 떨어졌다 올라왔다)
+  const sink = Math.max(0, ly(F.hero) - (Hh * 0.12) / s), outBot = !port && (camSy ?? 0) > sink;
+  const wantY = Math.max(0, Math.min(Math.max(0, map.h - baseY / s), port ? Infinity : sink, Math.max(footY - viewH * 0.3, hold)));
   // 살짝 늦게 따라감 — 프레임 수와 상관없이 같은 빠르기(60·120Hz 모두)
   if (camSm === null || Math.abs(camSm - wantX) > viewW) camSm = wantX; else camSm += (wantX - camSm) * (1 - Math.exp(-fdt / 95));
   // 무인은 늘 화면 가로 20~80% 안(달리면 끝으로 밀려나던 것)
   { const hxw = lx(F.hero), lo = hxw - viewW * 0.8, hi = hxw - viewW * 0.2; camSm = Math.max(Math.max(camLo, lo), Math.min(Math.min(camHi, hi), camSm)); }
-  if (camSy === null || Math.abs(camSy - wantY) > viewH) camSy = wantY; else camSy += (wantY - camSy) * (1 - Math.exp(-fdt / (outTop ? 70 : 350)));
+  if (camSy === null || Math.abs(camSy - wantY) > viewH) camSy = wantY; else camSy += (wantY - camSy) * (1 - Math.exp(-fdt / (outTop ? 70 : outBot ? 80 : 350)));
   const camX = camSm, camY = camSy; heroScrR = (lx(F.hero) - camSm) / viewW;   // v668 시험 손잡이(화면 가로 몇 % 자리)
   const P = (x, y) => [(x - camX) * s, baseY - (y - camY) * s];
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -7414,6 +7417,7 @@ function fitLand() {
   //   v774 폭은 여백을 뺀 몫으로 — 852 아이폰은 양옆 59px씩 빼면 754라 좁은 화면 배치여야 한다(전엔 넓은 배치로 그려 「자동」이 무공 칸에 깔리고 칩끼리 겹쳤다)
   const ew = (rot ? H : W) - safeExtra(), eh = rot ? W : H, D = document.documentElement.classList;
   D.toggle('w800', ew <= 800); D.toggle('w760', ew <= 760); D.toggle('w720', ew <= 720); hudNarrow = ew <= 720; D.toggle('w600', ew <= 600); D.toggle('w560', ew <= 560); D.toggle('w640up', ew >= 640); D.toggle('h500', eh <= 500); D.toggle('h420', eh <= 420); D.toggle('h340', eh <= 340);
+  { const id = $('idl'), to = $(ew <= 760 ? 'hchips' : 'tc'); if (id && to && id.parentNode !== to) to.append(id); }   // v853 좁으면 원정 칩도 칩 줄로
 }
 addEventListener('resize', fitLand); addEventListener('orientationchange', () => setTimeout(fitLand, 120));
 fitLand(); bigSync(); setTimeout(fitLand, 500);   // v774 여백이 첫 그림 뒤에야 정해지는 전화기도 있다

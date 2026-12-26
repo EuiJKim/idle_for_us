@@ -1785,7 +1785,7 @@
     html.w720 #xp-txt { bottom: 3px; font-size: 10px; line-height: 1; } body.winopen #xp-txt { display: none; }
     /* 알림(토스트): 좁으면 왼쪽 칩 · 손 조작 단추를 피해 가운데 오른쪽에, 길면 두 줄 */
     html.w720 #toast { left: calc(50% + 62px); bottom: calc(var(--sb) + 172px); width: 236px; } html.h340 #toast { bottom: calc(var(--sb) + 132px); }
-    html.w720 #toast .toast { white-space: normal; text-align: center; border-radius: 16px; }
+    html.w720 #toast .toast { white-space: normal; text-align: center; border-radius: 16px; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
     /* v848 장비 줍기 카드가 떠 있는 동안 연속 처치 숫자는 그 아래로(전엔 왼쪽으로 214px 건너뛰어 싸움터 한가운데 · 「n연살」과 겹쳤다) · 카드가 둘 이상이면 숨김 */
     body:has(#lootbox > .loot) #combo { top: max(34%, calc(var(--st, 0px) + 200px)); } body:has(#lootbox > .loot + .loot) #combo { opacity: 0; }
     body.winopen #toast .toast { pointer-events: none; }   /* v644 창이 열려 있으면 알림(창 아래 끝)이 「입장」 · 「받기」 단추를 덮어 누르면 알림만 닫혔다 → 알림은 눌림을 그대로 아래로(2.7초 뒤 저절로 사라짐) */
@@ -2227,8 +2227,8 @@
     html.rot .achpop { right: 10px; }
     @keyframes achpop2 { 0% { opacity: 0; transform: translateX(18px) scale(.94); } 10% { opacity: 1; transform: translateX(0) scale(1.03); } 18% { transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
     .achpop b { max-width: min(34vw, 240px); }
-    html.w800 #btn-boss { left: calc(var(--sl) + 204px); transform: none; top: calc(var(--st) + 146px); }
-    html.w800 body:has(#bf:not(.hidden)) #btn-boss { top: calc(var(--st) + 188px); }   /* v710 단약 칩을 통째로 덮었다 → 그 아래로 */
+    /* v853 좁거나(폭 800 이하) 아주 낮은(키 340 이하) 화면의 두목 도전 — 왼쪽 칩 아래(무인이 서는 자리)에서 오른쪽 무공 칸 바로 위로. 회피 단추(두목전에만 뜬다)와는 같이 안 뜬다 */
+    html.w800 #btn-boss, html.h340 #btn-boss { left: auto; right: calc(var(--sr) + 78px); transform: none; top: auto; bottom: calc(var(--sb) + 112px); }
     html.w800:not(.w720) .lvb { bottom: 52px; }   /* v710 봇짐 칩이 아래 메뉴 「캐릭터」와 겹쳤다 → 메뉴 위로 */
     /* v840 전투력 숫자 바로 아래 줄(직업 이름 자리)에 — 전엔 바뀌는 바로 그 숫자를 덮었고, 넓은 화면은 긴 수가 Stage 줄 앞머리를, 세워 든(돌린) 화면은 늘 사냥터 이름을 덮었다. 넘치면 화면.js pwFit이 줄인다 */
     .pwpop { left: calc(var(--sl, 0px) + 60px); top: calc(var(--st, 0px) + 17px); padding: 1px 9px; gap: 5px; background: rgba(10,14,20,.86); transform-origin: 0 50%; white-space: nowrap; } .pwpop small { display: none; } .pwpop b { font-size: 15px; line-height: 1.3; } .pwpop em { font-size: 11px; }
@@ -2399,7 +2399,20 @@
     .idl.red::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5); }
     .idl:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     html.w720 .idl { font-size: 10px; } html.w720 .idl-b { width: 28px; }
-    html:not(.w800) body:has(#btn-boss:not(.hidden)) .idl { top: calc(100% + 42px); left: calc(50% + 9px); }   /* 넓은 화면은 두목 도전 단추가 진행 줄 바로 아래 — 칩은 그 아래로 · 칩은 #tc 밖으로 떠 있어(absolute) 진행 줄 상자 크기는 그대로 */
+    html:not(.w800):not(.h340) body:has(#btn-boss:not(.hidden)) .idl { top: calc(100% + 42px); left: calc(50% + 9px); }   /* 넓은 화면은 두목 도전 단추가 진행 줄 바로 아래 — 칩은 그 아래로 · 칩은 #tc 밖으로 떠 있어(absolute) 진행 줄 상자 크기는 그대로 */
+    /* v853 폭 760 이하(세워 든 손전화 · 주소창이 뜬 가로 손전화): 기연 · 받을 보상 · 단약 · 원정을 진행 줄 바로 아래 한 줄로 — 세로로 쌓이면 무인이 서는 가운데를 덮었다(사냥 시간의 21~97%). 글은 빼고 그림 + 수만(전체 글은 aria-label) */
+    #hchips { display: contents; }
+    html.w760 #hchips { display: flex; align-items: center; gap: 4px; position: absolute; z-index: 20; left: calc(var(--sl) + 200px); top: calc(var(--st) + 46px); }
+    html.w760 #hchips > button { position: relative; left: auto !important; top: auto !important; transform: none; flex: none; height: 34px; min-height: 34px; }
+    html.w760 .fate-chip > span, html.w760 .rw-chip > span, html.w760 .idl-b { display: none; }
+    html.w760 #fc-n, html.w760 #idl-t { font-size: 0; } html.w760 #fc-n::after, html.w760 #idl-t::after { content: attr(data-s); font-size: 12px; }
+    html.w760 .fate-chip { padding: 4px 9px 4px 5px; } html.w760 .rw-chip { padding: 3px 7px 3px 4px; gap: 4px; } html.w760 .bf-chip { gap: 2px; padding: 3px 5px; } html.w760 .idl { padding: 0 9px 0 6px; } html.w760 .idl i { width: 22px; height: 22px; } html.w760 .idl i img { width: 24px; height: 24px; }
+    /* 폭은 넓고 아주 낮은 화면(키 340 이하): 원정 칩을 진행 줄 왼쪽 빈 곳에 — 진행 줄 아래에 두면 발판 위 무인의 머리를 덮었다 */
+    html.h340:not(.w760) .idl { left: auto; right: calc(100% + 5px); top: auto; bottom: -5px; transform: none; height: 30px; padding: 0 7px 0 4px; } html.h340:not(.w760) .idl-b { display: none; } html.h340:not(.w760) #idl-t { font-size: 0; } html.h340:not(.w760) #idl-t::after { content: attr(data-s); font-size: 11px; }
+    html.w760 body:has(#tc .sband) #hchips { visibility: hidden; }   /* 칸을 깬 띠(몇 초)가 같은 자리에 뜬다 */
+    html.w600 #hchips { gap: 3px; } html.w600 .bf-chip .bf-r { width: 24px; height: 24px; }
+    html.h340.w720 #toast { bottom: calc(var(--sb) + 148px); }   /* 두목 도전 단추 위로 */
+    html.w720 .ev-chip > span:not(.ev-pic) { display: none; } html.w720 .ev-chip { padding: 2px 4px 2px 3px; }   /* 칩 줄이 닿는 폭 — 축제 칩은 그림만(누르면 축제 창) */
     .idl-l { display: flex; flex-direction: column; gap: 8px; }
     .idl-r { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #0005; border: 1px solid rgba(255,255,255,.1); }
     .idl-r > div { flex: 1; min-width: 0; } .idl-r b { display: block; font-size: 13px; } .idl-r small { color: var(--mute); font-size: 11.5px; line-height: 1.45; }
@@ -2458,9 +2471,11 @@
         <button class="ib" id="b-opt" aria-label="설정"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>설정</span></button>
       </div>
       <button id="qc" class="hidden"></button>
-      <button id="fc" class="fate-chip hidden" aria-label="기연"><i><img src="art/s2/ui/fate.webp" alt="" decoding="async"></i><span>기연</span><b id="fc-n"></b><em class="fate-fill" id="fc-fill"></em></button>
-      <button id="rc" class="rw-chip hidden" aria-label="받을 보상"><img src="art/s2/ui/chest.webp" alt="" decoding="async"><span>받을 보상</span><b id="rc-n"></b></button>
-      <button id="bf" class="bf-chip hidden" aria-label="단약"><span class="bf-r" data-id="exp"><i><img src="art/s2/ui/pillx.webp" alt="" decoding="async"></i><u></u></span><span class="bf-r" data-id="gold"><i><img src="art/s2/ui/pillg.webp" alt="" decoding="async"></i><u></u></span><span class="bf-r" data-id="atk"><i><img src="art/s2/ui/pilla.webp" alt="" decoding="async"></i><u></u></span></button>
+      <div id="hchips">
+        <button id="fc" class="fate-chip hidden" aria-label="기연"><i><img src="art/s2/ui/fate.webp" alt="" decoding="async"></i><span>기연</span><b id="fc-n"></b><em class="fate-fill" id="fc-fill"></em></button>
+        <button id="rc" class="rw-chip hidden" aria-label="받을 보상"><img src="art/s2/ui/chest.webp" alt="" decoding="async"><span>받을 보상</span><b id="rc-n"></b></button>
+        <button id="bf" class="bf-chip hidden" aria-label="단약"><span class="bf-r" data-id="exp"><i><img src="art/s2/ui/pillx.webp" alt="" decoding="async"></i><u></u></span><span class="bf-r" data-id="gold"><i><img src="art/s2/ui/pillg.webp" alt="" decoding="async"></i><u></u></span><span class="bf-r" data-id="atk"><i><img src="art/s2/ui/pilla.webp" alt="" decoding="async"></i><u></u></span></button>
+      </div>
       <button id="ev" class="ev-chip hidden" aria-label="축제"></button>
       <button id="tg" class="tg-chip hidden" aria-label="함께"></button>
       <button id="nx" class="hidden"></button>
