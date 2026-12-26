@@ -254,9 +254,9 @@
     /* v716 밝은 하늘 위의 노란 글 — 둘레를 어둡게 */
     #nm, #loglines { --ol: rgba(20,14,6,.92); text-shadow: 1px 0 var(--ol), -1px 0 var(--ol), 0 1px var(--ol), 0 -1px var(--ol), 0 0 4px var(--ol), 0 0 6px var(--ol); }
     #nm { font-size: 11px; display: flex; gap: 6px; } #nm b { font-weight: 700; } #nm span { color: var(--gold); }
-    .cur-row { display: flex; gap: 6px; margin-top: 2px; }
+    .cur-row { display: flex; gap: 6px; margin-top: 2px; } html.w720 #tl .cur-row { gap: 3px; } html.w720 #tl .cur-pill { gap: 3px; padding-right: 6px; }   /* v848 좁은 화면 — 뽑기권 칸이 가운데 「원정」 칸 밑으로 들어가지 않게 */
     .cur-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 2px; border-radius: 999px; background: rgba(0,0,0,.45); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .coin { width: 15px; height: 15px; border-radius: 50%; display: inline-block; } .coin.s { background: radial-gradient(circle at 35% 35%, #fff7d6, #e8c26a 55%, #9a6b1f); } .coin.t { background: radial-gradient(circle at 35% 35%, #ffd2c8, #e06a5a 55%, #7c1d14); border-radius: 4px; }
+    .coin { width: 15px; height: 15px; border-radius: 50%; display: inline-block; } .coin.s { width: 21px; background: url(art/s2/ui/ingot.webp) center/contain no-repeat; border-radius: 0; } .coin.t { background: url(art/s2/ui/pull.webp) center/contain no-repeat; border-radius: 0; }   /* v848 단색 공 · 네모 대신 그 물건의 그림(원보 · 뽑기권) */
     /* 위 가운데: 장 이름 · Stage 진행 */
     #tc { position: absolute; z-index: 20; left: 50%; transform: translateX(-50%); top: var(--st); width: min(300px, 34vw); text-align: center; pointer-events: none; }
     #chap-row { display: inline-flex; align-items: center; gap: 3px; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.7); }
@@ -272,7 +272,7 @@
     /* v519 두목전 — 위 가운데에 큰 두목 막대(이름 · 체력 % · 남은 초) */
     #contest-hud { top: calc(var(--st) + 46px); z-index: 20; width: min(440px, 52vw); padding: 5px 12px 6px; border-radius: 12px; background: rgba(30,6,6,.82); border: 1px solid rgba(248,113,113,.55); text-align: left; font-size: 11.5px; line-height: 1.35; min-width: 0; white-space: normal; }
     #contest-hud .ch-h { display: flex; align-items: center; gap: 6px; }
-    .rt .coin.x { background: linear-gradient(180deg, #d9f99d, #84cc16); border-radius: 6px; } .rt .coin.st { background: radial-gradient(circle at 35% 30%, #e0f2fe, #60a5fa 55%, #1e3a8a); border-radius: 30% 60% 40% 55%; transform: rotate(-12deg); }
+    .rt .coin.x { background: linear-gradient(180deg, #d9f99d, #84cc16); border-radius: 6px; } .rt .coin.st { background: url(art/s2/ui/stone.webp) center/contain no-repeat; border-radius: 0; }
     #dg-leave { margin-left: auto; pointer-events: auto; font: inherit; font-size: 11px; padding: 3px 9px; min-height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.35); color: #fff; } #contest-hud #contest-pct { margin-left: 4px; } #contest-hud.dg { background: rgba(8,22,40,.85); border-color: rgba(125,190,255,.55); } #contest-hud.dg .ic { color: #93c5fd; } #contest-hud.dg #contest-fill { background: linear-gradient(90deg, #3b82f6, #93c5fd); } #contest-hud .ch-h .ic { width: 16px; height: 16px; color: #fca5a5; }
     #contest-title { flex: 1; font-size: 13px; font-weight: 800; color: #fff; } #contest-pct { font-weight: 800; color: #fecaca; font-variant-numeric: tabular-nums; }
     #contest-bar { position: relative; height: 10px; margin: 4px 0 3px; border-radius: 999px; background: rgba(0,0,0,.6); overflow: hidden; border: 1px solid rgba(255,255,255,.15); }
@@ -874,7 +874,7 @@
     .att.got { opacity: .62; } .att .seal { position: absolute; left: 50%; top: 20px; transform: translate(-50%, -50%) rotate(-6deg); padding: 1px 6px; font-size: 10px; line-height: 1.3; font-weight: 900; color: #fecaca; background: rgba(127,29,29,.94); border: 1.5px solid #ef4444; border-radius: 5px; white-space: nowrap; }   /* v700 기울인 「出」은 작게 보면 다른 문양으로 읽히고 글자도 가렸다 → 그림 위의 「받음」 */
     .att.stamp { opacity: 1; animation: none; } .att.stamp .seal { animation: attstamp .45s cubic-bezier(.3,1.6,.5,1); }
     @keyframes attstamp { 0% { transform: translate(-50%, -50%) rotate(-6deg) scale(3); opacity: 0; } 60% { transform: translate(-50%, -50%) rotate(-6deg) scale(.9); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(-6deg) scale(1); } }
-    .att .coin.st { background: radial-gradient(circle at 35% 30%, #e0f2fe, #60a5fa 55%, #1e3a8a); border-radius: 30% 60% 40% 55%; transform: rotate(-12deg); }
+    .att .coin.st { background: url(art/s2/ui/stone.webp) center/contain no-repeat; border-radius: 0; }
     html.h500 .attw h2 { font-size: 14px; margin: 0 0 2px; } html.h500 .attw .note { display: none; } html.h500 #modal .sheet.attw { padding-top: 10px; padding-bottom: 10px; }
     html.h500 .att { min-height: 44px; padding: 1px 1px 2px; } html.h500 .att b { font-size: 9.5px; } html.h500 .att img, html.h500 .att .coin { width: 18px; height: 18px; } html.h500 .attg { gap: 3px; } html.h500 .att .seal { top: 12px; }
     /* v534 전투력 오름 · 장비 줍기 */
@@ -912,7 +912,7 @@
     /* v826 칸 클리어 띠 — Stage 줄 바로 아래 한 줄(방치 칩 자리 · 그동안 칩은 숨김) · 싸움을 가리지 않고 누를 수도 없다 · 폭이 #tc보다 넓으면 왼쪽 끝을 맞춘다 */
     .sband { position: absolute; left: 0; right: 0; top: calc(100% + 5px); width: max-content; margin: 0 auto; box-sizing: border-box; z-index: 1; pointer-events: none; display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 12px; border-radius: 999px; white-space: nowrap; background: rgba(12,9,6,.84); border: 1px solid rgba(232,200,122,.6); box-shadow: 0 3px 12px rgba(0,0,0,.45); animation: sband 2.4s ease forwards; }
     .sband b { font-size: 13px; font-weight: 900; letter-spacing: .03em; background: linear-gradient(180deg, #fff7d6, #f2c14e 55%, #c9821f); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .sband span { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #fff; font-variant-numeric: tabular-nums; } .sband span em { font-style: normal; color: #d9cfb8; } .sband span .coin { width: 12px; height: 12px; margin-left: 5px; } .sband .coin.st { background: radial-gradient(circle at 35% 30%, #e0f2fe, #60a5fa 55%, #1e3a8a); border-radius: 30% 60% 40% 55%; transform: rotate(-12deg); }
+    .sband span { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #fff; font-variant-numeric: tabular-nums; } .sband span em { font-style: normal; color: #d9cfb8; } .sband span .coin { width: 15px; height: 15px; margin-left: 5px; } .sband span .coin.s { width: 18px; } .sband .coin.st { background: url(art/s2/ui/stone.webp) center/contain no-repeat; border-radius: 0; }
     .sband small { font-size: 11px; color: #f0dca6; }
     .sband.chb { border-color: rgba(248,113,113,.65); }
     #tc:has(.sband) .idl { visibility: hidden; } body.bossing .sband { display: none; }
@@ -1774,8 +1774,8 @@
     /* 알림(토스트): 좁으면 왼쪽 칩 · 손 조작 단추를 피해 가운데 오른쪽에, 길면 두 줄 */
     html.w720 #toast { left: calc(50% + 62px); bottom: calc(var(--sb) + 172px); width: 236px; } html.h340 #toast { bottom: calc(var(--sb) + 132px); }
     html.w720 #toast .toast { white-space: normal; text-align: center; border-radius: 16px; }
-    /* 장비 줍기 카드가 떠 있는 동안 연속 처치 숫자는 그 왼쪽으로 */
-    body:has(#lootbox > .loot) #combo { right: calc(var(--sr, 12px) + 214px); }
+    /* v848 장비 줍기 카드가 떠 있는 동안 연속 처치 숫자는 그 아래로(전엔 왼쪽으로 214px 건너뛰어 싸움터 한가운데 · 「n연살」과 겹쳤다) · 카드가 둘 이상이면 숨김 */
+    body:has(#lootbox > .loot) #combo { top: max(34%, calc(var(--st, 0px) + 200px)); } body:has(#lootbox > .loot + .loot) #combo { opacity: 0; }
     body.winopen #toast .toast { pointer-events: none; }   /* v644 창이 열려 있으면 알림(창 아래 끝)이 「입장」 · 「받기」 단추를 덮어 누르면 알림만 닫혔다 → 알림은 눌림을 그대로 아래로(2.7초 뒤 저절로 사라짐) */
     html.w720 body:has(#lootbox > .loot) #combo { opacity: 0; transition: opacity .2s; }   /* v644 좁은 화면 — 새 장비 카드(3초)가 연속 처치 숫자를 가렸고 왼쪽으로 비키면 단약 · 받을 보상 칸에 겹쳤다 → 카드가 떠 있는 동안만 숨김 */
     body:has(.gx) .pwpop { left: calc(var(--sl, 0px) + 6px); top: auto; bottom: calc(var(--sb, 0px) + 8px); }

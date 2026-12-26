@@ -4246,6 +4246,7 @@ function klCallShow(n, ld) {
     const x0 = ld > 0 ? x - w : x;
     if (x0 < ban.r && x0 + w > ban.l && y > ban.t && y - 34 < ban.b) { x = ld > 0 ? ban.l - 8 : ban.r + 8; if (ld > 0 ? x - w < 4 : x + w > B.clientWidth - 4) return; }
   }
+  const cbe = $('combo'); if (cbe?.classList.contains('on')) { const q = klRect(cbe, bt), x0 = ld > 0 ? x - w : x; if (x0 < q.r + 4 && x0 + w > q.l - 4 && y > q.t - 4 && y - 36 < q.b + 4) { y = q.b + 40; if (y > B.clientHeight - 118) return; } }   // v848 오른쪽 「n 연속 처치」와 겹치면 그 아래로(자리가 없으면 그 숫자에 맡긴다)
   klCallEl?.remove();
   const inner = n >= 5 ? `<span class="kl-t"><em>일망타진</em><b>×${n}</b></span>` : `<span class="kl-t"><b>${n}</b><em>연살</em></span>`;
   const low = opt.gfx === 'low', d = document.createElement('div');
@@ -4478,7 +4479,7 @@ function drawFollowers(cx, F, H, k, sc, t, ts, fdt, W, SX, SY, lx, ly) {
       const pi = oldImg(`art/s2/pal/p${kd % PAL_FIELD.length}.webp`);   // v801 동료 전신 그림(오기 전엔 붓선 무인)
       if (pi) drawBeast(cx, pi, `p${kd}`, px, py, PAL_DEF[0] * sc, { t: o.t, moving: o.run, flip: o.flip, wind: lunge, atk: lunge ? 0.5 : 0, sc: sc * 0.7 }, PAL_DEF); else drawFighter(cx, px, py + hop, look, o);
       followerN.pals++;
-      if (!low && t - lastCastAt < 300) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.4 * (1 - (t - lastCastAt) / 300); cx.fillStyle = '#ffe9a8'; cx.beginPath(); cx.arc(px, py - 26 * sc, 18 * sc, 0, 7); cx.fill(); cx.restore(); }
+      if (!low && t - lastCastAt < 300) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.75 * (1 - (t - lastCastAt) / 300); const gw = 62 * sc; cx.drawImage(sk2Dot('#ffe9a8'), px - gw / 2, py - 28 * sc - gw / 2, gw, gw); cx.restore(); }   // v848 테두리가 선 납작한 원 → 번지는 빛
     }
   }
 }
@@ -4677,6 +4678,9 @@ const CAM_PAD = { l: 0.5, r: 0.5 };   // v668 사냥터 끝에서 화면이 맵 
 const FIELD_ZOOM = 1.22; let fieldZoom = null;   // 낮은 가로 화면 사냥터 당겨 보기(1 = 그대로)
 let lastFight = null, lastDraw = 0, lookAhead = 0, levelAt = -1e9, heroAirAt = 0, heroLandAt = -1e9, heroFace = 1, heroTurnFrom = 1, heroTurnAt = -1e9;
 const coins = [];
+const NUM_HUD = ['tl', 'tc', 'tr', 'qc', 'nx', 'fc', 'rc', 'bf', 'ev', 'tg', 'contest-hud'], numHud = []; let nhAt = -1e9;
+// v848 피해 숫자의 진하기 — 위쪽 단추 · 칸과 겹치는 만큼 옅어진다(반투명한 칸 뒤로 큰 숫자가 비쳐 글이 읽히지 않던 것). x: 가운데 · y: 글 아래 · hw: 반폭
+function numSee(x, y, hw, fs) { let k = 1; for (const r of numHud) { const ox = Math.min(x + hw, r.r) - Math.max(x - hw, r.l), oy = Math.min(y, r.b) - Math.max(y - fs * 0.8, r.t); if (ox > 0 && oy > 0) k = Math.min(k, 1 - 0.9 * Math.min(1, ox / Math.max(6, hw * 0.5)) * Math.min(1, oy / (fs * 0.55))); } return k; }
 // 피해 숫자 빛깔(위→아래) — 크기마다 한 번만 만든다(매 프레임 새로 만들지 않게)
 const NUM_COL = [['#fff6c4', '#ffa31a'], ['#ffd0e8', '#ff3d8b'], ['#e0fbff', '#38bdf8']], numGr = new Map(), recentRows = new Map();
 function numGrad(kind, fs) { const key = kind * 1000 + fs; let gr = numGr.get(key); if (!gr) { gr = cx.createLinearGradient(0, -fs, 0, 0); gr.addColorStop(0, NUM_COL[kind][0]); gr.addColorStop(1, NUM_COL[kind][1]); numGr.set(key, gr); } return gr; }
@@ -5489,6 +5493,25 @@ function auBody(p, n, v) {   // 4차부터 — 몸 뒤 빛깔 안개 + 불꽃 �
 const AU_HN = 16;   // 빛 진은 여덟 겹 무늬 — 45°를 16번에 나눠 돌린 판
 const auHalo = (p, f) => auSp(`hl|${p.c}|${f}`, 126, 126, (x, w) => { const im = tintImg('art/fx/fx-field.png', p.c); if (!im) return false; x.translate(w / 2, w / 2); x.rotate((f / AU_HN) * Math.PI / 4); x.drawImage(im, -w / 2, -w / 2, w, w); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6; x.drawImage(im, -w / 2, -w / 2, w, w); return true; });
 const auMote = (p) => auSp(`mt|${p.c}`, 24, 24, (x) => { const gr = x.createRadialGradient(12, 12, 0, 12, 12, 12); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.22, p.c2); gr.addColorStop(0.42, p.c); gr.addColorStop(1, hexAlpha(p.c, 0)); x.fillStyle = gr; x.fillRect(0, 0, 24, 24); return true; });
+// v848 몸을 감아 오르는 띠 둘 — 양 끝이 가늘게 사라지는 부드러운 띠. 앞(front 1)과 뒤(0)를 나눠 그려 정말로 몸을 감는다(전엔 굵기가 같은 꺾은선이 뒤에만 있어 머리 위에 뭉툭한 X로 남았다)
+const AB_N = 22, abX = new Float32Array(AB_N + 1), abY = new Float32Array(AB_N + 1), abW = new Float32Array(AB_N + 1), abZ = new Float32Array(AB_N + 1);
+function auBand(cx, x, y, u, ts, p, I, front) {
+  cx.save();
+  for (let j = 0; j < 2; j++) {
+    for (let i = 0; i <= AB_N; i++) { const v = i / AB_N, an = v * 5.6 + ts * 2.3 + j * Math.PI, z = Math.cos(an); abX[i] = x + Math.sin(an) * (16 + 9 * v) * u; abY[i] = y - (3 + v * 106 - z * 3) * u; abZ[i] = z; abW[i] = Math.sin(Math.PI * v) ** 0.85 * (1.7 + 0.9 * z) * u; }
+    for (let q = 0; q < 2; q++) {   // 빛깔 몸 → 밝은 속
+      const k = q ? 0.38 : 1; cx.globalCompositeOperation = q ? 'lighter' : 'source-over'; cx.fillStyle = q ? p.c2 : p.c; cx.globalAlpha = Math.min(1, I * (q ? (front ? 0.4 : 0.55) : front ? 0.46 : 0.72));
+      for (let a = 0; a < AB_N;) {
+        if ((abZ[a] + abZ[a + 1] > 0) !== !!front) { a++; continue; }
+        let e = a + 1; while (e < AB_N && (abZ[e] + abZ[e + 1] > 0) === !!front) e++;
+        cx.beginPath();
+        for (let s = 1; s > -2; s -= 2) for (let n = 0; n <= e - a; n++) { const i = s > 0 ? a + n : e - n, i0 = Math.max(0, i - 1), i1 = Math.min(AB_N, i + 1), dx = abX[i1] - abX[i0], dy = abY[i1] - abY[i0], d = Math.hypot(dx, dy) || 1, w = abW[i] * k * s; cx.lineTo(abX[i] - dy / d * w, abY[i] + dx / d * w); }
+        cx.closePath(); cx.fill(); a = e;
+      }
+    }
+  }
+  cx.restore();
+}
 function auPaint(cx, x, y, u, n, job, I, ts, fy = y, fa = 1) {   // fy · fa — 발밑 빛을 그릴 땅 높이 · 진하기(v796 공중이면 아래 땅에 옅게)
     // u — 무인 크기(사냥터 sc · 전직 창 2.1) · 그린 겹 수
   if (n <= 0 || I <= 0) return 0;
@@ -5507,8 +5530,7 @@ function auPaint(cx, x, y, u, n, job, I, ts, fy = y, fa = 1) {   // fy · fa —
   cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = A(0.6 * pul * fa); cx.strokeStyle = p.c; cx.lineWidth = 1.8 * u; cx.beginPath(); cx.ellipse(x, fy, rr, rr * 0.28, 0, 0, 7); cx.stroke();
   // 3 기운 띠 둘 — 발에서 머리 위로 몸을 감아 오른다(무인 뒤에 그려 몸 앞을 지나는 몫은 가려진다)
   if (n >= 3) {
-    cx.globalCompositeOperation = 'source-over'; cx.strokeStyle = p.c; cx.lineCap = 'round'; cx.lineWidth = 3.6 * u; cx.globalAlpha = A(0.7);
-    for (let j = 0; j < 2; j++) { cx.beginPath(); for (let i = 1; i <= 10; i++) { const v = i / 11, an = v * 5.2 + ts * 2.3 + j * Math.PI, px = x + Math.sin(an) * (17 + 8 * v) * u, py = y - 4 * u - v * 98 * u; if (i > 1) cx.lineTo(px, py); else cx.moveTo(px, py); } cx.stroke(); parts++; }
+    auBand(cx, x, y, u, ts, p, A(1), 0); parts += 2;   // 몸 앞을 지나는 몫은 무인을 그린 뒤 auFront가
   }
   // 2 오르는 빛 알갱이 — 빛깔 알 + 밝은 속(한 판)
   if (n >= 2) { const d = auMote(p), m = 2 + n; cx.globalCompositeOperation = 'source-over';
@@ -5540,6 +5562,7 @@ function auDraw(cx, hx, hy, sc, t, ts, H, fy = hy, fa = 1) {
 }
 // 전직 순간 앞 그림 — 하늘에서 무인 발밑까지 빛기둥 · 새 빛깔 고리 셋 · 무인 번쩍 · 기둥을 오르는 불티(1.4초)
 function auFront(cx, hx, hy, sc, t) {
+  if (auNow.tier >= 3 && auNow.I > 0 && opt.gfx !== 'low') auBand(cx, hx, hy, sc, t / 1000, advPal(g.S.hero.job, auNow.tier), auNow.I, 1);   // v848 몸 앞을 지나는 띠
   if (!auTr || auTr.low || opt.gfx === 'low') return;
   const q = (t - auTr.at) / 1000; if (q < 0 || q > 1.4) return;
   const p = advPal(auTr.job, auTr.n), k1 = Math.min(1, q / 0.12), out = q < 0.7 ? 1 : Math.max(0, 1 - (q - 0.7) / 0.5), bw = 44 * sc * (0.4 + 0.6 * k1) * (1 + 0.06 * Math.sin(q * 40));
@@ -6092,12 +6115,15 @@ function draw() {
     let wx, wy;
     if (a < 0.35) { wx = c.x + c.vx * a; wy = Math.max(c.y - 600, c.y + c.vy * a - 22000 * a * a); }
     else { const q = (a - 0.35) / 0.35, e = q * q, bx = c.x + c.vx * 0.35, by = Math.max(c.y - 600, c.y + c.vy * 0.35 - 22000 * 0.1225); wx = bx + (lx(H) - bx) * e; wy = by + (ly(H) + 900 - by) * e; }
-    const [cxp, cyp] = P(wx, wy), r = 4.2 * k, spin = Math.abs(Math.cos(t * 0.02 + c.j));
-    cx.fillStyle = '#b8860b'; cx.beginPath(); cx.ellipse(cxp, cyp, r * Math.max(0.25, spin) + 1, r + 1, 0, 0, 7); cx.fill();
-    cx.fillStyle = '#ffd75e'; cx.beginPath(); cx.ellipse(cxp, cyp, r * Math.max(0.2, spin), r, 0, 0, 7); cx.fill();
+    const [cxp, cyp] = P(wx, wy), im = oldImg('art/s2/ui/ingot.webp'), sn = Math.sin(c.j * 2.4 + c.x * 0.01), q = a < 0.35 ? 0 : (a - 0.35) / 0.35, w = 17 * k * (1 - 0.45 * q * q);   // v848 노란 동그라미 → 그린 원보(구르며 떨어졌다 무인에게 빨려 들며 작아진다)
+    if (!im) { cx.fillStyle = '#ffd75e'; cx.beginPath(); cx.ellipse(cxp, cyp, 4.2 * k, 4.2 * k, 0, 0, 7); cx.fill(); continue; }
+    cx.save(); cx.translate(cxp, cyp); cx.rotate(sn * 0.5 + (sn < 0 ? -1 : 1) * a * 5.5 * (1 - q)); cx.drawImage(im, -w / 2, -w * 0.323, w, w * 0.646);
+    const gl = Math.sin(a * 13 + c.j * 1.9); if (gl > 0.55) { const gw = w * 0.95; cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = (gl - 0.55) * 1.6; cx.drawImage(sk2Dot('#fff3c4'), -gw * 0.62, -gw * 0.62, gw, gw); }
+    cx.restore();
   }
   if (scQ > 0) sceneFront(cx, W, Hh, P(0, 0)[1], ch, ts, camX * s, k, scQ);   // v791 앞쪽 흐린 잎 · 꽃잎(글자보다 뒤)
   // 큰 피해 숫자 — 위로 쌓이며 떠오름
+  if (t - nhAt > 900) { nhAt = t; numHud.length = 0; const bt = $('battle').getBoundingClientRect(); for (const id of NUM_HUD) { const e = $(id); if (e && e.offsetParent !== null && !e.classList.contains('hidden')) numHud.push(klRect(e, bt)); } }   // v848 화면 위쪽 칸들의 자리 — 1초에 한 번
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i], a = (t - f.at) / 1000;
     if (a > 1) { floats.splice(i, 1); continue; }
@@ -6109,9 +6135,9 @@ function draw() {
     const x = x0 + (f.drift || 0) * a * 18 * k + (f.crit && a < 0.18 ? Math.sin(a * 220) * 2.5 * k : 0);
     const fs = Math.round((f.pal ? 14 : f.crit ? 24 : 18) * k * pop);
     if (f.crit && !f.pal && a < 0.24 && opt.gfx !== 'low') { const im = tintImg('art/fx/fx-burst.png', '#ff7ab4'); if (im) { const q = a / 0.24, w = (62 + 58 * (1 - (1 - q) ** 3)) * k; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.85 * (1 - q) ** 1.2; cx.drawImage(im, x - w * 0.75, yy - fs * 0.36 - w * 0.36, w * 1.5, w * 0.72); cx.restore(); } }   // v798 치명 숫자 뒤로 빛이 터진다
-    cx.globalAlpha = a > 0.75 ? (1 - a) * 4 : 1; cx.textAlign = 'center';
+    const txt = f.txt ??= unitS(f.d) + (f.hits > 1 ? ` ×${f.hits}` : ''), see = numSee(x, yy, txt.length * fs * 0.3, fs);
+    cx.globalAlpha = (a > 0.75 ? (1 - a) * 4 : 1) * see; cx.textAlign = 'center';
     cx.font = `900 ${fs}px system-ui`; cx.lineWidth = 5; cx.strokeStyle = f.pal ? '#06323f' : f.crit ? '#5a0a2a' : '#3a2200';
-    const txt = f.txt ??= unitS(f.d) + (f.hits > 1 ? ` ×${f.hits}` : '');
     cx.save(); cx.translate(x, yy); if (a > 0.75) { const q = 1 - (a - 0.75) * 1.1; cx.scale(q, q); } cx.strokeText(txt, 0, 0);
     cx.fillStyle = numGrad(f.pal ? 2 : f.crit ? 1 : 0, fs); cx.fillText(txt, 0, 0); cx.restore();
     cx.globalAlpha = 1;
@@ -7376,6 +7402,7 @@ Object.assign(window.__s2, { rl2Open, openKey, frErr, updCheck, sleepTest: (ms) 
 Object.assign(window.__s2, { winPressState: () => ({ press: winPress, pend: winPend }), paintWinNow: () => paintWin() });
 Object.assign(window.__s2, { cheerRead, cheerNew });
 Object.assign(window.__s2, { heroPose: () => heroPoseNow });   // v847
+Object.assign(window.__s2, { numSee, numHud, auBand, klCallT: klCallShow });   // v848
 Object.assign(window.__s2, { togBeat, paintTg, weekGoal, togPop, dayTick: () => { sumAt = 0; dayTick(); }, rcNames: () => rcList().map((x) => x[0]), dayKeyT: () => dayKey(now()), egTick: () => { egAt = 0; egTick(); } });   // v646 시험 손잡이 · v653
 Object.assign(window.__s2, { showResult, skPaint: () => sk2PaintLast, skPaintTest: (n, R, sh) => { const c = document.createElement('canvas'); c.width = 844; c.height = 390; Object.defineProperty(c, 'clientWidth', { value: 844 }); sk2Paint(c.getContext('2d'), { id: 'sword_9', shape: sh, face: 1, at: 0 }, { ms: SK2_PRE[n] + 10, pre: SK2_PRE[n], rel: SK2_REL[n], post: SK2_POST[n] }, 400, 300, R, 1, n, 1, advPal('sword', n)); return sk2PaintLast; } });   // v638 시험 손잡이   // v634 시험용 — 뜻대로 굴리기 창 · 창 바로 열기
 Object.assign(window.__s2, { baTier: () => baLast, baLive: () => baFx.length, baCap: () => BA_CAP, baAt: () => baLastAt, baShots: () => shots.filter((q) => q.ba).length, baWaves: () => baFx.filter((f) => f.k === 'wv').length });   // v628 평타 진화 시험 손잡이(r13-basic)
