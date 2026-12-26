@@ -19,7 +19,7 @@ export const DASH = { ms: 250, dist: 3000, invMs: 400, cdMs: 1800, perfectMs: 45
 // v632 자동 움직임 — 표적 값 = 닿는 데 걸릴 시간 어림(ms): 달리기 + 층 오르기 · 내리기 + 뒤돌기 − 무리 · 화난 몹.
 //   다시 보기 reMs마다 · 지금 표적보다 switchMs 넘게 나을 때만 바꾼다(가다 말고 바꾸지 않게) · 포기 = giveBase + 어림 × giveX(최대 giveMax)
 //   같은 발판 먼 표적(dashGap 넘게)은 일반 사냥에서만 회피로 좁힌다(두목 · 던전에선 회피를 아껴 둔다)
-export const AUTO = { upMs: 2800, downMs: 1450, gapMs: 900, turnMs: 900, packR: 2500, packMs: 200, packMax: 3, angryMs: 250, reMs: 500, switchMs: 1200, giveBase: 2500, giveX: 1.6, giveMax: 9000, dashGap: 7000, upKeep: 1500 };
+export const AUTO = { upMs: 2800, downMs: 1450, gapMs: 900, turnMs: 900, packR: 2500, packMs: 200, packMax: 3, angryMs: 250, reMs: 500, switchMs: 1200, giveBase: 2500, giveX: 1.6, giveMax: 9000, dashGap: 7000, upKeep: 1500, airGap: 400, leap: 3400, eliteMs: 2500, walkMs: 900, walkX: 400 };
 
 // 맵 하나: 너비 w · 발판 줄(바닥 + 위층 2~3단) · 몹 자리(발판마다)
 export function makeSideMap(seed, { w = 26000, tiers = 3, gap = 2300 } = {}) {
@@ -54,7 +54,7 @@ export class SideFight {
     this.t = 0;
     const m = def.map;
     this.hero = { ...hero, x: Math.round(m.w * 0.4), y: 0,   // v504 맵 가운데쯤에서 시작(왼쪽 끝에 붙어 싸우지 않게)
-      vy: 0, plat: 0, face: 1, hp: hero.st.hp, nextAtk: 0, nextSkill: 0, target: -1, drop: -1, act: '', chaseAt: 0 };
+      vy: 0, plat: 0, face: 1, hp: hero.st.hp, nextAtk: 0, nextSkill: 0, target: -1, drop: -1, airPlat: -1, act: '', chaseAt: 0 };
     this.mobs = []; this.uid = 0;
     this.kills = 0; this.killsBy = {}; this.dmgOut = 0; this.dmgIn = 0; this.crits = 0; this.deaths = 0;
     this.auto = opts.auto !== false;
@@ -114,7 +114,7 @@ export class SideFight {
     let pk = 0;
     for (const o of this.mobs) if (o !== m && o.plat === m.plat && Math.abs(o.x - m.x) <= A.packR && ++pk >= A.packMax) break;
     c -= pk * A.packMs + (m.angry ? A.angryMs : 0);
-    return c + (m.kind === 'boss' ? -1e6 : 0);
+    return c + (m.kind === 'boss' ? -1e6 : m.kind === 'elite' ? -A.eliteMs : 0);   // v856 정예 먼저 — 뽑기로 부른 정예가 딴 층에서 2분까지 기다리던 것
   }
   // 자동 표적: 고르기 · 붙들기(hysteresis) · 포기 — 반환은 지금 표적
   autoTarget(tgt) {
@@ -127,8 +127,17 @@ export class SideFight {
       const b = this.pickTarget();
       if (b && b !== tgt && (near(b) || this.autoCost(b) < this.autoCost(tgt) - A.switchMs)) tgt = b, this.setTarget(b);
     }
-    if (!tgt) { tgt = this.pickTarget(); if (!tgt) { for (const m of this.mobs) m.skipUntil = 0; tgt = this.pickTarget(); } this.setTarget(tgt); }
+    if (!tgt) {
+      const won = H.won, d = this.def; H.won = 0; tgt = this.pickTarget(); if (!tgt) { for (const m of this.mobs) m.skipUntil = 0; tgt = this.pickTarget(); } this.setTarget(tgt);
+      if (won && tgt && !near(tgt) && !d.boss && !d.dungeon && !d.wb) H.walkTo = Math.max(this.t, H.lockUntil || 0) + A.walkMs;   // v856 하나를 잡고 다음 몹이 멀면 처음 몇 걸음은 걸어서 떠난다 — 헛뜀 · 헛걸음이 없어져 빨라진 만큼(정해 둔 성장 곡선을 지키게)
+    }
     return tgt;
+  }
+  // v856 발판 끝에 다 왔고 같은 높이 다음 발판이 뛰어 닿을 거리(leap)면 그 발판으로 뛴다 — 전엔 걸어 나가 떨어졌다가 다시 올라왔다
+  leapTo(dir) {
+    const H = this.hero, L = this.def.map.plats, p = L[H.plat]; if ((dir > 0 ? p.x1 - H.x : H.x - p.x0) > 260 || (H.spd || 0) < 1000) return false;
+    let to = -1, bg = AUTO.leap; L.forEach((q, i) => { const gap = dir > 0 ? q.x0 - p.x1 : p.x0 - q.x1; if (q.y === p.y && gap > 0 && gap <= bg) { bg = gap; to = i; } });
+    if (to < 0) return false; H.airPlat = to; return true;
   }
   // 같은 발판 먼 표적 쪽으로 이미 다 달리고 있으면 회피로 좁힌다 — 일반 사냥만(두목 · 던전 · 두목 몹이 있으면 회피를 아낀다)
   autoDash(tgt, dir) {
@@ -171,11 +180,14 @@ export class SideFight {
       tgt = this.autoTarget(tgt);
       if (tgt) {
         const dy = tgt.y - H.y, dx = tgt.x - H.x;
+        // v856 공중 — 뛰어오르던 발판 위에 머문다(표적만 보고 날다 발판을 지나쳐 떨어지던 것)
+        const ap = H.plat < 0 ? map.plats[H.airPlat] : null;
+        if (ap && tgt.y >= ap.y - SAME_Y) { const ax = Math.max(ap.x0 + 400, Math.min(ap.x1 - 400, tgt.x)) - H.x; if (Math.abs(ax) > AUTO.airGap) dir = Math.sign(ax); }
         // 같은 층: 사거리 90% 밖이면 다가가기 시작해 60% 안까지 들어가서 선다(경계에서 가다 서다 떨지 않게) — v628 원거리는 RANGED.stand(72%)에서
-        if (Math.abs(dy) <= SAME_Y) {
+        else if (Math.abs(dy) <= SAME_Y) {
           if (Math.abs(dx) > J.range * 0.9) H.closing = true;
           if (H.closing && Math.abs(dx) <= J.range * (rg ? RANGED.stand : 0.6)) H.closing = false;
-          if (H.closing) dir = Math.sign(dx);
+          if (H.closing) { dir = Math.sign(dx); if (H.plat > 0 && tgt.plat !== H.plat && this.leapTo(dir)) jump = true; }
         }
         else if (dy > 0 && H.plat >= 0) {
           // 위로: 지금 자리 위에 오를 발판이 있으면 뛰고, 없으면 표적 쪽으로 걸어간다
@@ -187,12 +199,13 @@ export class SideFight {
           const keep = ups.find((p) => map.plats.indexOf(p) === H.upPlat);
           if (keep && best && keep !== best.p) { const k = upC(keep); if (k.c < best.c + AUTO.upKeep) best = k; }
           if (best) H.upPlat = map.plats.indexOf(best.p);
-          if (best && H.x >= best.p.x0 + 200 && H.x <= best.p.x1 - 200) jump = true;
+          if (best && H.x >= best.p.x0 + 200 && H.x <= best.p.x1 - 200) { jump = true; H.airPlat = H.upPlat; }
           else if (best) dir = Math.sign(best.cx - H.x) || 1;
           else dir = Math.sign(dx) || 1;
         } else if (dy < 0 && H.plat > 0) {
           down = true;
-        } else dir = Math.sign(dx) || 1;
+        } else if (H.plat >= 0) dir = Math.sign(dx) || 1;
+        else if (Math.abs(dx) > AUTO.airGap) dir = Math.sign(dx);   // v856 떨어지는 중 표적이 거의 바로 아래면 그대로(0.1초마다 좌우로 떨던 것)
       }
       // v505 자동이면 두목 패턴의 붉은 범위 안에서 가까운 쪽 밖으로 비킨다(수동은 직접 피해야 한다)
       if (this.autoDodge) for (const m of this.mobs) {
@@ -223,14 +236,15 @@ export class SideFight {
     // v507 달리기는 0.14초에 걸쳐 빨라지고 0.1초에 걸쳐 멈춘다(뚝 떠나고 뚝 서지 않게)
     if (dir) { if (H.mdir !== dir) { H.spd = H.mdir === -dir ? 200 : (H.spd || 0); H.mdir = dir; } H.spd = Math.min(1000, (H.spd || 0) + 360); H.face = dir; }
     else H.spd = Math.max(0, (H.spd || 0) - 500);
+    if (this.auto && H.walkTo > this.t && H.plat >= 0 && !dodge) H.spd = Math.min(H.spd, AUTO.walkX);
     if (H.spd > 0 && H.mdir) { H.x = Math.max(200, Math.min(map.w - 200, H.x + Math.round((H.mdir * RUN * DT * H.spd) / 1000))); H.act = 'run'; }
     if (this.t < (H.dashUntil || 0) + TICK_MS && this.t > (H.dashAt ?? -1)) { H.x = Math.max(200, Math.min(map.w - 200, H.x + H.dashDir * Math.round((DASH.dist * TICK_MS) / DASH.ms))); H.act = 'dash'; }   // v546
     if (hop) { H.x = Math.max(200, Math.min(map.w - 200, H.hopX0 + H.hopDir * Math.round(H.hopLen * Math.max(0, Math.min(1, (this.t - H.hopAt - RANGED.hop.wind) / RANGED.hop.ms))))); H.act = 'hop'; }   // v628 웅크렸다(wind) 뛴다 · 무적 없음
     if (H.plat >= 0) {
       const p = map.plats[H.plat];
       if (jump) { H.vy = JUMP_V; H.drop = H.plat; H.plat = -1; H.act = 'jump'; }
-      else if (down && H.plat > 0) { H.drop = H.plat; H.plat = -1; H.vy = 0; }
-      else if (H.x < p.x0 || H.x > p.x1) { H.drop = -1; H.plat = -1; H.vy = 0; }   // 발판 끝에서 떨어짐
+      else if (down && H.plat > 0) { H.drop = H.plat; H.plat = H.airPlat = -1; H.vy = 0; }
+      else if (H.x < p.x0 || H.x > p.x1) { H.drop = -1; H.plat = H.airPlat = -1; H.vy = 0; }   // 발판 끝에서 떨어짐
     }
     if (H.plat < 0) {
       const y0 = H.y;
@@ -463,7 +477,7 @@ export class SideFight {
       this.events.push(['kill', this.t, m.id, m.kind, this.t - m.bornAt]);
       this.killHeal();   // v635 기질
       this.mobs = this.mobs.filter((x) => x !== m);
-      if (this.hero.target === m.id) this.hero.target = -1;
+      if (this.hero.target === m.id) { this.hero.target = -1; this.hero.won = 1; }
     }
     if (m.hp > 0 && !skill.pal && JOBS[this.hero.job].range >= RANGED.minRange) this.rgPush(m, skill, hitNo);   // v628
   }

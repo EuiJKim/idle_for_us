@@ -1,10 +1,10 @@
 // 앱 껍데기를 캐시해 오프라인에서도 열리게 한다. 온라인이면 항상 새 파일을 먼저 받는다.
-const CACHE = 'ifu-v853';
+const CACHE = 'ifu-v857';
 const SHELL = [
   './', 'index.html', 'pc.html', 's2.html', 'install.html', 'icons/qr-install.png', 'css/style.css', 'manifest.webmanifest',
   'js/big.js', 'js/data.js', 'js/battle.js', 'js/operator.js', 'js/savecode.js', 'js/art2.js', 'js/headanchor.js', 'js/femhead.js', 'js/fmt.js', 'js/firebase-config.js',
   // v524 새 시즌이 첫 화면 — 코드는 미리 받는다
-  'js/s2/battle/damage.js', 'js/s2/battle/ref.js', 'js/s2/battle/room.js', 'js/s2/battle/side.js', 'js/s2/content/dungeon.js', 'js/s2/content/idle.js', 'js/s2/content/offline.js', 'js/s2/core/clock.js', 'js/s2/core/cost.js', 'js/s2/core/expr.js', 'js/s2/core/fixed.js', 'js/s2/core/quest.js', 'js/s2/core/rng.js', 'js/s2/core/roller.js', 'js/s2/core/save.js', 'js/s2/core/stats.js', 'js/s2/game.js', 'js/s2/gear/gacha.js', 'js/s2/gear/gear.js', 'js/s2/grow/collect.js', 'js/s2/grow/realm.js', 'js/s2/hero/hero.js', 'js/s2/online/guild.js', 'js/s2/online/power.js', 'js/s2/online/pvp.js', 'js/s2/online/wboss.js', 'js/s2/tables/chapters.js', 'js/s2/tables/chboss.js', 'js/s2/tables/attend.js', 'js/s2/tables/titles.js', 'js/s2/tables/news.js', 'js/s2/tables/collnames.js', 'js/s2/tables/shop.js', 'js/s2/tables/uiicons.js', 'js/s2/tables/pass.js', 'js/s2/tables/relicfield.js', 'js/s2/tables/bosslore.js', 'js/s2/tables/bounty.js', 'js/s2/tables/matinfo.js', 'js/s2/tables/stdsrc.js', 'js/s2/grow/pulse.js', 'js/s2/core/wish.js', 'js/s2/tables/mail.js', 'js/s2/tables/exchange.js', 'js/s2/tables/traits.js', 'js/s2/tables/fest.js', 'js/s2/tables/char.js', 'js/s2/tables/content.js', 'js/s2/tables/economy.js', 'js/s2/tables/exp.js', 'js/s2/tables/exp_next.js', 'js/s2/tables/gear.js', 'js/s2/tables/gearstat.js', 'js/s2/tables/kit.js', 'js/s2/tables/missions.js', 'js/s2/tables/mobs.js', 'js/s2/tables/online.js', 'js/s2/tables/option.js', 'js/s2/tables/progress.js', 'js/s2/tables/s5.js', 'js/s2/tables/skills.js', 'js/s2/tables/star.js', 'js/s2/tables/std.js', 'js/s2/tables/version.js', 'js/s2/ui/app.js', 'js/s2/ui/advfx.js', 'js/s2/ui/pomove.js', 'js/s2/ui/scene.js', 'js/s2/ui/beast.js', 'js/s2/ui/arm.js', 'js/s2/ui/look.js', 'js/s2/ui/net.js', 'js/s2/ui/sound.js', 'js/s2/ui/stat.js',
+  'js/s2/battle/damage.js', 'js/s2/battle/ref.js', 'js/s2/battle/room.js', 'js/s2/battle/side.js', 'js/s2/content/dungeon.js', 'js/s2/content/idle.js', 'js/s2/content/offline.js', 'js/s2/core/clock.js', 'js/s2/core/cost.js', 'js/s2/core/expr.js', 'js/s2/core/fixed.js', 'js/s2/core/quest.js', 'js/s2/core/rng.js', 'js/s2/core/roller.js', 'js/s2/core/save.js', 'js/s2/core/stats.js', 'js/s2/game.js', 'js/s2/gear/gacha.js', 'js/s2/gear/gear.js', 'js/s2/grow/collect.js', 'js/s2/grow/realm.js', 'js/s2/hero/hero.js', 'js/s2/online/guild.js', 'js/s2/online/power.js', 'js/s2/online/pvp.js', 'js/s2/online/wboss.js', 'js/s2/tables/chapters.js', 'js/s2/tables/chboss.js', 'js/s2/tables/attend.js', 'js/s2/tables/titles.js', 'js/s2/tables/news.js', 'js/s2/tables/collnames.js', 'js/s2/tables/shop.js', 'js/s2/tables/uiicons.js', 'js/s2/tables/pass.js', 'js/s2/tables/relicfield.js', 'js/s2/tables/bosslore.js', 'js/s2/tables/bounty.js', 'js/s2/tables/matinfo.js', 'js/s2/tables/stdsrc.js', 'js/s2/grow/pulse.js', 'js/s2/core/wish.js', 'js/s2/tables/mail.js', 'js/s2/tables/exchange.js', 'js/s2/tables/traits.js', 'js/s2/tables/fest.js', 'js/s2/tables/char.js', 'js/s2/tables/content.js', 'js/s2/tables/economy.js', 'js/s2/tables/exp.js', 'js/s2/tables/exp_next.js', 'js/s2/tables/gear.js', 'js/s2/tables/gearstat.js', 'js/s2/tables/kit.js', 'js/s2/tables/missions.js', 'js/s2/tables/mobs.js', 'js/s2/tables/online.js', 'js/s2/tables/option.js', 'js/s2/tables/progress.js', 'js/s2/tables/s5.js', 'js/s2/tables/skills.js', 'js/s2/tables/star.js', 'js/s2/tables/std.js', 'js/s2/tables/version.js', 'js/s2/ui/app.js', 'js/s2/ui/advfx.js', 'js/s2/ui/pomove.js', 'js/s2/ui/scene.js', 'js/s2/ui/beast.js', 'js/s2/ui/arm.js', 'js/s2/ui/look.js', 'js/s2/ui/net.js', 'js/s2/ui/sound.js', 'js/s2/ui/stat.js', 'js/s2/ui/capnote.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 
   'js/art.js', 'js/fx.js', 'js/pose.js', 'js/skillfx.js', 'js/skillfx_class.js', 'js/skillfx_majon.js', 'js/world/wdata.js', 'js/world/wmobs.js', 'js/world/wdgn.js', 'js/world/wland.js', 'js/world/wgear.js', 'js/world/wmasters_data.js', 'js/world/wline.js', 'js/world/wimprint.js', 'js/obstacles.js', 'js/jobart.js', 'js/creatures.js', 'js/crbox.js', 'js/mountfx.js', 'js/mergebox.js', 'js/appmode.js', 'js/bossfx.js', 
   'art/ui/frame.png',
@@ -179,6 +179,27 @@ async function carryArt(olds) {
 // 화면에서 '지금 받기'를 누르면 기다리던 워커를 바로 올린다
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// v854 방치 보상이 다 차면 알림 하나 — 설정에서 켠 사람만(js/s2/ui/capnote.js가 마지막으로 본 때를 IndexedDB에 적는다). 서버 없이, 브라우저가 하루 한두 번 깨울 때 셈한다
+const noteDb = (fn) => new Promise((ok, no) => {
+  const r = indexedDB.open('ifu-note', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const d = r.result, t = d.transaction('kv', 'readwrite'), q = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; };
+});
+async function capCheck(now = Date.now()) {
+  const S = await noteDb((s) => s.get('cap')); if (!S || !S.on || S.told === S.at) return '';   // 한 번 비울 때 한 번만
+  const h = Math.floor((now - S.at) / 3600e3); if (h < S.from) return '';
+  if ((await self.clients.matchAll({ type: 'window' })).some((c) => c.visibilityState === 'visible')) return '';
+  const full = h >= S.cap, title = full ? '방치 보상이 다 찼어요' : `방치 보상 ${h}시간 몫이 쌓였어요`;
+  await noteDb((s) => s.put({ ...S, told: S.at }, 'cap'));
+  await self.registration.showNotification(title, { body: full ? `${S.cap}시간 몫이 기다려요 — 받으면 다시 쌓여요` : `${S.cap}시간까지 쌓여요`, tag: 'cap', icon: 'icons/icon-192.png', lang: 'ko' });
+  return title;
+}
+self.addEventListener('periodicsync', (e) => { if (e.tag === 'cap') e.waitUntil(capCheck().catch(() => {})); });
+self.addEventListener('message', (e) => { if (e.data && e.data.type === 'CAP') e.waitUntil(capCheck().catch(() => {})); });
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => { const w = L.find((x) => !/\/classic\.html/.test(x.url)); return w ? w.focus() : self.clients.openWindow('./'); }).catch(() => {}));
 });
 
 self.addEventListener('activate', (e) => {

@@ -2386,7 +2386,8 @@ console.log('\n=== v632 자동 움직임(표적 값 · 붙들기 · 포기 시�
   ok(avg('turns') <= 18 && avg('rev') <= 15, '자동: 분당 돌아섬 18번 · 가던 길 뒤집기 15번 아래(다섯 직업 × Lv 1 · 60 · 150 평균, 예전 24.6 · 20.8)', `돌아섬 ${avg('turns').toFixed(1)} · 뒤집기 ${avg('rev').toFixed(1)}`);
   ok(avg('give') <= 0.2 && R.every((r) => r.give <= 0.7), '자동: 쫓다 포기는 거의 없다(분당 0.2 아래 · 예전 0.84 — 먼 표적은 닿을 만한 시간을 준다)', avg('give').toFixed(2));
   ok(R.every((r) => r.idleS <= 0.5), '자동: 몹이 있는데 할 일 없이 서 있는 시간 — 분당 0.5초 아래(무공 쓰는 제자리 빼고)', Math.max(...R.map((r) => r.idleS)).toFixed(2));
-  ok(avg('kpm') >= 26 && avg('kpm') <= 32.5, '자동: 분당 처치 평균은 예전(29.2)에서 조금만 — 26~32.5', avg('kpm').toFixed(1));
+  // v856 헛뜀 · 틈에서 떨어지기가 없어져 이 방(몹이 단단한 자리)에선 5% 늘었다(33.4) — 실제 사냥 셈은 +1~2%
+  ok(avg('kpm') >= 26 && avg('kpm') <= 34.5, '자동: 분당 처치 평균은 예전(29.2)에서 조금만 — 26~34.5', avg('kpm').toFixed(1));
   ok(R.filter((r) => r.job === 'bow' || r.job === 'mage').every((r) => r.hops > 0), '자동: 원거리는 붙으면 여전히 뒤로 뛴다(v628)', R.filter((r) => r.job === 'bow' || r.job === 'mage').map((r) => r.hops).join(','));
   ok(R.some((r) => r.dashes > 0), '자동: 같은 발판 먼 표적은 회피로 좁힌다(일반 사냥)', R.map((r) => r.dashes).join(','));
   ok(watch('sword', 60, 1030, 3, 1).dg === watch('sword', 60, 1030, 3, 1).dg && watch('bow', 60, 1030, 3, 1).dg === watch('bow', 60, 1030, 3, 1).dg, '자동 움직임도 같은 씨앗 = 같은 결과(근접 · 원거리)');
@@ -2407,6 +2408,38 @@ console.log('\n=== v632 자동 움직임(표적 값 · 붙들기 · 포기 시�
   const M = new SideFight(room(60), refPlayer(60, 'sword'), 5, { auto: false }); M.run(4000);
   const N = new SideFight(room(60), refPlayer(60, 'sword'), 5); N.famState.a.keep = 0; N.mobs = []; N.spawn('a', { p: 0, x: N.hero.x + 15000 }); N.run(4000);
   ok(!B.events.some((e) => e[0] === 'dash') && !M.events.some((e) => e[0] === 'dash') && N.events.some((e) => e[0] === 'dash'), '두목전 · 수동에선 저절로 회피 안 씀(일반 사냥만)', `${B.autoDashes || 0} · ${M.autoDashes || 0} · ${N.autoDashes || 0}`);
+}
+
+console.log('\n=== v856 자동 움직임 — 공중에서 떨지 않는다 · 같은 높이 틈은 뛰어 건넌다 ===');
+{
+  const SD = await import('../js/s2/battle/side.js'), { JOBS } = await import('../js/s2/tables/char.js');
+  const room = (L, map) => ({ lv: L, map, fams: { a: { mobs: [{ lv: L, kind: 'mob', w: 1 }], keep: 18, coolMs: 1000 } } });
+  // 다섯 직업 × Lv 20 · 60 · 4분 — 공중에서 좌우로 뒤집기 · 0.6초 안에 도로 돌아서기(분당). 고치기 전 같은 재기: 5 · 4쯤
+  let air = 0, quick = 0, n = 0;
+  for (const job of ['sword', 'spear', 'fist', 'bow', 'mage']) for (const L of [20, 60]) {
+    const F = new SD.SideFight(room(L, SD.makeSideMap(1060)), refPlayer(L, job), 7), H = F.hero; let face = H.face, lt = -1e9, md0 = 0; n += 4;
+    for (let i = 0; i < 4800; i++) { const x0 = H.x, p0 = H.plat; F.step(); if (H.face !== face) { if (F.t - lt < 600) quick++; face = H.face; lt = F.t; } const md = Math.sign(H.x - x0); if (md && md0 && md !== md0 && H.act !== 'hop' && H.plat < 0 && p0 < 0) air++; if (md) md0 = md; }
+  }
+  ok(air / n <= 2.4 && quick / n <= 1.4, '자동: 공중에서 좌우로 떨지 않는다 · 돌아섰다 바로 도로 돌아서는 일이 드물다(분당 2.4 · 1.4 아래)', `${(air / n).toFixed(1)} · ${(quick / n).toFixed(1)}`);
+  // 표적 하나만 두고 닿을 때까지 — 가장 낮았던 높이 · 걸린 시간 · 뛰었다가 같은 높이로 도로 떨어진 횟수
+  const go = (map, from, to, job = 'sword') => { const F = new SD.SideFight(room(60, map), refPlayer(60, job), 5), H = F.hero; F.famState.a.keep = 0; F.mobs = []; H.x = from[0]; H.plat = from[1]; H.y = map.plats[from[1]].y; F.spawn('a', { p: to[1], x: to[0] }); const m = F.mobs[0]; let low = 1e9, miss = 0, jy = null;
+    while (F.t < 20000 && !(Math.abs(m.y - H.y) <= SD.SAME_Y && Math.abs(m.x - H.x) <= JOBS[job].range && H.plat >= 0)) { const p0 = H.plat, y0 = H.y, x0 = H.x; F.step(); low = Math.min(low, H.y); if (p0 >= 0 && H.plat < 0 && H.vy > 0) jy = [y0, p0]; if (p0 < 0 && H.plat >= 0 && jy) { if (H.y <= jy[0] && (H.plat === jy[1] || H.y < jy[0])) miss++; jy = null; } } return { low, t: F.t, miss }; };
+  const two = (gap) => ({ w: 26000, h: 9000, plats: [{ x0: 0, x1: 26000, y: 0 }, { x0: 2000, x1: 10000, y: 2300 }, { x0: 10000 + gap, x1: 18000 + gap, y: 2300 }], spots: [{ p: 0, x: 1200 }] });
+  const A = [1800, 2600, 3300].map((gap) => go(two(gap), [5000, 1], [13500 + gap, 2])), Aw = go(two(2600), [14600, 2], [3500, 1]), B = go(two(5200), [5000, 1], [18700, 2]);
+  ok(A.every((r) => r.low === 2300 && r.t < 4500) && Aw.low === 2300, '같은 높이 발판 사이 1.8~3.3m 틈은 끝에서 뛰어 건넌다(양쪽 다 · 땅으로 떨어지지 않는다)', JSON.stringify([...A, Aw].map((r) => [r.low, r.t])));
+  ok(B.low === 0 && B.t < 9000, '못 닿을 틈(5.2m)은 내려갔다가 올라가서라도 닿는다', JSON.stringify(B));
+  // 두 층 위 표적 — 한 층 위 발판에 올라선다(전엔 표적 쪽으로 날다 발판을 지나쳐 땅으로 떨어지고 다시 뛰었다)
+  const up2 = { w: 26000, h: 9000, plats: [{ x0: 0, x1: 26000, y: 0 }, { x0: 2000, x1: 9000, y: 2300 }, { x0: 7500, x1: 17000, y: 4600 }], spots: [{ p: 0, x: 1200 }] }, U = go(up2, [8000, 0], [15000, 2]);
+  ok(U.miss === 0 && U.t < 6000, '두 층 위 표적 — 헛뛰지 않고 한 층씩 오른다', JSON.stringify(U));
+  // 정예 먼저 — 조금 더 먼 정예(2.5초 안쪽 차이)를 먼저 찾아간다 · 아주 멀면 가는 길의 몹부터. 뽑기로 부른 정예가 곧 잡힌다(여러 씨앗)
+  const pick = (far) => { const F = new SD.SideFight(room(60, SD.makeSideMap(1060)), refPlayer(60, 'sword'), 5), H = F.hero; F.famState.a.keep = 0; F.mobs = []; F.spawn('a', { p: 0, x: H.x + 3000 }); F.spawn('a', { p: 0, x: H.x + far }); F.mobs[0].x = H.x + 3000; F.mobs[1].x = H.x + far; F.mobs[1].kind = 'elite'; return F.pickTarget() === F.mobs[1]; };
+  ok(pick(9000) && !pick(15500), '정예 먼저 — 2.5초 더 걸리는 데까지', [pick(9000), pick(15500)].join());
+  // 잡은 뒤 다음 몹이 멀면 처음 0.9초는 걸어서(초속 1.7m) 떠난다 — 서 있지는 않는다 · 두목전은 바로 뛴다
+  const leave = (boss) => { const D = room(60, SD.makeSideMap(1060)); if (boss) D.boss = true; const F = new SD.SideFight(D, refPlayer(60, 'sword'), 5), H = F.hero; F.famState.a.keep = 0; F.mobs = []; for (const x of [3900, 12900]) F.spawn('a', { p: 0, x }); H.plat = 0; H.y = 0; H.x = H.px = 3000; F.mobs.forEach((m, i) => { m.x = [3900, 12900][i]; m.st.spd = 0; m.hp = i ? 1e9 : 1; });
+    let kl = -1, st = -1, x0 = 0; for (let i = 0; i < 200; i++) { F.step(); F.events = []; if (kl < 0 && F.kills) { kl = F.t; x0 = H.x; } if (kl >= 0 && st < 0 && H.x !== x0) st = F.t; if (st >= 0 && F.t >= st + 700) return [st - kl, Math.abs(H.x - x0)]; } return [-1, 0]; };
+  const lv = [leave(false), leave(true)]; ok(lv[0][0] >= 0 && lv[0][0] <= 500 && lv[0][1] > 700 && lv[0][1] < 1700 && lv[1][1] > 2300, '하나를 잡고 다음 몹이 멀면 처음 몇 걸음은 걸어서 떠난다(서 있지 않는다) · 두목전에서는 바로 뛴다', JSON.stringify(lv));
+  const waitE = []; for (const job of ['spear', 'sword', 'bow']) for (let sd = 1; sd <= 8; sd++) { let T = 1.7999e12; const g = new Game(newGame(job, T, sd), T), wait = (k) => { for (let i = 0; i < k; i++) { T += 1000; g.tick(T); g.hunt(1000); } }; g.tick(T); wait(20); g.claimGuide(); g.pullGear(10, true); g.claimGuide(); g.claimGuide(); let s = 0; while (!g.S.q.guide.g5?.done && s < 200) { wait(1); s++; } waitE.push(s); }
+  waitE.sort((a, b) => a - b); ok(waitE[12] <= 16 && waitE[18] <= 32 && waitE.filter((x) => x > 40).length <= 4, '첫 뽑기로 부른 정예 — 절반은 16초, 넷 중 셋은 32초 안에 잡는다(24판)', waitE.join());
 }
 
 console.log('\n=== v634 뜻대로 굴리기 · 전투력 미리보기 ===');
@@ -2828,12 +2861,14 @@ console.log('\n=== v628 원거리(궁사 · 술사) — 뒤로 뛰기 · 화살 
   ok(all.every((r) => r.badHop === 0), '뛰기는 늘 발판 안 — 내려설 자리는 발판 끝에서 0.3m 안쪽 · 뛰는 동안 발판을 벗어나지 않음', all.map((r) => r.badHop).join(','));
   ok(all.every((r) => r.badMob === 0) && B1.every((r) => r.kb > 50) && M1s.every((r) => r.slow > 50 && r.kb === 0) && B1.every((r) => r.slow === 0), '밀려도 몹은 제 발판 안 · 궁사는 밀고 술사는 느리게(서로 섞이지 않음)', `밀림 ${B1.map((r) => r.kb).join('/')} · 느려진 틱 ${M1.slow}`);
   // 같은 레벨 기준 무인 — 분당 처치는 그대로(±5%) · 받는 피해는 줄어듦
-  const rate = (job) => { let k0 = 0, k1 = 0, d0 = 0, d1 = 0; for (const L of [45, 90]) for (let sd = 1; sd <= 3; sd++) { const a = off(() => new SideFight(sideRoom(L, sd, { n: 18, coolMs: 1000 }), refPlayer(L, job), sd * 13 + 5).run(180000)), b = new SideFight(sideRoom(L, sd, { n: 18, coolMs: 1000 }), refPlayer(L, job), sd * 13 + 5).run(180000); k0 += a.kills; k1 += b.kills; d0 += a.dmgIn; d1 += b.dmgIn; } return { x: k1 / k0, h: d1 / d0 }; };
+  // v856 씨앗 셋이면 ±3.5%씩 흔들려 ±5% 한도에 걸렸다(술사 1.061) — 씨앗 여덟으로(열둘로 재면 술사 1.014 · 궁사 0.978)
+  const rate = (job) => { let k0 = 0, k1 = 0, d0 = 0, d1 = 0; for (const L of [45, 90]) for (let sd = 1; sd <= 8; sd++) { const a = off(() => new SideFight(sideRoom(L, sd, { n: 18, coolMs: 1000 }), refPlayer(L, job), sd * 13 + 5).run(180000)), b = new SideFight(sideRoom(L, sd, { n: 18, coolMs: 1000 }), refPlayer(L, job), sd * 13 + 5).run(180000); k0 += a.kills; k1 += b.kills; d0 += a.dmgIn; d1 += b.dmgIn; } return { x: k1 / k0, h: d1 / d0 }; };
   const rb = rate('bow'), rm = rate('mage');
-  ok(Math.abs(rb.x - 1) <= 0.05 && Math.abs(rm.x - 1) <= 0.05 && rb.h < 0.8 && rm.h < 0.9, '같은 조건 분당 처치 그대로(±5%) · 받는 피해 ↓ — Lv45 · 90 씨앗 셋', `궁사 처치 ×${rb.x.toFixed(3)} 피해 ×${rb.h.toFixed(2)} · 술사 처치 ×${rm.x.toFixed(3)} 피해 ×${rm.h.toFixed(2)}`);
+  ok(Math.abs(rb.x - 1) <= 0.05 && Math.abs(rm.x - 1) <= 0.05 && rb.h < 0.8 && rm.h < 0.9, '같은 조건 분당 처치 그대로(±5%) · 받는 피해 ↓ — Lv45 · 90 씨앗 여덟', `궁사 처치 ×${rb.x.toFixed(3)} 피해 ×${rb.h.toFixed(2)} · 술사 처치 ×${rm.x.toFixed(3)} 피해 ×${rm.h.toFixed(2)}`);
   // 근접 셋은 그대로 — 켜든 끄든 같은 사건 흐름(난수 · 위치 하나도 안 바뀜)
   //   지문은 v627 엔진(원거리 손대기 전)으로 잰 값 — 근접 싸움을 일부러 바꾸면 여기도 새로 잰다(v632 자동 움직임으로 새로 잼 · v650 근접 2차 무공부터 닿는 거리 밑 — Lv 90 셋만 새로)
-  const GOLD = { 'sword:30:2': '4ff6c032:59:420108', 'sword:90:5': '91b1af0f:62:17430791', 'spear:30:2': '1684c9a:57:391263', 'spear:90:5': '838530c7:60:17316177', 'fist:30:2': '2c48a84c:56:430104', 'fist:90:5': 'bdfd596e:54:15767084' };
+  //   v856 공중 · 틈 · 정예 먼저 · 잡은 뒤 처음 몇 걸음은 걷기로 새로 잼
+  const GOLD = { 'sword:30:2': '4d4a3b28:60:414857', 'sword:90:5': '7123cff1:60:17022251', 'spear:30:2': '491b5c5e:61:415158', 'spear:90:5': '39401392:56:16280584', 'fist:30:2': 'ae7e8522:53:398209', 'fist:90:5': '444838bd:57:16749352' };
   const dg = (job, L, sd) => new SideFight(sideRoom(L, sd, { n: 18, coolMs: 1000 }), refPlayer(L, job), sd).run(120000).digest();
   const mel = ['sword', 'spear', 'fist'].flatMap((j) => [[30, 2], [90, 5]].map(([L, sd]) => [`${j}:${L}:${sd}`, dg(j, L, sd), off(() => dg(j, L, sd))]));
   ok(mel.every(([k, a, b]) => a === b && a === GOLD[k]), '근접(검객 · 창수 · 권사)은 그대로 — v627 엔진과 같은 사건 흐름 · 켜든 끄든 같음', mel.filter(([k, a, b]) => a !== b || a !== GOLD[k]).map((x) => `${x[0]} ${x[1]}`).join(' '));
