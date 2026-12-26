@@ -6,7 +6,7 @@ import { pay, gain, canPay } from './core/cost.js';
 import { QuestBook } from './core/quest.js';
 import { Hero, newHero, trNeed, TR_EACH } from './hero/hero.js';
 import { SideFight, makeSideMap } from './battle/side.js';
-import { makeMob, refDps, FARM_AOE } from './battle/ref.js';
+import { makeMob, refDps, FARM_AOE, bossSlope } from './battle/ref.js';
 import { youngX, mobExp, KILLS_PER_MIN, STD_ROOM } from './tables/exp.js';
 import { goldPerMob, SHARD_PER_TICKET, enhCost } from './tables/gearstat.js';
 import { LEVEL_MAX, JOB_LV, STAGE_MAX, STAGE_END } from './tables/progress.js';
@@ -821,7 +821,7 @@ export class Game {
     const F = new SideFight(def, this.fighter(), this.rng.u32(), { auto: this.S.auto !== false, autoDodge: this.S.dodge !== false });
     F.spawn('b', { p: 0, x: chb ? Math.round(CB.arena.w * 0.72) : 9000 });
     for (const m of F.mobs) {
-      m.hp = Math.round(m.hp * (chb ? CB.hpX : STAGE_BOSS_HP_X)); m.st = { ...m.st, hp: m.hp };
+      m.hp = Math.round(m.hp * (chb ? CB.hpX : STAGE_BOSS_HP_X) * bossSlope(L)); m.st = { ...m.st, hp: m.hp };   // v844 비탈
       if (chb) { const D = CHBOSS[ch]; m.cb = { ch, pats: D.pats, phase: 0, gg: 0 }; m.name = D.name; }
     }
     F.limitMs = chb ? CB.limitMs : STAGE_BOSS_MS;

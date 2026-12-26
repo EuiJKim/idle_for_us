@@ -4109,5 +4109,19 @@ console.log('\n=== v843 한 번에 키우기 — 자동 성장이 하는 일을 
   { const p = (o) => { const g = mk('sword', 11, 85, 90); g.S.hero.adv = Math.max(g.S.hero.adv, 3); g.dirtyStats = true; const P0 = g.pathState(); if (!P0.open) return null; o ? g.growAll() : g.autoGrow({ daily: false }); return !!g.pathState().cur; }; ok(p(true) === false && p(false) === true, '갈래 고르기는 사람 몫 — 단추로는 안 고르고, 자동 성장은 전처럼 고른다', JSON.stringify([p(true), p(false)])); }
   { let bad = 0, n = 0; for (const star of [0, 9, 10, 12, 14, 15, 16, 19, 20, 25]) for (const o of [{}, { noDown: true }, { noBreak: true }, { noDown: true, noBreak: true }, { scroll: true }]) { const W = { gold: 1e15, 'item:restore': 50 }, S0 = { ...W }, G = { slots: { x: { star, broken: 0, pity: 0, enh: 0 } } }, q = starPrice(star, 60, o); starForce(G, 'x', new Rng(5), W, 60, o); n++; for (const k of ['gold', 'item:restore']) if (S0[k] - W[k] !== q.cost.filter((c) => c.k === k).reduce((z, c) => z + c.n, 0)) bad++; } ok(!bad && n === 50, '성혼 값 셈(starPrice)이 실제로 빠지는 은자 · 주문서와 같다', `${n}가지 · 어긋남 ${bad}`); }
 }
+console.log('\n=== v844 두목 체력의 비탈 — 한 칸에 두 배로 뛰던 120칸 ===');
+{
+  const T0 = 1.8e12, { makeMob, bossSlope, SLOPE } = await import('../js/s2/battle/ref.js'), { STAGE_BOSS_HP_X } = await import('../js/s2/game.js'), { CB } = await import('../js/s2/tables/chboss.js'), JOBS5 = ['sword', 'spear', 'fist', 'bow', 'mage'];
+  const raw = (n, j = 'sword') => makeMob(n, 'boss', 0, j).st.hp, eased = (n, j) => raw(n, j) * bossSlope(n), N = []; for (let n = 1; n <= 400; n++) N.push(n);
+  const on = N.filter((n) => bossSlope(n) < 1), end = on.at(-1);
+  ok(raw(120) / raw(119) > 1.9 && on[0] === SLOPE.from && on.length === end - SLOPE.from + 1 && end < 150, '비탈은 120칸부터 원래 체력을 따라잡을 때까지만 — 그 앞뒤 칸은 그대로 · 원래보다 무거운 칸은 없다', JSON.stringify([on[0], end, +bossSlope(120).toFixed(2), +bossSlope(end).toFixed(2)]));
+  ok(N.every((n) => bossSlope(n) > 0 && bossSlope(n) <= 1) && [0, -3, NaN, undefined].every((n) => bossSlope(n) === 1), '배수는 늘 0보다 크고 1 이하 · 이상한 칸은 1');
+  { const w = JOBS5.map((j) => Math.max(...N.filter((n) => n >= SLOPE.from && n <= end + 1).map((n) => eased(n, j) / eased(n - 1, j)))); ok(w.every((x) => x < 1.065), '직업 다섯 — 120칸부터 어느 칸도 앞 칸보다 6.5% 넘게 단단해지지 않는다(전엔 두 배)', w.map((x) => x.toFixed(3)).join(' ')); }
+  { const g = new Game(newGame('bow', T0, 3), T0); g.addExp(EX.cumExp(90)); g.tick(T0); const mk = (L, ch, ex) => g.makeBoss(L, !!ch, ch, ex).mobs.find((m) => m.kind === 'boss'), b = (L) => makeMob(L, 'boss', 0, 'bow').st, near = (x, y) => Math.abs(x - y) <= 1;
+    const a = mk(121), c = mk(120, 12), r = mk(120, 12, { raid: 1 }), q = mk(120, 12, { raid: 1, practice: 1 }), z = mk(119), o = mk(60, 6);
+    ok(near(a.st.hp, b(121).hp * STAGE_BOSS_HP_X * bossSlope(121)) && a.hp === a.st.hp && near(c.st.hp, b(120).hp * CB.hpX * bossSlope(120)) && r.st.hp === c.st.hp && q.st.hp === c.st.hp && near(z.st.hp, b(119).hp * STAGE_BOSS_HP_X) && near(o.st.hp, b(60).hp * CB.hpX), '칸 두목 · 장 두목 · 토벌 · 연습이 같은 체력(들판에서 이긴 두목이 토벌에서 두 배로 단단하지 않게)', JSON.stringify([a.st.hp, c.st.hp, z.st.hp]));
+    ok(a.st.atk === b(121).atk && c.st.atk === b(120).atk && a.st.def === b(121).def, '공격 · 방어는 그대로 — 체력만'); }
+  { const h = (n) => makeMob(n, 'mob', 0, 'sword').st.hp; ok(h(120) / h(119) > 1.4 && JSON.stringify(makeMob(130, 'boss')) === JSON.stringify(makeMob(130, 'boss')), '들판 몹 · 다른 콘텐츠의 두목 몸(makeMob)은 그대로 — 벌이가 빨라지지 않는다', (h(120) / h(119)).toFixed(2)); }
+}
 console.log(`\n${fail === 0 ? '전부 통과' : `문제 ${fail}건`}\n`);
 process.exit(fail ? 1 : 0);

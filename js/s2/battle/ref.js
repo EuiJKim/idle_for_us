@@ -53,3 +53,17 @@ export function makeMob(L, kind = 'mob', tier = 0, job = 'sword') {
   mob.atkMs = kind === 'boss' ? 1600 : 1500;
   return mob;
 }
+// v844 두목 체력의 비탈 — 몹 체력은 「그 레벨 기준 무인」이 정하는데, 기준 무인이 마지막 전직을 하는 Lv 120에서 두목이 한 칸에 두 배로 단단해졌다(119 → 120칸 ×1.99 · 그 앞뒤는 칸마다 +2~3%).
+//   그 칸에 닿는 사람은 Lv 90쯤이라(전직은 30레벨 뒤) 하루 다섯 번 들어오는 봇 여섯이 모두 120칸에서 4~7일을 섰다.
+//   from칸부터는 앞 칸보다 up배까지만 무거워지고, 원래 체력을 따라잡으면(147칸) 그 뒤로는 그대로 — 늘 원래보다 가볍거나 같고, 그 뒤 칸에 닿는 날은 달라지지 않는다.
+//   칸 두목 · 장 두목(토벌 · 연습 포함)의 체력에만 쓴다. 들판 몹 · 던전 · 탑 · 강호행 · 동행 · 월드보스는 그대로(벌이와 레벨이 빨라지지 않게)
+export const SLOPE = { from: 120, up: 1.05 };
+let slopeT = null;
+export function bossSlope(n) {
+  if (!(n >= SLOPE.from)) return 1;
+  if (!slopeT) {   // 한 번만 셈 — 직업마다 다른 폭은 1.1% 안이라 검사 몸으로
+    slopeT = new Map(); const raw = (k) => makeMob(k, 'boss', 0, 'sword').st.hp; let e = raw(SLOPE.from - 1);
+    for (let k = SLOPE.from; k <= LEVEL_MAX; k++) { const r = raw(k); e *= SLOPE.up; if (e >= r) break; slopeT.set(k, e / r); }
+  }
+  return slopeT.get(n) ?? 1;
+}
