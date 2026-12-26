@@ -217,6 +217,7 @@ export function stageWipe(cx, W, H, q, o) {   // q: 지난 초 · o: { title, su
     if (o.calm) { cx.fillStyle = `rgba(0,0,0,${0.85 * Math.max(0, 1 - q / 0.35)})`; cx.fillRect(0, 0, W, H); }
     else { const D = Math.hypot(W, H), r = D * (q / 0.5) ** 1.7, g = cx.createRadialGradient(o.x, o.y, r * 0.72, o.x, o.y, r + 34); g.addColorStop(0, 'rgba(6,5,8,0)'); g.addColorStop(1, `rgba(6,5,8,${0.94 - 0.3 * (q / 0.5)})`); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
   }
+  if (!o.title) { cx.restore(); return; }   // v850 이름은 등장 컷 · 던전 띠가 따로 보인다 — 먹붓 띠는 겹쳐 그리지 않는다
   const bw = Math.min(W * 0.64, 560), bh = Math.min(92, bw * 0.17), x0 = (W - bw) / 2, cy = H * (o.boss ? 0.48 : 0.345), inn = eo((q - 0.06) / 0.3), out = eo((q - (WIPE_S - 0.34)) / 0.34) ** 1.4;
   if (inn > 0 && out < 1) { cx.save(); cx.beginPath(); cx.rect(x0 + bw * out, cy - bh, bw * (inn - out), bh * 2); cx.clip(); cx.globalAlpha = 0.92; cx.drawImage(brushArt(o.boss ? '#4d0812' : '#0c0a0e'), x0, cy - bh / 2, bw, bh); cx.restore(); }
   cx.textAlign = 'center'; cx.lineJoin = 'round'; const fade = 1 - eo((q - (WIPE_S - 0.4)) / 0.22);

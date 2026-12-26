@@ -3780,7 +3780,7 @@ function paintHud() {
   ch2.classList.toggle('hidden', !boss && !dgs); if (!boss) ch2.classList.remove('chb'); document.body.classList.toggle('bossing', boss || !!dgs); ch2.classList.toggle('dg', !!dgs); $('dg-leave').classList.toggle('hidden', !dgs && !g.bossFight?.def.raid);   // 두목전엔 길잡이 카드를 숨겨 두목 막대에 눈이 가게   // 두목전일 때만(평소 진행은 위 가운데 막대)
   wbHud(dgs?.type === 'wboss');
   if (dgs) {
-    $('contest-title').textContent = dgs.title;
+    $('contest-st').textContent = ''; $('contest-title').classList.remove('ep'); $('contest-title').textContent = dgs.title;
     $('contest-fill').style.width = `${dgs.p * 100}%`; $('contest-pct').textContent = `${Math.floor(dgs.p * 100)}%`;
     $('contest-sub').textContent = dgs.type === 'wboss' ? dgs.label.replace(/^피해 \d+ · /, '') : `${dgs.label.replace(/\d{5,}/g, (n) => unit(+n))} · 남은 ${Math.ceil(dgs.leftMs / 1000)}초`;   // v712 월드보스는 피해(큰 수) · 시간(고리)이 이미 보인다
     sgHud(dgs.sg);   // v636 기세동 기세 막대
@@ -3788,14 +3788,15 @@ function paintHud() {
     sgHud(null);
     const B = g.bossFight, bm = B.mobs.find((m) => m.kind === 'boss');
     const bp = bm ? Math.max(0, bm.hp / bm.st.hp) : 0;
-    $('contest-title').textContent = `${bm ? mobName(bm, z, chapterOf(T.idx)) : '두목'}`;
+    $('contest-st').textContent = B.def.raid ? '' : `${ch}장 ${st}칸`;   // v850 진행 줄이 숨는 동안 몇 칸인지는 여기서
+    $('contest-title').classList.toggle('ep', !!bm?.cb); if (!bm?.cb) $('contest-title').textContent = `${bm ? mobName(bm, z, chapterOf(T.idx)) : '두목'}`;
     $('contest-fill').style.width = `${bp * 100}%`; $('contest-pct').textContent = `${Math.ceil(bp * 100)}%`;   // v519 두목 체력 막대
     const cb = bm?.cb; ch2.classList.toggle('chb', !!cb);
     if (cb) {   // v532 장 두목: 막대 세 줄(줄마다 빛깔) · ×남은 줄 · 무력화 게이지 · 국면
       const bars = CB.bars, left = bp * bars, cur = Math.max(1, Math.ceil(left - 1e-9)), part = left - (cur - 1);
       $('contest-fill').style.width = `${Math.max(0, Math.min(1, part)) * 100}%`; ch2.dataset.bar = String(cur);
       $('contest-pct').textContent = `×${cur} · ${Math.ceil(bp * 100)}%`;
-      $('contest-title').textContent = `${CHBOSS[cb.ch].name} — ${CHBOSS[cb.ch].title}`;
+      { const D = CHBOSS[cb.ch], e = $('contest-title'); if (e.textContent !== `${D.name} — ${D.title}`) e.innerHTML = `${esc(D.name)}<i> — ${esc(D.title)}</i>`; }
       const stun = bm.stunUntil > B.t;
       $('cb-gg').style.width = `${stun ? 100 : cb.gg / 10}%`; $('cb-gg').parentNode.classList.toggle('stun', stun);
       $('cb-ph').textContent = stun ? '기절!' : ['', '분노', '필살'][cb.phase];
@@ -5866,6 +5867,7 @@ function draw() {
   if (opt.shake && zp > 0) { const [zx, zy] = P(lx(F.hero), ly(F.hero) + 900), zz = 1 + zp; cx.translate(zx, zy); cx.scale(zz, zz); cx.translate(-zx, -zy); }
   poCam(cx, P, lx(F.hero), ly(F.hero), t);   // v628 무공 카메라 — 4 · 5차 모으며 당김 · 3차+ 내지를 때 툭(r13-pose)
   const ch = chapterOf(zLv); preloadChapter(ch, performance.now() > 20000); preloadMobs(ch);   // v846 들어온 첫 20초는 지금 장의 그림부터(다음 장은 그 뒤)
+  { const T = g.stage(); for (const n of [T.idx, T.top]) if (n % 10 === 9 || n % 10 === 0) chbImg(chapterOf(n)); }   // v850 장 두목 등장 그림 — 9칸부터 미리(전엔 싸움이 시작돼야 불러서 처음 만날 땐 그림 없이 이름만 떴다)
   if (g.farming()) { const c3 = chapterOf(g.stage().top); if (c3 !== ch) { preloadChapter(c3); preloadMobs(c3); } }   // v838 사냥 칸 → 최고 칸은 한 번에 여러 칸 — 장이 바뀌어도 그림이 먼저 와 있게
   if (held) { const c2 = chapterOf(g.zoneLv()); if (c2 !== ch) { preloadChapter(c2); preloadMobs(c2); } }   // 넘어갈 장 그림은 붙잡아 둔 동안 미리 불러 둔다
   drawPaintedBack(cx, W, Hh, ch, camX * s, z, camY * s);
@@ -5890,7 +5892,7 @@ function draw() {
     const pb = $('pbuf'), left2 = (H.perfUntil || 0) - F.t; if (pb) { const v = left2 > 0 && (g.bossFight || g.dg); pb.classList.toggle('hidden', !v); if (v) pb.textContent = `피해 ×${DASH.buffX} · ${(left2 / 1000).toFixed(1)}초`; } }   // v546 회피 단추 — 두목 · 던전 싸움에서만 · 쿨타임 그늘
   heroRun = H.act === 'run' || (H.px !== undefined && H.px !== H.x && H.plat >= 0) ? 6 : Math.max(0, heroRun - 1);
   if (rgFrame(F)) heroRun = 0;   // v628 뒤로 뛰는 동안은 달리기 몸짓 없음
-  if (F !== lastFight) { if (lastFight) { stageFadeAt = t; const T2 = g.stage(); stageBoss = !!g.bossFight; stageBanner = g.bossFight ? '두목전' : `Stage ${((T2.idx - 1) % 10) + 1}/10`; const bm = stageBoss && F.mobs.find((m) => m.kind === 'boss'); stageSub = bm ? mobName(bm, z, ch) : document.getElementById('chap')?.textContent || ''; } lastFight = F; firstSeen.clear(); lastNext.clear(); atkAt.clear(); hpLag.clear(); corpses.length = 0; mobHit.clear(); mobCrit.clear(); impacts.length = 0; debris.length = 0; shocks.length = 0; mobSk.clear(); }   // 싸움이 바뀌면(두목전 · 칸 이동) 몹 번호가 새로 시작
+  if (F !== lastFight) { if (lastFight) { stageFadeAt = t; const T2 = g.stage(); stageBoss = !!g.bossFight; stageBanner = g.dg || g.bossFight?.def?.chb ? '' : g.bossFight ? '두목전' : `Stage ${((T2.idx - 1) % 10) + 1}/10`; const bm = stageBoss && F.mobs.find((m) => m.kind === 'boss'); stageSub = bm ? mobName(bm, z, ch) : document.getElementById('chap')?.textContent || ''; } lastFight = F; firstSeen.clear(); lastNext.clear(); atkAt.clear(); hpLag.clear(); corpses.length = 0; mobHit.clear(); mobCrit.clear(); impacts.length = 0; debris.length = 0; shocks.length = 0; mobSk.clear(); }   // 싸움이 바뀌면(두목전 · 칸 이동) 몹 번호가 새로 시작
   // 쓰러지는 몹(처치된 뒤 0.5초) — 뒤로 넘어가며 흐려지고 가라앉는다
   drawShocks(cx, P, k, t);
   klCorpses(cx, P, s, k, t, W, Hh, z, ch, sc, ts, F);   // v628 날려보내기(두목 · 그래픽 낮음은 예전처럼 넘어지며 흐려짐)
@@ -6127,7 +6129,7 @@ function draw() {
   }
   if (scQ > 0) sceneFront(cx, W, Hh, P(0, 0)[1], ch, ts, camX * s, k, scQ);   // v791 앞쪽 흐린 잎 · 꽃잎(글자보다 뒤)
   // 큰 피해 숫자 — 위로 쌓이며 떠오름
-  if (t - nhAt > 900) { nhAt = t; numHud.length = 0; const bt = $('battle').getBoundingClientRect(); for (const id of NUM_HUD) { const e = $(id); if (e && e.offsetParent !== null && !e.classList.contains('hidden')) numHud.push(klRect(e, bt)); } }   // v848 화면 위쪽 칸들의 자리 — 1초에 한 번
+  if (t - nhAt > 900) { nhAt = t; numHud.length = 0; const bt = $('battle').getBoundingClientRect(), be = document.querySelector('.cbban'); if (be) { const X = cv.clientWidth / 2, Y = cv.clientHeight * 0.46, w = be.offsetWidth / 2, h = be.offsetHeight / 2; numHud.push({ l: X - w, r: X + w, t: Y - h, b: Y + h }); } for (const id of NUM_HUD) { const e = $(id); if (e && e.offsetParent !== null && !e.classList.contains('hidden')) numHud.push(klRect(e, bt)); } }   // v848 화면 위쪽 칸들의 자리 — 1초에 한 번
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i], a = (t - f.at) / 1000;
     if (a > 1) { floats.splice(i, 1); continue; }
@@ -6683,8 +6685,8 @@ function chbIntro(ch) {
   const D = CHBOSS[ch]; if (!D) return;
   for (const o of document.querySelectorAll('.chbin')) o.remove();
   const d = document.createElement('div'); d.className = 'chbin'; d.style.setProperty('--c', D.col);
-  const im = chbImg(ch);
-  d.innerHTML = `<div class="cb-bg"></div>${im ? `<img src="${im.src}" alt="${esc(D.name)}">` : ''}<div class="cb-t"><small>${ch}장 · 장 두목</small><b>${esc(D.name)}</b><span>${esc(D.title)}</span></div>`;
+  d.innerHTML = `<div class="cb-bg"></div><img src="art/s2/chb/chb${ch}.webp" alt="${esc(D.name)}"><div class="cb-t"><small>${ch}장 · 장 두목</small><b>${esc(D.name)}</b><span>${esc(D.title)}</span></div>`;
+  d.querySelector('img').onerror = (e) => e.target.remove();   // 그림이 늦게 오면 오는 대로 뜬다(v850)
   $('battle').append(d); freezeUntil = now() + 1500; setTimeout(() => d.remove(), 2000); play('rare', 5); buzz(120);
 }
 function wbIntro() {
@@ -6735,7 +6737,7 @@ function jbBanner(n) {
 function chbBanner(big, small, kind) {
   for (const o of document.querySelectorAll('.cbban')) o.remove();
   const d = document.createElement('div'); d.className = `cbban ${kind}`; d.innerHTML = `<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}`;
-  $('battle').append(d); setTimeout(() => d.remove(), kind === 'win' ? 1600 : 1300);
+  $('battle').append(d); nhAt = -1e9; setTimeout(() => d.remove(), kind === 'win' ? 1600 : 1300);   // nhAt: 이 글 뒤로 지나는 피해 숫자를 바로 옅게(v850)
 }
 function dgBanner(title, st) {
   for (const o of document.querySelectorAll('.dgban')) o.remove();
@@ -7399,7 +7401,7 @@ window.__s2 = { get g() { return g; }, late: () => lateT, pwT: (from, to) => { c
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다
 Object.assign(window.__s2, { bfPop, lvbPop, paintBf, paintLvb, opt });   // v634 단약 · 성장 봇짐 시험 손잡이
 Object.assign(window.__s2, { idlPop, paintIdl, navDots });   // v636 방치 쌓임 · 점 셋 시험 손잡이
-Object.assign(window.__s2, { runeT: (at, j) => runeAt(seedOf(at), j), wipeT: (title, sub, boss) => { stageFadeAt = now(); stageBanner = title; stageSub = sub; stageBoss = !!boss; }, scSt, tellT: (id, q) => tells.set(id, { at: now(), ...q }) });   // v791
+Object.assign(window.__s2, { bannerT: () => ({ title: stageBanner, sub: stageSub, at: stageFadeAt }), runeT: (at, j) => runeAt(seedOf(at), j), wipeT: (title, sub, boss) => { stageFadeAt = now(); stageBanner = title; stageSub = sub; stageBoss = !!boss; }, scSt, tellT: (id, q) => tells.set(id, { at: now(), ...q }) });   // v791
 Object.assign(window.__s2, { talkT: { world: (l) => { worldState.msgs = l; worldPaint(); }, guild: (l) => { guildState.msgs = l; }, gHtml: () => chatHtml() } });   // v809
 Object.assign(window.__s2, { bugNote, bugErrs });   // v810
 Object.assign(window.__s2, { repCheck });   // v813

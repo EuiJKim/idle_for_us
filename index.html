@@ -270,11 +270,15 @@
     #btn-boss:not(.ready) { animation: none; background: rgba(58,20,22,.86); border-color: rgba(255,180,168,.45); color: #ffd9d2; }   /* v838 더 강해져야 하는 동안 — 누를 수는 있지만 재촉하지 않는다 */
     #btn-boss.ready { animation: pts-glow 1.4s ease-in-out infinite; }
     /* v519 두목전 — 위 가운데에 큰 두목 막대(이름 · 체력 % · 남은 초) */
-    #contest-hud { top: calc(var(--st) + 46px); z-index: 20; width: min(440px, 52vw); padding: 5px 12px 6px; border-radius: 12px; background: rgba(30,6,6,.82); border: 1px solid rgba(248,113,113,.55); text-align: left; font-size: 11.5px; line-height: 1.35; min-width: 0; white-space: normal; }
+    /* v850 맨 위로 — 전엔 진행 줄(같은 체력을 한 번 더 보여 주던) 아래 칸이라 두목 얼굴을 가렸다. 폭은 왼쪽 얼굴 상자와 오른쪽 메뉴 사이(--chw) */
+    body.bossing #tc { display: none; }
+    #contest-hud { --chw: calc(100% - var(--sl) - var(--sr) - 462px); top: var(--st); z-index: 20; box-sizing: border-box; width: min(460px, var(--chw)); padding: 4px 12px 5px; border-radius: 12px; background: rgba(30,6,6,.82); border: 1px solid rgba(248,113,113,.55); text-align: left; font-size: 11.5px; line-height: 1.35; min-width: 0; white-space: normal; }
     #contest-hud .ch-h { display: flex; align-items: center; gap: 6px; }
     .rt .coin.x { background: linear-gradient(180deg, #d9f99d, #84cc16); border-radius: 6px; } .rt .coin.st { background: url(art/s2/ui/stone.webp) center/contain no-repeat; border-radius: 0; }
     #dg-leave { margin-left: auto; pointer-events: auto; font: inherit; font-size: 11px; padding: 3px 9px; min-height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.35); color: #fff; } #contest-hud #contest-pct { margin-left: 4px; } #contest-hud.dg { background: rgba(8,22,40,.85); border-color: rgba(125,190,255,.55); } #contest-hud.dg .ic { color: #93c5fd; } #contest-hud.dg #contest-fill { background: linear-gradient(90deg, #3b82f6, #93c5fd); } #contest-hud .ch-h .ic { width: 16px; height: 16px; color: #fca5a5; }
-    #contest-title { flex: 1; font-size: 13px; font-weight: 800; color: #fff; } #contest-pct { font-weight: 800; color: #fecaca; font-variant-numeric: tabular-nums; }
+    #contest-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #contest-title i { font-style: normal; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.8); } #contest-pct { flex: none; font-weight: 800; color: #fecaca; font-variant-numeric: tabular-nums; }
+    #contest-title.ep { white-space: normal; height: 18px; line-height: 18px; } #contest-title.ep i { display: inline-block; white-space: nowrap; }   /* 별호는 자리가 모자라면 둘째 줄로 밀려 통째로 숨는다(잘린 글이 안 보이게) */
+    #contest-st { flex: none; font-size: 11px; font-weight: 800; color: #ffd56a; } #contest-st:empty { display: none; }
     #contest-bar { position: relative; height: 10px; margin: 4px 0 3px; border-radius: 999px; background: rgba(0,0,0,.6); overflow: hidden; border: 1px solid rgba(255,255,255,.15); }
     #contest-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(180deg, #ff6b6b, #b91c1c); transition: width .2s; }
     #contest-trail { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #fff; transition: background-color .18s; }
@@ -286,7 +290,7 @@
     #contest-pop { display: none; position: absolute; top: -1px; bottom: -1px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px 3px #ffe9a8; }
     #contest-pop.on { display: block; animation: cb-pop .42s ease-out both; }
     @keyframes cb-pop { 0% { transform: scale(7, 1.6); opacity: 1; } 35% { transform: scale(1.6, 1.3); opacity: 1; } 100% { transform: scale(1, 1); opacity: 0; } }
-    #contest-sub { color: rgba(255,255,255,.7); font-size: 11px; } #contest-hud.over #contest-sub { color: #ffd56a; font-weight: 700; }   /* v840 연장전 */
+    #contest-sub { color: rgba(255,255,255,.7); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #contest-hud.over #contest-sub { color: #ffd56a; font-weight: 700; }   /* v840 연장전 */
     /* v636 기세동 — 기세 막대(처치마다 1단 · 끝 50단) */
     #sg-row { display: none; align-items: center; gap: 6px; margin: 1px 0 2px; } #contest-hud.sg #sg-row { display: flex; }
     #sg-n { flex: none; min-width: 58px; font-size: 11.5px; font-weight: 900; color: #fdba74; font-variant-numeric: tabular-nums; }
@@ -894,7 +898,7 @@
     #cb-row { display: none; align-items: center; gap: 6px; margin-top: 3px; } #contest-hud.chb #cb-row { display: flex; }
     #cb-ph { font-weight: 900; color: #fca5a5; min-width: 30px; font-size: 11px; } #cb-ggb { flex: 1; height: 5px; border-radius: 999px; background: rgba(0,0,0,.5); overflow: hidden; } #cb-gg { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a5b4fc, #e0e7ff); transition: width .2s; }
     #cb-ggb.stun #cb-gg { background: linear-gradient(90deg, #fde68a, #fff); animation: fgthrob .2s infinite alternate; }
-    #contest-hud.chb { width: min(520px, 60vw); border-color: rgba(250,204,21,.7); background: rgba(30,10,4,.88); } html.rot #contest-hud.chb { width: min(520px, 60vh); }
+    #contest-hud.chb { width: min(520px, var(--chw)); border-color: rgba(250,204,21,.7); background: rgba(30,10,4,.88); }
     #contest-hud.chb #contest-bar { height: 10px; background: #3f1d1d; }
     #contest-hud.chb[data-bar="3"] #contest-fill { background: linear-gradient(90deg, #dc2626, #f87171); } #contest-hud.chb[data-bar="2"] #contest-fill { background: linear-gradient(90deg, #ea580c, #fb923c); } #contest-hud.chb[data-bar="1"] #contest-fill { background: linear-gradient(90deg, #ca8a04, #fde047); }
     #contest-hud.chb[data-bar="3"] #contest-bar { background: #7c2d12; } #contest-hud.chb[data-bar="2"] #contest-bar { background: #713f12; }
@@ -908,6 +912,8 @@
     @keyframes cbslide { from { transform: translateX(60%) scale(1.15); opacity: 0; } to { transform: none; opacity: 1; } } @keyframes cbwipe { from { transform: translateX(-100%); } to { transform: none; } }
     @keyframes cbtxt { from { transform: translate(-40px, -50%); opacity: 0; } to { transform: translateY(-50%); opacity: 1; } } @keyframes cbfade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
     .cbban { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 35; pointer-events: none; text-align: center; animation: dgban 1.3s ease forwards; text-shadow: 0 3px 10px #000; }
+    .cbban::before { content: ''; position: absolute; z-index: -1; inset: -16px -54px; background: radial-gradient(closest-side, rgba(12,5,8,.72), rgba(12,5,8,.42) 58%, transparent); }
+    .cbban b, .cbban span { white-space: nowrap; } html.w600 .cbban.win b { font-size: 36px; }
     .cbban b { display: block; font-size: 34px; font-weight: 900; color: #fca5a5; letter-spacing: .08em; } .cbban span { font-size: 13px; color: #fff; }
     /* v826 칸 클리어 띠 — Stage 줄 바로 아래 한 줄(방치 칩 자리 · 그동안 칩은 숨김) · 싸움을 가리지 않고 누를 수도 없다 · 폭이 #tc보다 넓으면 왼쪽 끝을 맞춘다 */
     .sband { position: absolute; left: 0; right: 0; top: calc(100% + 5px); width: max-content; margin: 0 auto; box-sizing: border-box; z-index: 1; pointer-events: none; display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 12px; border-radius: 999px; white-space: nowrap; background: rgba(12,9,6,.84); border: 1px solid rgba(232,200,122,.6); box-shadow: 0 3px 12px rgba(0,0,0,.45); animation: sband 2.4s ease forwards; }
@@ -1074,7 +1080,6 @@
     /* v520 보상 은자 알 · 은자 칸 톡 */
     .coinfly { position: absolute; z-index: 40; width: 16px; height: 16px; pointer-events: none; }
     .cur-pill.bump { animation: bump .35s ease-out; } @keyframes bump { 40% { transform: scale(1.18); } }
-    html.rot #contest-hud { width: min(440px, 52vh); }
     /* v519 잠긴 무공 칸 · 레벨업 */
     .sk.locked { border-style: solid; border-color: rgba(255,255,255,.12); background: rgba(0,0,0,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
     #slots > .sk.far { display: none; }   /* v817 잠긴 칸은 다음에 열릴 하나만 */
@@ -1763,7 +1768,10 @@
     html.h420 #qc, html.h420 #nx, html.h420 .fate-chip { top: calc(var(--st) + 68px); }
     html.h420 .dpsm { left: auto; right: var(--sr); top: calc(var(--st) + 52px) !important; }
     /* 두목 막대는 은자 칸 아래에서 시작(은자가 길면 겹쳤다) */
-    html.h500 #contest-hud { top: calc(var(--st) + 60px); }
+    html.w800 #contest-hud { --chw: calc(100% - var(--sl) - var(--sr) - 420px); }
+    html.w720 #contest-hud { left: calc(var(--sl) + 180px); transform: none; --chw: calc(100% - var(--sl) - var(--sr) - 385px); padding: 4px 9px 5px; } html.w720 #contest-hud.wbf .wb-dmg small { display: none; } html.w720 #contest-hud.wbf .wb-dmg b { font-size: 18px; } html.w720 body.bossing #tl .cur-pill + .cur-pill { display: none; }   /* v850 아주 좁으면 얼굴 상자 옆에 붙인다(진행 줄과 같은 자리) */
+    html.w600 #contest-hud .ch-h .ic, html.w600 #contest-hud #contest-st { display: none; }
+    html.w600 #contest-hud.dg, html.w560 #contest-hud { left: 50%; transform: translateX(-50%); top: calc(var(--st) + 60px); --chw: 56%; }   /* 나가기 단추까지는 안 들어가는 폭 — 전처럼 아래 칸 */
     /* 손 조작 단추(◀ ▼ ▶)가 보이면 알림 글은 그 오른쪽으로 */
     body:has(#pad:not(.hidden)) #loglines { left: calc(var(--sl) + 198px); max-width: 30%; }
     html.h340 #loglines div:nth-child(n+2) { display: none; }
@@ -2456,7 +2464,7 @@
       <div id="loglines"></div>
       <button id="btn-boss" class="hidden">두목 도전</button>
       <div id="lootbox"></div>
-      <div id="contest-hud" class="hidden"><div class="ch-h"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l4 3 4-6 4 6 4-3-2 11H6z"/></svg><b id="contest-title"></b><span id="contest-pct"></span><button id="dg-leave" class="hidden">나가기</button></div><div id="contest-bar"><i id="contest-trail"></i><i id="contest-fill"></i><i class="ntk" style="left:25%"></i><i class="ntk" style="left:50%"></i><i class="ntk" style="left:75%"></i><i id="contest-pop"></i></div><div id="cb-row"><span id="cb-ph"></span><div id="cb-ggb"><i id="cb-gg"></i></div></div><div id="sg-row"><b id="sg-n"></b><div id="sg-bar"><i id="sg-fill"></i></div><span id="sg-p"></span></div><div id="contest-sub"></div></div>
+      <div id="contest-hud" class="hidden"><div class="ch-h"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l4 3 4-6 4 6 4-3-2 11H6z"/></svg><span id="contest-st"></span><b id="contest-title"></b><span id="contest-pct"></span><button id="dg-leave" class="hidden">나가기</button></div><div id="contest-bar"><i id="contest-trail"></i><i id="contest-fill"></i><i class="ntk" style="left:25%"></i><i class="ntk" style="left:50%"></i><i class="ntk" style="left:75%"></i><i id="contest-pop"></i></div><div id="cb-row"><span id="cb-ph"></span><div id="cb-ggb"><i id="cb-gg"></i></div></div><div id="sg-row"><b id="sg-n"></b><div id="sg-bar"><i id="sg-fill"></i></div><span id="sg-p"></span></div><div id="contest-sub"></div></div>
       <div id="me">
         <div class="me-h"><b id="me-lv">Lv.1</b><span id="me-nm">무명</span></div>
         <div class="bar hp"><i id="hp-trail"></i><i id="hp-fill"></i><span id="hp-txt">HP 0 / 0</span></div>
