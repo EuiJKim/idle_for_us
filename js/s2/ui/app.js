@@ -1039,6 +1039,10 @@ function socialDots(put) {
     const TR = guildState.train; if (TR && !g.gtrainState().got && Object.values(TR.pts || {}).reduce((a, b) => a + b, 0) >= GTRAIN.perMember * G.memberIds.length) put('rival:2', 'red');
   }
 }
+function treeOpen(left) {   // v849 남은 점수로 올릴 수 있는 무공 강화 칸이 있나 — 끼운 무공만 · 점수 · 단 문턱 · 상한
+  const K = g.hero.kitState();
+  return K.slots.some((id) => { const sk = id && skillById(id), nd = K.tree?.[id] || {}; if (!sk || !K.lv[id]) return false; const sp = g.hero.treeSpent(id); return treeOf(sk).some((x) => x.pts <= left && (nd[x.n] || 0) < x.max && sp >= TREE_GATE[x.tier]); });
+}
 function dotSubs() {
   const S = g.S, h = g.hero, W = S.wallet, D = {}, curK = open ? keysOf() : [];   // v815 합친 칸은 그 칸의 묶음 모두가 「보고 있는 것」
   const put = (key, lv, sig, sk = key) => {   // sk: 한 칸에 알릴 것이 둘이면 본 기록을 따로(v683)
@@ -1050,7 +1054,7 @@ function dotSubs() {
   let kitUp = 0;
   try { const K = h.kitState(); for (const id of Object.keys(K.lv)) { const sk = skillById(id); if (sk && h.canKitUp(id) && (W.gold || 0) >= kitCost(K.lv[id], sk.tier)[0].n) kitUp++; } } catch { /* 없음 */ }
   if (kitUp) put('hero:1', 'gold', `${kitUp}`);
-  const tree = g.treePts?.().left || 0; if (tree > 0) put('hero:4', 'gold', `${tree}`);
+  const tree = g.treePts?.().left || 0; if (tree > 0 && treeOpen(tree)) put('hero:4', 'gold', `${tree}`);
   if (h.canAdvance?.()) put('hero:3', 'gold', `${S.hero.adv || 0}`);
   { const P = g.pathState?.(); if (P && P.open && !P.cur) put('hero:3', 'gold', 'path'); }   // v642 갈래를 아직 안 골랐다
   // 장비 — 뽑기권 10장↑(할 수 있는 것) · 저절로 새로 낀 장비(새 것)
@@ -4703,7 +4707,7 @@ const baTierNow = () => (opt.gfx === 'low' ? 0 : advOf(g.S));
 const baE = (a) => 1 - (1 - a) * (1 - a) * (1 - a);
 const baPush = (o) => { if (baFx.length >= BA_CAP) baFx.shift(); baFx.push(o); };
 const baTints = new Map();
-function baTint(path, col) {   // 흰 그림(art/fx)을 차수 빛깔로 물들인 작은 판(긴 변 256px) — (그림 · 빛깔)마다 한 번만
+function baTint(path, col) {   // 흰 그림(art/s2/fx/w-*)을 차수 빛깔로 물들인 작은 판(긴 변 256px) — (그림 · 빛깔)마다 한 번만
   const key = path + col; let c2 = baTints.get(key); if (c2) return c2;
   const im = oldImg(path); if (!im) return null;
   const sc = Math.min(1, 256 / Math.max(im.width, im.height)); c2 = document.createElement('canvas'); c2.width = Math.max(1, Math.round(im.width * sc)); c2.height = Math.max(1, Math.round(im.height * sc));
@@ -4788,7 +4792,7 @@ function baSwing(c, hx, hy, k, face, t) {
 function baSw(c, f, a, P, k) {
   const T = f.T, pal = advPal(f.job, T), S = ADV_S[T], [sx, sy] = P(f.x, f.y), [tx, ty] = P(f.tx, f.ty);
   if (f.job === 'sword') {
-    const im = baTint('art/fx/fx-slash.png', pal.c); if (!im) return; const w = 120 * k * (1 + (S - 1) * 0.45);   // 크기는 조금만 키운다(표적이 가리지 않게)
+    const im = baTint('art/s2/fx/w-slash.webp', pal.c); if (!im) return; const w = 120 * k * (1 + (S - 1) * 0.45);   // 크기는 조금만 키운다(표적이 가리지 않게)
     for (let j = T >= 5 ? 2 : T >= 3 ? 1 : 0; j >= 0; j--) {   // 3차부터 잔상 호(뒤따라 더 돌아감) — 5차는 둘
       const aj = a - j * 0.14; if (aj <= 0 || aj >= 1) continue; const ej = baE(aj), wj = w * (1 + j * 0.1);
       c.save(); c.globalCompositeOperation = j ? 'lighter' : 'source-over'; c.globalAlpha = (1 - aj) * (j ? 0.38 / j : 0.9);
@@ -4805,10 +4809,10 @@ function baSw(c, f, a, P, k) {
       if (!j) { c.globalAlpha = (1 - a) * 0.55; c.beginPath(); c.moveTo(sx + f.face * len * 0.45, y0 - hw * 2.4); c.lineTo(sx + f.face * (len + 16 * k * S), y0); c.lineTo(sx + f.face * len * 0.45, y0 + hw * 2.4); c.fill(); }
     }
     if (T >= 2) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - a) * 0.5; c.strokeStyle = pal.glow; c.lineWidth = hw * 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx + f.face * len * 0.3, sy - 42 * k); c.lineTo(sx + f.face * len, sy - 42 * k); c.stroke(); }
-    const ring = baTint('art/fx/fx-ring.png', pal.c); if (ring) { const rw = 46 * k * S * (0.5 + e); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - a; c.drawImage(ring, tx - rw / 2, sy - 42 * k - rw / 2, rw, rw); }
+    const ring = baTint('art/s2/fx/w-ring.webp', pal.c); if (ring) { const rw = 46 * k * S * (0.5 + e); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - a; c.drawImage(ring, tx - rw / 2, sy - 42 * k - rw / 2, rw, rw); }
     c.restore();
   } else if (T < 4) {
-    const im = baTint('art/fx/fx-burst.png', pal.c); if (!im) return;
+    const im = baTint('art/s2/fx/w-burst.webp', pal.c); if (!im) return;
     c.save();
     for (let j = T >= 3 ? 1 : 0; j >= 0; j--) {   // 3차: 한 박자 늦은 두 번째 충격(조금 작게 · 돌려서) — 빛깔 몸은 그대로 덮고(흰 바탕에 묻히지 않게) 가운데만 더해 밝게
       const aj = a - j * 0.18; if (aj <= 0 || aj >= 1) continue; const w = 96 * k * (1 + (S - 1) * 0.5) * (0.5 + baE(aj)) * (j ? 0.7 : 1);
@@ -4825,7 +4829,7 @@ function baImp(c, f, a, P, k) {
   c.save(); c.translate(x, y); c.globalCompositeOperation = 'lighter';
   if (T >= 2 || cr) { const r = (9 + 3 * T) * k * S * q * (0.6 + 0.6 * e), gr = c.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, pal.c2); gr.addColorStop(0.45, hexAlpha(pal.glow, 0.7)); gr.addColorStop(1, hexAlpha(pal.glow, 0)); c.globalAlpha = (1 - a) * (1 - a) * 0.75; c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }
   if (T >= 3 || cr) {   // 별 — 빛깔 몸은 덮어 그리고(흰 바탕에 묻히지 않게) 가운데만 더해 밝게
-    const im = baTint('art/fx/fx-burst.png', pal.c); if (im) { const w = (24 + 7 * T) * k * S * q * (0.55 + 0.6 * e), rot = (f.seed % 628) / 100 + a * 0.6; c.rotate(rot); c.globalCompositeOperation = 'source-over'; c.globalAlpha = (1 - a) * 0.85; c.drawImage(im, -w / 2, -w / 2, w, w); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - a) * 0.6; c.drawImage(im, -w * 0.22, -w * 0.22, w * 0.44, w * 0.44); c.rotate(-rot); }
+    const im = baTint('art/s2/fx/w-burst.webp', pal.c); if (im) { const w = (24 + 7 * T) * k * S * q * (0.55 + 0.6 * e), rot = (f.seed % 628) / 100 + a * 0.6; c.rotate(rot); c.globalCompositeOperation = 'source-over'; c.globalAlpha = (1 - a) * 0.85; c.drawImage(im, -w / 2, -w / 2, w, w); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - a) * 0.6; c.drawImage(im, -w * 0.22, -w * 0.22, w * 0.44, w * 0.44); c.rotate(-rot); }
   }
   c.lineCap = 'round';
   if (T >= 3 || cr) {   // 충격 고리(납작한 타원) — 치명은 두 겹
@@ -5073,7 +5077,7 @@ function drawSkillFx(cx, f, a, [x, y], Rpx, k, col, tier) {
     if (u) { const w = Rpx * 1.3 * (0.6 + 0.4 * ease); cx.save(); cx.globalCompositeOperation = f.soft ? 'screen' : 'lighter'; cx.globalAlpha = Math.max(0, fade) * 0.95 * (f.soft || 1); cx.drawImage(u, x + f.face * Rpx * 0.45 - w / 2, y - w * 0.82, w, w); cx.restore(); }
   }
   // 처치 고리(흰 고리를 직업 빛깔로)
-  if (f.shape === 'ring') { const r = tintImg('art/fx/fx-ring.png', col); if (r) { const w = 90 * k * (0.4 + ease); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - a; cx.translate(x, y - 2 * k); cx.scale(1, 0.4); cx.drawImage(r, -w / 2, -w / 2, w, w); cx.restore(); } return; }
+  if (f.shape === 'ring') { const r = tintImg('art/s2/fx/w-ring.webp', col); if (r) { const w = 90 * k * (0.4 + ease); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - a; cx.translate(x, y - 2 * k); cx.scale(1, 0.4); cx.drawImage(r, -w / 2, -w / 2, w, w); cx.restore(); } return; }
   // 권사 버프는 금종(金鐘)이 씌워진다
   if (f.shape === 'buff' && BUFF_ART[job]) { const b = oldImg(BUFF_ART[job]); if (b) { const w = 120 * k, h = w * b.height / b.width; cx.save(); cx.globalAlpha = (1 - a) * 0.75; cx.drawImage(b, x - w / 2, y - h * (0.9 + 0.1 * ease), w, h); cx.restore(); } }
   const im = fxImg(job, f.shape);
@@ -5320,7 +5324,7 @@ function sk2Circle(cx, T, x, y, Rpx, k, n, p, pic, adv, B, Bv, face, seed, job) 
 function sk2Rain(cx, T, x, y, Rpx, k, n, p, adv, B, face, seed, job) {
   const ms = T.ms - T.pre; if (ms < 0 || T.o >= 1) return;
   const stg = T.rel * 0.55 / (SK2_RN - 1), fall = sk2RainFall(job), s = k * B, fo = ms > T.rel ? Math.max(0, 1 - (ms - T.rel) / T.post) : 1, du = sk2Dot('#d8cbb0');
-  const fist = job === 'fist' ? oldImg(SK2_FIST) : null, fp = fist && (sk2Recol(fist, SK2_FIST, p.c, true) || fist), bolt = job === 'mage' ? tintImg('art/fx/fx-bolt.png', p.c) : null;
+  const fist = job === 'fist' ? oldImg(SK2_FIST) : null, fp = fist && (sk2Recol(fist, SK2_FIST, p.c, true) || fist), bolt = job === 'mage' ? tintImg('art/s2/fx/w-bolt.webp', p.c) : null;
   const vx = face * 70 * k, vy = 320 * k, ang = Math.atan2(-vx, vy);   // 비스듬히 앞으로(끝이 아래 앞)
   cx.save(); cx.lineCap = 'round';
   for (let j = 0; j < SK2_RN; j++) {
@@ -5477,7 +5481,7 @@ function auSp(key, w, h, paint) {   // 오라 판 — 한 번 굽고 다시 쓴�
 const AU_R = 1.5, AU_W = 128, AU_H = 146, AU_FX = 64, AU_FY = 140, AU_IB = 1.25;
 function auBody(p, n, v) {   // 4차부터 — 몸 뒤 빛깔 안개 + 불꽃 세 갈래 한 장(갈래 모양이 조금씩 다른 넷을 번갈아 · 일렁임)
   return auSp(`bd|${p.c}|${v}`, AU_W * AU_R, AU_H * AU_R, (x) => {
-    const fl = tintImg('art/fx/fx-aura.png', p.c); if (!fl) return false;
+    const fl = tintImg('art/s2/fx/w-aura.webp', p.c); if (!fl) return false;
     x.scale(AU_R, AU_R);
     const hw = 112; x.globalAlpha = Math.min(1, 0.3 * AU_IB); x.drawImage(sk2Dot(p.glow), AU_FX - hw / 2, AU_FY - 60 - hw * 0.55, hw, hw * 1.1);
     for (let j = 0; j < 3; j++) {
@@ -5491,7 +5495,7 @@ function auBody(p, n, v) {   // 4차부터 — 몸 뒤 빛깔 안개 + 불꽃 �
   });
 }
 const AU_HN = 16;   // 빛 진은 여덟 겹 무늬 — 45°를 16번에 나눠 돌린 판
-const auHalo = (p, f) => auSp(`hl|${p.c}|${f}`, 126, 126, (x, w) => { const im = tintImg('art/fx/fx-field.png', p.c); if (!im) return false; x.translate(w / 2, w / 2); x.rotate((f / AU_HN) * Math.PI / 4); x.drawImage(im, -w / 2, -w / 2, w, w); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6; x.drawImage(im, -w / 2, -w / 2, w, w); return true; });
+const auHalo = (p, f) => auSp(`hl|${p.c}|${f}`, 126, 126, (x, w) => { const im = tintImg('art/s2/fx/w-field.webp', p.c); if (!im) return false; x.translate(w / 2, w / 2); x.rotate((f / AU_HN) * Math.PI / 4); x.drawImage(im, -w / 2, -w / 2, w, w); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6; x.drawImage(im, -w / 2, -w / 2, w, w); return true; });
 const auMote = (p) => auSp(`mt|${p.c}`, 24, 24, (x) => { const gr = x.createRadialGradient(12, 12, 0, 12, 12, 12); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.22, p.c2); gr.addColorStop(0.42, p.c); gr.addColorStop(1, hexAlpha(p.c, 0)); x.fillStyle = gr; x.fillRect(0, 0, 24, 24); return true; });
 // v848 몸을 감아 오르는 띠 둘 — 양 끝이 가늘게 사라지는 부드러운 띠. 앞(front 1)과 뒤(0)를 나눠 그려 정말로 몸을 감는다(전엔 굵기가 같은 꺾은선이 뒤에만 있어 머리 위에 뭉툭한 X로 남았다)
 const AB_N = 22, abX = new Float32Array(AB_N + 1), abY = new Float32Array(AB_N + 1), abW = new Float32Array(AB_N + 1), abZ = new Float32Array(AB_N + 1);
@@ -5538,7 +5542,7 @@ function auPaint(cx, x, y, u, n, job, I, ts, fy = y, fa = 1) {   // fy · fa —
     parts += m; }
   // 5 가끔 작은 번개 — 1.3초마다 0.14초
   if (n >= 5) { const sl = Math.floor(ts / 1.3), fr = ts - sl * 1.3;
-    if (fr < 0.14) { const bl = tintImg('art/fx/fx-bolt.png', p.c2); if (bl) { const h = ((sl * 7919) % 100) / 100, sd = h < 0.5 ? -1 : 1, hh = 52 * u, ww = hh * bl.width / bl.height; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = A(1 - fr / 0.14); cx.translate(x + sd * (22 + 10 * h) * u, y - (40 + 40 * h) * u); cx.rotate(sd * (0.5 + h)); cx.drawImage(bl, -ww / 2, -hh / 2, ww, hh); cx.restore(); parts++; } } }
+    if (fr < 0.14) { const bl = tintImg('art/s2/fx/w-bolt.webp', p.c2); if (bl) { const h = ((sl * 7919) % 100) / 100, sd = h < 0.5 ? -1 : 1, hh = 52 * u, ww = hh * bl.width / bl.height; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = A(1 - fr / 0.14); cx.translate(x + sd * (22 + 10 * h) * u, y - (40 + 40 * h) * u); cx.rotate(sd * (0.5 + h)); cx.drawImage(bl, -ww / 2, -hh / 2, ww, hh); cx.restore(); parts++; } } }
   cx.restore();
   return parts;
 }
@@ -5957,7 +5961,7 @@ function draw() {
       const [sx, sy] = P(f.x, f.y), [tx, ty] = P(f.tx, f.ty), jc = JOB_COL[f.job] || '#fff', ease = 1 - Math.pow(1 - a, 3);
       cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - a;
       if (f.job === 'sword') {   // 앞으로 크게 긋는 호
-        const im = tintImg('art/fx/fx-slash.png', jc), w = 120 * k;
+        const im = tintImg('art/s2/fx/w-slash.webp', jc), w = 120 * k;
         cx.translate(sx + f.face * 34 * k, sy - 40 * k); cx.scale(f.face, 1); cx.rotate(-0.9 + ease * 1.3);
         if (im) cx.drawImage(im, -w * 0.2, -w / 2, w, w); else { cx.strokeStyle = jc; cx.lineWidth = 5 * k; cx.beginPath(); cx.arc(0, 0, 40 * k, -1, 1); cx.stroke(); }
       } else if (f.job === 'spear') {   // 창끝에서 표적까지 곧게 뻗는 찌르기
@@ -5965,9 +5969,9 @@ function draw() {
         const gr = cx.createLinearGradient(sx, 0, sx + f.face * len, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, hexAlpha(jc, 0.8)); gr.addColorStop(1, '#fff');
         cx.fillStyle = gr; cx.beginPath(); cx.moveTo(sx, y0 - 4.5 * k); cx.lineTo(sx + f.face * len, y0); cx.lineTo(sx, y0 + 4.5 * k); cx.fill();
         cx.beginPath(); cx.moveTo(sx + f.face * len * 0.45, y0 - 11 * k); cx.lineTo(sx + f.face * (len + 16 * k), y0); cx.lineTo(sx + f.face * len * 0.45, y0 + 11 * k); cx.globalAlpha = (1 - a) * 0.6; cx.fill();
-        const ring = tintImg('art/fx/fx-ring.png', jc); if (ring) { const rw = 46 * k * (0.5 + ease); cx.globalAlpha = 1 - a; cx.drawImage(ring, tx - rw / 2, y0 - rw / 2, rw, rw); }   // 창끝이 닿는 자리
+        const ring = tintImg('art/s2/fx/w-ring.webp', jc); if (ring) { const rw = 46 * k * (0.5 + ease); cx.globalAlpha = 1 - a; cx.drawImage(ring, tx - rw / 2, y0 - rw / 2, rw, rw); }   // 창끝이 닿는 자리
       } else {   // 권: 맞는 자리에 동그랗게 터지는 충격
-        const im = tintImg('art/fx/fx-burst.png', jc), w = 110 * k * (0.5 + ease);
+        const im = tintImg('art/s2/fx/w-burst.webp', jc), w = 110 * k * (0.5 + ease);
         if (im) cx.drawImage(im, tx - w / 2, ty - 50 * k - w / 2, w, w); else { cx.fillStyle = jc; cx.beginPath(); cx.arc(tx, ty - 50 * k, w / 3, 0, 7); cx.fill(); }
       }
       cx.restore(); continue;
@@ -5987,7 +5991,7 @@ function draw() {
   // 버프 중이면 발밑 기운
   if (H.buffs?.length) { cx.save(); cx.globalAlpha = 0.35 + 0.15 * Math.sin(ts * 6); cx.strokeStyle = sk2Col(H.buffs[0].id); cx.lineWidth = 3 * k; cx.beginPath(); cx.ellipse(hx, hy, 34 * k, 10 * k, 0, 0, 7); cx.stroke(); cx.restore(); }
   // 동료 공격 빛 고리 — 몹 위에(따르는 무리는 몹 뒤에 그렸다)
-  if (opt.gfx !== 'low') for (let i = 0; i < 5; i++) { const R = palRing[i]; if (!R.on) continue; R.on = false; const ring = tintImg('art/fx/fx-burst.png', PAL_COL[i]); if (!ring) continue; const w = 90 * k * (0.6 + R.q); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - R.q; cx.drawImage(ring, R.x - w / 2, R.y - w / 2, w, w); cx.restore(); }
+  if (opt.gfx !== 'low') for (let i = 0; i < 5; i++) { const R = palRing[i]; if (!R.on) continue; R.on = false; const ring = tintImg('art/s2/fx/w-burst.webp', PAL_COL[i]); if (!ring) continue; const w = 90 * k * (0.6 + R.q); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - R.q; cx.drawImage(ring, R.x - w / 2, R.y - w / 2, w, w); cx.restore(); }
   drawImpacts(cx, P, k, t);   // v600
   baDraw(cx, P, k, t);   // v628 평타 진화 — 앞 빛 · 맞은 자리(r13-basic)
   rgDraw(cx, F, P, k, s, t);   // v628
@@ -6134,7 +6138,7 @@ function draw() {
     const pop = a < 0.12 ? 0.6 + (a / 0.12) * 0.75 : a < 0.22 ? 1.35 - ((a - 0.12) / 0.1) * 0.35 : 1;
     const x = x0 + (f.drift || 0) * a * 18 * k + (f.crit && a < 0.18 ? Math.sin(a * 220) * 2.5 * k : 0);
     const fs = Math.round((f.pal ? 14 : f.crit ? 24 : 18) * k * pop);
-    if (f.crit && !f.pal && a < 0.24 && opt.gfx !== 'low') { const im = tintImg('art/fx/fx-burst.png', '#ff7ab4'); if (im) { const q = a / 0.24, w = (62 + 58 * (1 - (1 - q) ** 3)) * k; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.85 * (1 - q) ** 1.2; cx.drawImage(im, x - w * 0.75, yy - fs * 0.36 - w * 0.36, w * 1.5, w * 0.72); cx.restore(); } }   // v798 치명 숫자 뒤로 빛이 터진다
+    if (f.crit && !f.pal && a < 0.24 && opt.gfx !== 'low') { const im = tintImg('art/s2/fx/w-burst.webp', '#ff7ab4'); if (im) { const q = a / 0.24, w = (62 + 58 * (1 - (1 - q) ** 3)) * k; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.85 * (1 - q) ** 1.2; cx.drawImage(im, x - w * 0.75, yy - fs * 0.36 - w * 0.36, w * 1.5, w * 0.72); cx.restore(); } }   // v798 치명 숫자 뒤로 빛이 터진다
     const txt = f.txt ??= unitS(f.d) + (f.hits > 1 ? ` ×${f.hits}` : ''), see = numSee(x, yy, txt.length * fs * 0.3, fs);
     cx.globalAlpha = (a > 0.75 ? (1 - a) * 4 : 1) * see; cx.textAlign = 'center';
     cx.font = `900 ${fs}px system-ui`; cx.lineWidth = 5; cx.strokeStyle = f.pal ? '#06323f' : f.crit ? '#5a0a2a' : '#3a2200';
@@ -6484,6 +6488,7 @@ function duelGo(i) {
 }
 // ── v843 한 번에 키우기 ── 받은 것으로 무인을 키우려면 창을 여덟아홉 곳 돌아야 했다(자동 성장은 처음에 꺼져 있다) → 자동 성장이 1분마다 하는 일을 단추로 한 번(engine growAll)
 //   「은자 쓰기」를 껐으면 그대로 따른다 · 처음 한 번만 무엇을 쓰는지 묻는다 · 자동 성장을 켰으면 저절로 되니 단추를 보이지 않는다
+const gwTry = (ok, bad) => `+${ok || 0}${bad ? ` · 실패 ${bad}` : ''}`;   // v849
 const growOpt = () => (opt.agGold ? {} : { kit: false, enh: false, train: false });
 const growList = () => (opt.autoGrow ? [] : g.growCan(growOpt()));
 function growGo(again) {   // again = 진 창에서 눌렀으면 「다시 도전」
@@ -6496,7 +6501,7 @@ function growGo(again) {   // again = 진 창에서 눌렀으면 「다시 도�
   for (let i = g.feed.length - 1; i >= 0; i--) if (g.feed[i].k === 'realm' || g.feed[i].k === 'gear-eq') g.feed.splice(i, 1);   // 결과 창에 있는 것은 들판 알림으로 또 띄우지 않는다(창 위를 덮었다)
   pwLast = r.pw1; pwAcc = 0; for (const o of document.querySelectorAll('.pwpop')) o.remove();   // 전투력 알림도 — 누르기 직전에 뜬 옛 알림까지
   const W = g.S.wallet, n = (r.pull || 0) + (r.coll || 0), pct = (r.pw1 / Math.max(1, r.pw0) - 1) * 100;
-  const L = [r.job && ['전직', `${r.job}차`], n && ['뽑기', `${n}번`], r.equip && ['새 장비', `${r.equip}칸`], r.kit && ['무공', `+${r.kit}`], r.enh && ['강화', `+${r.enh}`], r.star && ['성혼', `+${r.star}`], r.stat && ['스탯', `${r.stat}점`], r.tree && ['무공 강화', `${r.tree}점`], r.mastery && ['마스터리', `${r.mastery}개`], r.realm && ['경지', `+${r.realm}`], r.tower && ['무한 탑', `${r.tower}층`], r.journey && ['강호행', `${g.S.journey.step}단계`], r.restore && ['칸 복구', `${r.restore}칸`], r.trade && ['강화석으로', `주문서 ${r.trade}`], r.claim && ['받은 보상', `${r.claim}개`]].filter(Boolean);
+  const L = [r.job && ['전직', `${r.job}차`], n && ['뽑기', `${n}번`], r.equip && ['새 장비', `${r.equip}칸`], r.kit && ['무공', `+${r.kit}`], (r.enh || r.enhF) && ['강화', gwTry(r.enh, r.enhF)], (r.star || r.starF) && ['성혼', gwTry(r.star, r.starF)], r.stat && ['스탯', `${r.stat}점`], r.tree && ['무공 강화', `${r.tree}점`], r.mastery && ['마스터리', `${r.mastery}개`], r.realm && ['경지', `+${r.realm}`], r.tower && ['무한 탑', `${r.tower}층`], r.journey && ['강호행', `${g.S.journey.step}단계`], r.restore && ['칸 복구', `${r.restore}칸`], r.trade && ['강화석으로', `주문서 ${r.trade}`], r.claim && ['받은 보상', `${r.claim}개`]].filter(Boolean);
   save(); play('rare', 5); buzz(40); addLog(`한 번에 키우기 — ${L.map((x) => x.join(' ')).join(' · ')}${pct >= 0.05 ? ` · 전투력 +${pct.toFixed(1)}%` : ''}`);
   const show = () => {
     pop('한 번에 키우기', `<div class="gw-pw"><b>${pct >= 0.05 ? `전투력 +${pct.toFixed(1)}%` : '전투력은 그대로예요'}</b>${pct >= 0.05 ? `<small>${pwN(r.pw0)} → ${pwN(r.pw1)}</small>` : ''}</div><div class="duel-sum td-sum gw-sum">${L.map(([k, v]) => `<div><b>${k}</b><i>${v}</i></div>`).join('')}</div>${opt.autoGrow ? '' : '<div class="ret-ag ret-agask"><img alt="" src="art/s2/ui/auto.webp"><span>자동 성장을 켜면 1분마다 알아서 해요</span><button class="ret-agbtn" id="gw-agon">켜기</button></div>'}<p class="note gw-n">남은 은자 ${unit(W.gold || 0)} · 뽑기권 ${W['ticket:gear'] || 0} · 강화석 ${unit(W['item:stone'] || 0)}</p>`, again ? [['닫기', null], ['다시 도전', again]] : [['확인', null]]);

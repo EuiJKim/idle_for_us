@@ -4123,5 +4123,12 @@ console.log('\n=== v844 두목 체력의 비탈 — 한 칸에 두 배로 뛰던
     ok(a.st.atk === b(121).atk && c.st.atk === b(120).atk && a.st.def === b(121).def, '공격 · 방어는 그대로 — 체력만'); }
   { const h = (n) => makeMob(n, 'mob', 0, 'sword').st.hp; ok(h(120) / h(119) > 1.4 && JSON.stringify(makeMob(130, 'boss')) === JSON.stringify(makeMob(130, 'boss')), '들판 몹 · 다른 콘텐츠의 두목 몸(makeMob)은 그대로 — 벌이가 빨라지지 않는다', (h(120) / h(119)).toFixed(2)); }
 }
+console.log('\n=== v849 키우기 결과 — 실패한 강화 · 성혼도 센다 ===');
+{
+  const T0 = 1.8e12, mk = (seed) => { const g = new Game(newGame('spear', T0, seed), T0); g.addExp(EX.cumExp(45)); g.tick(T0); const T = g.stage(); T.idx = T.top = 50; T.auto = false; g.S.wallet.gold = 8e6; g.S.wallet['item:stone'] = 400; g.feed.length = 0; return g; };
+  { const g = mk(4); let n = 0; g.growAll(); g.enhanceAll = () => null; g.kitUpAll = () => null; g.realmUp = () => false; g.starSafeOpts = () => ({}); g.star = () => (n++ < 3 ? 'fail' : null); const r = g.growAll({ claim: false, train: false }); ok(r && !r.star && r.starF === 3 && r.pw1 === r.pw0, '성혼이 모두 실패해도 「올릴 것이 없다」가 아니라 실패 3번', JSON.stringify(r)); }
+  { const g = mk(6); let k = 0; g.enhanceAll = () => (k++ ? null : { ok: 2, fail: 5 }); const r = g.growAll({ claim: false }); ok(r.enh === 2 && r.enhF === 5, '강화 실패도 센다', JSON.stringify([r.enh, r.enhF])); }
+  { let ups = 0, bad = 0; for (let seed = 1; seed <= 12; seed++) { const g = mk(seed), F = { n: 0 }, real = g.star.bind(g); let up = 0, dn = 0; g.star = (...a) => { const r = real(...a); if (r === 'ok') up++; else if (r) dn++; return r; }; for (const s of Object.keys(g.S.gear.slots)) g.S.gear.eq[s] ??= { g: 1, up: 0, slot: s }; const got = g.starSafeAll(60, F); ups += up; if (got !== up || F.n !== dn) bad++; } ok(ups > 10 && !bad, '세는 수가 실제 성혼 결과와 같다(씨앗 열둘)', `${ups} · 다름 ${bad}`); }
+}
 console.log(`\n${fail === 0 ? '전부 통과' : `문제 ${fail}건`}\n`);
 process.exit(fail ? 1 : 0);

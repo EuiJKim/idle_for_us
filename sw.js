@@ -1,5 +1,5 @@
 // 앱 껍데기를 캐시해 오프라인에서도 열리게 한다. 온라인이면 항상 새 파일을 먼저 받는다.
-const CACHE = 'ifu-v848';
+const CACHE = 'ifu-v849';
 const SHELL = [
   './', 'index.html', 'pc.html', 's2.html', 'install.html', 'icons/qr-install.png', 'css/style.css', 'manifest.webmanifest',
   'js/big.js', 'js/data.js', 'js/battle.js', 'js/operator.js', 'js/savecode.js', 'js/art2.js', 'js/headanchor.js', 'js/femhead.js', 'js/fmt.js', 'js/firebase-config.js',
@@ -8,10 +8,8 @@ const SHELL = [
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 
   'js/art.js', 'js/fx.js', 'js/pose.js', 'js/skillfx.js', 'js/skillfx_class.js', 'js/skillfx_majon.js', 'js/world/wdata.js', 'js/world/wmobs.js', 'js/world/wdgn.js', 'js/world/wland.js', 'js/world/wgear.js', 'js/world/wmasters_data.js', 'js/world/wline.js', 'js/world/wimprint.js', 'js/obstacles.js', 'js/jobart.js', 'js/creatures.js', 'js/crbox.js', 'js/mountfx.js', 'js/mergebox.js', 'js/appmode.js', 'js/bossfx.js', 
   'art/ui/frame.png',
-  // 무공 빛. 흑백 마스크를 코드에서 물들여 쓴다.
-  'art/fx/fx-aura.png',  
-  'art/fx/fx-bolt.png', 'art/fx/fx-burst.png', 'art/fx/fx-field.png',
-  'art/fx/fx-ring.png', 'art/fx/fx-slash.png', 
+  // 무공 빛. 흑백 마스크를 코드에서 물들여 쓴다(v849 긴 변 320~400px WebP — 그리는 크기에 맞춤 · 원래 크기는 옛 게임 목록에).
+  'art/s2/fx/w-slash.webp', 'art/s2/fx/w-ring.webp', 'art/s2/fx/w-burst.webp', 'art/s2/fx/w-bolt.webp', 'art/s2/fx/w-aura.webp', 'art/s2/fx/w-field.webp',
   // 사람 그림 조각 — 머리 · 무기. 한 장이라도 빠지면 전부 벡터로 떨어지므로 같이 받아 둔다(도포 22장은 v846부터 쓰일 때만)
   'art/hero/head-bald.png', 'art/hero/head-band.png',
   'art/hero/head-hat.png', 'art/hero/head-hood.png', 'art/hero/head-topknot.png', 'art/hero/head.png',
@@ -60,7 +58,7 @@ const CLASSIC = [
   'art/hero/body-r6.png', 'art/hero/body-r7.png', 'art/hero/body-r8.png', 'art/hero/body-r9.png', 'art/hero/body-red.png', 'art/hero/body-white.png',
   'art/ui/gacha-altar.webp', 'art/ui/gacha-seal.webp', 'art/ui/gacha-orb.webp', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   // v758 새 게임이 안 쓰는 옛 연출 그림
-  'art/bfx/fist-quake.jpg', 'art/bfx/ghost-hand.jpg', 'art/bfx/poison-cloud.jpg', 'art/bfx/slash-azure.jpg', 'art/bfx/slash-crimson.jpg', 'art/bfx/sound-ring.jpg', 'art/fx/fx-beam.png', 'art/fx/fx-blink.png', 'art/fx/fx-swirl.png', 'art/jfx/blood-moon.png', 'art/jfx/dagger.png', 'art/jfx/mask.png', 'art/jfx/plum-flower.png', 'art/jfx/poison-cloud.png', 'art/jfx/seal-poison.png', 'art/jfx/serpent-head.png', 'art/jfx/skull.png', 'art/ui/wb-banner.webp', 'art/ui/wb-heaven.webp',
+  'art/bfx/fist-quake.jpg', 'art/bfx/ghost-hand.jpg', 'art/bfx/poison-cloud.jpg', 'art/bfx/slash-azure.jpg', 'art/bfx/slash-crimson.jpg', 'art/bfx/sound-ring.jpg', 'art/fx/fx-aura.png', 'art/fx/fx-bolt.png', 'art/fx/fx-burst.png', 'art/fx/fx-field.png', 'art/fx/fx-ring.png', 'art/fx/fx-slash.png', 'art/fx/fx-beam.png', 'art/fx/fx-blink.png', 'art/fx/fx-swirl.png', 'art/jfx/blood-moon.png', 'art/jfx/dagger.png', 'art/jfx/mask.png', 'art/jfx/plum-flower.png', 'art/jfx/poison-cloud.png', 'art/jfx/seal-poison.png', 'art/jfx/serpent-head.png', 'art/jfx/skull.png', 'art/ui/wb-banner.webp', 'art/ui/wb-heaven.webp',
   'art/icon/acc-0.png', 'art/icon/acc-1.png', 'art/icon/acc-2.png', 'art/icon/codex-0.png', 'art/icon/codex-1.png', 'art/icon/codex-2.png',
   'art/icon/dg-0.png', 'art/icon/dg-1.png', 'art/icon/dg-2.png', 'art/icon/dg-3.png', 'art/icon/ego-0.png', 'art/icon/ego-1.png',
   'art/icon/eqarmor-0.png', 'art/icon/eqarmor-1.png', 'art/icon/eqarmor-2.png', 'art/icon/eqarmor-3.png', 'art/icon/eqarmor-4.png', 'art/icon/eqarmor-5.png',

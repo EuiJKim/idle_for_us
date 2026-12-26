@@ -372,7 +372,7 @@ export function oldImg(path) {
   return oldArt[path];
 }
 export const ULT_ART = { sword: 'art/bfx/sword-rain.jpg', spear: 'art/bfx/fire-pillar.jpg', fist: 'art/bfx/palm-wave.jpg', bow: 'art/bfx/ice-burst.jpg', mage: 'art/bfx/thunder.jpg' };
-export const SEAL_ART = { sword: 'art/jfx/seal-sword.png', spear: 'art/jfx/seal-ring.png', fist: 'art/jfx/seal-fist.png', bow: 'art/jfx/seal-fan.png', mage: 'art/fx/fx-field.png' };
+export const SEAL_ART = { sword: 'art/jfx/seal-sword.png', spear: 'art/jfx/seal-ring.png', fist: 'art/jfx/seal-fist.png', bow: 'art/jfx/seal-fan.png', mage: 'art/s2/fx/w-field.webp' };
 export const CUT_ART = { sword: 'art/jfx/cut-sword.jpg', spear: 'art/jfx/cut-ring.jpg', fist: 'art/jfx/cut-fist.jpg', bow: 'art/jfx/cut-fan.jpg', mage: 'art/jfx/cut-poison.jpg' };
 export const BUFF_ART = { fist: 'art/jfx/gold-bell.png' };
 // 두목 패턴(v497) — 예고 땅 위 그림 · 터질 때 큰 그림(검은 바탕 → lighter)
