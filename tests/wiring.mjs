@@ -438,6 +438,9 @@ console.log('=== 11. 큰 수를 보통 셈으로 다루는 곳 ===');
 {   // v755 첫 화면 모듈 미리 받기 목록 = 실제로 부르는 모듈
   const { graph, listed } = await import('../tools/preload.mjs'), G = graph(), L = listed(read('index.html')), miss = G.filter((x) => !L.includes(x)), old = L.filter((x) => !G.includes(x));
   ok(G.length > 50 && !miss.length && !old.length, 'index.html 미리 받기 목록이 실제 모듈과 같다(다르면 node tools/preload.mjs)', [...miss.map((x) => `+${x}`), ...old.map((x) => `-${x}`)].join(' '));
+  // v846 서비스워커가 처음 온 사람에게 미리 받아 두는 코드 = 새 게임이 부르는 코드(빠지면 오프라인에서 빈 화면 · 남으면 안 쓰는 것을 받게 한다)
+  const sw = read('sw.js'), SH = [...sw.slice(sw.indexOf('const SHELL = ['), sw.indexOf('\n];')).matchAll(/'(js\/[^']+)'/g)].map((m) => m[1]), gone = G.filter((x) => !SH.includes(x)), extra = SH.filter((x) => !G.includes(x));
+  ok(!gone.length && !extra.length, 'sw.js SHELL의 코드가 새 게임이 부르는 모듈과 같다', [...gone.map((x) => `+${x}`), ...extra.map((x) => `-${x}`)].join(' '));
 }
 {   // v825 손전화를 세워 든 화면(html.rot)은 body를 90° 돌려 그린다 — vh · vw는 기기 기준이라 뒤바뀌고 @media의 폭 · 높이 조건도 기기 기준이다.
   //   vh · vw를 쓰는 규칙마다 돌린 화면 짝(html.rot …)이 있어야 하고, 폭 · 높이 조건은 @media가 아니라 돌린 뒤의 크기 반(html.w800 · h420 …)으로 건다

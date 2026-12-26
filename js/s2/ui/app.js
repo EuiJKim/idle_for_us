@@ -20,7 +20,7 @@ import { starOdds, STAR_MAX, PITY_POINTS, BREAK_FROM, PROTECT_FROM, PROTECT_TO, 
 import { ENH_MAX, ENH_TR_LV, enhMax, GDX } from '../tables/gear.js';
 import { drawCreature, CREATURES } from '../../creatures.js';
 import { drawFighter, femaleHeadKey } from '../../battle.js';
-import { hasBodyArt, artPending, artReady as artReadyNow } from '../../art.js';
+import { hasBodyArt, artPending, artReady as artReadyNow, mergeGen } from '../../art.js';
 import { RELIC_FIELD, RELIC_EXTRA, PAL_FIELD } from '../tables/relicfield.js';   // v6xx 사냥터 따르는 무리
 import { JOBS } from '../tables/char.js';
 import { SP_KEYS, SP_EACH, SP_CAP, SP2_KEYS, SP2_EACH, SP2_CAP, SP2_EVERY, trNeed, TR_EACH } from '../hero/hero.js';
@@ -36,7 +36,7 @@ import { buildQueue } from '../content/offline.js';
 import { kindGrade, totalAwake, traitVal, isManual, resoActive } from '../grow/collect.js';
 import { TRAIT, TRAIT_GX, TRAIT_SYS_P, traitOf, RESO, RESO_NEED } from '../tables/traits.js';
 import { PULL_P, PULL_PITY, PULL_TEN_FLOOR } from '../tables/option.js';
-import { loadLooks, zoneFor, drawHero, drawMob, mobName, mobHeight, mobLie, preloadMobs, drawPaintedBack, drawPaintedLedge, drawEarth, chbImg, preloadChapter, fxImg, oldImg, tintImg, ULT_ART, SEAL_ART, CUT_ART, BUFF_ART, BOSS_ART, wearCount, filtered } from './look.js';
+import { loadLooks, zoneFor, drawHero, drawMob, mobName, mobHeight, mobLie, preloadMobs, drawPaintedBack, drawPaintedLedge, drawEarth, chbImg, preloadChapter, preloadHero, fxImg, oldImg, tintImg, ULT_ART, SEAL_ART, CUT_ART, BUFF_ART, BOSS_ART, wearCount, filtered } from './look.js';
 import { BOSS_PATS } from '../tables/kit.js';
 import { ADV_MAX, advOf, advPal, ADV_S, ADV_N, setPathTint, pathTintOf } from './advfx.js';
 // v629 컴퓨터 화면 고정 — pc.html 틀 안이면 틀 바깥이 이 화면을 통째로 키운다(__pcScale). 캔버스는 그만큼 더 촘촘히 그려 흐려지지 않게
@@ -603,6 +603,7 @@ function whenFree(k, fn, first = 0) {
 //   창이 떠 있는 동안에도 사냥은 돌아서, 그사이 두목을 잡으면 결과 창이 알림 창을 덮었다(#res가 #modal보다 위) — 「확인」 자리에 「다음 스테이지」가 와서 잘못 눌렸다
 //   late — 10초 넘게 묵었으면 창 대신 할 일(진 결과: 그사이 사냥이 이어져 지난 이야기가 된다 → 기록 한 줄만). 첫 처치 · 던전 · 토벌 결과는 늦어도 보여 준다
 const resWait = (fn, late = null) => { if ($('modal').classList.contains('hidden')) return false; const at = now(); whenFree('res', () => (late && now() - at > 10000 ? late() : fn())); return true; };
+const modalOn = () => !$('modal').classList.contains('hidden');   // v846 알림 창에 그리는 고리는 이것을 본다 — 닫아도 내용은 남아 있어 isConnected만으로는 멈추지 않는다
 function closeModal() { $('modal').classList.add('hidden'); $('modal').classList.remove('first'); $('modal').querySelector('.sheet').classList.remove('rets', 'retsm'); modalOne = null; }
 // v594 알림 창 바깥(어두운 곳)을 누르면 닫힌다 — 단추가 「확인」 하나뿐이면 그 단추를 누른 것과 같게, 여럿이면 그냥 닫기(고르지 않음).
 //   창이 뜨자마자(0.3초) 누른 것은 잘못 누름으로 보고 넘긴다
@@ -633,7 +634,7 @@ async function heroCard() {
   const paint = () => {
     x.fillStyle = '#17130e'; x.fillRect(0, 0, W, HH); if (bg) { const k = Math.max(W / bg.width, HH / bg.height); x.drawImage(bg, (W - bg.width * k) / 2, (HH - bg.height * k) * 0.7, bg.width * k, bg.height * k); }
     const gr = x.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(12,10,8,.12)'); gr.addColorStop(0.36, 'rgba(12,10,8,.35)'); gr.addColorStop(0.5, 'rgba(12,10,8,.86)'); gr.addColorStop(1, 'rgba(12,10,8,.92)'); x.fillStyle = gr; x.fillRect(0, 0, W, HH);
-    x.save(); drawHero(x, 290, 566, H.job, H.lv, { t: 0.4, scale: 5, eq: g.lookEq() }); x.restore();
+    x.save(); drawHero(x, 290, 566, H.job, H.lv, { t: 0.4, scale: 5, eq: g.lookEq(), me: 1 }); x.restore();
     const tx = (s, px, py, font, col, max) => { x.font = font; x.fillStyle = col; x.fillText(s, px, py, max); }; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
     const nm = g.S.nick || JOBS[H.job].name, L = 590; if (g.S.titleOn) tx(`「${g.S.titleOn}」`, L, 92, `700 26px ${FF}`, titleByName(g.S.titleOn)?.col || '#f0cf7c', 540);
     tx(nm, L - 2, 160, `900 60px ${SF}`, '#fff', 540); tx(`${JOBS[H.job].name}${H.adv ? ` · ${H.adv}차 ${jbTitle(H.job, H.adv)}` : ''}`, L, 204, `600 27px ${FF}`, 'rgba(255,255,255,.78)', 540);
@@ -1553,7 +1554,7 @@ function paintWin() {
     { const cv = hb.querySelector('canvas'); let last = -1e9; const paint = (ts) => {
         if (!cv.isConnected || !open) return;   // 창을 닫거나 다른 칸으로 가면 멈춤
         const low = opt.gfx === 'low';
-        if (ts - last > (low ? 500 : 66)) { last = ts; const x = cv.getContext('2d'); x.clearRect(0, 0, 132, 156); const gr = x.createRadialGradient(66, 104, 6, 66, 104, 72); gr.addColorStop(0, '#e8c26a44'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 132, 156); drawHero(x, 66, 150, H0.job, H0.lv, { t: low ? 0 : now() / 1000, scale: 1.1, eq: g.lookEq() }); cv.dataset.n = String((+cv.dataset.n || 0) + 1); }
+        if (ts - last > (low ? 500 : 66)) { last = ts; const x = cv.getContext('2d'); x.clearRect(0, 0, 132, 156); const gr = x.createRadialGradient(66, 104, 6, 66, 104, 72); gr.addColorStop(0, '#e8c26a44'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 132, 156); drawHero(x, 66, 150, H0.job, H0.lv, { t: low ? 0 : now() / 1000, scale: 1.1, eq: g.lookEq(), me: 1 }); cv.dataset.n = String((+cv.dataset.n || 0) + 1); }
         requestAnimationFrame(paint);
       }; requestAnimationFrame(paint); }
     { const L = growList(); if (L.length && !(L.length === 1 && L[0] === '스탯')) { const q = R('한 번에 키우기', L.join(' · '), [['키우기', act(() => growGo())]], '育'); q.classList.add('st-grow'); c1(q); } }   // v843 스탯만 남았으면 아래 「고르게 찍기」로 넉넉하다
@@ -1749,7 +1750,7 @@ function paintWin() {
           const pv = auPrev ? auPrev.n : H.adv;   // v628 미리 보는 차수(없으면 지금) — 뒤 빛도 그 빛깔
           const gr = x.createRadialGradient(110, 190, 8, 110, 190, 120 + (low ? 0 : Math.sin(t * 1.5) * 8)); gr.addColorStop(0, pv ? hexAlpha(advPal(H.job, pv).glow, 0.33) : '#ffffff22'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 220, 280);
           auPaint(x, 110, 262, 2.1, pv, H.job, 1, t);
-          drawHero(x, 110, 262, H.job, H.lv, { t, scale: 2.1, eq: g.lookEq() }); }
+          drawHero(x, 110, 262, H.job, H.lv, { t, scale: 2.1, eq: g.lookEq(), me: 1 }); }
         if (low && k >= 8) { run = false; return; }
         requestAnimationFrame(paint);
       }; kick = () => { k = 0; last = 0; if (!run) { run = true; requestAnimationFrame(paint); } }; requestAnimationFrame(paint); }
@@ -1776,7 +1777,7 @@ function paintWin() {
     // 뒤 빛: 낀 장비 평균 등급 빛깔 · 천천히 숨 쉬듯(높은 등급일수록 조금 진하게)
     { let last = 0; const aura = GX_COL[avgG], aA = Math.round(34 + avgG * 12).toString(16).padStart(2, '0'); const paint = (ts) => {
         if (!cvs.isConnected || !open) return;   // 창을 닫거나 다른 칸으로 가면 멈춤
-        if (ts - last > 50) { last = ts; const t = now() / 1000, x = cvs.getContext('2d'); x.clearRect(0, 0, 240, 300); x.save(); x.translate(0, 10); const rr = 128 + Math.sin(t * 1.6) * 8, gr = x.createRadialGradient(120, 190, 10, 120, 190, rr); gr.addColorStop(0, aura + aA); gr.addColorStop(0.55, aura + '22'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 240, 300); drawHero(x, 120, 270, g.S.hero.job, g.S.hero.lv, { t, scale: 2.2, eq: g.lookEq() }); x.restore(); }
+        if (ts - last > 50) { last = ts; const t = now() / 1000, x = cvs.getContext('2d'); x.clearRect(0, 0, 240, 300); x.save(); x.translate(0, 10); const rr = 128 + Math.sin(t * 1.6) * 8, gr = x.createRadialGradient(120, 190, 10, 120, 190, rr); gr.addColorStop(0, aura + aA); gr.addColorStop(0.55, aura + '22'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 240, 300); drawHero(x, 120, 270, g.S.hero.job, g.S.hero.lv, { t, scale: 2.2, eq: g.lookEq(), me: 1 }); x.restore(); }
         requestAnimationFrame(paint);
       }; requestAnimationFrame(paint); }
     const sl = eqSel && SLOTS.includes(eqSel) ? eqSel : null;
@@ -2202,7 +2203,7 @@ function paintWin() {
       ce.append(r);
       const setP = () => sc.style.setProperty('--p', `${Math.max(0, Math.min(100, (1 - (run.endMs - now()) / dur) * 100)).toFixed(2)}%`);
       const cv = sc.querySelector('canvas'), job = g.S.hero.job, eq = g.lookEq();
-      const draw = (t) => { const x = cv.getContext('2d'); x.clearRect(0, 0, 72, 90); drawHero(x, 36, 86, job, L, { t, run: t > 0, scale: 0.6, eq }); cv.dataset.n = String((+cv.dataset.n || 0) + 1); };
+      const draw = (t) => { const x = cv.getContext('2d'); x.clearRect(0, 0, 72, 90); drawHero(x, 36, 86, job, L, { t, run: t > 0, scale: 0.6, eq, me: 1 }); cv.dataset.n = String((+cv.dataset.n || 0) + 1); };
       setP(); draw(low || done ? 0 : now() / 1000);
       if (low || done) for (const ms of [400, 1500, 4000]) setTimeout(() => { if (cv.isConnected) draw(0); }, ms);   // v690 한 번만 그리면 그림이 아직 안 와 검은 그림자로 남았다
       if (!low && !done) { let last = -1e9; const loop = (ts) => { if (!cv.isConnected || !open) return; if (ts - last > 80) { last = ts; draw(now() / 1000); } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }   // 걷는 몸짓(초당 12번) · 창을 닫으면 멈춤
@@ -2974,7 +2975,7 @@ function ptRun(box) {
   ptStop();
   const cvs = [...box.querySelectorAll('canvas')], low = opt.gfx === 'low';
   const draw = (ts) => { for (const [i, cv] of cvs.entries()) { const d = cv._d; if (!d || !JOBS[d.job]) continue; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); drawHero(x, cv.width / 2, cv.height - 4, d.job, d.lv || 1, { t: low ? 0 : ts / 1000 + i * 0.4, scale: 0.95, eq: d.eq }); cv.dataset.n = String((+cv.dataset.n || 0) + 1); } };
-  draw(0); if (low) return;
+  draw(0); if (low) { for (const ms of [300, 1000, 2500, 6500]) setTimeout(() => { if (open && box.isConnected) draw(0); }, ms); return; }   // v846 낮은 그래픽은 한 번만 그리므로 — 그림이 늦게 와도 채워지게
   let last = -1e9; const loop = (ts) => { if (!open || !box.isConnected) { ptRaf = 0; return; } if (ts - last > 60) { last = ts; draw(ts); } ptRaf = requestAnimationFrame(loop); }; ptRaf = requestAnimationFrame(loop);
 }
 const partyDecks = {}, partyPwMemo = new Map(), partyBusy = new Set();
@@ -2992,7 +2993,7 @@ function partyShow(r) {
   const cv = sh.querySelector('.pty-cv'); if (!cv) return;
   const x = cv.getContext('2d'), t0 = now();
   const tick = () => {
-    if (!cv.isConnected) return;
+    if (!cv.isConnected || !modalOn()) return;
     x.clearRect(0, 0, cv.width, cv.height);
     who.forEach((w, i) => { if (!JOBS[w.job]) return; x.save(); if (!r.cleared) x.globalAlpha = 0.55; drawHero(x, 75 + i * 150, 178, w.job, w.lv || 1, { t: (now() - t0) / 1000 + i * 0.4, scale: 1.7, eq: w.eq }); x.restore(); });
     requestAnimationFrame(tick);
@@ -3032,7 +3033,7 @@ function playerCard(uid) {
     closeModal();
     const acts = uid === net.uid ? [['확인', null]] : [[g.isFav(uid) ? '즐겨찾기 빼기' : '즐겨찾기', () => { const r2 = g.toggleFav(uid, p.nickname); save(); toast(r2 === null ? '즐겨찾기는 20명까지' : r2 ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요'); }], ['친선 대결', () => friendly(uid)], ['확인', null]];   // v569
     pop('무인 정보', html, acts);
-    const cv = $('modal').querySelector('.pc canvas'); if (cv && JOBS[p.job]) { const x = cv.getContext('2d'); let t0 = now(); const tick = () => { if (!cv.isConnected) return; x.clearRect(0, 0, 240, 260); drawHero(x, 120, 245, p.job, p.lv || 1, { t: (now() - t0) / 1000, scale: 2.5, eq }); requestAnimationFrame(tick); }; tick(); }
+    const cv = $('modal').querySelector('.pc canvas'); if (cv && JOBS[p.job]) { const x = cv.getContext('2d'); let t0 = now(); const tick = () => { if (!cv.isConnected || !modalOn()) return; x.clearRect(0, 0, 240, 260); drawHero(x, 120, 245, p.job, p.lv || 1, { t: (now() - t0) / 1000, scale: 2.5, eq }); requestAnimationFrame(tick); }; tick(); }
   }).catch(() => { if (!mine()) return; toast('불러오지 못했어요'); closeModal(); });
 }
 const tierName = (sc) => { const T = [[2150, '현경'], [1850, '화경'], [1600, '초절정'], [1400, '절정'], [1250, '고수'], [1100, '중수'], [0, '하수']]; return (T.find(([m]) => sc >= m) || T.at(-1))[1]; };
@@ -3226,13 +3227,13 @@ function titleAura(cx, hx, hy, k, ts, col) {
 }
 let portraitKey = '', portraitTop = 0;
 function paintPortrait(H) {
-  const E = g.lookEq(), key = `${H.job}:${H.lv}:${Object.values(E).map((it) => (it ? it.g : '-')).join('')}:${wearCount()}`; if (key === portraitKey) return; portraitKey = key;   // v516 장비가 바뀌면 얼굴도 새로
+  const E = g.lookEq(), key = `${H.job}:${H.lv}:${Object.values(E).map((it) => (it ? it.g : '-')).join('')}:${wearCount()}:${+artReadyNow()}:${mergeGen()}`; if (key === portraitKey) return; portraitKey = key;   // v516 장비가 바뀌면 얼굴도 새로
   const c = $('face'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
   x.save(); x.beginPath(); x.arc(52, 52, 50, 0, 7); x.clip();
   const gr = x.createRadialGradient(52, 40, 6, 52, 52, 60); gr.addColorStop(0, '#3a2e22'); gr.addColorStop(1, '#120f0b'); x.fillStyle = gr; x.fillRect(0, 0, 104, 104);
   // 얼굴 · 어깨만 보이게 크게 — 무인 · 모자마다 키가 달라 고정 높이로 그리면 새 무인은 얼굴이 칸 아래로 잘렸다 → 머리 꼭대기를 재서 맞춘다
   const o = document.createElement('canvas'); o.width = 104; o.height = 280; const ox = o.getContext('2d', { willReadFrequently: true });
-  drawHero(ox, 52, 250, H.job, H.lv, { t: 0, scale: 1.75, eq: g.lookEq() });
+  drawHero(ox, 52, 250, H.job, H.lv, { t: 0, scale: 1.75, eq: g.lookEq(), me: 1 });
   let top = 66; try { const d = ox.getImageData(38, 0, 28, 200).data; for (let r = 0; r < 200; r++) { let n = 0; for (let k = 0; k < 28; k++) if (d[(r * 28 + k) * 4 + 3] > 200) n++; if (n >= 8) { top = r; break; } } } catch { /* 못 재면 예전 자리 */ }
   portraitTop = top; x.drawImage(o, 0, 16 - top);
   x.restore();
@@ -4660,7 +4661,7 @@ function poCutDraw(cx, W, Hh, dpr, t, sc, hy) {
 // 컷인 속 무인 — 모으는 자세 그대로 크게(머리 · 가슴이 띠에 차게) · 이름 쪽을 본다
 function poPortrait(cx, x, y0, bh) {
   const o = poCur?.o, pose = o ? { ...poBody(o), lift: 0, dx: 0 } : null, s2 = bh / 30;
-  drawHero(cx, x, y0 + bh * 2.9, g.S.hero.job, g.S.hero.lv, { t: now() / 1000, pose, scale: s2, turn: -1, eq: g.lookEq() });
+  drawHero(cx, x, y0 + bh * 2.9, g.S.hero.job, g.S.hero.lv, { t: now() / 1000, pose, scale: s2, turn: -1, eq: g.lookEq(), me: 1 });
 }
 let lookDir = 1, lastPoseT = 0, fistN = 0;
 const CAM_PAD = { l: 0.5, r: 0.5 };   // v668 사냥터 끝에서 화면이 맵 밖으로 넘어 보는 몫(보는 폭 대비)
@@ -5666,7 +5667,7 @@ function rgSnap(F, t, sc, s, turn, pose) {
   const ax = RG_GW / 2, ay = RG_GH - 40, col = rgSt.tier ? advPal(F.hero.job, rgSt.tier).c : '#f3efe4';
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, c.width, c.height);
   x.setTransform(dp, 0, 0, dp, 0, 0); x.translate(ax, ay); rgXf(x, sc, s); x.translate(-ax, -ay);
-  drawHero(x, ax, ay, g.S.hero.job, g.S.hero.lv, { t: t / 1000, run: false, turn, pose, scale: sc, eq: g.lookEq() });
+  drawHero(x, ax, ay, g.S.hero.job, g.S.hero.lv, { t: t / 1000, run: false, turn, pose, scale: sc, eq: g.lookEq(), me: 1 });
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over';
   rgGh.push({ c, x: rgLx(F.hero), y: F.hero.y, at: t }); rgSt.ghosts++;
   if (rgGh.length > 5) rgGh.shift();
@@ -5828,7 +5829,7 @@ function draw() {
   const zp = punchNow(t);
   if (opt.shake && zp > 0) { const [zx, zy] = P(lx(F.hero), ly(F.hero) + 900), zz = 1 + zp; cx.translate(zx, zy); cx.scale(zz, zz); cx.translate(-zx, -zy); }
   poCam(cx, P, lx(F.hero), ly(F.hero), t);   // v628 무공 카메라 — 4 · 5차 모으며 당김 · 3차+ 내지를 때 툭(r13-pose)
-  const ch = chapterOf(zLv); preloadChapter(ch); preloadMobs(ch);
+  const ch = chapterOf(zLv); preloadChapter(ch, performance.now() > 20000); preloadMobs(ch);   // v846 들어온 첫 20초는 지금 장의 그림부터(다음 장은 그 뒤)
   if (g.farming()) { const c3 = chapterOf(g.stage().top); if (c3 !== ch) { preloadChapter(c3); preloadMobs(c3); } }   // v838 사냥 칸 → 최고 칸은 한 번에 여러 칸 — 장이 바뀌어도 그림이 먼저 와 있게
   if (held) { const c2 = chapterOf(g.zoneLv()); if (c2 !== ch) { preloadChapter(c2); preloadMobs(c2); } }   // 넘어갈 장 그림은 붙잡아 둔 동안 미리 불러 둔다
   drawPaintedBack(cx, W, Hh, ch, camX * s, z, camY * s);
@@ -6023,9 +6024,9 @@ function draw() {
   dashTrail = dashTrail.filter((d) => t - d.at < 240);
   // v614 filter 건 무인은 작은 판에 그려 filter를 한 번만(선마다 걸면 폰이 뜨거워진다)
   const heroF = (filt, x, y, o) => { if (filtered(cx, filt, x, y, 150 * sc, 240 * sc, 40 * sc, (c) => drawHero(c, x, y, g.S.hero.job, g.S.hero.lv, o))) return; cx.save(); cx.filter = filt; drawHero(cx, x, y, g.S.hero.job, g.S.hero.lv, o); cx.restore(); };
-  for (const d of dashTrail) { cx.save(); cx.globalAlpha = 0.35 * (1 - (t - d.at) / 240); heroF('brightness(1.8) saturate(0.3)', d.x, d.y, { t: ts, run: true, turn, pose, scale: sc, eq: g.lookEq() }); cx.restore(); }
+  for (const d of dashTrail) { cx.save(); cx.globalAlpha = 0.35 * (1 - (t - d.at) / 240); heroF('brightness(1.8) saturate(0.3)', d.x, d.y, { t: ts, run: true, turn, pose, scale: sc, eq: g.lookEq(), me: 1 }); cx.restore(); }
   poGhost(cx, heroF, hx, hy, ts, turn, sc, t);   // v628 무공 잔상 · 돌기 빛(r13-pose) — 지나온 자세 · 자리 그대로(예전 ghostAt 잔상을 대신)
-  const hflash = t - heroHurtAt < 60 && opt.gfx !== 'low', heroO = { t: ts, run: heroRun > 0, turn, pose, lunge: pose ? 0 : Math.max(0, 1 - (t - lastHitAt) / 160), scale: sc, eq: g.lookEq(), air: airOn };   // v598 맞는 순간 번쩍
+  const hflash = t - heroHurtAt < 60 && opt.gfx !== 'low', heroO = { t: ts, run: heroRun > 0, turn, pose, lunge: pose ? 0 : Math.max(0, 1 - (t - lastHitAt) / 160), scale: sc, eq: g.lookEq(), me: 1, air: airOn };   // v598 맞는 순간 번쩍
   heroO.wfx = baWeaponFx(t);   // v628 전직 무기 빛(r13-basic)
   if (hflash) heroF('brightness(1.9) saturate(0.5)', hx, hy, heroO); else drawHero(cx, hx, hy, g.S.hero.job, g.S.hero.lv, heroO);
   drawSwing(cx, hx, hy, sc, heroFace, t);   // v599
@@ -6815,9 +6816,9 @@ function pickJob() {
   for (const b of sh.querySelectorAll('.jobcard')) b.onclick = () => { play('click'); closeModal(); sh.classList.remove('wide', 'enhs', 'jobpick'); start(b.dataset.job); };
   const pg = sh.querySelector('#pj-g');
   if (pg) pg.onclick = async (e) => { e.preventDefault(); play('click'); try { await net.init(); if (!net.online) { toast('인터넷에 연결되면 다시 눌러 주세요'); return; } const d = await net.switchTo(null); if (d) applyCloud(d); else toast('그 계정에는 새 시즌 진행이 없어요 — 무인을 골라 시작하세요(그 계정에 저장돼요)'); } catch (err) { toast(err?.code === 'auth/popup-closed-by-user' ? '취소했어요' : (err?.message || '이어하지 못했어요')); } };
-  const t0 = now();
+  const t0 = now(); preloadHero(1); setTimeout(() => { preloadChapter(1, false); preloadMobs(1); }, 1200);   // v846 카드의 무인 그림부터 · 읽는 사이에 첫 사냥터 그림을
   const paint = () => {
-    if (!sh.querySelector('.jobcard')) return;
+    if (!sh.querySelector('.jobcard') || !modalOn()) return;   // v846 고른 뒤에도 1분 동안 닫힌 창에 다섯을 계속 그렸다
     for (const b of sh.querySelectorAll('.jobcard')) { const c = b.querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 160, 200); drawHero(x, 80, 194, b.dataset.job, 1, { t: (now() - t0) / 1000, scale: 2.05 }); }
     if (now() - t0 < 60000) requestAnimationFrame(paint);   // 그림이 늦게 오면 받는 대로 · 숨 쉬는 움직임
   };
@@ -7124,7 +7125,7 @@ function retHero(cv, small) {
     const gr = x.createRadialGradient(w / 2, h * 0.55, 4, w / 2, h * 0.55, w * 0.62); gr.addColorStop(0, `rgba(232,194,106,${0.42 * k})`); gr.addColorStop(1, 'rgba(232,194,106,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
     if (!low) for (let i = 0; i < 5; i++) { const a = (s * 0.9 + i / 5) % 1, px = w / 2 + Math.sin(i * 2.4) * w * 0.34, py = h * 0.8 - a * h * 0.6; x.globalAlpha = Math.sin(a * Math.PI) * 0.8; x.fillStyle = '#ffe6a0'; x.beginPath(); x.arc(px, py, 1.6, 0, 7); x.fill(); }
     x.globalAlpha = 1;
-    drawHero(x, w / 2, h - 6, job, lv, { t: s, scale: small ? 0.88 : 1.12, eq, pose });
+    drawHero(x, w / 2, h - 6, job, lv, { t: s, scale: small ? 0.88 : 1.12, eq, pose, me: 1 });
   };
   if (low) { paint(t0); setTimeout(() => cv.isConnected && paint(t0), 400); return; }   // 그림이 늦게 오면 한 번 더
   const loop = (t) => { if (!cv.isConnected || $('modal').classList.contains('hidden')) return; paint(t); requestAnimationFrame(loop); };
@@ -7340,7 +7341,8 @@ function goFull(on) {
 }
 document.addEventListener('pointerdown', () => { if (matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: standalone)').matches) goFull(true); }, { once: true });
 // v524 첫 화면이 되었으니 서비스워커(새 판 받기 · 오프라인)
-try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* 없음 */ }
+//   v846 처음 온 사람은 30초 뒤에 — 미리 받기가 첫 싸움의 그림과 같은 줄에 서지 않게(다시 온 사람은 지금처럼 바로)
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') setTimeout(() => { navigator.serviceWorker.register('sw.js').catch(() => {}); }, navigator.serviceWorker.controller ? 0 : 30000); } catch { /* 없음 */ }
 loadLooks();
 tabClaim();   // v685
 load();

@@ -75,6 +75,12 @@ import { HEAD_ANCHOR } from './headanchor.js';
 const img = {};
 let ready = false;
 let tried = false;
+// v846 새 시즌(lazyArt2)은 그림이 오는 동안 선으로 그린 인형을 보이지 않는다 — 내 무인(look.me)은 마지막에 그린 한 장 그림을 대신 쓰고, 그것도 없거나 남이면 비워 둔다(artWaiting).
+//   WAIT_MS가 지나거나 받지 못하면 전처럼 그린다. 옛 게임은 그대로
+const WAIT_MS = 6000, askAt = {}, failed = {};
+let artAt = 0, artBad = false, lastMe = null;
+const tickMs = () => (typeof performance === 'undefined' ? 0 : performance.now());
+const soon = (k) => !failed[k] && tickMs() - (askAt[k] ??= tickMs()) < WAIT_MS;
 
 // ---------- v323 조각 기준점 — 그림마다 '어디를 잡고 어디에 놓나'를 적어 둔다(치수는 scripts로 잰 값) ----------
 // 머리: crop — 턱 아래(목·옷깃)를 잘라 낸다(그러면 모든 머리의 맨 아래가 턱) · brow — 삿갓을 얹는 눈썹 선(위에서) · eye — 안대 선(아래에서)
@@ -114,11 +120,18 @@ function prepareArt() {
 }
 // 도포 그림의 빛깔 — 팔·다리를 같은 빛깔로 그리려고 도포 몸판에서 중간값을 잰다(그림마다 한 번)
 const colCache = new Map();
+// v846 기본 도포 22장의 몸판 빛깔 — 아래 셈으로 잰 값 그대로(시험 p846이 견준다). 새 시즌은 도포 그림을 받지 않아도 팔 · 다리 빛깔을 안다
+export const BODY_MAIN = {
+  'body-black': '#171614', 'body-blue': '#2a373a', 'body-brown': '#a0743f', 'body-dark': '#636d4c', 'body-red': '#8c261b', 'body-white': '#ede1d0',
+  'body-o0': '#5d85a2', 'body-o1': '#1f1f21', 'body-o2': '#e1a527', 'body-o3': '#e1d5c1', 'body-o4': '#24201f', 'body-o5': '#d09c3f',
+  'body-r0': '#71553d', 'body-r1': '#323e4d', 'body-r2': '#4d5e68', 'body-r3': '#1f1d1b', 'body-r4': '#efe6d5', 'body-r5': '#ecdcc9', 'body-r6': '#3f3443', 'body-r7': '#1a1818', 'body-r8': '#2a464a', 'body-r9': '#eecb8a',
+};
 export function bodyColors(key, tint) {
   const ck = `${key}|${tint || ''}`;
   if (colCache.has(ck)) return colCache.get(ck);
-  let main = null;
-  const im = img[key];
+  const pre = BODY_MAIN[key];
+  let main = pre ? [1, 3, 5].map((i) => parseInt(pre.slice(i, i + 2), 16)) : null;
+  const im = pre ? null : img[key];
   if (im && typeof document === 'undefined') main = null;
   else if (im) {
     try {
@@ -131,6 +144,7 @@ export function bodyColors(key, tint) {
       if (rs.length > 20) { const md = (a) => a.sort((p, q) => p - q)[a.length >> 1]; main = [md(rs), md(gs), md(bs)]; }
     } catch { main = null; }
   }
+  const known = !!main || !lazy2;   // v846 아직 안 온 그림의 어림 빛깔은 굳혀 두지 않는다
   if (!main) main = [107, 86, 64];
   if (tint) {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(tint);
@@ -138,7 +152,7 @@ export function bodyColors(key, tint) {
   }
   const hex = (v) => `#${v.map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('')}`;
   const out = { main: hex(main), dark: hex(main.map((v) => v * 0.62)), light: hex(main.map((v) => v + (255 - v) * 0.22)) };
-  colCache.set(ck, out);
+  if (known) colCache.set(ck, out);
   return out;
 }
 
@@ -309,16 +323,32 @@ export function weaponKey(w, look) {
 
 // 한 장이라도 없으면 전부 벡터로 간다 — 머리만 그림이고 몸은 벡터면 더 이상해 보인다.
 export function loadArt(onDone) {
-  if (tried) return;
+  if (tried || typeof Image === 'undefined') return;
   tried = true;
-  let left = FILES.length;
-  let bad = false;
-  for (const n of FILES) {
-    const im = new Image();
-    im.onload = () => { img[n] = im; if (--left === 0 && !bad) { prepareArt(); ready = true; loadArt2(); onDone?.(); } };
-    im.onerror = () => { bad = true; left--; };
-    im.src = `art/hero/${n}.png`;
-  }
+  // v846 새 시즌은 도포 그림 22장(1.8MB)을 쓰일 때만 받는다 — 한 장 그림(hero3)과 장비 그림(art/s2/wear)이 있어 보통은 한 장도 안 쓴다.
+  //   전엔 41장이 다 와야 그림으로 넘어가서, 느린 망(3Mbps)으로 처음 온 사람은 무인 고르기 창에서 5.7초 동안 얼굴 없는 인형을 봤다.
+  //   lazyArt2()는 이 파일과 battle.js가 다 읽힌 뒤에 불리므로(js/s2/ui/look.js) 한 박자 뒤에 정한다
+  Promise.resolve().then(() => {
+    const L = lazy2 ? FILES.filter((n) => !n.startsWith('body-')) : FILES;
+    if (lazy2) for (const n of FILES) if (n.startsWith('body-')) lazyBody(n);
+    artAt = tickMs();
+    let left = L.length;
+    for (const n of L) {
+      const im = new Image();
+      im.onload = () => { img[n] = im; if (--left === 0 && !artBad) { prepareArt(); ready = true; loadArt2(); onDone?.(); } };
+      im.onerror = () => { artBad = true; left--; };
+      im.src = `art/hero/${n}.png`;
+    }
+  });
+}
+// v846 누가 그 도포 조각을 찾는 순간에 받는다(쓰개만 끼고 옷이 없을 때 · 한 장 그림을 못 받았을 때). 오면 구워 둔 그림도 다시 굽게 mGen을 올린다
+function lazyBody(n) {
+  let asked = false;
+  const put = (v) => Object.defineProperty(img, n, { value: v, writable: true, configurable: true, enumerable: true });
+  Object.defineProperty(img, n, { configurable: true, enumerable: true, set: put, get() {
+    if (!asked) { asked = true; const im = new Image(); im.onload = () => { put(im); mGen++; for (const f of art2Hooks) f(n); }; im.onerror = () => { failed[n] = 1; setTimeout(() => { asked = false; }, 8000); }; im.src = `art/hero/${n}.png`; }
+    return undefined;
+  } });
 }
 
 // 그림의 실루엣을 한 빛깔로 칠한 판 — 옷 등급 테두리(v115)에 쓴다. 그림·빛깔마다 한 번만 만든다.
@@ -470,12 +500,27 @@ function mLoad(key) {
   mTried[key] = true;
   const im = new Image();
   im.onload = () => { mImg[key] = im; mGen++; };
-  im.onerror = () => { setTimeout(() => { mTried[key] = false; }, 8000); };   // 못 받으면(끊김) 잠시 뒤 다시 — 전엔 한 번 실패하면 계속 옛 조각(잘린 머리)으로 그렸다
+  im.onerror = () => { failed[`m-${key}`] = 1; setTimeout(() => { mTried[key] = false; }, 8000); };   // 못 받으면(끊김) 잠시 뒤 다시 — 전엔 한 번 실패하면 계속 옛 조각(잘린 머리)으로 그렸다
   im.src = `art/hero3/m-${key}.webp`;
   return null;
 }
 // 그릴 그림(물들인 것) + 놓을 자리. 아직 안 왔으면 null(받기 시작한다)
-export function mergedArt(bk, hk, band, tintBand, robeCol) {
+// v846 새 시즌: me(내 무인)면 새 그림이 오는 동안 마지막에 그린 한 장 그림을 대신(들판에서 사라졌다 나타나지 않게)
+export function mergedArt(bk, hk, band, tintBand, robeCol, me) {
+  const m = merged0(bk, hk, band, tintBand, robeCol);
+  if (!lazy2) return m;
+  if (m) { if (me) lastMe = m; return m; }
+  return me && late(bk, hk) ? lastMe : null;
+}
+const late = (bk, hk) => { const k = mergeBase(bk, hk)?.key; return k ? !mLoad(k) && soon(`m-${k}`) : !img[bk] && soon(bk); };   // 받는 중이고 아직 기다릴 만한가
+// v846 새 시즌: 이 무인의 그림이 아직 오는 중이고 대신 그릴 것도 없다 — 부르는 쪽(drawFighter)은 비워 둔다. look.wait: 장비 그림(look.js)을 기다리는 중
+export function artWaiting(look) {
+  if (!lazy2) return false;
+  if (!ready) return !artBad && tickMs() - artAt < WAIT_MS;
+  if (look?.wait && soon(look.wait)) return true;
+  return !(look?.me && lastMe) && late(look?.robeTint ? (look.female ? 'f-body-white' : 'body-white') : bodyKey(look), headKey(look));
+}
+function merged0(bk, hk, band, tintBand, robeCol) {
   const mb = mergeBase(bk, hk);
   if (!mb) return null;
   const im = mLoad(mb.key);
@@ -487,6 +532,7 @@ export function mergedArt(bk, hk, band, tintBand, robeCol) {
   const id = `${mb.key}|${mb.hair}|${bandOn ? band : ''}|${rc || ''}`;
   if (mCache.has(id)) return mCache.get(id);
   const hb = /--(fh-[a-z]+-black)$/.exec(mb.key)?.[1];
+  if (mb.hair && lazy2) { const bp = mb.key.split('--')[0]; if (!img[bp] && soon(bp)) return { cv: im, box }; }   // v846 도포 조각(목 아래 머리카락 자리)도 오면 굳힌다
   if (mb.hair && hb && !img[hb]) return { cv: im, box };   // 머리 그림(머리카락 자리)이 아직이면 이번엔 그대로 — 굳혀 두지 않는다
   let out = { cv: im, box };
   try {

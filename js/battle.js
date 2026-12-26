@@ -1,7 +1,7 @@
 // 전투 화면 캔버스 렌더러 (수묵화 무협풍). 게임 이벤트를 받아 연출만 담당한다.
 import { drawObstacle, drawLowObstacle } from './obstacles.js';
 import { zoneOf, RANKS, GRADES, FIELD_SQUASH, JOB_TRAITS, QI, jobOf, critTierName } from './data.js';
-import { artLazy, onArt2, artReady, putArt, putArtBand, putArtEdge, putArtTint, loadArt, FIT, ART_SHOULDER, ART_BAND, headKey, bodyKey, weaponKey, artHeight, hasBodyArt, putWeapon, weaponBare, putHat, hatRect, headGeom, headMasked, bodyNeckDy, robeTinted, bodyColors, hasArt, HEAD_FIT, registerArt, artImg, mergedArt, putMerged, putMergedEdge, putMergedTint, mergeGen } from './art.js';
+import { artLazy, artWaiting, onArt2, artReady, putArt, putArtBand, putArtEdge, putArtTint, loadArt, FIT, ART_SHOULDER, ART_BAND, headKey, bodyKey, weaponKey, artHeight, hasBodyArt, putWeapon, weaponBare, putHat, hatRect, headGeom, headMasked, bodyNeckDy, robeTinted, bodyColors, hasArt, HEAD_FIT, registerArt, artImg, mergedArt, putMerged, putMergedEdge, putMergedTint, mergeGen } from './art.js';
 import { drawFemaleHead, drawBackHair, FHEAD_W, FHEAD_H, FHEAD_FIT } from './femhead.js';
 import { drawCreature, saddleY, mountTilt, mountGait, CREATURES } from './creatures.js';
 import { drawMountAura } from './mountfx.js';
@@ -4679,6 +4679,7 @@ export function drawFighter(ctx, x, y, look = {}, o = {}) {
   const pants = shade(robe, -0.55);
   const weapon = o.weapon || look.weapon || 'sword';
   const jiang = look.jiangshi;
+  if (!jiang && !look.ghost && artWaiting(look)) return;   // v846 새 시즌 — 그림이 올 때까지 인형 대신 비워 둔다
   const hop = jiang ? Math.abs(Math.sin(t * 5)) * -10 : 0;
   // v353 서 있을 때는 몸을 통째로 띄우지 않는다 — 전엔 발까지 ±1.5씩 오르내려 그림자 위로 머리·옷·발이 둥둥 떠 보였다(크게 보는 꾸미기 창에선 ±6px).
   //   숨은 발을 축으로 부푸는 것(아래 scale)만 — 발은 땅에 붙어 있고 가슴·머리만 살짝
@@ -4883,7 +4884,7 @@ export function drawFighter(ctx, x, y, look = {}, o = {}) {
   const tintHead0 = look.bandTint && (hk0 === 'head-topknot' || hk0 === 'head-band' || (hk0?.startsWith('fh-') && !hk0.endsWith('-red') && hk0 !== 'fh-hood'));
   // v358 두목 옷(흰 도포에 그 빛깔)도 한 장 그림으로 — 전엔 이때만 옛 조각이라 머리·몸 테두리가 따로 둘러 깨져 보였다
   const mBody = look.robeTint ? (look.female ? 'f-body-white' : 'body-white') : bodyKey(look);
-  const MG = hk0 && !o.noMerge ? mergedArt(mBody, hk0, look.band, tintHead0, look.robeTint || null) : null;
+  const MG = hk0 && !o.noMerge ? mergedArt(mBody, hk0, look.band, tintHead0, look.robeTint || null, look.me) : null;
   if (hk0 && !o.noMerge) { if (MG) DRAW_STAT.merged++; else { DRAW_STAT.parts++; DRAW_STAT.last = `${mBody}--${hk0}`; } }
   if (hk0 && !MG) { const F0 = (HEAD_FIT[hk0]?.fit) || FIT.head; drawHeadArt(ctx, hk0, { ...F0, y: F0.y + neckDy }, look, splitOf(hk0) + neckDy, 99); }
   // 상체 — 그림 조각이 있으면 도포·상체·허리띠를 한 장으로 갈음한다

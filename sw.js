@@ -1,33 +1,24 @@
 // 앱 껍데기를 캐시해 오프라인에서도 열리게 한다. 온라인이면 항상 새 파일을 먼저 받는다.
-const CACHE = 'ifu-v845';
+const CACHE = 'ifu-v846';
 const SHELL = [
-  './', 'index.html', 'pc.html', 'classic.html', 's2.html', 'install.html', 'icons/qr-install.png', 'css/style.css', 'manifest.webmanifest',
-  'js/clock.js', 'js/big.js', 'js/data.js', 'js/battle.js', 'js/net.js', 'js/operator.js', 'js/savecode.js', 'js/art2.js', 'js/headanchor.js', 'js/chars.js', 'js/vault.js', 'js/femhead.js', 'js/fmt.js', 'js/firebase-config.js',
-  'js/ui/common.js',
+  './', 'index.html', 'pc.html', 's2.html', 'install.html', 'icons/qr-install.png', 'css/style.css', 'manifest.webmanifest',
+  'js/big.js', 'js/data.js', 'js/battle.js', 'js/operator.js', 'js/savecode.js', 'js/art2.js', 'js/headanchor.js', 'js/femhead.js', 'js/fmt.js', 'js/firebase-config.js',
   // v524 새 시즌이 첫 화면 — 코드는 미리 받는다
-  'js/s2/battle/damage.js', 'js/s2/battle/ref.js', 'js/s2/battle/room.js', 'js/s2/battle/side.js', 'js/s2/content/dungeon.js', 'js/s2/content/idle.js', 'js/s2/content/offline.js', 'js/s2/core/clock.js', 'js/s2/core/cost.js', 'js/s2/core/expr.js', 'js/s2/core/fixed.js', 'js/s2/core/flags.js', 'js/s2/core/quest.js', 'js/s2/core/reward.js', 'js/s2/core/rng.js', 'js/s2/core/roller.js', 'js/s2/core/save.js', 'js/s2/core/stats.js', 'js/s2/core/unlock.js', 'js/s2/game.js', 'js/s2/gear/gacha.js', 'js/s2/gear/gear.js', 'js/s2/grow/collect.js', 'js/s2/grow/realm.js', 'js/s2/hero/hero.js', 'js/s2/online/guild.js', 'js/s2/online/power.js', 'js/s2/online/pvp.js', 'js/s2/online/rank.js', 'js/s2/online/wboss.js', 'js/s2/sim/econ.js', 'js/s2/sim/progress.js', 'js/s2/sim/s5.js', 'js/s2/sim/std.js', 'js/s2/tables/chapters.js', 'js/s2/tables/chboss.js', 'js/s2/tables/attend.js', 'js/s2/tables/titles.js', 'js/s2/tables/news.js', 'js/s2/tables/collnames.js', 'js/s2/tables/shop.js', 'js/s2/tables/uiicons.js', 'js/s2/tables/pass.js', 'js/s2/tables/relicfield.js', 'js/s2/tables/bosslore.js', 'js/s2/tables/bounty.js', 'js/s2/tables/matinfo.js', 'js/s2/tables/stdsrc.js', 'js/s2/grow/pulse.js', 'js/s2/core/wish.js', 'js/s2/tables/mail.js', 'js/s2/tables/exchange.js', 'js/s2/tables/traits.js', 'js/s2/tables/fest.js', 'js/s2/tables/char.js', 'js/s2/tables/content.js', 'js/s2/tables/economy.js', 'js/s2/tables/exp.js', 'js/s2/tables/exp_next.js', 'js/s2/tables/gear.js', 'js/s2/tables/gearstat.js', 'js/s2/tables/kit.js', 'js/s2/tables/missions.js', 'js/s2/tables/mobs.js', 'js/s2/tables/online.js', 'js/s2/tables/option.js', 'js/s2/tables/progress.js', 'js/s2/tables/s5.js', 'js/s2/tables/skills.js', 'js/s2/tables/star.js', 'js/s2/tables/std.js', 'js/s2/tables/version.js', 'js/s2/ui/app.js', 'js/s2/ui/advfx.js', 'js/s2/ui/pomove.js', 'js/s2/ui/scene.js', 'js/s2/ui/beast.js', 'js/s2/ui/look.js', 'js/s2/ui/net.js', 'js/s2/ui/sound.js', 'js/s2/ui/stat.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png',
-  'js/world/wpath.js',   // v254: v237부터 빠져 있어 오프라인으로 열면 빈 화면이었다
-  'js/world/wtoday.js',  // v262 오늘의 강호
-  'js/art.js', 'js/fx.js', 'js/icons.js', 'js/ads.js', 'js/pose.js', 'js/skillfx.js', 'js/skillfx_class.js', 'js/skillfx_majon.js', 'js/world/wdata.js', 'js/world/wmobs.js', 'js/world/wgame.js', 'js/world/wdgn.js', 'js/world/wquest.js', 'js/world/wland.js', 'js/world/wgear.js', 'js/world/wcoop.js', 'js/world/wbcoop.js', 'js/world/wshmup.js', 'js/world/wpvp.js', 'js/world/wdan.js', 'js/world/wwhere.js', 'js/world/wmaster.js', 'js/world/wmasters_data.js', 'js/world/wline.js', 'js/world/wimprint.js', 'js/obstacles.js', 'js/jobart.js', 'js/creatures.js', 'js/crbox.js', 'js/mountfx.js', 'js/mergebox.js', 'js/gacha.js', 'js/wui.js', 'js/wnet.js', 'js/wmain.js', 'js/boot.js', 'js/sfx.js', 'js/appmode.js', 'js/bossfx.js', 'js/rendermode.js',
+  'js/s2/battle/damage.js', 'js/s2/battle/ref.js', 'js/s2/battle/room.js', 'js/s2/battle/side.js', 'js/s2/content/dungeon.js', 'js/s2/content/idle.js', 'js/s2/content/offline.js', 'js/s2/core/clock.js', 'js/s2/core/cost.js', 'js/s2/core/expr.js', 'js/s2/core/fixed.js', 'js/s2/core/quest.js', 'js/s2/core/rng.js', 'js/s2/core/roller.js', 'js/s2/core/save.js', 'js/s2/core/stats.js', 'js/s2/game.js', 'js/s2/gear/gacha.js', 'js/s2/gear/gear.js', 'js/s2/grow/collect.js', 'js/s2/grow/realm.js', 'js/s2/hero/hero.js', 'js/s2/online/guild.js', 'js/s2/online/power.js', 'js/s2/online/pvp.js', 'js/s2/online/wboss.js', 'js/s2/tables/chapters.js', 'js/s2/tables/chboss.js', 'js/s2/tables/attend.js', 'js/s2/tables/titles.js', 'js/s2/tables/news.js', 'js/s2/tables/collnames.js', 'js/s2/tables/shop.js', 'js/s2/tables/uiicons.js', 'js/s2/tables/pass.js', 'js/s2/tables/relicfield.js', 'js/s2/tables/bosslore.js', 'js/s2/tables/bounty.js', 'js/s2/tables/matinfo.js', 'js/s2/tables/stdsrc.js', 'js/s2/grow/pulse.js', 'js/s2/core/wish.js', 'js/s2/tables/mail.js', 'js/s2/tables/exchange.js', 'js/s2/tables/traits.js', 'js/s2/tables/fest.js', 'js/s2/tables/char.js', 'js/s2/tables/content.js', 'js/s2/tables/economy.js', 'js/s2/tables/exp.js', 'js/s2/tables/exp_next.js', 'js/s2/tables/gear.js', 'js/s2/tables/gearstat.js', 'js/s2/tables/kit.js', 'js/s2/tables/missions.js', 'js/s2/tables/mobs.js', 'js/s2/tables/online.js', 'js/s2/tables/option.js', 'js/s2/tables/progress.js', 'js/s2/tables/s5.js', 'js/s2/tables/skills.js', 'js/s2/tables/star.js', 'js/s2/tables/std.js', 'js/s2/tables/version.js', 'js/s2/ui/app.js', 'js/s2/ui/advfx.js', 'js/s2/ui/pomove.js', 'js/s2/ui/scene.js', 'js/s2/ui/beast.js', 'js/s2/ui/look.js', 'js/s2/ui/net.js', 'js/s2/ui/sound.js', 'js/s2/ui/stat.js',
+  'icons/icon-192.png', 'icons/apple-touch-icon.png', 
+  'js/art.js', 'js/fx.js', 'js/pose.js', 'js/skillfx.js', 'js/skillfx_class.js', 'js/skillfx_majon.js', 'js/world/wdata.js', 'js/world/wmobs.js', 'js/world/wdgn.js', 'js/world/wland.js', 'js/world/wgear.js', 'js/world/wmasters_data.js', 'js/world/wline.js', 'js/world/wimprint.js', 'js/obstacles.js', 'js/jobart.js', 'js/creatures.js', 'js/crbox.js', 'js/mountfx.js', 'js/mergebox.js', 'js/appmode.js', 'js/bossfx.js', 
   'art/ui/frame.png',
   // 무공 빛. 흑백 마스크를 코드에서 물들여 쓴다.
   'art/fx/fx-aura.png',  
   'art/fx/fx-bolt.png', 'art/fx/fx-burst.png', 'art/fx/fx-field.png',
   'art/fx/fx-ring.png', 'art/fx/fx-slash.png', 
-  // 사람 그림 조각. 한 장이라도 빠지면 전부 벡터로 떨어지므로 같이 받아 둔다.
-  'art/hero/body-black.png', 'art/hero/body-blue.png', 'art/hero/body-brown.png', 'art/hero/body-dark.png',
-  'art/hero/body-o0.png', 'art/hero/body-o1.png', 'art/hero/body-o2.png', 'art/hero/body-o3.png',
-  'art/hero/body-o4.png', 'art/hero/body-o5.png', 'art/hero/body-r0.png', 'art/hero/body-r1.png',
-  'art/hero/body-r2.png', 'art/hero/body-r3.png', 'art/hero/body-r4.png', 'art/hero/body-r5.png',
-  'art/hero/body-r6.png', 'art/hero/body-r7.png', 'art/hero/body-r8.png', 'art/hero/body-r9.png',
-  'art/hero/body-red.png', 'art/hero/body-white.png', 'art/hero/head-bald.png', 'art/hero/head-band.png',
+  // 사람 그림 조각 — 머리 · 무기. 한 장이라도 빠지면 전부 벡터로 떨어지므로 같이 받아 둔다(도포 22장은 v846부터 쓰일 때만)
+  'art/hero/head-bald.png', 'art/hero/head-band.png',
   'art/hero/head-hat.png', 'art/hero/head-hood.png', 'art/hero/head-topknot.png', 'art/hero/head.png',
   'art/hero/wp-axe.png', 'art/hero/wp-claw.png', 'art/hero/wp-dagger.png', 'art/hero/wp-fist.png',
   'art/hero/wp-s0.png', 'art/hero/wp-s1.png', 'art/hero/wp-s2.png', 'art/hero/wp-s3.png',
   'art/hero/wp-s4.png', 'art/hero/wp-s5.png', 'art/hero/wp-saber.png', 'art/hero/wp-spear.png',
   'art/hero/wp-sword.png',
-  'art/ui/gacha-altar.webp', 'art/ui/gacha-seal.webp', 'art/ui/gacha-orb.webp',
   // 직업 무공 그림 (v134)
   'art/jfx/blood-eye.png',
   'art/jfx/crack.png',
@@ -57,7 +48,17 @@ const SHELL = [
   'art/bfx/thunder.jpg',
 ];
 // v703 옛 게임(classic.html)에서만 쓰는 그림 — 새 게임만 하는 사람이 25MB를 미리 받지 않게, 옛 게임을 열 때 담는다
+// v846 코드 · 도포 그림 · 큰 아이콘도 — 새 게임은 한 번도 부르지 않는데 처음 온 사람마다 4.1MB(줄여 보내기 전 크기)를 더 받았다. 코드를 맨 앞에(오프라인에서 열리는 데 먼저 필요하다)
 const CLASSIC = [
+  'classic.html',
+  'js/clock.js', 'js/chars.js', 'js/vault.js', 'js/ui/common.js', 'js/net.js', 'js/world/wpath.js', 'js/world/wtoday.js', 'js/icons.js',
+  'js/ads.js', 'js/world/wgame.js', 'js/world/wquest.js', 'js/world/wcoop.js', 'js/world/wbcoop.js', 'js/world/wshmup.js', 'js/world/wpvp.js', 'js/world/wdan.js',
+  'js/world/wwhere.js', 'js/world/wmaster.js', 'js/gacha.js', 'js/wui.js', 'js/wnet.js', 'js/wmain.js', 'js/boot.js', 'js/sfx.js',
+  'js/rendermode.js',
+  'art/hero/body-black.png', 'art/hero/body-blue.png', 'art/hero/body-brown.png', 'art/hero/body-dark.png', 'art/hero/body-o0.png', 'art/hero/body-o1.png', 'art/hero/body-o2.png', 'art/hero/body-o3.png',
+  'art/hero/body-o4.png', 'art/hero/body-o5.png', 'art/hero/body-r0.png', 'art/hero/body-r1.png', 'art/hero/body-r2.png', 'art/hero/body-r3.png', 'art/hero/body-r4.png', 'art/hero/body-r5.png',
+  'art/hero/body-r6.png', 'art/hero/body-r7.png', 'art/hero/body-r8.png', 'art/hero/body-r9.png', 'art/hero/body-red.png', 'art/hero/body-white.png',
+  'art/ui/gacha-altar.webp', 'art/ui/gacha-seal.webp', 'art/ui/gacha-orb.webp', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   // v758 새 게임이 안 쓰는 옛 연출 그림
   'art/bfx/fist-quake.jpg', 'art/bfx/ghost-hand.jpg', 'art/bfx/poison-cloud.jpg', 'art/bfx/slash-azure.jpg', 'art/bfx/slash-crimson.jpg', 'art/bfx/sound-ring.jpg', 'art/fx/fx-beam.png', 'art/fx/fx-blink.png', 'art/fx/fx-swirl.png', 'art/jfx/blood-moon.png', 'art/jfx/dagger.png', 'art/jfx/mask.png', 'art/jfx/plum-flower.png', 'art/jfx/poison-cloud.png', 'art/jfx/seal-poison.png', 'art/jfx/serpent-head.png', 'art/jfx/skull.png', 'art/ui/wb-banner.webp', 'art/ui/wb-heaven.webp',
   'art/icon/acc-0.png', 'art/icon/acc-1.png', 'art/icon/acc-2.png', 'art/icon/codex-0.png', 'art/icon/codex-1.png', 'art/icon/codex-2.png',
@@ -148,23 +149,28 @@ const CLASSIC = [
   'art/boss/zb-8.png', 'art/boss/zb-9.png',
 ];
 
+// 어느 게임도 부르지 않는 코드(시험 · 셈 도구에서만) — 받지 않는다. 배포 시험이 파일마다 여기 이름이 있는지 보므로 적어만 둔다
+const SPARE = ['js/s2/core/flags.js', 'js/s2/core/reward.js', 'js/s2/core/unlock.js', 'js/s2/online/rank.js', 'js/s2/sim/econ.js', 'js/s2/sim/progress.js', 'js/s2/sim/s5.js', 'js/s2/sim/std.js']; void SPARE;
+
 // **addAll은 하나라도 실패하면 통째로 실패한다.**
 // 그러면 새 워커가 영영 설치되지 않고, 기기는 옛 워커에 붙들린 채로 남는다.
 // 배포는 멀쩡한데 기기에만 반영이 안 되는 일이 실제로 그래서 났다.
 // 한 장씩 따로 담는다 — 한 장이 빠져도 나머지는 담기고 판은 올라간다.
 // v703 그림은 앞 판 칸에 있으면 옮겨 담는다(다시 받지 않음 — 온라인이면 어차피 쓸 때 서버 것을 먼저 본다) · 코드는 늘 새로
 const addOne = async (c, u) => { const had = u.startsWith('art/') ? await caches.match(u) : null; return had ? c.put(u, had) : c.add(u); };
+// v846 여섯 줄로 나눠 받는다 — 전엔 200여 개를 한꺼번에 불러 느린 망에서 지금 보이는 화면의 그림이 뒤로 밀렸다
+const fill = (c, L, n) => { let i = 0; return Promise.allSettled(Array.from({ length: n }, async () => { while (i < L.length) await addOne(c, L[i++]).catch(() => {}); })); };
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
-    .then((c) => Promise.allSettled(SHELL.map((u) => addOne(c, u))))
+    .then((c) => fill(c, SHELL, 6))
     .then(() => self.skipWaiting())
     .catch(() => self.skipWaiting()));   // 캐시를 못 열어도 판은 올린다
 });
-// 옛 게임 그림 — 없는 것만 여덟 장씩
+// 옛 게임 코드 · 그림 — 없는 것만 여덟 줄로
 let classicBusy = null;
 const classicFill = () => (classicBusy ||= (async () => {
   const c = await caches.open(CACHE), miss = []; for (const u of CLASSIC) if (!(await c.match(u))) miss.push(u);
-  for (let k = 0; k < miss.length; k += 8) await Promise.allSettled(miss.slice(k, k + 8).map((u) => addOne(c, u)));
+  await fill(c, miss, 8);
 })().catch(() => {}).finally(() => { classicBusy = null; }));
 // 앞 판 칸의 그림을 새 칸으로 — 전엔 판이 바뀌면 지워져, 새 게임 그림(art/s2)이 오프라인에서 빠졌다
 async function carryArt(olds) {
@@ -181,7 +187,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
     .then(async (keys) => { const olds = keys.filter((k) => k !== CACHE); await carryArt(olds).catch(() => {}); await Promise.all(olds.map((k) => caches.delete(k))); })
     .then(() => self.clients.claim())
-    .then(() => self.clients.matchAll({ type: 'window' })).then((L) => { if (L.some((w) => /\/classic\.html/.test(w.url))) classicFill(); }));
+    .then(() => self.clients.matchAll({ type: 'window' })).then(async (L) => { if (L.some((w) => /\/classic\.html/.test(w.url)) || await caches.match('art/cr/ape.png')) classicFill(); }));   // v846 옛 게임을 연 적 있는 기기(그 그림이 담겨 있다)는 판이 바뀌어도 그 코드를 다시 담는다
 });
 
 self.addEventListener('fetch', (e) => {

@@ -1,7 +1,7 @@
 // 새 시즌 미리보기 그림 — 지금 게임의 실제 그림(무인 · 몹 · 동물 · 지역 두목)을 그대로 빌려 쓴다.
 // 새 시즌 전용 그림(계획서 §M)이 나오기 전까지의 다리. 사냥터 레벨 → 지금 게임의 같은 레벨대 지역 모습.
 import { drawFighter } from '../../battle.js';
-import { lazyArt2, loadArt, registerArt, OUTFIT_BODY, OUTFIT_WEAPON, WEAPON_FIT, HEAD_FIT, FIT } from '../../art.js';
+import { lazyArt2, loadArt, preloadLook, registerArt, OUTFIT_BODY, OUTFIT_WEAPON, WEAPON_FIT, HEAD_FIT, FIT } from '../../art.js';
 import { HEAD_ANCHOR } from '../../headanchor.js';
 import { stride, legGap, backLine, BEAST, drawBeast } from './beast.js';
 import { bossImg } from '../../bossfx.js';
@@ -13,6 +13,7 @@ let ready = false;
 lazyArt2();   // v703 옛 게임의 꾸미기 그림은 쓰일 때만
 export function loadLooks(onDone) { try { loadArt(() => { ready = true; onDone?.(); }); } catch { /* 그림 없이도 돈다 */ } }
 export const looksReady = () => ready;
+export const preloadHero = (lv) => preloadLook(heroLook(lv));   // v846 무인 고르기 창의 한 장 그림 — 조각을 기다리지 않고 바로
 
 // 새 직업 → 지금 게임의 무기 그림
 const WEAPON = { sword: 'sword', spear: 'spear', fist: 'fist', bow: 'bow', mage: 'staff' };   // v500 궁사는 활 · 술사는 지팡이(전엔 둘 다 부채)
@@ -55,9 +56,17 @@ const wear = {};
 let wearN = 0;
 export const wearCount = () => wearN;
 function wearImg(name, reg) {
-  if (!(name in wear)) { wear[name] = null; if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { reg(im); wear[name] = im; wearN++; }; im.src = `art/s2/wear/${name}.webp`; } }
+  if (!(name in wear)) { wear[name] = null; if (typeof Image !== 'undefined') wearGet(name, reg); }
   return wear[name];
 }
+function wearGet(name, reg) {   // v846 못 받으면 false — 15초 뒤 다시
+  const im = new Image(); im.onload = () => { reg(im); wear[name] = im; wearN++; };
+  im.onerror = () => { wear[name] = false; setTimeout(() => wearGet(name, reg), 15000); }; im.src = `art/s2/wear/${name}.webp`;
+}
+// v846 옷 · 쓰개는 한 벌로 — 오는 중이면 내 무인(me)은 입던 것(held)을 그대로 두었다가 갈아입고, 처음이거나 남이면 undefined(그리지 않고 기다린다). 못 받은 것만 null(빛깔로 대신).
+//   전엔 오는 몇백 ms 동안 다른 도포 · 띠로 깜빡였다(그 그림까지 받아 가며)
+const held = {};
+function worn(kind, g, get, me) { const v = get(g); if (v != null) { if (me) held[kind] = v; return v; } return wear[`${kind}-${g}`] === false ? null : me ? held[kind] : undefined; }
 function wearBody(g) {
   const key = `body-s2-${g}`;
   if (!wearImg(`body-${g}`, (im) => { registerArt(key, im); if (!OUTFIT_BODY.includes(key)) OUTFIT_BODY.push(key); })) return null;
@@ -91,15 +100,16 @@ const TOP_BODY = [{ robe: '#6b5640' }, { robe: '#3f3a36' }, { outfitBody: 0 }, {
 const NECK_AURA = [null, null, 'firefly', 'spark', 'gold', 'ember', 'snow'];
 const RING_FOOT = [null, null, 'frost', 'bagua', 'taiji', 'flame', 'lotus'];
 const shadeHex = (h, k) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return `#${v.map((c) => Math.max(0, Math.min(255, Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k))).toString(16).padStart(2, '0')).join('')}`; };
-export function gearLook(lv, eq, job) {
+export function gearLook(lv, eq, job, me = 0) {
   const look = { ...heroLook(lv) }, o = {};
   if (!eq) return { look, o };
   const G = (s) => (eq[s] ? eq[s].g : -1);
-  const top = G('top'); if (top >= 0) { const wb = wearBody(top); Object.assign(look, wb != null ? { outfitBody: wb } : TOP_BODY[top]); delete look.robeTint; if (top >= 1) { look.edge = GEAR_COL[top]; look.edgeW = [1, 1, 1.2, 1.5, 1.8, 2.1, 2.4][top]; look.edgeGlow = top >= 3; look.edgePulse = top >= 5; look.edgeTint = top >= 4 ? 0.1 : 0; } }
+  const top = G('top'), hat = G('hat'), wb = top >= 0 ? worn('body', top, wearBody, me) : null, wh = hat >= 0 ? worn('head', hat, wearHead, me) : null;
+  if (wb === undefined || wh === undefined) look.wait = `wear-${top}-${hat}`;
+  if (top >= 0) { Object.assign(look, wb != null ? { outfitBody: wb } : wb === null ? TOP_BODY[top] : {}); delete look.robeTint; if (top >= 1) { look.edge = GEAR_COL[top]; look.edgeW = [1, 1, 1.2, 1.5, 1.8, 2.1, 2.4][top]; look.edgeGlow = top >= 3; look.edgePulse = top >= 5; look.edgeTint = top >= 4 ? 0.1 : 0; } }
   const bot = G('bottom'); if (bot >= 0) look.pantsCol = shadeHex(bot === 0 ? '#6b5640' : GEAR_COL[bot], bot >= 4 ? -0.25 : -0.4);
-  const hat = G('hat'); const wh = hat >= 0 ? wearHead(hat) : null;
   if (wh) { look.head = 'topknot'; look.fhead = wh; }   // 쓰개를 그린 머리(금관 · 깃털관은 그림 안에)
-  else { if (hat >= 1) { look.band = GEAR_COL[hat]; look.head = look.head || 'topknot'; } if (hat >= 5) look.crown = true; }
+  else if (wh === null) { if (hat >= 1) { look.band = GEAR_COL[hat]; look.head = look.head || 'topknot'; } if (hat >= 5) look.crown = true; }
   const glv = G('glove'); if (glv >= 0) look.cuff = glv === 0 ? '#8a7a66' : GEAR_COL[glv];
   const sh = G('shoes'); if (sh >= 0) look.boot = sh === 0 ? '#2a1f18' : shadeHex(GEAR_COL[sh], -0.45);
   const cp = G('cape'); if (cp >= 0) look.cape = { col: cp === 0 ? '#6b5a48' : GEAR_COL[cp], g: cp };
@@ -121,16 +131,23 @@ export function gearLook(lv, eq, job) {
   return { look, o };
 }
 export function drawHero(cx, x, y, job, lv, o = {}) {
-  const GL = gearLook(lv, o.eq, job);
+  const GL = gearLook(lv, o.eq, job, o.me); if (o.me) GL.look.me = 1;   // v846 me: 내 무인 — 새 그림이 오는 동안 전 모습 그대로
   drawFighter(cx, x, y, GL.look, { ...GL.o,  t: o.t || 0, weapon: WEAPON[job] || 'sword', run: !!o.run && !o.pose, flip: !!o.flip, turn: o.turn, lunge: o.lunge || 0, scale: o.scale || 1, pose: o.pose || null, wfx: o.wfx || null, air: !!o.air });   // v628 wfx: 무기를 그린 자리에서 부르는 덧그림(전직 무기 빛)
 }
 // 몹 — 엔진 몹 하나 → 그 지역 몹 그림 하나(id로 고정)
 // ── 몹 그리기(v501) — 장마다 몹 표(tables/mobs.js)의 그림. 한 장짜리 그림을 몸짓으로 살린다
 //   o.atk: 공격 몸짓 0→1(뒤로 젖혔다가 앞으로 내지름) · o.hurt: 맞은 직후 1→0(뒤로 젖혀짐) · o.moving: 걷기 · o.t: 시각(초) · o.ch: 장
-const mobArt = {};
+const mobArt = {}, mobAsk = {};
 function artImg(path) {
-  if (!(path in mobArt)) { mobArt[path] = null; if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { mobArt[path] = im; }; im.src = path; } }
+  if (!(path in mobArt)) { mobArt[path] = null; if (typeof Image !== 'undefined') { mobAsk[path] = performance.now(); const im = new Image(); im.onload = () => { mobArt[path] = im; }; im.onerror = () => { mobAsk[path] = -1e9; }; im.src = path; } }
   return mobArt[path];
+}
+// v846 몹 그림이 오는 동안(8초까지) — 전엔 도포 입은 사람 인형이 서 있다가 멧돼지로 바뀌었다. 검은 기운 속에 눈빛 둘만 깜빡이다 그림으로
+function mobShade(cx, x, y, h, t) {
+  const cy = y - h * 0.34, bob = Math.sin(t * 2.6 + x * 0.05) * h * 0.012; cx.save(); cx.fillStyle = 'rgba(0,0,0,0.28)'; cx.beginPath(); cx.ellipse(x, y + 1, h * 0.26, h * 0.05, 0, 0, 7); cx.fill();
+  for (const [dx, dy, r] of [[0, 0, 0.34], [-0.15, 0.09, 0.24], [0.15, 0.09, 0.24], [0.02, -0.17, 0.22]]) { const X = x + dx * h, Y = cy + dy * h + bob, R = r * h, g = cx.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(16,13,24,.62)'); g.addColorStop(0.55, 'rgba(16,13,24,.36)'); g.addColorStop(1, 'rgba(16,13,24,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(X, Y, R, 0, 7); cx.fill(); }
+  if (Math.sin(t * 1.7 + x * 0.03) > -0.93) { cx.fillStyle = '#ffc45c'; for (const d of [-0.06, 0.06]) { cx.beginPath(); cx.ellipse(x + d * h, cy - h * 0.15 + bob, h * 0.021, h * 0.013, d * 4, 0, 7); cx.fill(); } }
+  cx.restore();
 }
 const artPath = (src, key) => (src === 's2' ? `art/s2/mob/${key}.webp` : src === 'chb' ? `art/s2/chb/${key}.webp` : `art/boss/${key}.png`);
 export const chbImg = (ch) => artImg(`art/s2/chb/chb${ch}.webp`);   // v532 장 두목 그림(등장 컷에도)
@@ -162,7 +179,7 @@ export function drawMob(cx, x, y, m, z, o = {}) {
   const h = H0 * sc;
   // 발밑 그림자 — v800 noSh: 돌며 날아가는 주검은 부르는 쪽이 땅에 그린다(몸과 함께 돌아 세로로 섰다)
   if (!o.noSh) { cx.save(); if (fim && filt.includes('invert')) cx.filter = filt; cx.fillStyle = 'rgba(0,0,0,0.26)'; cx.beginPath(); cx.ellipse(x + dir * lunge * 0.5, y + 1, h * 0.2, h * 0.05, 0, 0, 7); cx.fill(); cx.restore(); }   // 검은 그림자는 밝히기 · 채도에도 그대로 검다(뒤집기만 다르다)
-  if (!im) { drawFighter(cx, x, y, {}, { t, scale: sc, flip, run: !!o.moving }); if (setF) cx.filter = 'none'; return; }
+  if (!im) { if (performance.now() - (mobAsk[artPath(src, key)] ?? -1e9) < 8000) mobShade(cx, x, y, h, t); else drawFighter(cx, x, y, {}, { t, scale: sc, flip, run: !!o.moving }); if (setF) cx.filter = 'none'; return; }
   const w = h * im.width / im.height, pic = fim || im;
   const breathe = o.moving ? 0 : Math.sin(t * 2.3) * 0.018, bob = o.moving ? -Math.abs(Math.sin(t * 11)) * 3 * sc : 0;
   // 두목 그림은 앞을 보고 서 있어 뒤집지 않는다(옆으로 뒤집으면 칼 든 손이 바뀌어 어색) — 사람 몹 그림은 오른쪽을 본다
@@ -305,7 +322,7 @@ function sideImg(kind, ch) {
   }
   return sideArt[key];
 }
-export function preloadChapter(ch) { sideImg('bg', ch); sideImg('ledge', ch); if (ch < 20) { sideImg('bg', ch + 1); sideImg('ledge', ch + 1); } }
+export function preloadChapter(ch, next = true) { sideImg('bg', ch); sideImg('ledge', ch); if (next && ch < 20) { sideImg('bg', ch + 1); sideImg('ledge', ch + 1); } }
 // 배경: 화면 높이에 맞추고 천천히 흐른다(넘어가면 좌우를 뒤집어 이어 붙여 이음매가 없다)
 export function drawPaintedBack(cx, W, H, ch, camPx, z, camPy = 0) {
   const im = sideImg('bg', ch);

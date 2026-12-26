@@ -3570,9 +3570,9 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       const Z = (m) => new Promise((f) => setTimeout(f, m)), old = await caches.open('ifu-v000'); await old.add('art/s2/ui/pull.webp'); await old.put('art/hero/head.png', new Response('앞판', { headers: { 'content-type': 'image/png' } })); await old.put('js/data.js', new Response('옛 코드'));
       await navigator.serviceWorker.register('sw.js'); for (let i = 0; i < 300 && !(navigator.serviceWorker.controller && !(await caches.has('ifu-v000'))); i++) await Z(100);
       const n = (await caches.keys()).filter((k) => k !== 'ifu-v000'), c = await caches.open(n[0]), L = (await c.keys()).map((r) => new URL(r.url).pathname), t = async (u) => (await c.match(u))?.text();
-      return { gone: !(await caches.has('ifu-v000')), n: L.length, cr: L.filter((u) => u.includes('/art/cr/')).length, s2: L.some((u) => u.endsWith('/art/s2/ui/pull.webp')), kept: (await t('art/hero/head.png')) === '앞판', code: (await t('js/data.js')).includes('BUILD') };
+      return { gone: !(await caches.has('ifu-v000')), n: L.length, cr: L.filter((u) => /\/art\/cr\/|\/js\/(wmain|wui|gacha|sfx)\.js|\/js\/s2\/sim\/|hero\/body-|classic\.html|icon-512|gacha-altar/.test(u)).length, s2: L.some((u) => u.endsWith('/art/s2/ui/pull.webp')), kept: (await t('art/hero/head.png')) === '앞판', code: (await t('js/data.js')).includes('BUILD') };
     });
-    ok(sw.gone && sw.n > 200 && sw.n < 420 && sw.cr === 0, 'v703 서비스워커가 옛 게임 그림을 미리 담지 않는다', JSON.stringify(sw)); ok(sw.s2 && sw.kept && sw.code, 'v703 판이 바뀌면 받아 둔 그림은 옮기고 코드는 새로 받는다');
+    ok(sw.gone && sw.n > 140 && sw.n < 260 && sw.cr === 0, 'v703 서비스워커가 옛 게임 그림(v846 코드 · 도포 · 큰 아이콘도)을 미리 담지 않는다', JSON.stringify(sw)); ok(sw.s2 && sw.kept && sw.code, 'v703 판이 바뀌면 받아 둔 그림은 옮기고 코드는 새로 받는다');
     await ctx.setOffline(true); await page.reload({ waitUntil: 'domcontentloaded' }); ok(await page.waitForSelector('#modal:not(.hidden) .jobcard', { timeout: 15000 }).then(() => true, () => false), 'v703 인터넷이 없어도 열린다'); await ctx.setOffline(false);
     const p2 = await ctx.newPage(); await p2.goto(BASE.replace('index.html', 'classic.html'), { waitUntil: 'domcontentloaded' }); const cl = await p2.evaluate(async () => { const Z = (m) => new Promise((f) => setTimeout(f, m)); const cnt = async () => { let n = 0; for (const k of await caches.keys()) n += (await (await caches.open(k)).keys()).filter((r) => r.url.includes('/art/cr/')).length; return n; }; for (let i = 0; i < 60 && (await cnt()) < 101; i++) await Z(250); return cnt(); });
     ok(cl >= 101, 'v703 옛 게임을 열면 그 그림을 담는다', String(cl));
@@ -6288,6 +6288,47 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
         return o; }, rot);
       ok(r.ex[0] === 3 && r.ex[1].every((x) => x <= 0) && r.ex[2].every(Boolean) && /\d/.test(r.ex[3]), `${tag} 원정 카드 셋 — 은자 · 경험치 칩이 옆 카드를 덮지 않는다`, JSON.stringify(r.ex));
       ok(r.tv[0] >= 2 && r.tv[1].every((x) => x[0] <= 0) && r.tv[2].every((n) => n <= 4) && !errs.length, `${tag} 무공 변형 카드 — 「두목 쪽」이 카드 안 · 설명은 네 줄 안`, JSON.stringify([r.tv, errs])); await ctx.close();
+    }
+  }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '846' || x === 'p846')) {
+    console.log('\n— v846 첫 접속 가볍게 — 인형 대신 제 그림 · 안 쓰는 그림은 받지 않게');
+    const Z = (n) => new Promise((r) => setTimeout(r, n)), mk = async (slow = {}, bad = []) => {   // slow: 주소 조각 → 늦출 시간(ms) · bad: 못 받는 주소 조각
+      const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }), seen = []; await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      await ctx.route(/\/art\//, async (r) => { const u = r.request().url(); if (bad.some((k) => u.includes(k))) return r.abort(); for (const k in slow) if (u.includes(k)) await Z(slow[k]); return r.continue().catch(() => {}); });
+      const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('request', (r) => seen.push(r.url())); return { ctx, page, errs, seen };
+    };
+    // 카드 다섯의 무인 자리(가운데 띠)에 칠해진 점 수 — 비었으면 0
+    const inked = () => [...document.querySelectorAll('#modal .jobcard canvas')].map((c) => { const d = c.getContext('2d').getImageData(40, 40, 80, 150).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; });
+    const stat = async () => ({ ...(await import(new URL('js/battle.js', location.href).href)).DRAW_STAT });
+    { // 1) 그림이 늦게 오면 비워 두었다가 한 장 그림으로 — 선 인형은 한 번도 없다
+      const { ctx, page, errs, seen } = await mk({ '/art/hero/': 1200, '/art/hero3/': 1500 }); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(150);
+      const a = await page.evaluate(inked); await page.evaluate(async () => { const S = (await import(new URL('js/battle.js', location.href).href)).DRAW_STAT; for (let i = 0; i < 120 && S.merged < 10; i++) await new Promise((f) => setTimeout(f, 50)); }); const c = await page.evaluate(inked), st = await page.evaluate(stat);
+      ok(a.length === 5 && a.every((n) => n === 0) && c.every((n) => n > 1500) && st.parts === 0 && !errs.length, 'v846 무인 고르기 — 그림이 오기 전엔 빈 칸, 오면 제 그림(얼굴 없는 인형 없음)', JSON.stringify([a, c, st, errs]));
+      await page.waitForTimeout(1500); const n = seen.filter((u) => u.startsWith(BASE.replace(/[^/]*$/, ''))), body = n.filter((u) => /\/art\/hero\/body-/.test(u)), first = ['bg/c1.webp', 'ledge/c1.webp', 'mob/z1a.webp'].map((k) => n.some((u) => u.endsWith(k)));
+      ok(body.length === 0 && n.length < 160 && first.every(Boolean) && !n.some((u) => u.endsWith('bg/c2.webp')), 'v846 고르기까지 옛 도포 그림 22장을 받지 않는다 · 읽는 사이 첫 사냥터 그림이 와 있다', JSON.stringify([body.length, n.length, first])); await ctx.close();
+    }
+    { // 2) 조각을 못 받으면 비워 둔 채 기다리지 않는다
+      const { ctx, page, errs } = await mk({}, ['/art/hero/wp-axe.png']); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(900);
+      const a = await page.evaluate(inked); ok(a.every((n) => n > 500) && !errs.length, 'v846 그림 조각을 못 받으면 바로 예전 그림(선)으로 — 빈 카드로 남지 않는다', JSON.stringify([a, errs])); await ctx.close();
+    }
+    { // 3) 몹 그림이 늦으면 사람 인형이 아니라 옅은 기척 · 장비를 갈아입는 사이 내 무인은 전 모습 그대로
+      const { ctx, page, errs, seen } = await mk({ '/art/s2/mob/': 3500, 'wear/body-3': 1200 }, ['wear/body-4']); await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(300); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' }); await page.waitForTimeout(700);
+      const r = await page.evaluate(async () => { const S = (await import(new URL('js/battle.js', location.href).href)).DRAW_STAT, a = S.merged + S.parts; let fr = 0; await new Promise((f) => { const go = () => { if (++fr < 24) requestAnimationFrame(go); else f(); }; requestAnimationFrame(go); }); return [(S.merged + S.parts - a) / fr, window.__s2.g.fight.mobs.filter((m) => !m.dead).length]; });
+      ok(r[0] <= 2.2 && r[1] >= 3, 'v846 몹 그림이 오는 동안 사람 인형을 세우지 않는다 · 닫힌 고르기 창을 계속 그리지 않는다', JSON.stringify(r));
+      const w = await page.evaluate(async () => { const Z2 = (n) => new Promise((f) => setTimeout(f, n)), L = await import(new URL('js/s2/ui/look.js', location.href).href), E = (g) => ({ top: { g } }), k = (g, me) => { const l = L.gearLook(5, E(g), 'sword', me).look; return [l.outfitBody ?? null, l.wait || '', l.robe]; };
+        k(1, 1); for (let i = 0; i < 60 && k(1, 1)[0] == null; i++) await Z2(50); const base = k(1, 1), mid = k(3, 1), other = k(3, 0); for (let i = 0; i < 60 && k(3, 1)[0] === base[0]; i++) await Z2(50); const done = k(3, 1), o2 = k(3, 0); k(4, 0); await Z2(400); return { base, mid, other, done, o2, lost: k(4, 0) }; });
+      ok(w.base[0] != null && w.mid[0] === w.base[0] && !w.mid[1] && w.other[0] == null && !!w.other[1] && w.done[0] != null && w.done[0] !== w.base[0] && w.o2[0] === w.done[0] && !w.o2[1], 'v846 새 옷 그림이 오는 동안 내 무인은 입던 옷 그대로 · 남은 기다렸다 한 번에', JSON.stringify(w));
+      ok(w.lost[0] == null && !w.lost[1] && w.lost[2] === '#fffbeb', 'v846 옷 그림을 못 받으면 그 등급 빛깔의 도포로 대신한다', JSON.stringify(w.lost)); ok(!seen.some((u) => u.endsWith('hero/body-r0.png')) && !errs.length, 'v846 첫 싸움에서도 옛 도포 조각을 받지 않는다 · 오류 없음', errs.join('|').slice(0, 200)); 
+      // 4) 적어 둔 도포 빛깔 = 그 그림에서 잰 값
+      const col = await page.evaluate(async () => { const A = await import(new URL('js/art.js', location.href).href), bad = []; for (const [k, v] of Object.entries(A.BODY_MAIN)) { const im = new Image(); im.src = `art/hero/${k}.png`; await im.decode(); A.registerArt(`t-${k}`, im); const m = A.bodyColors(`t-${k}`).main, t = A.bodyColors(k).main; if (m !== v || t !== v) bad.push([k, v, m, t]); } return [Object.keys(A.BODY_MAIN).length, bad]; });
+      ok(col[0] === 22 && !col[1].length, 'v846 적어 둔 도포 빛깔 스물둘이 그림에서 잰 값과 같다', JSON.stringify(col[1]).slice(0, 300)); await ctx.close();
+    }
+    { // 5) 옛 게임은 전처럼 41장을 다 받고, 연 적 있는 기기는 판이 바뀌어도 그 코드를 다시 담는다
+      const ctx = await b.newContext({ viewport: { width: 844, height: 390 } }), page = await ctx.newPage(), errs = [], seen = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('request', (r) => seen.push(r.url())); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      await page.goto(BASE.replace(/[^/]*$/, '') + 'classic.html', { waitUntil: 'domcontentloaded' }); const rd = await page.evaluate(async () => { const A = await import(new URL('js/art.js', location.href).href); for (let i = 0; i < 120 && !A.artReady(); i++) await new Promise((f) => setTimeout(f, 50)); return A.artReady(); }), nb = new Set(seen.filter((u) => /\/art\/hero\/[^/]+\.png/.test(u))).size;
+      ok(rd && nb === 41, 'v846 옛 게임은 기본 그림 41장을 전처럼 다 받는다', JSON.stringify([rd, nb])); await page.close();
+      const p2 = await ctx.newPage(); await p2.goto(BASE, { waitUntil: 'domcontentloaded' }); const got = await p2.evaluate(async () => { const Z2 = (n) => new Promise((f) => setTimeout(f, n)); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); const old = await caches.open('ifu-v000'); await old.put('art/cr/ape.png', new Response('그림', { headers: { 'content-type': 'image/png' } })); await navigator.serviceWorker.register('sw.js'); const has = async (u) => !!(await caches.match(u)); for (let i = 0; i < 200 && !((await has('js/wmain.js')) && (await has('classic.html'))); i++) await Z2(100); return [await has('js/wmain.js'), await has('classic.html'), await has('js/s2/ui/app.js')]; });
+      ok(got.every(Boolean), 'v846 옛 게임을 연 적 있는 기기는 판이 바뀌어도 옛 게임 코드가 담긴다(인터넷 없이도 열리게)', JSON.stringify(got)); await ctx.close();
     }
   }
   await b.close();
