@@ -229,13 +229,13 @@ async function sendFlush(now1) {
       ensureNick();
       const drop = () => sendWrite(sendRead().filter((y) => y.id !== x.id));
       try {
-        if (x.k === 'wboss') { await net.pushWboss(x.wk, g.S.nick, x.v); wbSentAt = Date.now(); drop(); if (x.n) toast(`월드보스 점수 ${unit(x.v)} — 이제 올렸어요`); }
+        if (x.k === 'wboss') { await net.pushWboss(x.wk, g.S.nick, x.v); wbSentAt = Date.now(); drop(); if (x.n) toastAuto(`월드보스 점수 ${unit(x.v)} — 이제 올렸어요`); }
         else if (x.k === 'gchk') { const G = await net.guildGet(x.gid); if (G?.memberIds.includes(net.uid)) await net.guildCheckin(G); drop(); guildState.at = 0; guildLoad(); }   // v699 문파 출석 — 문파 경험치가 빠지지 않게(오늘 것만 · 이미 했으면 넘어감)
         else { const RD = await net.graidHit(x.gid, x.wk, g.S.nick, x.v, x.lv); drop(); guildState.raid = RD; net.guildSay(x.gid, g.S.nick, `${g.S.nick} — 문파 토벌에 피해 ${unit(x.v)}를 보탰어요`, 'system').catch(() => {}); toast(`문파 토벌 — 피해 ${unit(x.v)} 보탬`); if (open === 'social') paintWin(); }
       } catch (e) {
         console.warn('[s2net] send', x.k, e?.code || e);
         if (/denied|invalid/.test(e?.code || '') && x.n >= 7) { drop(); continue; }   // 규칙이 받지 않는 것은 여덟 번(약 2분 반 — 60초 간격 때문에 막힌 것은 그 안에 풀린다)까지만
-        sendWrite(sendRead().map((y) => (y.id === x.id ? { ...y, n: y.n + 1 } : y))); if (!x.n) toast('기록을 못 올렸어요 — 연결되면 다시 올릴게요'); break;
+        sendWrite(sendRead().map((y) => (y.id === x.id ? { ...y, n: y.n + 1 } : y))); if (!x.n) toastAuto('기록을 못 올렸어요 — 연결되면 다시 올릴게요'); break;
       }
     }
   } finally { sendBusy = false; }
@@ -383,7 +383,7 @@ async function gdExtraLoad(G) {
 }
 function gdHelpSync() {
   const q = g.helpReq(), h = q && guildState.help?.helps?.[q.id]; if (!h) return 0;
-  const d = g.helpSync(helpCut(h)); if (d > 0) { save(); toast(`품앗이 — 문파원이 ${Game.HELP_KINDS.find(([k]) => k === q.k)?.[1] || '대기'}를 ${gdMin(d)} 당겨 줬어요`); }
+  const d = g.helpSync(helpCut(h)); if (d > 0) { save(); toastAuto(`품앗이 — 문파원이 ${Game.HELP_KINDS.find(([k]) => k === q.k)?.[1] || '대기'}를 ${gdMin(d)} 당겨 줬어요`); }
   return d;
 }
 const gdOthers = () => Object.entries(guildState.help?.helps || {}).filter(([, h]) => h.owner !== net.uid && h.timer?.endMs > Date.now());
@@ -545,7 +545,22 @@ function start(job) { g = new Game(newGame(job, now(), (now() & 0x7fffffff) || 1
 // v644 같은 머리(숫자 · 「—」 앞)의 알림은 쌓지 않고 바꿔 쓴다 — 레벨이 여러 번 오르면 「성장 봇짐이 생겼어요 — 받을 것 n개」가 겹겹이 쌓였다
 const toastKey = (t) => String(t).split(/[—·(\d]/)[0].trim();
 const TOAST_MAX = 3;   // v833 한꺼번에 떠 있는 알림 — 재 보니 셋까지는 모든 화면 크기 · 상태(들판 · 창 · 모달)에서 다 들어간다
+// v842 저절로 뜨는 알림(사냥 · 도전 · 축제 …)은 알림 창 · 뽑기 화면 · 기능 소개가 떠 있으면 미뤄 두었다가 닫힌 뒤 하나씩 — 돌아옴 카드의 제목 · 시간 · 받은 양 이름을 덮었다. 단추를 눌러 뜨는 알림은 그대로 바로
+//   autoT: 사냥 기록(g.feed)을 풀어내는 동안 참. LATE_MS 넘게 밀린 것은 버린다(기록 줄에는 남는다) · keep이면 끝까지
+let autoT = false, lateAt = 0, achHold = 0, featTalk = 0; const lateT = [], LATE_MS = 20000;
+const covered = () => popBusy() || !!document.querySelector('#feat');
+const talking = () => $('toast').childElementCount > 0 || achBusy;   // 알림이나 업적 띠가 떠 있나
+function toastLate(t, keep = false) { const k = toastKey(t), i = lateT.findIndex((x) => x.k === k); if (i >= 0) lateT.splice(i, 1); lateT.push({ k, t, keep, at: now() }); if (lateT.length > TOAST_MAX) lateT.splice(Math.max(0, lateT.findIndex((x) => !x.keep)), 1); }
+const toastAuto = (t) => (covered() ? toastLate(t) : toast(t));   // 단추와 상관없이 저절로 뜨는 알림
+function lateTick(t) {
+  if (!lateT.length || t < lateAt) return; lateAt = t + 250;
+  for (let i = lateT.length - 1; i >= 0; i--) if (!lateT[i].keep && t - lateT[i].at > LATE_MS) lateT.splice(i, 1);
+  if (!lateT.length || covered() || saverOn || talking() || featTick()) return;   // 기다리는 기능 소개가 있으면 그것이 먼저
+  if (achQ.length) { achPump(); if (achBusy) return; }   // 기다리는 업적 띠도 먼저
+  toast(lateT.shift().t);
+}
 function toast(t, go = null) {   // v839 go — 누르면 할 일(소식 보기). 그런 알림은 8초 · 뒤에 온 알림에 밀리지 않는다
+  if (autoT && covered()) { toastLate(t); return; }
   const k = toastKey(t), box = $('toast'), ms = go ? 8000 : 2700;
   if (k.length >= 4) for (const o of box.children) if (o.dataset.k === k) { o.textContent = t; clearTimeout(o._t); o._t = setTimeout(() => o.remove(), ms); return; }
   while (box.children.length >= TOAST_MAX) { const o = [...box.children].find((x) => !x.classList.contains('act')) || box.firstElementChild; clearTimeout(o._t); o.remove(); }   // v833
@@ -3257,7 +3272,7 @@ function paintUnlock() {
   const L = g.S.hero.lv, nx = $('nx'), n = UNLOCKS.filter((u) => u.lv <= L).length;
   if (unlSeen == null) { try { const t = localStorage.getItem(UNL_KEY); unlSeen = t == null ? n : +t || 0; } catch { unlSeen = n; } }
   if (n !== unlSeen) {
-    if (n > unlSeen && !featAllowed()) toast(`${UNLOCKS.slice(unlSeen, n).slice(-3).map((u) => u.name).join(' · ')} 열림!`);   // 새로 시작해 레벨이 내려갔으면 조용히 맞춘다
+    if (n > unlSeen && !featAllowed()) toastAuto(`${UNLOCKS.slice(unlSeen, n).slice(-3).map((u) => u.name).join(' · ')} 열림!`);   // 새로 시작해 레벨이 내려갔으면 조용히 맞춘다
     unlSeen = n; try { localStorage.setItem(UNL_KEY, String(n)); } catch { /* 저장 못 해도 */ }
   }
   const next0 = UNLOCKS[n], wk = weekGoal(), useWk = !!wk && (!next0 || (L >= 20 && next0.lv - L >= 5)), next = useWk ? null : next0;   // v646 Lv 20부터 다음 열림이 멀거나(5레벨+) 다 열렸으면 이번 주 목표(처음엔 다음 열림이 먼저)
@@ -3298,7 +3313,7 @@ function togBeat(force) {
   togAt = t; togBusy = true;
   net.gseen(g.S.guildId, g.S.nick || '무인', TOGETHER.keepMs).then((L) => {
     const on = L.filter((x) => Date.now() - (x.at || 0) < TOGETHER.ttlMs).sort((a, b) => b.at - a.at);
-    if (on.length) { const was = g.togOn(); g.togSet(on.map((x) => x.n), now()); g.dirtyStats = true; if (!was) { addLog(`함께 — ${on.map((x) => x.n).join(' · ')} · 사냥 은자 · 경험치 +${TOGETHER.p / 10}%`); toast(`${on[0].n}${on.length > 1 ? ` 외 ${on.length - 1}` : ''}와 함께 — 사냥 은자 · 경험치 +${TOGETHER.p / 10}%`); } }
+    if (on.length) { const was = g.togOn(); g.togSet(on.map((x) => x.n), now()); g.dirtyStats = true; if (!was) { addLog(`함께 — ${on.map((x) => x.n).join(' · ')} · 사냥 은자 · 경험치 +${TOGETHER.p / 10}%`); toastAuto(`${on[0].n}${on.length > 1 ? ` 외 ${on.length - 1}` : ''}와 함께 — 사냥 은자 · 경험치 +${TOGETHER.p / 10}%`); } }
     togLast = { at: Date.now(), ok: true, n: on.length };
     cheerRead(); paintTg(true);
   }).catch(() => { togLast = { at: Date.now(), ok: false, n: 0 }; }).finally(() => { togBusy = false; if (open === 'opt') paintWin(); });
@@ -3593,6 +3608,7 @@ function paintLvb(force) {
   el.classList.toggle('can', n > 0); el.classList.toggle('hidden', !n && !nx);
   const tx = n ? String(n) : nx ? `Lv${nx}` : ''; if ($('lvb-n').textContent !== tx) $('lvb-n').textContent = tx;
   el.setAttribute('aria-label', n ? `성장 봇짐 ${n}개 받기` : `성장 봇짐 — 다음은 Lv ${nx}`);
+  if (lvbSeen >= 0 && n > lvbSeen && covered()) return;   // v842 알림 창이 닫힌 뒤에 다시(「모두 받기」로 이미 받았으면 안 뜬다)
   if (lvbSeen >= 0 && n > lvbSeen && !g.bossFight && !g.dg) toast(`성장 봇짐이 생겼어요 — 받을 것 ${n}개(EXP 줄 끝 상자)`);
   lvbSeen = n;
 }
@@ -6246,6 +6262,7 @@ function frameDo() {
       bf.lastF = F0; bf.lastR = r; }
   }
   if (t - lastMin >= 60000) { lastMin = t; g.minute(); }
+  autoT = true; try {
   for (const f of g.feed.splice(0)) {
     if (f.k === 'level') { play('level'); levelAt = now(); addLog(`레벨 업 — Lv ${f.lv}`); if (f.lv === YOUNG.from) { addLog(`초심자의 깨달음 — Lv ${YOUNG.to + 1}까지 사냥 경험치 ×${YOUNG.x}`); toast(`초심자의 깨달음 — Lv ${YOUNG.to + 1}까지 사냥 경험치 ×${YOUNG.x}`); } }   // v520 알림 대신 무인 위 LEVEL UP(v519)
     else if (f.k === 'guide') addLog('길잡이 완료 — 왼쪽 위에서 받기');
@@ -6259,7 +6276,7 @@ function frameDo() {
     else if (f.k === 'farm') { const at = cellName(f.idx); if (/에서 사냥해요(?: — |$)/.test(logLines[0] || '')) logLines.shift(); addLog(f.idx > f.from ? `더 강해져서 ${at}에서 사냥해요` : `${at}에서 사냥해요 — 더 잘 잡히는 칸이에요`); }   // v841 사냥 칸을 다시 고름 — 기록만
     else if (f.k === 'push') { const why = f.rest ? '숨을 골랐어요' : '더 강해졌어요'; addLog(`${f.hand ? '' : `${why} — `}${cellName(f.idx)}에 ${f.hand ? '' : '다시 '}도전`); if (!f.hand) toast(`${why} — ${cellName(f.idx)}에 다시 도전!`); }   // v838
     else if (f.k === 'hunt-pack') addLog(`사냥 꾸러미 — 뽑기권 +${f.tix} · 은자 +${unit(f.gold)}`);   // v838
-    else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; toast(t); addLog(t); }   // v746
+    else if (f.k === 'fest-left') { const t = `지난 축제에서 남은 물건 ${f.cost}개를 바꿨어요 — ${Object.entries(f.give).map(([k, n]) => `${msName(k)} ${n}`).join(' · ')}`; if (covered()) toastLate(t, true); else toast(t); addLog(t); }   // v746 · v842 물건이 들어온 알림이라 오래 밀려도 버리지 않는다
     else if (f.k === 'fate') { if (!opt.autoGrow) toast('기연이 찾아왔어요 — 왼쪽 위 「기연」을 눌러요'); addLog('기연이 찾아왔어요'); }
     else if (f.k === 'sudden') toast(`돌발 미션: 10분 안에 ${f.need}마리`);
     else if (f.k === 'realm') addLog(f.n > 1 ? `경지 ${f.lv - f.n} → ${f.lv}` : `경지 ${f.lv}`);
@@ -6284,6 +6301,8 @@ function frameDo() {
     else if (f.k === 'gear-eq') gqEqFeed(f);   // v631
     else if (f.k === 'ach') achFx(achById.get(f.id));
   }
+  } finally { autoT = false; }
+  lateTick(t);
   // v578 절전 — 2분 동안 손대지 않으면 어둡게 · 다섯 번에 한 번만 그림(엔진은 그대로) · 누르면 돌아옴
   saverTick(t);
   if (!document.hidden && !saverOn) { try { draw(); } catch (e) { ok = false; frameFail(e, 'draw'); } }   // 안 보이는 동안 · 절전 중엔 그리지 않는다(엔진은 돈다) — v587 절전은 아예 안 그림(발열)
@@ -6569,8 +6588,10 @@ function achFx(a) {
 }
 function achPump() {
   if (achBusy || !achQ.length) return;
-  if ($('res').classList.contains('open') || document.querySelector('.gx, .duel') || document.body.classList.contains('bossing')) { if (!achWait) achWait = setTimeout(() => { achWait = 0; achPump(); }, 400); return; }
-  const a = achQ.shift(), ms = achQ.length ? 1500 : 2600; achBusy = true;
+  const cov = covered() || document.body.classList.contains('bossing'); if (cov) achHold = 0;
+  const wait = cov || ($('toast').childElementCount > 0 && now() - (achHold ||= now()) < 6000);   // v842 알림 창 · 기능 소개 · 다른 알림이 끝난 뒤에(알림은 6초까지만 기다린다)
+  if (wait) { if (!achWait) achWait = setTimeout(() => { achWait = 0; achPump(); }, 400); return; }
+  achHold = 0; const a = achQ.shift(), ms = achQ.length ? 1500 : 2600; achBusy = true;
   const d = document.createElement('div'); d.className = 'achpop'; d.style.animationDuration = `${ms}ms`;
   d.innerHTML = `<i>🏆</i><div><small>업적 달성!</small><b>${esc(a.name)}</b><span>임무 → 업적에서 받기</span></div>`;
   document.body.append(d); play('rare', 4);
@@ -7134,7 +7155,7 @@ function returnQueue() {
   for (const it of q) if (it.kind === 'offline') {
     const p2 = it.p, ag = agLine(retAg), openRet = (() => { const sh = $('modal').querySelector('.sheet'); return !$('modal').classList.contains('hidden') && sh.classList.contains('rets') && !sh.classList.contains('retsm'); })();
     if (openRet) { if (retShown === p2) continue; closeModal(); }   // 카드가 열린 채 또 비웠다 — 새 몫으로 다시(앞 몫은 엔진이 이미 넣음)
-    if (p2.prev) toast(`앞서 안 받은 방치 보상도 넣었어요 · 은자 +${unit(p2.prev.gold)}`);
+    if (p2.prev) toastLate(`앞서 안 받은 방치 보상도 넣었어요 · 은자 +${unit(p2.prev.gold)}`, true);   // v842 곧 뜨는 카드가 닫힌 뒤에
     whenFree('ret', () => retOpen(p2, ag));
     retAg = { ...agSum };
   }
@@ -7175,7 +7196,7 @@ function newsCheck() {
   const list = newsSince(g.S.newsV ?? 0);
   if (!list.length) { g.S.newsV = NEWS_V; return; }
   const t0 = now(), iv = setInterval(() => {
-    const busy = popBusy() || open || saverOn;
+    const busy = covered() || open || saverOn || talking() || lateT.length > 0;   // v842 기능 소개 · 다른 알림 뒤에
     if (busy && now() - t0 < 120000) return;
     clearInterval(iv); if (busy) return;
     // v839 새 판마다 글로 가득한 창이 떠서 돌아온 사람이 한 번 더 눌러야 했다 → 알림 한 줄(8초 · 누르면 그 창). 설정 「업데이트 소식」에서도 볼 수 있다
@@ -7232,7 +7253,7 @@ function boot() {
   setInterval(updCheck, 1200000);   // v688
   setInterval(repCheck, 300000);   // v813
   setInterval(statTick, 60000);   // v820 익명 플레이 기록(바뀐 것이 있을 때 · 같은 날에는 30분에 한 번)
-  setInterval(featTick, 1000);   // v634 기능 열림 띠
+  setInterval(() => { if (talking() && Date.now() - (featTalk ||= Date.now()) < 8000) return; featTalk = 0; featTick(); }, 1000);   // v634 기능 열림 띠 · v842 떠 있는 알림이 끝난 뒤에(8초까지만 기다린다)
   wakeSync();   // v586 화면 켜 두기
   last = now(); lastMin = now();
   requestAnimationFrame(frame);
@@ -7303,7 +7324,7 @@ if (g) boot();
 else pickJob();
 { const B = $('boot'); if (B) { B.classList.add('off'); setTimeout(() => B.remove(), 300); } }   // v755 불러오는 화면 걷기
 // 시험용 손잡이
-window.__s2 = { get g() { return g; }, pwT: (from, to) => { const L = pwLast; pwLast = to; pwStart = from; pwAcc = to - from; pwAt = now() - 1000; pwWatch(to); pwLast = L; return document.querySelector('.pwpop'); }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, wakeT: () => wakeEat, retCardT: (rows) => retCard('돌아오셨군요', { ms: 3 * 3600000, sub: '동안 홀로 사냥했어요', bar: 25, rows }, [['받기', null]]), slowT: { feed: (ms, sec) => { slowForce = true; try { let t = slowAt || performance.now(); slowAt = t; for (let i = 0, n = Math.round(sec * 1000 / ms); i < n; i++) slowTick(t += ms); } finally { slowForce = false; } }, st: () => ({ asked: slowAsked, bad: slowBad, n: slowN, ms: Math.round(slowMs) }), reset: () => { slowAsked = false; slowBad = 0; slowMs = 0; slowN = 0; slowAt = 0; } }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, saverIdleT: (ms) => { lastInput -= ms; saverHold -= ms; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
+window.__s2 = { get g() { return g; }, late: () => lateT, pwT: (from, to) => { const L = pwLast; pwLast = to; pwStart = from; pwAcc = to - from; pwAt = now() - 1000; pwWatch(to); pwLast = L; return document.querySelector('.pwpop'); }, numT: { unit, pwN, unitS, unitT, narrow: () => hudNarrow }, wakeT: () => wakeEat, retCardT: (rows) => retCard('돌아오셨군요', { ms: 3 * 3600000, sub: '동안 홀로 사냥했어요', bar: 25, rows }, [['받기', null]]), slowT: { feed: (ms, sec) => { slowForce = true; try { let t = slowAt || performance.now(); slowAt = t; for (let i = 0, n = Math.round(sec * 1000 / ms); i < n; i++) slowTick(t += ms); } finally { slowForce = false; } }, st: () => ({ asked: slowAsked, bad: slowBad, n: slowN, ms: Math.round(slowMs) }), reset: () => { slowAsked = false; slowBad = 0; slowMs = 0; slowN = 0; slowAt = 0; } }, pvT: () => ({ w: pvW, h: pvH, n: pvN, nil: pvNil, cw: pvCv.width, ch: pvCv.height, basis: pvBasis, src: pvSrc, cam: pvCam, sp: pvSp.v, boss: pvSp.b }), statT: { tick: (lv) => statTick(lv), st: () => ST, age: (ms) => { ST.at -= ms; }, sum: statSummary, html: statHtml, busy: () => statBusy }, dots: () => dotSubs(), tabKeys: () => TABS.flatMap(([id, , subs]) => subs.flatMap((s) => (s[3] === 'pick' ? s[2].map((x) => [id, x[1]]) : [[id, s[1]]]))), collPop, agRun, faceTop: () => portraitTop, srvT: { week: srvWeek, com: () => wbComState, comLoad: wbComLoad, last: () => guildState.wbLast, lastLoad: wbLastLoad, re: () => { wbLastRe = 0; } }, sendT: { add: sendAdd, flush: () => sendFlush(true), gap: () => { wbSentAt = 0; }, q: sendRead, put: sendWrite }, cloudT: { check: () => cloudCheck(), push: (f) => cloudPush(f), ok: () => cloudOk }, heroScr: () => heroScrR, lowGfx: () => opt.gfx === 'low', dgIv: () => dgIv, ptRaf: () => ptRaf, followers: () => ({ ...followerN }), agTest: () => { frame.ag = 0; }, saverStart, saverOff, saverOn: () => saverOn, saverAge: (ms) => { if (saverFrom) saverFrom.at -= ms; }, saverSum: () => saverSum, retTest: (ms) => { const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; returnQueue(); }, impacts: () => impacts.length, motion: () => ({ hurt: heroHurtAt, down: heroDownAt, run: runMix, anim: heroAnim.active }), inviteTest: (c) => { inviteCode = c; inviteCheck(); }, shareGame, shareLast: () => shareLast, saverAutoTest: (on) => { saverAuto = !!on; }, wake: () => ({ lock: !!wakeLock, want: wakeWant, ok: wakeOK() }), wakeSync, wakeOpt: (on) => { opt.wake = !!on; return wakeSync(); }, saverTest: () => { saverForce = true; lastInput = -1e9; }, saverIdleT: (ms) => { lastInput -= ms; saverHold -= ms; }, newsCheck, coachStep: () => coachStep, coachRect: () => (coachStep >= 0 ? coachRect(COACH[coachStep]) : null), nudgeTest: () => { lastInput = -1e9; nudgeAt = 0; return nudgeTick(); }, guildState, guildLoad, chatSend, worldSend, worldMsgs: () => worldState.msgs.map((m) => ({ uid: m.uid, nick: m.nick, text: m.text, lv: m.lv, job: m.job })), worldOn: () => !!worldState.unsub, worldReset: () => { worldState.lastAt = 0; worldState.lastText = ''; }, save, dayKey, attendPop, freeze: () => { frozen = true; }, net, cloudPush, rankPush, wbPush, wkStr, pvpInbox, pvpFetch, resetNetTimers: () => { pvpAt = 0; inboxAt = 0; },
   // v525 팝업 대신 에뮬레이터용 가짜 Google 토큰으로 잇기 · 겹치면 그 계정으로
   linkTest: async (tok) => { const r = await net.linkGoogle(tok); if (r.conflict) { const d = await net.switchTo(r.cred); if (d) applyCloud(d); return 'switched'; } await cloudPush(true); return 'linked'; } };
 Object.assign(window.__s2, { toast, logTest: addLog });   // v630 시험용 — 알림을 바로 띄워 결과 창 단추와 겹치는지 본다

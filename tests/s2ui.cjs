@@ -6214,6 +6214,33 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '844' || x === 'p842')) {
+    console.log('— v842 알림 차례');
+    for (const [VW, VH] of [[844, 390], [568, 320], [390, 844]]) {
+      const tag = `v842 ${VW}×${VH}`, ctx = await b.newContext({ viewport: { width: VW, height: VH }, serviceWorkers: 'block', hasTouch: true, isMobile: VH > VW }); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+      await ctx.addInitScript(() => { window.__s2feat = true; }); const page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.click('#modal .jobcard[data-job="sword"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+      const r = await page.evaluate(async () => { const Z = (n) => new Promise((r) => setTimeout(r, n)), S = window.__s2, g = S.g, T = g.stage(), M = document.getElementById('modal');
+        document.querySelector('#coach .co-skip')?.click(); localStorage.setItem('ifu.s2.coach', 'done'); T.auto = false; if (g.bossFight) g.bossFight = null; g.S.hero.lv = 40; g.dirtyStats = true; g.S.newsV = 99999; g.S.att = { n: 3, last: S.dayKeyT(), cycle: 0 };
+        localStorage.setItem('ifu.s2.feat', JSON.stringify(window.__s2pz.featList().map((f) => f.id))); window.__s2pz.featReset(); await Z(300); S.retTest(8 * 3600e3); for (let i = 0; i < 40 && !M.querySelector('.ret'); i++) await Z(100);
+        const look = () => ({ t: [...document.querySelectorAll('#toast > *')].map((x) => x.textContent), a: document.querySelectorAll('.achpop').length, f: !!document.querySelector('#feat'), m: !M.classList.contains('hidden') });
+        for (const t of document.querySelectorAll('#toast > *')) t.remove();
+        localStorage.setItem('ifu.s2.feat', JSON.stringify(window.__s2pz.featList().map((f) => f.id).filter((x) => x !== 'realm'))); window.__s2pz.featReset();   // 카드 뒤에서 기능 소개 하나가 기다린다
+        g.feed.push({ k: 'fest-left', cost: 690, give: { 'ticket:gear': 12, 'item:stone': 100 } }, { k: 'push', from: 20, idx: 30, rest: true }, { k: 'ach', id: Object.values(g.books.ach ? Object.fromEntries(g.books.ach.defs) : {})[0]?.id });
+        const open0 = look().m, over = []; for (let i = 0; i < 20; i++) { await Z(100); const l = look(); if (l.t.length || l.a || l.f) over.push(l); }
+        const held = S.late().map((x) => [x.k, x.keep]); S.toast('단추를 눌러 뜬 알림'); const now1 = look().t; for (const t of document.querySelectorAll('#toast > *')) t.remove();
+        const L = []; M.querySelector('.btn-row .btn.primary').click(); let shut = 0, feat = 0; for (let i = 0; i < 260 && (i < 60 || S.late().length || look().t.length || look().a); i++) { await Z(100); const l = look(); if (l.f && !feat) feat = i; if (l.f && i - feat > 12) document.querySelector('#feat .co-skip')?.click(); if (l.m) continue; const k = `${l.t.map((x) => x.split(/ — /)[0]).join('+')}|${l.a ? '업적' : ''}|${l.f ? '소개' : ''}`; if (L.at(-1) !== k) L.push(k); }
+        return { open0, over: over.slice(0, 2), held, now1, L, end: look() }; });
+      ok(r.open0 && !r.over.length && r.held.length === 2 && r.held.some(([k, keep]) => /지난 축제/.test(k) && keep), `${tag} 돌아옴 카드가 떠 있는 동안 — 저절로 뜨는 알림 · 업적 띠 · 기능 소개가 카드를 덮지 않는다`, JSON.stringify([r.open0, r.over, r.held]));
+      ok(r.now1.length === 1 && r.now1[0] === '단추를 눌러 뜬 알림', `${tag} 단추를 눌러 뜨는 알림은 그대로 바로`, JSON.stringify(r.now1));
+      const two = r.L.filter((k) => { const [t, a, f] = k.split('|'); return (t ? t.split('+').length : 0) + !!a + !!f > 1; }), seen = r.L.join(' ');
+      ok(!two.length && /지난 축제에서 남은 물건/.test(seen) && /소개/.test(seen) && /업적/.test(seen) && seen.indexOf('소개') < seen.indexOf('지난 축제') && !errs.length, `${tag} 닫힌 뒤에는 하나씩 — 기능 소개 먼저, 미뤄 둔 알림 · 업적은 그다음`, JSON.stringify([r.L, two, errs]));
+      const q = await page.evaluate(async () => { const Z = (n) => new Promise((r) => setTimeout(r, n)), S = window.__s2, g = S.g, M = document.getElementById('modal'); S.retTest(8 * 3600e3); for (let i = 0; i < 40 && !M.querySelector('.ret'); i++) await Z(100); for (const t of document.querySelectorAll('#toast > *')) t.remove();
+        g.feed.push({ k: 'push', from: 20, idx: 30, rest: true }, { k: 'fest-left', cost: 5, give: { 'item:stone': 1 } }); await Z(300); const n = S.late().length; for (const x of S.late()) x.at -= 30000; for (const b2 of M.querySelectorAll('.btn-row .btn.primary')) b2.click(); const seen = new Set(); for (let i = 0; i < 90; i++) { await Z(100); for (const t of document.querySelectorAll('#toast > *')) seen.add(t.textContent.split(' — ')[0]); } return { n, seen: [...seen], left: S.late().length }; });
+      ok(q.n === 2 && !q.seen.some((x) => /숨을 골랐어요/.test(x)) && q.seen.some((x) => /지난 축제/.test(x)) && q.left === 0, `${tag} 오래 밀린 도전 알림은 버리고 · 물건이 들어온 알림은 남긴다`, JSON.stringify(q));
+      await page.evaluate(() => window.__s2.freeze?.()); await ctx.close();
+    }
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

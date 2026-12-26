@@ -2899,7 +2899,7 @@ console.log('\n=== v628 원거리(궁사 · 술사) — 뒤로 뛰기 · 화살 
   { const T0 = 1.8e12, mk = (job, lv, idx, stx) => { const g = new Game(newGame(job, T0, 41), T0); if (lv > 1) g.addExp(EX.cumExp(lv)); g.tick(T0); const T = g.stage(); T.idx = idx; T.top = idx; T.kills = 0; T.auto = true; const fo = g.fighter.bind(g); g.fighter = () => { const x = fo(); x.st = { ...x.st, hp: x.st.hp * 1e4, ...stx(x.st) }; return x; }; g.dirtyStats = true; return g; };
     const go = (g, sec) => { let t = T0, ret = null; for (let i = 0; i < sec && !ret; i++) { t += 1000; g.tick(t); g.hunt(1000); ret = g.feed.find((f) => f.k === 'retreat') || null; g.feed.length = 0; if (g.bossFight) g.endChallenge(false); } return ret; };
     const bw = mk('bow', 20, 40, () => ({})), rb2 = go(bw, 400);
-    ok(rb2 && rb2.from === 40 && bw.stage().idx === 39 && bw.fight.deaths === 0, '궁사: 앞선 칸(Lv20 · 40칸)에서 처치가 느리면 쓰러지지 않아도 물러난다(40초 창 셋)', rb2 ? `${rb2.from} → ${rb2.idx}` : '안 물러남');
+    ok(rb2 && rb2.from === 40 && bw.stage().idx < 40 && bw.stage().idx >= 10 && bw.stage().home === bw.stage().idx && bw.fight.deaths === 0, '궁사: 앞선 칸(Lv20 · 40칸)에서 처치가 느리면 쓰러지지 않아도 물러난다(40초 창 셋 · v841 잘 잡히는 칸으로)', rb2 ? `${rb2.from} → ${rb2.idx}` : '안 물러남');
     const sw = mk('sword', 20, 40, () => ({}));
     ok(!go(sw, 400) && sw.stage().rgMs === undefined, '근접 1차까지는 예전대로 — 쓰러지지 않으면 안 물러난다(새 칸 없음)');
     const sw2 = mk('sword', 60, 80, (st) => ({ atk: Math.max(1, Math.round(st.atk * 0.3)) })); sw2.S.hero.adv = 2; sw2.dirtyStats = true; const rs2 = go(sw2, 400);
