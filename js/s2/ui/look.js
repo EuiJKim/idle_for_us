@@ -1,5 +1,6 @@
 // 새 시즌 미리보기 그림 — 지금 게임의 실제 그림(무인 · 몹 · 동물 · 지역 두목)을 그대로 빌려 쓴다.
 // 새 시즌 전용 그림(계획서 §M)이 나오기 전까지의 다리. 사냥터 레벨 → 지금 게임의 같은 레벨대 지역 모습.
+import { drawArms } from './arm.js';
 import { drawFighter } from '../../battle.js';
 import { lazyArt2, loadArt, preloadLook, registerArt, OUTFIT_BODY, OUTFIT_WEAPON, WEAPON_FIT, HEAD_FIT, FIT } from '../../art.js';
 import { HEAD_ANCHOR } from '../../headanchor.js';
@@ -85,7 +86,7 @@ function wearHead(g) {
   }) ? key : null;
 }
 const WEAR_W = { sword: 'sword', spear: 'spear', fist: 'fist', mage: 'staff' };   // 궁사 활은 그려 넣는 모양 그대로(빛만)
-const WEAR_FIT = { sword: { grip: 0.82, h: 48 }, spear: { grip: 0.6, h: 84, flip: true }, fist: { grip: 0.5, h: 19, bare: true }, staff: { grip: 0.6, h: 84 } };   // 지팡이는 머리(구슬)가 위 — 창처럼 뒤집지 않는다
+const WEAR_FIT = { sword: { grip: 0.72, h: 53 }, spear: { grip: 0.6, h: 84 }, fist: { grip: 0.5, h: 19, bare: true }, staff: { grip: 0.6, h: 84 } };   // 창 · 지팡이는 날 · 구슬이 위에 그려져 있다(v847 전엔 창을 뒤집어 자루 끝이 앞이었다)
 function wearWeapon(job, g) {
   const kind = WEAR_W[job]; if (!kind) return null;
   const key = `wp-s2-${kind}-${g}`;
@@ -120,7 +121,8 @@ export function gearLook(lv, eq, job, me = 0) {
   // v518 그림이 있으면 그림으로(받기 전엔 위 빛깔 그대로)
   if (sh >= 0) look.s2boot = wearRaw(`boot-${sh}`);
   if (bot >= 0) look.s2leg = wearRaw(`leg-${bot}`);
-  if (glv >= 0) look.s2arm = wearRaw(`arm-${glv}`);
+  if (glv >= 0) { look.s2arm = wearRaw(`arm-${glv}`); look.s2fist = wearWeapon('fist', glv) != null ? wear[`wp-fist-${glv}`] : null; }   // v847 장갑 낀 손 — 그 등급 권갑 그림의 주먹
+  if (wb != null) { const n = +OUTFIT_BODY[wb].slice(-1); look.slv = n; look.slvIm = wear[`body-${n}`] || null; }   // v847 팔을 따라 도는 소매 — 지금 입은 그 옷에서
   if (look.cape) look.cape.img = wearRaw(`cape-${cp}`);
   if (look.belt) look.belt.img = wearRaw(`belt-${bl}`);
   if (nk >= 0) look.s2neck = wearRaw(`neck-${nk}`);
@@ -132,7 +134,7 @@ export function gearLook(lv, eq, job, me = 0) {
 }
 export function drawHero(cx, x, y, job, lv, o = {}) {
   const GL = gearLook(lv, o.eq, job, o.me); if (o.me) GL.look.me = 1;   // v846 me: 내 무인 — 새 그림이 오는 동안 전 모습 그대로
-  drawFighter(cx, x, y, GL.look, { ...GL.o,  t: o.t || 0, weapon: WEAPON[job] || 'sword', run: !!o.run && !o.pose, flip: !!o.flip, turn: o.turn, lunge: o.lunge || 0, scale: o.scale || 1, pose: o.pose || null, wfx: o.wfx || null, air: !!o.air });   // v628 wfx: 무기를 그린 자리에서 부르는 덧그림(전직 무기 빛)
+  drawFighter(cx, x, y, GL.look, { ...GL.o,  t: o.t || 0, weapon: WEAPON[job] || 'sword', run: !!o.run && !o.pose, flip: !!o.flip, turn: o.turn, lunge: o.lunge || 0, scale: o.scale || 1, pose: o.pose || null, wfx: o.wfx || null, air: !!o.air, arms: drawArms });   // v628 wfx: 무기를 그린 자리에서 부르는 덧그림(전직 무기 빛)
 }
 // 몹 — 엔진 몹 하나 → 그 지역 몹 그림 하나(id로 고정)
 // ── 몹 그리기(v501) — 장마다 몹 표(tables/mobs.js)의 그림. 한 장짜리 그림을 몸짓으로 살린다

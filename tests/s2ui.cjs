@@ -6331,6 +6331,38 @@ const tixGot = (pg, name) => pg.evaluate((n) => { delete window.__s2.g[n]; retur
       ok(got.every(Boolean), 'v846 옛 게임을 연 적 있는 기기는 판이 바뀌어도 옛 게임 코드가 담긴다(인터넷 없이도 열리게)', JSON.stringify(got)); await ctx.close();
     }
   }
+  if (!process.env.ONLY || process.env.ONLY.split(',').some((x) => x === '847' || x === 'p847')) {
+    console.log('\n— v847 무인의 두 손 · 들고 선 자세');
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }), page = await ctx.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message)); await ctx.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#modal:not(.hidden) .jobcard'); await page.waitForTimeout(600);
+    // 1) 그림마다 자루가 손안에 — 손 자리(위에서 grip)의 자루 가운데를 그림에서 재서 옮길 몫(GRIP)과 견준다 · 창날은 위
+    const gr = await page.evaluate(async () => { const M = (f) => import(new URL(f, location.href).href), A = await M('js/art.js'), L = await M('js/s2/ui/look.js'), { GRIP } = await M('js/s2/ui/arm.js'), bad = [], top = [];
+      const px = async (src) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return { W: im.width, H: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; };
+      const mid = (P, q) => { let a = 1e9, b = -1; const y = Math.min(P.H - 1, Math.round(P.H * q)); for (let x = 0; x < P.W; x++) if (P.d[(y * P.W + x) * 4 + 3] > 120) { a = Math.min(a, x); b = x; } return b < 0 ? null : [(a + b) / 2 - P.W / 2, b - a]; };
+      for (const [k, j] of [['sword', 'sword'], ['spear', 'spear'], ['staff', 'mage']]) for (let g = 0; g < 7; g++) { const key = `wp-s2-${k}-${g}`; for (let i = 0; i < 80 && !A.WEAPON_FIT[key]; i++) { L.gearLook(1, { weapon: { g } }, j); await new Promise((f) => setTimeout(f, 50)); }
+        const F = A.WEAPON_FIT[key], P = await px(`art/s2/wear/wp-${k}-${g}.webp`), m = mid(P, F.grip), dx = m ? m[0] * F.h / P.H + (GRIP[key]?.[0] || 0) : 99; if (F.flip || Math.abs(dx) > 1.6) bad.push([key, !!F.flip, +dx.toFixed(2)]);
+        if (k === 'spear') { const w = (a, b) => { let t = 0, n = 0; for (let q = a; q < b; q += 0.01) { t += mid(P, q)?.[1] || 0; n++; } return t / n; }; if (w(0.03, 0.4) <= w(0.65, 0.97)) top.push(key); } }
+      const O = await px('art/hero/wp-spear.png'), F = A.WEAPON_FIT['wp-spear'], ox = -mid(O, 1 - F.grip)[0] * F.h / O.H + GRIP['wp-spear'][0]; if (Math.abs(ox) > 1.6) bad.push(['wp-spear', +ox.toFixed(2)]); return { bad, top }; });
+    ok(!gr.bad.length && !gr.top.length, 'v847 검 · 창 · 지팡이 스물한 장 — 자루가 손안에 오고 창날이 앞(위)이다', JSON.stringify(gr));
+    // 2) 쉬는 자세 — 다섯 무인 모두 손이 몸 앞(앞 소매 끝 언저리)에 있다 · 앞손은 몸 앞에서 무기를 쥔다
+    const rs = await page.evaluate(async () => { const { restPose } = await import(new URL('js/s2/ui/arm.js', location.href).href); return ['sword', 'spear', 'fist', 'bow', 'staff'].map((w) => [0, 0.7, 1.4, 2.1].map((t) => { const p = restPose(w, t); return [9 + Math.cos(p.hand[0]) * p.hand[1], -58 + Math.sin(p.hand[0]) * p.hand[1]]; })); });
+    ok(rs.every((a) => a.every(([x, y]) => x > 11 && x < 24 && y > -44 && y < -30)), 'v847 쉬는 손은 다섯 무인 모두 앞 소매 끝에(전엔 허리 뒤)', JSON.stringify(rs.map((a) => a[0].map((v) => +v.toFixed(1)))));
+    // 3) 새 게임 무인만 새 팔로 그린다 — 등급마다 · 맨몸 · 자세마다 오류 없이 / 손 둘: 앞손 자리와 가까운 소매 끝에 살 · 장갑이 있다
+    const dr = await page.evaluate(async () => { const M = (f) => import(new URL(f, location.href).href), L = await M('js/s2/ui/look.js'), { POSES } = await M('js/pose.js'), Z = (n) => new Promise((f) => setTimeout(f, n)), c = document.createElement('canvas'); c.width = 400; c.height = 400; const x = c.getContext('2d'), S0 = ['weapon', 'hat', 'top', 'bottom', 'glove', 'shoes', 'cape', 'belt', 'neck', 'ring'], eq = (g) => (g < 0 ? null : Object.fromEntries(S0.map((s) => [s, { g }]))); let n = 0;
+      const J = ['sword', 'spear', 'fist', 'bow', 'mage'], all = () => { for (const j of J) for (let g = -1; g < 7; g++) for (const p of [null, ...Object.values(POSES)]) { x.setTransform(1, 0, 0, 1, 0, 0); L.drawHero(x, 200, 380, j, 60, { t: 0.4, scale: 3, eq: eq(g), pose: p }); n++; } }; all(); await Z(1500); all();
+      const skin = (g, X, Y) => { x.clearRect(0, 0, 400, 400); L.drawHero(x, 200, 380, 'sword', 60, { t: 0, scale: 3, eq: eq(g) }); const d = x.getImageData(200 + X * 3 - 6, 380 + Y * 3 - 6, 12, 12).data; let a = 0, w = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 200) a++; if (d[i] > 200 && d[i + 1] > 150 && d[i + 2] < 215 && d[i] > d[i + 2] + 25) w++; } return [a, w]; };
+      return { n, front: skin(-1, 14.4, -34.2), near: skin(-1, -10.2, -34.3), glove: skin(5, 14.4, -34.2) }; });
+    ok(dr.n === 2 * 5 * 8 * (1 + 26) && dr.front[1] > 40 && dr.near[1] > 40 && dr.glove[0] > 100 && dr.glove[1] < 20, 'v847 맨손이면 두 손 다 살빛 주먹 · 장갑을 끼면 장갑 낀 손', JSON.stringify(dr));
+    // 4) 들판 — 쉴 때 손이 앞에 있고, 평타가 끝나면 허리 뒤를 거치지 않고 선 자세로 돌아간다 / 궁사는 쏠 때 시위를 당긴다
+    await page.click('#modal .jobcard[data-job="bow"]'); await page.waitForSelector('#modal', { state: 'hidden' });
+    const fl = await page.evaluate(async () => { const S = window.__s2, out = { n: 0, back: 0, pull: 0, rel: 0 }, t0 = performance.now(); await new Promise((f) => { const go = () => { const p = S.heroPose?.(); if (p) { out.n++; if (Math.cos(p.hand[0]) * p.hand[1] + 9 < 0) out.back++; if (p.pull > 0.6) out.pull++; else if (p.pull === 0) out.rel++; } if (performance.now() - t0 < 9000) requestAnimationFrame(go); else f(); }; go(); }); return out; });
+    ok(fl.n > 60 && fl.pull > 0 && fl.rel > 0 && fl.back < fl.n * 0.2, 'v847 들판의 궁사 — 쏠 때 시위를 당겼다 놓고, 손이 허리 뒤에 머물지 않는다', JSON.stringify(fl)); await page.close();
+    { const c2 = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }), p2 = await c2.newPage(); p2.on('pageerror', (e) => errs.push(e.message)); await c2.route(/gstatic\.com\/firebasejs/, (r) => r.abort()); await p2.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await p2.waitForSelector('#modal:not(.hidden) .jobcard'); await p2.click('#modal .jobcard[data-job="sword"]'); await p2.waitForSelector('#modal', { state: 'hidden' });
+      const q = await p2.evaluate(async () => { const S = window.__s2, seen = []; const t0 = performance.now(); await new Promise((f) => { const go = () => { const p = S.heroPose?.(); if (p) seen.push(9 + Math.cos(p.hand[0]) * p.hand[1]); if (performance.now() - t0 < 6000) requestAnimationFrame(go); else f(); }; go(); }); const back = seen.filter((v) => v < 0).length; seen.sort((a, b) => a - b); return { job: S.g.S.hero.job, n: seen.length, med: +seen[seen.length >> 1].toFixed(1), back }; });
+      ok(q.job === 'sword' && q.n > 40 && q.med > 10 && q.back < q.n * 0.25, 'v847 들판의 검객 — 손이 있는 자리의 가운데값이 몸 앞이다(허리 뒤는 칼을 들어 올릴 때만)', JSON.stringify(q)); await c2.close(); }
+    ok(!errs.length, 'v847 오류 없음', errs.join('|').slice(0, 200)); await ctx.close();
+  }
   await b.close();
   console.log(fails ? `\n✗ ${fails}건` : '\n✓ 새 시즌 화면 전부 통과');
   process.exit(fails ? 1 : 0);

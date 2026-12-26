@@ -58,6 +58,7 @@ import { WBOSS } from '../tables/online.js';   // 월드보스 하루 횟수 · 
 import { TITLES, TITLE_EACH, titleByName } from '../tables/titles.js';
 import { play, unlock, setOpt, bgm } from './sound.js';
 import { PoseAnim, POSES, IDLE, mixPose } from '../../pose.js';
+import { restPose } from './arm.js';
 import { drawBeast, RELIC_ART, PAL_DEF, trimmed } from './beast.js';   // v800 따라다니는 영물 · v801 동료
 import { sceneBack, sceneFront, tellZone, tellUlt, stageWipe, WIPE_S, dimFor, backShade, puff, DUST_MS } from './scene.js';   // v791 살아 있는 풍경
 import { PO_PRE, PO_REL, PO_POST, poSeq, poU, poSample, poMix, poFull, poBody, poBlurPaint, poCutPaint, poCutEnd } from './pomove.js';   // v628 무공 동작(r13-pose)
@@ -4486,14 +4487,22 @@ const palAtk = [];          // 동료 i → { at, mid } 마지막 공격
 const tells = new Map();    // 두목 id → 예고 { pat, x, y, w, at, dur }
 const dust = [];   // 발밑 흙먼지
 const heroAnim = new PoseAnim();
+// v847 쉬는 자세 — 옛 게임의 IDLE은 손이 허리 뒤에 있다(팔을 그리지 않던 때). 새 게임은 앞 소매 끝에 무기를 들고 선다. 달릴 때 무기 각은 RUN_BL
+const HERO_WP = { sword: 'sword', spear: 'spear', fist: 'fist', bow: 'bow', mage: 'staff' }, RUN_BL = { sword: -0.3, spear: -0.72, fist: -0.45, bow: 0, mage: -0.86 }, restOf = {};
+const heroRest = (job) => (restOf[job] ??= { ...IDLE, ...restPose(HERO_WP[job] || 'sword'), pull: 0 });
+// 평타 자세가 끝나면 지금 선 자세로 돌아간다(전엔 손이 허리 뒤로 갔다가 겨눔 자세로 툭 튀었다)
+function animPose(A, stand) { const ks = A.keys; if (!ks) return null; const L = ks[ks.length - 1]; if (A.t < L.at) return A.sample(); const k = A.out > 0 ? Math.min(1, (A.t - L.at) / A.out) : 1; return mixPose(L.pose, stand, k * k * (3 - 2 * k)); }
+// 활시위 — 겨눌 때 조금 메겨 두었다가, 쏘는 순간 끝까지 당겼다 놓고, 다시 메긴다
+let bowAt = -1e9, heroPoseNow = null;   // heroPoseNow: 지금 그린 자세(시험 손잡이)
+const bowPull = (t, st) => { const a = t - bowAt; return a < 34 ? 0.72 : a < 190 ? 0 : 0.34 * st * Math.min(1, (a - 190) / 170); };
 let lastAtkPose = 0, lastFreeze = 0, stanceMix = 0, runMix = 0, heroHurtAt = -1e9, heroDownAt = -1e9;
 // v507 싸우는 중 겨눔 자세(평타 사이에 차렷으로 서 있지 않게) — 직업마다 무기를 겨눈 채 낮게
 const STANCE = {
-  sword: { lean: 0.1, crouch: 0.24, lift: 0, dx: 0, hand: [1.15, 19], blade: -0.3, stretch: 0, alpha: 1, wscale: 1.15 },
-  spear: { lean: 0.08, crouch: 0.22, lift: 0, dx: 0, hand: [0.45, 24], blade: -0.12, stretch: 0, alpha: 1, wscale: 1.1 },
-  fist: { lean: 0.14, crouch: 0.32, lift: 0, dx: 0, hand: [-0.25, 20], blade: -0.6, stretch: 0, alpha: 1, wscale: 1.1 },
+  sword: { lean: 0.1, crouch: 0.24, lift: 0, dx: 0, hand: [1.24, 23.5], blade: -0.28, stretch: 0, alpha: 1, wscale: 1.15 },
+  spear: { lean: 0.08, crouch: 0.22, lift: 0, dx: 0, hand: [0.72, 23], blade: -0.14, stretch: 0, alpha: 1, wscale: 1.1 },
+  fist: { lean: 0.14, crouch: 0.32, lift: 0, dx: 0, hand: [0.12, 20], blade: -0.95, stretch: 0, alpha: 1, wscale: 1.1 },
   bow: { lean: 0.04, crouch: 0.12, lift: 0, dx: 0, hand: [-0.08, 26], blade: 0, stretch: 0, alpha: 1, wscale: 1 },
-  mage: { lean: 0.02, crouch: 0.1, lift: 0, dx: 0, hand: [-0.55, 22], blade: -1.0, stretch: 0, alpha: 1, wscale: 1 },
+  mage: { lean: 0.02, crouch: 0.1, lift: 0, dx: 0, hand: [0.62, 22], blade: -1.08, stretch: 0, alpha: 1, wscale: 1 },
 };
 // 무인 공격 자세(지금 게임 자세 도감) — 평타는 짧게, 무공은 크게. 권사 평타는 정권 · 훅 · 올려치기를 번갈아
 // v597 평타는 직업마다 두세 가지를 번갈아(검: 가로 긋기 · 올려 베기 · 내려 베기) — 예비 동작 → 한 번에 긋기 → 끝동작(조금 더 따라감)까지.
@@ -4547,7 +4556,7 @@ function drawSwing(cx, hx, hy, k, face, t) {
 function heroAttackPose(job, big) {
   if (big) { heroAnim.stop(); return; }   // v628 무공 큰 동작은 poCast가 무공 · 차수마다(r13-pose)
   const C = COMBO[job] || COMBO.sword, vi = fistN++ % C.length;
-  heroAnim.play(C[vi], 0.2);
+  heroAnim.play(C[vi], 0.2); bowAt = now();
   swing = SWING[job]?.[vi] ? { at: now() + 55, a: SWING[job][vi] } : null;   // 예비 동작 뒤에 긋는다
 }
 // ── v628 무공 동작(r13-pose) ── 무공마다 모으기(PRE) → 내지름(REL) → 끝동작(POST). 표 · 계산은 pomove.js(무공 그림도 같은 때 표로 PRE 끝에 터진다)
@@ -5989,20 +5998,22 @@ function draw() {
   // 겨눔: 표적이 사거리 안이면 0.25초에 걸쳐 자세를 낮춘다 · 숨 쉬듯 살짝 오르내림
   const tgM = F.mobs.find((m) => m.id === H.target), inFight = !!tgM && Math.abs(tgM.y - H.y) <= 500 && Math.abs(tgM.x - H.x) <= (JOBS[g.S.hero.job].range || 1400) * 1.1 && H.plat >= 0 && !hw;
   stanceMix = Math.max(0, Math.min(1, stanceMix + (inFight ? 1 : -1) * fdt / 250));
-  let pose = heroAnim.sample();
-  if (!pose && stanceMix > 0 && H.plat >= 0 && !hw) { const st = STANCE[g.S.hero.job] || STANCE.sword; pose = mixPose(IDLE, { ...st, crouch: st.crouch + Math.sin(ts * 3) * 0.025 }, stanceMix * stanceMix * (3 - 2 * stanceMix)); }
-  if (!pose && H.plat < 0) pose = (H.vy || 0) > 0 ? { ...POSES.기모으기, crouch: 0, lift: 2, hand: [-1.1, 22], blade: -1.2, lean: -0.08, wscale: 1 } : { ...POSES.착지, crouch: 0.15, lift: 0, wscale: 1 };   // 오를 때 · 떨어질 때 자세가 다르다
+  const hj = g.S.hero.job, rest = heroRest(hj), st = STANCE[hj] || STANCE.sword, sq = stanceMix * stanceMix * (3 - 2 * stanceMix), long = hj === 'spear' || hj === 'mage';
+  const stand = mixPose({ ...rest, crouch: 0.02 + Math.sin(ts * 2.2) * 0.02, hand: [rest.hand[0] + Math.sin(ts * 1.7) * 0.02, rest.hand[1]], blade: rest.blade + Math.sin(ts * 1.7 + 0.8) * 0.04 }, { ...st, crouch: st.crouch + Math.sin(ts * 3) * 0.025 }, sq);   // v847 선 자세 — 쉼(숨 쉬며 팔 · 무기가 느리게 흔들림) ↔ 겨눔
+  let pose = animPose(heroAnim, stand); if (!pose && H.plat >= 0 && !hw) pose = stand;
+  if (!pose && H.plat < 0) pose = (H.vy || 0) > 0 ? { ...POSES.기모으기, crouch: 0, lift: 2, hand: [-1.1, 22], blade: -1.2, lean: -0.08, wscale: 1 } : { ...POSES.착지, ...(long ? { hand: rest.hand, blade: -0.9 } : {}), crouch: 0.15, lift: 0, wscale: 1 };   // 오를 때 · 떨어질 때 자세가 다르다
   // v597 달리기 — 걸음마다 다리가 벌어졌다 모이고(swing) · 벌어질 때 살짝 뜨고 · 팔과 무기가 걸음에 맞춰 흔들린다. 서고 달리는 사이는 0.12초에 걸쳐 잇는다
   runMix = Math.max(0, Math.min(1, runMix + (hw ? 1 : -1) * fdt / 120));
   if (!heroAnim.active && H.plat >= 0) {
     // 서 있기(겨누지 않을 때) — 숨 쉬며 팔 · 무기가 느리게 흔들린다
-    if (!pose) pose = { ...IDLE, crouch: 0.02 + Math.sin(ts * 2.2) * 0.02, hand: [2.5 + Math.sin(ts * 1.7) * 0.07, 22], blade: -0.6 + Math.sin(ts * 1.7 + 0.8) * 0.06, swing: 0 };
+    if (!pose) pose = stand;
     if (runMix > 0) {
       const ph = Math.sin(ts * 14), ab = Math.abs(ph);
-      const run = { lean: 0.2, crouch: 0.06 + (1 - ab) * 0.1, lift: ab * 2.6, dx: 0, hand: [2.5 - ph * 0.75, 22], blade: -0.6 + ph * 0.3, stretch: 0.03, alpha: 1, wscale: 1, swing: ph * 8 };
+      const run = { lean: 0.2, crouch: 0.06 + (1 - ab) * 0.1, lift: ab * 2.6, dx: 0, hand: [rest.hand[0] - ph * 0.13, rest.hand[1] - 0.6], blade: (RUN_BL[hj] ?? -0.4) + ph * 0.07, stretch: 0.03, alpha: 1, wscale: 1, swing: ph * 8 };
       pose = runMix >= 1 ? run : mixPose(pose, run, runMix * runMix * (3 - 2 * runMix));
     }
   }
+  if (hj === 'bow' && pose) pose = { ...pose, pull: bowPull(t, H.plat >= 0 && !hw ? sq : 0) };   // v847
   pose = poHero(cx, pose, hx, hy, sc, k, s, t, H, hw);   // v628 무공 동작(r13-pose) — 모으기 · 내지름 · 끝동작 · 돌진 · 뛰어오름 · 돌기
   // v598 맞으면 움찔(0.18초 — 뒤로 젖혀지고 살짝 밀림) · 쓰러지면 무릎을 꿇고 칼을 짚는다(1.2초)
   const hurtF = Math.max(0, 1 - (t - heroHurtAt) / 180), downA = (t - heroDownAt) / 1200;
@@ -6027,7 +6038,7 @@ function draw() {
   for (const d of dashTrail) { cx.save(); cx.globalAlpha = 0.35 * (1 - (t - d.at) / 240); heroF('brightness(1.8) saturate(0.3)', d.x, d.y, { t: ts, run: true, turn, pose, scale: sc, eq: g.lookEq(), me: 1 }); cx.restore(); }
   poGhost(cx, heroF, hx, hy, ts, turn, sc, t);   // v628 무공 잔상 · 돌기 빛(r13-pose) — 지나온 자세 · 자리 그대로(예전 ghostAt 잔상을 대신)
   const hflash = t - heroHurtAt < 60 && opt.gfx !== 'low', heroO = { t: ts, run: heroRun > 0, turn, pose, lunge: pose ? 0 : Math.max(0, 1 - (t - lastHitAt) / 160), scale: sc, eq: g.lookEq(), me: 1, air: airOn };   // v598 맞는 순간 번쩍
-  heroO.wfx = baWeaponFx(t);   // v628 전직 무기 빛(r13-basic)
+  heroPoseNow = pose; heroO.wfx = baWeaponFx(t);   // v628 전직 무기 빛(r13-basic)
   if (hflash) heroF('brightness(1.9) saturate(0.5)', hx, hy, heroO); else drawHero(cx, hx, hy, g.S.hero.job, g.S.hero.lv, heroO);
   drawSwing(cx, hx, hy, sc, heroFace, t);   // v599
   cx.restore();
@@ -7364,6 +7375,7 @@ Object.assign(window.__s2, { repCheck });   // v813
 Object.assign(window.__s2, { rl2Open, openKey, frErr, updCheck, sleepTest: (ms) => { last -= ms; const O = g.S.offline; O.lastSeen -= ms; O.clockMax -= ms; } });
 Object.assign(window.__s2, { winPressState: () => ({ press: winPress, pend: winPend }), paintWinNow: () => paintWin() });
 Object.assign(window.__s2, { cheerRead, cheerNew });
+Object.assign(window.__s2, { heroPose: () => heroPoseNow });   // v847
 Object.assign(window.__s2, { togBeat, paintTg, weekGoal, togPop, dayTick: () => { sumAt = 0; dayTick(); }, rcNames: () => rcList().map((x) => x[0]), dayKeyT: () => dayKey(now()), egTick: () => { egAt = 0; egTick(); } });   // v646 시험 손잡이 · v653
 Object.assign(window.__s2, { showResult, skPaint: () => sk2PaintLast, skPaintTest: (n, R, sh) => { const c = document.createElement('canvas'); c.width = 844; c.height = 390; Object.defineProperty(c, 'clientWidth', { value: 844 }); sk2Paint(c.getContext('2d'), { id: 'sword_9', shape: sh, face: 1, at: 0 }, { ms: SK2_PRE[n] + 10, pre: SK2_PRE[n], rel: SK2_REL[n], post: SK2_POST[n] }, 400, 300, R, 1, n, 1, advPal('sword', n)); return sk2PaintLast; } });   // v638 시험 손잡이   // v634 시험용 — 뜻대로 굴리기 창 · 창 바로 열기
 Object.assign(window.__s2, { baTier: () => baLast, baLive: () => baFx.length, baCap: () => BA_CAP, baAt: () => baLastAt, baShots: () => shots.filter((q) => q.ba).length, baWaves: () => baFx.filter((f) => f.k === 'wv').length });   // v628 평타 진화 시험 손잡이(r13-basic)

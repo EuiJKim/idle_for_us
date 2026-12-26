@@ -4997,6 +4997,8 @@ export function drawFighter(ctx, x, y, look = {}, o = {}) {
   }
 
   if (look.gAura) drawAuraFx(ctx, look.gAura, t, true);   // v325 기운 낟알(앞쪽 반)
+  // v847 새 시즌 무인 — 두 팔 · 손 · 무기는 js/s2/ui/arm.js가 그린다(옛 게임은 아래 그대로)
+  if (o.arms && artLimb) { o.arms(ctx, { look, o, t, P, weapon, key: o.noWeapon ? null : weaponKey(weapon, look), vec: drawWeapon, col: bodyColors(bKey0, look.robeTint) }); drawOrbit(true); ctx.restore(); return; }
   // 앞팔 + 무기
   // 어깨가 벡터 뼈대와 그림 도포에서 서로 다른 자리다. 벡터는 상체가
   // -74..-44지만 그림 도포는 어깨가 -67이고 소매가 이미 그려져 있다.
